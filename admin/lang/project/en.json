@@ -1,5 +1,6 @@
 {
-    "adminLanguageSwitch.label": "Admin language",
+    "adminLanguageSelect.button": "Admin language: {language}",
+    "adminLanguageSelect.label": "Admin language",
     "basicStageBlock.alignment": "Alignment",
     "basicStageBlock.alignment.center": "center",
     "basicStageBlock.alignment.left": "left",

@@ -1,5 +1,6 @@
 {
-    "adminLanguageSwitch.label": "Sprache der Oberfläche",
+    "adminLanguageSelect.button": "Sprache der Oberfläche: {language}",
+    "adminLanguageSelect.label": "Sprache der Oberfläche",
     "basicStageBlock.alignment": "Ausrichtung",
     "basicStageBlock.alignment.center": "zentriert",
     "basicStageBlock.alignment.left": "links",

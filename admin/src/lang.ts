@@ -12,7 +12,7 @@ import project_messages_en from "../lang-compiled/project/en.json";
 
 // Add additional languages here. The structure below resolves messages, date-fns and MUI locales for every supported language,
 // so adding a language is a matter of adding its code and the corresponding imports.
-export const supportedLanguages = ["en", "de"] as const;
+export const supportedLanguages = ["de", "en"] as const;
 
 export type SupportedLanguage = (typeof supportedLanguages)[number];
 
