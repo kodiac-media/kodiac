@@ -2,7 +2,7 @@ import { Tooltip } from "@dextinity/admin";
 import { Chip, type ChipProps } from "@mui/material";
 import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum";
 import type { GQLLibraryScanError, GQLLibraryScanStatus } from "@src/graphql.generated";
-import { defineMessage } from "react-intl";
+import { defineMessage, FormattedMessage } from "react-intl";
 
 const { Component: LibraryScanStatus } = createTranslatableEnum<GQLLibraryScanStatus>({
     idle: defineMessage({ id: "library.libraryScanStatus.idle", defaultMessage: "Ready" }),
@@ -18,7 +18,7 @@ const { Component: LibraryScanError } = createTranslatableEnum<GQLLibraryScanErr
     folderNotFound: defineMessage({ id: "library.libraryScanError.folderNotFound", defaultMessage: "The folder does not exist." }),
     folderEmpty: defineMessage({
         id: "library.libraryScanError.folderEmpty",
-        defaultMessage: "The folder is empty. Check that the disk is mounted. All titles have been kept.",
+        defaultMessage: "The folder is empty. Check that the disk is mounted. All media have been kept.",
     }),
     interrupted: defineMessage({ id: "library.libraryScanError.interrupted", defaultMessage: "Kodiac was restarted during the scan." }),
     unknown: defineMessage({ id: "library.libraryScanError.unknown", defaultMessage: "Unknown error. The log of the API contains details." }),
@@ -26,16 +26,32 @@ const { Component: LibraryScanError } = createTranslatableEnum<GQLLibraryScanErr
 
 const colors: Record<GQLLibraryScanStatus, ChipProps["color"]> = {
     idle: "success",
-    running: "info",
+    running: "primary",
     failed: "error",
 };
 
 interface LibraryScanStatusChipProps {
     status: GQLLibraryScanStatus;
     error?: GQLLibraryScanError | null;
+    problemCount: number;
 }
 
-export function LibraryScanStatusChip({ status, error }: LibraryScanStatusChipProps) {
+export function LibraryScanStatusChip({ status, error, problemCount }: LibraryScanStatusChipProps) {
+    if (status === "idle" && problemCount > 0) {
+        return (
+            <Chip
+                color="warning"
+                label={
+                    <FormattedMessage
+                        id="library.libraryScanStatus.problemFiles"
+                        defaultMessage="{count, plural, one {# file not processed} other {# files not processed}}"
+                        values={{ count: problemCount }}
+                    />
+                }
+            />
+        );
+    }
+
     const chip = <Chip color={colors[status]} label={<LibraryScanStatus value={status} />} />;
     return error ? <Tooltip title={<LibraryScanError value={error} />}>{chip}</Tooltip> : chip;
 }

@@ -1,7 +1,7 @@
 import { gql, useApolloClient, useQuery } from "@apollo/client";
 import { FieldSet, FinalForm, Loading, TextAreaField, TextField, useFormApiRef } from "@dextinity/admin";
 import { queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
-import { Box, Typography } from "@mui/material";
+import { Box, Paper, Typography } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import type { GQLLanguage, GQLTranslatedField } from "@src/graphql.generated";
 import type { FormApi } from "final-form";
@@ -113,7 +113,7 @@ export function TitleForm({ id }: { id: string }) {
 
     return (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "flex-start" }}>
-            <Box sx={{ width: POSTER_WIDTH }}>
+            <Paper sx={{ boxSizing: "content-box", width: POSTER_WIDTH, padding: 4 }}>
                 <TitlePoster url={title?.posterUrl ?? null} width={POSTER_WIDTH} />
                 {title?.originalName && (
                     <Typography variant="body2" sx={{ marginTop: 2 }}>
@@ -125,7 +125,7 @@ export function TitleForm({ id }: { id: string }) {
                     </Typography>
                 )}
                 <Typography variant="body2">{getTranslation(title, adminLanguage)?.genres.join(", ")}</Typography>
-            </Box>
+            </Paper>
             <Box sx={{ flex: 1, minWidth: 300 }}>
                 <FinalForm<FormValues>
                     apiRef={formApiRef}

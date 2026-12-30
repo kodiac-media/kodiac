@@ -1,17 +1,9 @@
 import { gql, useApolloClient, useQuery } from "@apollo/client";
-import {
-    filterByFragment,
-    FinalForm,
-    type FinalFormSubmitEvent,
-    Loading,
-    SelectField,
-    TextField,
-    useFormApiRef,
-    useStackSwitchApi,
-} from "@dextinity/admin";
+import { FieldSet, filterByFragment, FinalForm, Loading, SelectField, TextField, useFormApiRef } from "@dextinity/admin";
 import { queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
+import { useSuccessSnackbar } from "@src/common/feedback/useSuccessSnackbar";
 import type { GQLLibraryMutationErrorCode } from "@src/graphql.generated";
-import { FORM_ERROR, type FormApi } from "final-form";
+import { FORM_ERROR } from "final-form";
 import isEqual from "lodash.isequal";
 import { type ReactNode, useMemo } from "react";
 import { FormattedMessage } from "react-intl";
@@ -104,7 +96,7 @@ export function LibraryForm({ id }: { id?: string }) {
     const client = useApolloClient();
     const mode = id ? "edit" : "add";
     const formApiRef = useFormApiRef<FormValues>();
-    const stackSwitchApi = useStackSwitchApi();
+    const showSuccess = useSuccessSnackbar();
 
     const { data, error, loading, refetch } = useQuery<GQLLibraryQuery, GQLLibraryQueryVariables>(
         libraryQuery,
@@ -127,7 +119,7 @@ export function LibraryForm({ id }: { id?: string }) {
         },
     });
 
-    const handleSubmit = async ({ type, ...input }: FormValues, form: FormApi<FormValues>, event: FinalFormSubmitEvent) => {
+    const handleSubmit = async ({ type, ...input }: FormValues) => {
         if (await saveConflict.checkForConflicts()) {
             throw new Error("Conflicts detected");
         }
@@ -143,10 +135,10 @@ export function LibraryForm({ id }: { id?: string }) {
         const { data } = await client.mutate<GQLCreateLibraryMutation, GQLCreateLibraryMutationVariables>({
             mutation: createLibraryMutation,
             variables: { input: { ...input, type } },
+            refetchQueries: ["LibrariesGrid"],
         });
-        const newId = data?.createLibrary.library?.id;
-        if (newId && !event.navigatingBack) {
-            setTimeout(() => stackSwitchApi.activatePage("grid", ""));
+        if (data?.createLibrary.library) {
+            showSuccess(<FormattedMessage id="library.added" defaultMessage="Library “{name}” added" values={{ name: input.name }} />);
         }
         return getSubmissionErrors(data?.createLibrary.errors);
     };
@@ -157,6 +149,25 @@ export function LibraryForm({ id }: { id?: string }) {
     if (loading) {
         return <Loading behavior="fillPageHeight" />;
     }
+
+    const fields = (
+        <>
+            <TextField required fullWidth variant="horizontal" name="name" label={<FormattedMessage id="library.name" defaultMessage="Name" />} />
+            <SelectField
+                required
+                fullWidth
+                variant="horizontal"
+                name="type"
+                label={<FormattedMessage id="library.type" defaultMessage="Type" />}
+                options={libraryTypeOptions}
+                disabled={mode === "edit"}
+                helperText={
+                    <FormattedMessage id="library.type.helperText" defaultMessage="Cannot be changed later. Anime can contain series and movies." />
+                }
+            />
+            <FolderField />
+        </>
+    );
 
     return (
         <FinalForm<FormValues>
@@ -170,29 +181,13 @@ export function LibraryForm({ id }: { id?: string }) {
             {() => (
                 <>
                     {saveConflict.dialogs}
-                    <TextField
-                        required
-                        fullWidth
-                        variant="horizontal"
-                        name="name"
-                        label={<FormattedMessage id="library.name" defaultMessage="Name" />}
-                    />
-                    <SelectField
-                        required
-                        fullWidth
-                        variant="horizontal"
-                        name="type"
-                        label={<FormattedMessage id="library.type" defaultMessage="Type" />}
-                        options={libraryTypeOptions}
-                        disabled={mode === "edit"}
-                        helperText={
-                            <FormattedMessage
-                                id="library.type.helperText"
-                                defaultMessage="Cannot be changed later. Anime can contain series and movies."
-                            />
-                        }
-                    />
-                    <FolderField />
+                    {mode === "add" ? (
+                        fields
+                    ) : (
+                        <FieldSet collapsible title={<FormattedMessage id="library.libraryForm.general" defaultMessage="General" />}>
+                            {fields}
+                        </FieldSet>
+                    )}
                 </>
             )}
         </FinalForm>

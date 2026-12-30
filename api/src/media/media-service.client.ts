@@ -12,7 +12,7 @@ type JsonResponse<Operation extends keyof operations> = operations[Operation]["r
 type ListFilesOptions = operations["listFiles"]["parameters"]["query"];
 type AnalyzeFilesOptions = operations["analyzeFiles"]["requestBody"]["content"]["application/json"];
 
-/** `status` is missing if the media service cannot be reached. */
+/** `status` is missing if the media service cannot be reached or does not know the endpoint. */
 export class MediaServiceError extends Error {
     constructor(
         message: string,
@@ -56,7 +56,9 @@ export class MediaServiceClient {
             throw new MediaServiceError("Cannot reach the media service", undefined, { cause: error });
         });
         if (!response.ok) {
-            throw new MediaServiceError(`Media service responded with ${response.status} for ${path}`, response.status);
+            // Only errors of an endpoint have a body, not those of an unknown route
+            const isEndpointError = response.headers.get("content-type")?.startsWith("application/json");
+            throw new MediaServiceError(`Media service responded with ${response.status} for ${path}`, isEndpointError ? response.status : undefined);
         }
         return (await response.json()) as Response;
     }

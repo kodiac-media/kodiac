@@ -7,19 +7,20 @@ import {
     GridToolbarQuickFilter,
     muiGridFilterToGql,
     muiGridSortToGql,
-    StackLink,
     useBufferedRowCount,
     useDataGridRemote,
     usePersistentColumnState,
     useStackSwitchApi,
 } from "@dextinity/admin";
-import { Edit } from "@dextinity/admin-icons";
-import { IconButton } from "@mui/material";
+import { Video } from "@dextinity/admin-icons";
 import { DataGrid, type GridSlotsComponent } from "@mui/x-data-grid";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
+import { EditRowAction } from "@src/common/EditRowAction";
+import { EmptyState } from "@src/common/EmptyState";
 import { messageDescriptorMapToValueOptions } from "@src/common/enums/messageDescriptorMapToValueOptions";
-import { useMemo } from "react";
-import { useIntl } from "react-intl";
+import type { GQLLibraryType } from "@src/graphql.generated";
+import { useEffect, useMemo } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { MetadataStatusChip, metadataStatusMessageDescriptorMap } from "../enums/MetadataStatusChip";
 import { TitleType, titleTypeMessageDescriptorMap } from "../enums/TitleType";
@@ -27,6 +28,7 @@ import { TitlePoster } from "./TitlePoster";
 import type { GQLTitlesGridItemFragment, GQLTitlesGridQuery, GQLTitlesGridQueryVariables } from "./TitlesGrid.generated";
 
 const POSTER_WIDTH = 32;
+const POLL_INTERVAL_MS = 2000;
 
 const titlesFragment = gql`
     fragment TitlesGridItem on Title {
@@ -37,10 +39,6 @@ const titlesFragment = gql`
         metadataStatus
         createdAt
         posterUrl(width: 96)
-        library {
-            id
-            name
-        }
     }
 `;
 
@@ -65,7 +63,28 @@ function TitlesGridToolbar() {
     );
 }
 
-export function TitlesGrid() {
+function NoTitlesOverlay() {
+    return (
+        <EmptyState
+            icon={<Video />}
+            title={<FormattedMessage id="library.titlesGrid.empty.title" defaultMessage="No media found" />}
+            description={
+                <FormattedMessage
+                    id="library.titlesGrid.empty.description"
+                    defaultMessage="Copy videos into the folder of the library and scan it again."
+                />
+            }
+        />
+    );
+}
+
+interface TitlesGridProps {
+    libraryId: string;
+    libraryType: GQLLibraryType;
+    isScanning: boolean;
+}
+
+export function TitlesGrid({ libraryId, libraryType, isScanning }: TitlesGridProps) {
     const intl = useIntl();
     const { language } = useAdminLanguage();
     const stackSwitchApi = useStackSwitchApi();
@@ -90,27 +109,24 @@ export function TitlesGrid() {
                 flex: 1,
                 minWidth: 200,
             },
-            {
-                field: "type",
-                headerName: intl.formatMessage({ id: "library.title.type", defaultMessage: "Type" }),
-                type: "singleSelect",
-                valueOptions: messageDescriptorMapToValueOptions(titleTypeMessageDescriptorMap, intl),
-                renderCell: ({ row }) => <TitleType value={row.type} />,
-                width: 100,
-            },
+            ...(libraryType === "anime"
+                ? ([
+                      {
+                          field: "type",
+                          headerName: intl.formatMessage({ id: "library.title.type", defaultMessage: "Type" }),
+                          type: "singleSelect",
+                          valueOptions: messageDescriptorMapToValueOptions(titleTypeMessageDescriptorMap, intl),
+                          renderCell: ({ row }) => <TitleType value={row.type} />,
+                          width: 100,
+                      },
+                  ] satisfies GridColDef<GQLTitlesGridItemFragment>[])
+                : []),
             {
                 field: "year",
                 headerName: intl.formatMessage({ id: "library.title.year", defaultMessage: "Year" }),
                 type: "number",
                 valueFormatter: (value: number | null) => value?.toString() ?? "",
                 width: 90,
-            },
-            {
-                field: "library_name",
-                headerName: intl.formatMessage({ id: "library.title.library", defaultMessage: "Library" }),
-                valueGetter: (_, row) => row.library.name,
-                filterable: false,
-                width: 160,
             },
             {
                 field: "metadataStatus",
@@ -134,26 +150,16 @@ export function TitlesGrid() {
                 sortable: false,
                 filterable: false,
                 width: 60,
-                renderCell: ({ row }) => (
-                    <IconButton
-                        color="primary"
-                        aria-label={intl.formatMessage({ id: "library.titlesGrid.edit", defaultMessage: "Edit" })}
-                        component={StackLink}
-                        pageName="edit"
-                        payload={row.id}
-                    >
-                        <Edit />
-                    </IconButton>
-                ),
+                renderCell: ({ row }) => <EditRowAction pageName="media" id={row.id} />,
             },
         ],
-        [intl],
+        [intl, libraryType],
     );
 
     const { filter, search } = muiGridFilterToGql(columns, dataGridProps.filterModel);
-    const { data, loading, error } = useQuery<GQLTitlesGridQuery, GQLTitlesGridQueryVariables>(titlesQuery, {
+    const { data, loading, error, refetch } = useQuery<GQLTitlesGridQuery, GQLTitlesGridQueryVariables>(titlesQuery, {
         variables: {
-            filter,
+            filter: { and: [{ library: { equal: libraryId } }, ...(filter ? [filter] : [])] },
             search,
             language,
             sort: muiGridSortToGql(dataGridProps.sortModel, columns),
@@ -161,7 +167,13 @@ export function TitlesGrid() {
             limit: dataGridProps.paginationModel.pageSize,
         },
         fetchPolicy: "cache-and-network",
+        pollInterval: isScanning ? POLL_INTERVAL_MS : 0,
     });
+    useEffect(() => {
+        if (!isScanning) {
+            refetch();
+        }
+    }, [isScanning, refetch]);
     const rowCount = useBufferedRowCount(data?.titles.totalCount);
     if (error) {
         throw error;
@@ -175,8 +187,8 @@ export function TitlesGrid() {
             columns={columns}
             loading={loading}
             showToolbar
-            slots={{ toolbar: TitlesGridToolbar as GridSlotsComponent["toolbar"] }}
-            onRowClick={({ row }) => stackSwitchApi.activatePage("edit", row.id)}
+            slots={{ toolbar: TitlesGridToolbar as GridSlotsComponent["toolbar"], noRowsOverlay: NoTitlesOverlay }}
+            onRowClick={({ row }) => stackSwitchApi.activatePage("media", row.id)}
         />
     );
 }

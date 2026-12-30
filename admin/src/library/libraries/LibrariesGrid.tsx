@@ -6,16 +6,17 @@ import {
     DataGridToolbar,
     FillSpace,
     type GridColDef,
-    StackLink,
-    Tooltip,
+    RowActionsItem,
     useDataGridUrlState,
     usePersistentColumnState,
     useStackSwitchApi,
 } from "@dextinity/admin";
-import { Add, Edit, Reload } from "@dextinity/admin-icons";
-import { IconButton } from "@mui/material";
-import { DataGrid, type GridSlotsComponent } from "@mui/x-data-grid";
+import { Add, Reload, Video } from "@dextinity/admin-icons";
+import { DataGrid, type GridSlotsComponent, type GridToolbarProps } from "@mui/x-data-grid";
+import { EditRowAction } from "@src/common/EditRowAction";
+import { EmptyState } from "@src/common/EmptyState";
 import { messageDescriptorMapToValueOptions } from "@src/common/enums/messageDescriptorMapToValueOptions";
+import { useSuccessSnackbar } from "@src/common/feedback/useSuccessSnackbar";
 import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -56,7 +57,7 @@ const librariesQuery = gql`
     ${librariesFragment}
 `;
 
-const scanLibraryMutation = gql`
+export const scanLibraryMutation = gql`
     mutation ScanLibrary($id: ID!) {
         scanLibrary(id: $id) {
             id
@@ -72,21 +73,32 @@ const deleteLibraryMutation = gql`
     }
 `;
 
-function LibrariesGridToolbar() {
+interface LibrariesGridToolbarProps extends GridToolbarProps {
+    onAdd?: () => void;
+}
+
+function LibrariesGridToolbar({ onAdd }: LibrariesGridToolbarProps) {
     return (
         <DataGridToolbar>
             <FillSpace />
-            <Button responsive startIcon={<Add />} component={StackLink} pageName="add" payload="add">
-                <FormattedMessage id="library.librariesGrid.newEntry" defaultMessage="New library" />
-            </Button>
+            <AddLibraryButton onClick={onAdd} />
         </DataGridToolbar>
     );
 }
 
-export function LibrariesGrid() {
+function AddLibraryButton({ onClick }: { onClick?: () => void }) {
+    return (
+        <Button responsive startIcon={<Add />} onClick={onClick}>
+            <FormattedMessage id="library.addLibrary" defaultMessage="Add library" />
+        </Button>
+    );
+}
+
+export function LibrariesGrid({ onAdd }: { onAdd: () => void }) {
     const client = useApolloClient();
     const intl = useIntl();
     const stackSwitchApi = useStackSwitchApi();
+    const showSuccess = useSuccessSnackbar();
     const dataGridProps = { ...useDataGridUrlState(), ...usePersistentColumnState("LibrariesGrid") };
 
     const { data, previousData, loading, error, startPolling, stopPolling } = useQuery<GQLLibrariesGridQuery, GQLLibrariesGridQueryVariables>(
@@ -119,21 +131,15 @@ export function LibrariesGrid() {
             { field: "folder", headerName: intl.formatMessage({ id: "library.folder", defaultMessage: "Folder" }), flex: 1, minWidth: 150 },
             {
                 field: "titleCount",
-                headerName: intl.formatMessage({ id: "library.titleCount", defaultMessage: "Titles" }),
+                headerName: intl.formatMessage({ id: "library.titleCount", defaultMessage: "Media" }),
                 type: "number",
                 width: 90,
             },
             {
-                field: "problemCount",
-                headerName: intl.formatMessage({ id: "library.problemCount", defaultMessage: "Problems" }),
-                type: "number",
-                width: 110,
-            },
-            {
                 field: "scanStatus",
                 headerName: intl.formatMessage({ id: "library.scanStatus", defaultMessage: "Scan" }),
-                renderCell: ({ row }) => <LibraryScanStatusChip status={row.scanStatus} error={row.scanError} />,
-                width: 130,
+                renderCell: ({ row }) => <LibraryScanStatusChip status={row.scanStatus} error={row.scanError} problemCount={row.problemCount} />,
+                width: 200,
             },
             {
                 ...dataGridDateTimeColumn,
@@ -148,57 +154,63 @@ export function LibrariesGrid() {
                 align: "right",
                 sortable: false,
                 filterable: false,
-                width: 150,
+                width: 100,
                 renderCell: ({ row }) => (
                     <>
-                        <Tooltip title={<FormattedMessage id="library.librariesGrid.scan" defaultMessage="Scan now" />}>
-                            <span>
-                                <IconButton
-                                    color="primary"
-                                    aria-label={intl.formatMessage({ id: "library.librariesGrid.scan", defaultMessage: "Scan now" })}
-                                    disabled={row.scanStatus === "running"}
-                                    onClick={async (event) => {
-                                        event.stopPropagation();
-                                        await client.mutate<GQLScanLibraryMutation, GQLScanLibraryMutationVariables>({
-                                            mutation: scanLibraryMutation,
-                                            variables: { id: row.id },
-                                            refetchQueries: [librariesQuery],
-                                        });
-                                    }}
-                                >
-                                    <Reload />
-                                </IconButton>
-                            </span>
-                        </Tooltip>
-                        <IconButton
-                            color="primary"
-                            aria-label={intl.formatMessage({ id: "library.librariesGrid.edit", defaultMessage: "Edit" })}
-                            component={StackLink}
-                            pageName="edit"
-                            payload={row.id}
-                        >
-                            <Edit />
-                        </IconButton>
+                        <EditRowAction pageName="library" id={row.id} />
                         <CrudContextMenu
                             onDelete={async () => {
                                 await client.mutate<GQLDeleteLibraryMutation, GQLDeleteLibraryMutationVariables>({
                                     mutation: deleteLibraryMutation,
                                     variables: { id: row.id },
                                 });
+                                showSuccess(
+                                    <FormattedMessage id="library.deleted" defaultMessage="Library “{name}” deleted" values={{ name: row.name }} />,
+                                );
                             }}
                             refetchQueries={[librariesQuery]}
-                        />
+                        >
+                            <RowActionsItem
+                                icon={<Reload />}
+                                disabled={row.scanStatus === "running"}
+                                onClick={() =>
+                                    client.mutate<GQLScanLibraryMutation, GQLScanLibraryMutationVariables>({
+                                        mutation: scanLibraryMutation,
+                                        variables: { id: row.id },
+                                        refetchQueries: [librariesQuery],
+                                    })
+                                }
+                            >
+                                <FormattedMessage id="library.scan" defaultMessage="Scan now" />
+                            </RowActionsItem>
+                        </CrudContextMenu>
                     </>
                 ),
             },
         ],
-        [client, intl],
+        [client, intl, showSuccess],
     );
 
     if (error) {
         throw error;
     }
     const rows = (data ?? previousData)?.libraries ?? [];
+
+    if (data && rows.length === 0) {
+        return (
+            <EmptyState
+                icon={<Video />}
+                title={<FormattedMessage id="library.empty.title" defaultMessage="No libraries yet" />}
+                description={
+                    <FormattedMessage
+                        id="library.empty.description"
+                        defaultMessage="A library is a folder with movies, series or anime. Kodiac scans it and loads the metadata."
+                    />
+                }
+                action={<AddLibraryButton onClick={onAdd} />}
+            />
+        );
+    }
 
     return (
         <DataGrid
@@ -208,7 +220,8 @@ export function LibrariesGrid() {
             loading={loading && rows.length === 0}
             showToolbar
             slots={{ toolbar: LibrariesGridToolbar as GridSlotsComponent["toolbar"] }}
-            onRowClick={({ row }) => stackSwitchApi.activatePage("edit", row.id)}
+            slotProps={{ toolbar: { onAdd } as LibrariesGridToolbarProps }}
+            onRowClick={({ row }) => stackSwitchApi.activatePage("library", row.id)}
         />
     );
 }

@@ -92,7 +92,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 ## Einstellungen
 
-- Was sich im Betrieb ändern lässt, z. B. das Zugriffstoken für TMDB, steht in der Datenbank und wird im Admin unter „System > Einstellungen“ gepflegt. In der `.env` steht nur, was Kodiac zum Starten braucht.
+- Was sich im Betrieb ändern lässt, z. B. das Zugriffstoken für TMDB, steht in der Datenbank und wird im Admin unter „Einstellungen“ gepflegt. In der `.env` steht nur, was Kodiac zum Starten braucht.
 - Zugangsdaten lassen sich im Admin setzen und entfernen, aber nicht auslesen. In der Datenbank und ihren Backups stehen sie im Klartext.
 
 ## Bibliotheken

@@ -21,6 +21,14 @@ Self-hosted media server for movies, series and anime. Decisions and the order o
 - Settings that an admin can change belong in the `Settings` entity and on the settings page of the admin, not in environment variables.
 - The API must never return secrets, only whether they are set. Pass them in a mutation argument named `input`, because the access log leaves it out.
 
+## Admin UI
+
+- Use the `PageHeader`, `EmptyState`, `EditRowAction` and `useSuccessSnackbar` from `admin/src/common/` on every page.
+- Open a list from the menu, and an object from the list. The object page shows its content in the first tab and its settings in the last one.
+- Add objects in a dialog. Edit them on their page, with the fields grouped in `FieldSet`s.
+- Show problems where they occur and only if there are any, not in a separate tab.
+- Use `SecretField` for secrets. It shows a saved secret as dots.
+
 ## Commands
 
 - `npm run dev` starts everything, `npm run lint` checks everything, `npm run test:ci` runs all tests.

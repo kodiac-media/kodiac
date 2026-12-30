@@ -1,29 +1,18 @@
-import {
-    FillSpace,
-    SaveBoundary,
-    SaveBoundarySaveButton,
-    Stack,
-    StackMainContent,
-    StackToolbar,
-    ToolbarActions,
-    ToolbarAutomaticTitleItem,
-} from "@dextinity/admin";
-import { ContentScopeIndicator } from "@dextinity/cms-admin";
+import { SaveBoundary, SaveBoundarySaveButton, Stack, StackMainContent } from "@dextinity/admin";
+import { PageHeader } from "@src/common/PageHeader";
 import { FormattedMessage } from "react-intl";
 
 import { MetadataSettingsForm } from "./MetadataSettingsForm";
 
 export function SettingsPage() {
     return (
-        <Stack topLevelTitle={<FormattedMessage id="settings.title" defaultMessage="Settings" />}>
+        <Stack topLevelTitle={<FormattedMessage id="menu.settings" defaultMessage="Settings" />}>
             <SaveBoundary>
-                <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
-                    <ToolbarAutomaticTitleItem />
-                    <FillSpace />
-                    <ToolbarActions>
-                        <SaveBoundarySaveButton />
-                    </ToolbarActions>
-                </StackToolbar>
+                <PageHeader
+                    isTopLevel
+                    title={<FormattedMessage id="menu.settings" defaultMessage="Settings" />}
+                    actions={<SaveBoundarySaveButton />}
+                />
                 <StackMainContent>
                     <MetadataSettingsForm />
                 </StackMainContent>

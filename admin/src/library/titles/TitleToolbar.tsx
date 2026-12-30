@@ -1,18 +1,8 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
-import {
-    Button,
-    FillSpace,
-    SaveBoundarySaveButton,
-    StackPageTitle,
-    StackToolbar,
-    ToolbarActions,
-    ToolbarBackButton,
-    ToolbarItem,
-} from "@dextinity/admin";
+import { Button, SaveBoundarySaveButton, StackPageTitle } from "@dextinity/admin";
 import { Reload } from "@dextinity/admin-icons";
-import { ContentScopeIndicator } from "@dextinity/cms-admin";
-import { Typography } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
+import { PageHeader } from "@src/common/PageHeader";
 import { FormattedMessage } from "react-intl";
 
 import { MetadataStatusChip } from "../enums/MetadataStatusChip";
@@ -44,26 +34,20 @@ export function TitleToolbar({ id }: { id: string }) {
 
     return (
         <StackPageTitle title={name}>
-            <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
-                <ToolbarBackButton />
-                <ToolbarItem>
-                    <Typography variant="h5">{name}</Typography>
-                </ToolbarItem>
-                {title && (
-                    <ToolbarItem>
-                        <MetadataStatusChip value={title.metadataStatus} />
-                    </ToolbarItem>
-                )}
-                <FillSpace />
-                <ToolbarActions>
-                    {data?.isMetadataSourceConfigured && (
-                        <Button variant="secondary" startIcon={<Reload />} disabled={loading} onClick={() => refresh()}>
-                            <FormattedMessage id="library.titleToolbar.refresh" defaultMessage="Reload metadata" />
-                        </Button>
-                    )}
-                    <SaveBoundarySaveButton />
-                </ToolbarActions>
-            </StackToolbar>
+            <PageHeader
+                title={name}
+                status={title && <MetadataStatusChip value={title.metadataStatus} />}
+                actions={
+                    <>
+                        {data?.isMetadataSourceConfigured && (
+                            <Button variant="secondary" startIcon={<Reload />} disabled={loading} onClick={() => refresh()}>
+                                <FormattedMessage id="library.titleToolbar.refresh" defaultMessage="Reload metadata" />
+                            </Button>
+                        )}
+                        <SaveBoundarySaveButton />
+                    </>
+                }
+            />
         </StackPageTitle>
     );
 }

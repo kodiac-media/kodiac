@@ -1,86 +1,62 @@
-import {
-    FillSpace,
-    FullHeightContent,
-    RouterTab,
-    RouterTabs,
-    SaveBoundary,
-    SaveBoundarySaveButton,
-    Stack,
-    StackMainContent,
-    StackPage,
-    StackSwitch,
-    StackToolbar,
-    ToolbarActions,
-    ToolbarAutomaticTitleItem,
-    ToolbarBackButton,
-} from "@dextinity/admin";
-import { ContentScopeIndicator } from "@dextinity/cms-admin";
-import { FormattedMessage } from "react-intl";
+import { gql, useQuery } from "@apollo/client";
+import { Stack, StackMainContent, StackPage, StackSwitch, useEditDialog } from "@dextinity/admin";
+import { DialogContent } from "@mui/material";
+import { PageHeader } from "@src/common/PageHeader";
+import { FormattedMessage, useIntl } from "react-intl";
 
+import { MetadataSourceMissingAlert } from "../MetadataSourceMissingAlert";
 import { LibrariesGrid } from "./LibrariesGrid";
+import type { GQLMetadataSourceQuery, GQLMetadataSourceQueryVariables } from "./LibrariesPage.generated";
 import { LibraryForm } from "./LibraryForm";
-import { ProblemFilesGrid } from "./ProblemFilesGrid";
+import { LibraryPage } from "./LibraryPage";
 
-function LibraryFormToolbar() {
-    return (
-        <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
-            <ToolbarBackButton />
-            <ToolbarAutomaticTitleItem />
-            <FillSpace />
-            <ToolbarActions>
-                <SaveBoundarySaveButton />
-            </ToolbarActions>
-        </StackToolbar>
-    );
-}
+const metadataSourceQuery = gql`
+    query MetadataSource {
+        isMetadataSourceConfigured
+    }
+`;
 
 export function LibrariesPage() {
     return (
-        <Stack topLevelTitle={<FormattedMessage id="library.librariesPage.title" defaultMessage="Libraries" />}>
+        <Stack topLevelTitle={<FormattedMessage id="menu.library" defaultMessage="Library" />}>
             <StackSwitch>
                 <StackPage name="grid">
-                    <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
-                        <ToolbarAutomaticTitleItem />
-                    </StackToolbar>
-                    <StackMainContent fullHeight>
-                        <LibrariesGrid />
-                    </StackMainContent>
+                    <LibrariesOverview />
                 </StackPage>
-                <StackPage name="add" title={<FormattedMessage id="library.librariesPage.add" defaultMessage="New library" />}>
-                    <SaveBoundary>
-                        <LibraryFormToolbar />
-                        <StackMainContent>
-                            <LibraryForm />
-                        </StackMainContent>
-                    </SaveBoundary>
-                </StackPage>
-                <StackPage name="edit" title={<FormattedMessage id="library.librariesPage.edit" defaultMessage="Edit library" />}>
-                    {(id) => (
-                        <SaveBoundary>
-                            <LibraryFormToolbar />
-                            <StackMainContent>
-                                <RouterTabs>
-                                    <RouterTab
-                                        forceRender
-                                        path=""
-                                        label={<FormattedMessage id="library.librariesPage.settings" defaultMessage="Settings" />}
-                                    >
-                                        <LibraryForm id={id} />
-                                    </RouterTab>
-                                    <RouterTab
-                                        path="/problems"
-                                        label={<FormattedMessage id="library.librariesPage.problems" defaultMessage="Problems" />}
-                                    >
-                                        <FullHeightContent>
-                                            <ProblemFilesGrid libraryId={id} />
-                                        </FullHeightContent>
-                                    </RouterTab>
-                                </RouterTabs>
-                            </StackMainContent>
-                        </SaveBoundary>
-                    )}
-                </StackPage>
+                <StackPage name="library">{(id) => <LibraryPage id={id} />}</StackPage>
             </StackSwitch>
         </Stack>
+    );
+}
+
+function LibrariesOverview() {
+    const intl = useIntl();
+    const [AddDialog, , addDialogApi] = useEditDialog();
+    const { data, error } = useQuery<GQLMetadataSourceQuery, GQLMetadataSourceQueryVariables>(metadataSourceQuery);
+    if (error) {
+        throw error;
+    }
+
+    return (
+        <>
+            <PageHeader isTopLevel title={<FormattedMessage id="menu.library" defaultMessage="Library" />} />
+            {/* `StackMainContent` measures its position only once, so the alert has to be there before it */}
+            {data && (
+                <>
+                    {!data.isMetadataSourceConfigured && <MetadataSourceMissingAlert sx={{ margin: 4, marginBottom: 0 }} />}
+                    <StackMainContent fullHeight>
+                        <LibrariesGrid onAdd={() => addDialogApi.openAddDialog()} />
+                    </StackMainContent>
+                </>
+            )}
+            <AddDialog
+                title={intl.formatMessage({ id: "library.addLibrary", defaultMessage: "Add library" })}
+                componentsProps={{ dialog: { maxWidth: "md", fullWidth: true } }}
+            >
+                <DialogContent>
+                    <LibraryForm />
+                </DialogContent>
+            </AddDialog>
+        </>
     );
 }

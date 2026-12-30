@@ -1,11 +1,12 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
-import { Alert, type AlertProps, Button, Loading } from "@dextinity/admin";
+import { Alert, Button, Loading } from "@dextinity/admin";
 import { Search } from "@dextinity/admin-icons";
 import { InputBase, List, ListItem, ListItemText, Paper, Stack, Typography } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { MetadataSourceMissingAlert } from "../MetadataSourceMissingAlert";
 import type {
     GQLMatchTitleMutation,
     GQLMatchTitleMutationVariables,
@@ -64,17 +65,6 @@ export function TitleMatch({ id }: { id: string }) {
     return <CandidateSearch id={id} detectedName={data.title.detectedName} currentMetadataId={data.title.metadataId} />;
 }
 
-export function MetadataSourceMissingAlert({ sx }: Pick<AlertProps, "sx">) {
-    return (
-        <Alert severity="warning" sx={sx}>
-            <FormattedMessage
-                id="library.metadataSourceMissing"
-                defaultMessage="Titles, descriptions and images are not loaded, because the access token for TMDB is missing. Enter it under System > Settings."
-            />
-        </Alert>
-    );
-}
-
 interface CandidateSearchProps {
     id: string;
     detectedName: string;
@@ -100,7 +90,7 @@ function CandidateSearch({ id, detectedName, currentMetadataId }: CandidateSearc
             <Typography>
                 <FormattedMessage
                     id="library.titleMatch.description"
-                    defaultMessage="Choose the right entry if the title was not found or assigned to the wrong one."
+                    defaultMessage="Choose the right entry if nothing or the wrong one was assigned."
                 />
             </Typography>
             <Stack

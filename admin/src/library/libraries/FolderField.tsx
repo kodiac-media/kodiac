@@ -72,7 +72,7 @@ function FolderInput({ name, value = "", onChange }: FolderInputProps) {
                 <FormHelperText error>
                     <FormattedMessage
                         id="library.folder.mediaServiceUnavailable"
-                        defaultMessage="The folders cannot be loaded, because the media service is not running."
+                        defaultMessage="The folders cannot be loaded, because the media service is not running or outdated. Restart it."
                     />
                 </FormHelperText>
             )}

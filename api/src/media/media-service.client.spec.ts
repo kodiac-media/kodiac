@@ -14,6 +14,10 @@ describe("MediaServiceClient", () => {
     beforeEach(async () => {
         server = createServer((request, response) => {
             if (request.url === "/internal/folders?path=missing") {
+                response.writeHead(404, { "content-type": "application/json" }).end(JSON.stringify({ message: "Not found" }));
+                return;
+            }
+            if (request.url === "/internal/folders?path=unknown-route") {
                 response.writeHead(404).end();
                 return;
             }
@@ -43,6 +47,15 @@ describe("MediaServiceClient", () => {
 
     it("passes on the status of errors", async () => {
         await expect(createClient("valid").listFolders("missing")).rejects.toMatchObject({ status: 404 });
+    });
+
+    it("throws without a status when the media service does not know the endpoint", async () => {
+        const error = await createClient("valid")
+            .listFolders("unknown-route")
+            .catch((error: unknown) => error);
+
+        expect(error).toBeInstanceOf(MediaServiceError);
+        expect(error).toMatchObject({ status: undefined });
     });
 
     it("throws without a status when the media service cannot be reached", async () => {

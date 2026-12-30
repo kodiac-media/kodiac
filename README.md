@@ -20,9 +20,9 @@ npm run dev
 | Admin  | http://localhost:8000 (als „Admin“ einloggen)  |
 | API    | http://localhost:8000/api/graphql (nach Login) |
 
-Testvideos gehören in den Ordner `media-library/`. Einen anderen Ordner legst du mit `MEDIA_ROOT` in `.env.local` fest. Lege darin je Bibliothek einen Unterordner an und füge die Bibliotheken im Admin unter „Mediathek > Bibliotheken“ hinzu. Regelmäßige Scans sind in der Entwicklung ausgeschaltet, dort startest du sie im Admin.
+Testvideos gehören in den Ordner `media-library/`. Einen anderen Ordner legst du mit `MEDIA_ROOT` in `.env.local` fest. Lege darin je Bibliothek einen Unterordner an und füge die Bibliotheken im Admin unter „Mediathek“ hinzu. Regelmäßige Scans sind in der Entwicklung ausgeschaltet, dort startest du sie im Admin.
 
-Für Titel, Beschreibungen und Poster trägst du im Admin unter „System > Einstellungen“ das „API Read Access Token“ aus deinem [TMDB-Konto](https://www.themoviedb.org/settings/api) ein.
+Für Titel, Beschreibungen und Poster trägst du im Admin unter „Einstellungen“ das „API Read Access Token“ aus deinem [TMDB-Konto](https://www.themoviedb.org/settings/api) ein.
 
 `npm run lint` prüft alle Pakete, `npm run test:ci` führt alle Tests aus.
 
@@ -46,7 +46,7 @@ anime/
 - Folgen ohne Staffel, wie bei Anime üblich, werden durchgezählt und der passenden Staffel zugeordnet.
 - Disc-Images und Ordnerstrukturen von DVDs und Blu-rays werden nicht unterstützt.
 
-Dateien, die Kodiac nicht zuordnen oder lesen kann, stehen im Admin bei der Bibliothek unter „Probleme“. Falsch zugeordnete Titel lassen sich beim Titel unter „Zuordnung“ korrigieren.
+Dateien, die Kodiac nicht zuordnen oder lesen kann, meldet der Admin in der Bibliothek über der Liste. Falsch zugeordnete Filme und Serien lassen sich dort unter „Zuordnung“ korrigieren.
 
 ## Deployment
 
@@ -68,7 +68,7 @@ Voraussetzungen auf dem Server:
 docker compose up -d
 ```
 
-5. Im Admin unter „System > Einstellungen“ das kostenlose „API Read Access Token“ von [TMDB](https://www.themoviedb.org/settings/api) eintragen und unter „Mediathek > Bibliotheken“ die Bibliotheken anlegen.
+5. Im Admin unter „Einstellungen“ das kostenlose „API Read Access Token“ von [TMDB](https://www.themoviedb.org/settings/api) eintragen und unter „Mediathek“ die Bibliotheken anlegen.
 
 Ob die GPU erkannt wurde, zeigt das Dashboard im Admin.
 
