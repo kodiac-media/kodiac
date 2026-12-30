@@ -1,0 +1,254 @@
+import { EntityManager, ref } from "@mikro-orm/postgresql";
+import { Injectable, Logger } from "@nestjs/common";
+import { MediaServiceClient, MediaServiceError } from "@src/media/media-service.client";
+import type { components } from "@src/media/media-service.generated";
+
+import { Library } from "../entities/library.entity";
+import { LibraryScanError, LibraryScanStatus, MediaFileProblem, MetadataStatus, TitleType } from "../entities/library.enums";
+import { MediaFile } from "../entities/media-file.entity";
+import { Title } from "../entities/title.entity";
+import { normalizeName } from "../metadata/pick-best-match";
+import { TitleMetadataService } from "../metadata/title-metadata.service";
+
+type ListedFile = components["schemas"]["ListedFile"];
+type Detected = components["schemas"]["Detected"];
+type MediaInfo = components["schemas"]["MediaInfo"];
+
+const FILES_PER_ANALYSIS = 16;
+const PARALLEL_TITLES = 4;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const RETRY_NOT_FOUND_AFTER_MS = DAY_MS;
+const RELOAD_METADATA_AFTER_MS = 30 * DAY_MS;
+
+class ScanError extends Error {
+    constructor(readonly code: LibraryScanError) {
+        super(code);
+    }
+}
+
+@Injectable()
+export class LibraryScanService {
+    private readonly logger = new Logger(LibraryScanService.name);
+    // Scans run one after another, so that they don't compete for the disks
+    private queue: Promise<void> = Promise.resolve();
+
+    constructor(
+        private readonly entityManager: EntityManager,
+        private readonly mediaServiceClient: MediaServiceClient,
+        private readonly titleMetadataService: TitleMetadataService,
+    ) {}
+
+    /** Starts a scan in the background. Does nothing if the library is already being scanned. */
+    async start(library: Library): Promise<void> {
+        const startedScans = await this.entityManager
+            .fork()
+            .nativeUpdate(
+                Library,
+                { id: library.id, scanStatus: { $ne: LibraryScanStatus.running } },
+                { scanStatus: LibraryScanStatus.running, scanError: null },
+            );
+        if (startedScans > 0) {
+            this.queue = this.queue.then(() => this.run(library.id));
+        }
+    }
+
+    async startAll(): Promise<void> {
+        for (const library of await this.entityManager.fork().findAll(Library)) {
+            await this.start(library);
+        }
+    }
+
+    async markInterruptedScans(): Promise<void> {
+        await this.entityManager
+            .fork()
+            .nativeUpdate(
+                Library,
+                { scanStatus: LibraryScanStatus.running },
+                { scanStatus: LibraryScanStatus.failed, scanError: LibraryScanError.interrupted },
+            );
+    }
+
+    /** Waits for all scans that have been started. */
+    async waitForScans(): Promise<void> {
+        await this.queue;
+    }
+
+    private async run(libraryId: string): Promise<void> {
+        try {
+            const result = await this.scan(libraryId);
+            await this.finish(libraryId, result);
+        } catch (error) {
+            // Must not fail, because the next scan in the queue would not start
+            this.logger.error(`Cannot save the result of the scan of library ${libraryId}`, error);
+        }
+    }
+
+    private async scan(libraryId: string): Promise<LibraryScanError | null> {
+        try {
+            const library = await this.entityManager.fork().findOneOrFail(Library, libraryId);
+            const changedTitleIds = await this.syncFiles(library);
+            await this.refreshTitles(library, changedTitleIds);
+            return null;
+        } catch (error) {
+            this.logger.error(`Scan of library ${libraryId} failed`, error);
+            return getErrorCode(error);
+        }
+    }
+
+    private async finish(libraryId: string, scanError: LibraryScanError | null): Promise<void> {
+        await this.entityManager
+            .fork()
+            .nativeUpdate(
+                Library,
+                { id: libraryId },
+                scanError ? { scanStatus: LibraryScanStatus.failed, scanError } : { scanStatus: LibraryScanStatus.idle, scannedAt: new Date() },
+            );
+    }
+
+    /** Returns the IDs of the titles that got or lost files. */
+    private async syncFiles(library: Library): Promise<Set<string>> {
+        const { files: listed, unreadable } = await this.mediaServiceClient.listFiles({ folder: library.folder, type: library.type });
+        const em = this.entityManager.fork();
+        const known = await em.find(MediaFile, { library }, { fields: ["path", "size", "modifiedAtMs", "problem", "title"] });
+        if (listed.length === 0 && known.length > 0) {
+            throw new ScanError(LibraryScanError.folderEmpty);
+        }
+
+        const changedTitleIds = new Set<string>();
+        const knownByPath = new Map(known.map((file) => [file.path, file]));
+        const changed = listed.filter((file) => {
+            const existing = knownByPath.get(file.path);
+            return !existing || existing.size !== file.size || existing.modifiedAtMs !== file.modifiedAt || existing.problem;
+        });
+        for (let start = 0; start < changed.length; start += FILES_PER_ANALYSIS) {
+            await this.analyze(library, changed.slice(start, start + FILES_PER_ANALYSIS), changedTitleIds);
+        }
+
+        const listedPaths = new Set(listed.map(({ path }) => path));
+        const removed = known.filter(({ path }) => !listedPaths.has(path) && !unreadable.some((parent) => isBelow(path, parent)));
+        for (const file of removed) {
+            if (file.title) {
+                changedTitleIds.add(file.title.id);
+            }
+        }
+        await em.nativeDelete(MediaFile, { id: { $in: removed.map(({ id }) => id) } });
+
+        const emptyTitles = await em.find(Title, { library, files: { $none: {} } }, { fields: ["id"] });
+        await em.nativeDelete(Title, { id: { $in: emptyTitles.map(({ id }) => id) } });
+        return changedTitleIds;
+    }
+
+    private async analyze(library: Library, files: ListedFile[], changedTitleIds: Set<string>): Promise<void> {
+        const analyzed = await this.mediaServiceClient.analyzeFiles({ folder: library.folder, paths: files.map(({ path }) => path) });
+        const infoByPath = new Map(analyzed.map(({ path, info }) => [path, info]));
+
+        const em = this.entityManager.fork();
+        for (const { path, size, modifiedAt, detected } of files) {
+            const file =
+                (await em.findOne(MediaFile, { library, path })) ??
+                em.create(MediaFile, { library: ref(library), path, size, modifiedAtMs: modifiedAt });
+            if (file.title) {
+                changedTitleIds.add(file.title.id);
+            }
+
+            const info = infoByPath.get(path);
+            // Damaged files don't create titles, but a file that is unreadable for now keeps its title
+            const title = detected && (info || file.title) ? await this.findOrCreateTitle(em, library, detected) : null;
+            if (title) {
+                changedTitleIds.add(title.id);
+            }
+            em.assign(file, {
+                size,
+                modifiedAtMs: modifiedAt,
+                title,
+                detectedSeason: detected?.season ?? null,
+                detectedEpisodes: detected?.episodes ?? [],
+                ...getMediaInfo(info),
+                problem: getProblem(detected, info),
+            });
+            await em.flush();
+        }
+    }
+
+    private async findOrCreateTitle(em: EntityManager, library: Library, detected: Detected): Promise<Title> {
+        const type = TitleType[detected.type];
+        const detectedKey = [normalizeName(detected.title) || detected.title, detected.year].filter(Boolean).join("|");
+        const metadataId = detected.tmdbId ? String(detected.tmdbId) : undefined;
+
+        const existing = await em.findOne(Title, { library, type, detectedKey });
+        if (existing) {
+            if (metadataId && existing.metadataStatus !== MetadataStatus.matched) {
+                existing.metadataId = metadataId;
+            }
+            return existing;
+        }
+        return em.create(Title, {
+            library: ref(library),
+            type,
+            detectedKey,
+            detectedName: detected.title,
+            detectedYear: detected.year,
+            sortName: detected.title,
+            year: detected.year,
+            metadataId,
+        });
+    }
+
+    private async refreshTitles(library: Library, changedTitleIds: Set<string>): Promise<void> {
+        const now = Date.now();
+        const outdated = await this.entityManager.fork().find(
+            Title,
+            {
+                library,
+                $or: [
+                    { metadataStatus: { $in: [MetadataStatus.pending, MetadataStatus.failed] } },
+                    { metadataStatus: MetadataStatus.notFound, metadataLoadedAt: { $lt: new Date(now - RETRY_NOT_FOUND_AFTER_MS) } },
+                    { metadataStatus: MetadataStatus.matched, metadataLoadedAt: { $lt: new Date(now - RELOAD_METADATA_AFTER_MS) } },
+                    { metadataStatus: MetadataStatus.matched, metadataLoadedAt: null },
+                ],
+            },
+            { fields: ["id"] },
+        );
+
+        const ids = [...new Set([...changedTitleIds, ...outdated.map(({ id }) => id)])];
+        const refreshNext = async (): Promise<void> => {
+            for (let id = ids.pop(); id; id = ids.pop()) {
+                await this.titleMetadataService.refresh(id, { loadMetadata: true });
+            }
+        };
+        await Promise.all(Array.from({ length: PARALLEL_TITLES }, refreshNext));
+    }
+}
+
+/** An empty parent stands for the whole library. */
+function isBelow(path: string, parent: string): boolean {
+    return parent === "" || path === parent || path.startsWith(`${parent}/`);
+}
+
+function getProblem(detected: Detected | null | undefined, info: MediaInfo | null | undefined): MediaFileProblem | null {
+    if (!info) {
+        return MediaFileProblem.unreadable;
+    }
+    return detected ? null : MediaFileProblem.notRecognized;
+}
+
+function getMediaInfo(info: MediaInfo | null | undefined) {
+    return {
+        container: info?.container ?? null,
+        durationMs: info?.durationMs ?? null,
+        bitRate: info?.bitRate ?? null,
+        videoStreams: info?.videoStreams ?? [],
+        audioStreams: info?.audioStreams ?? [],
+        subtitleStreams: info?.subtitleStreams ?? [],
+    };
+}
+
+function getErrorCode(error: unknown): LibraryScanError {
+    if (error instanceof ScanError) {
+        return error.code;
+    }
+    if (error instanceof MediaServiceError) {
+        return error.status === 404 ? LibraryScanError.folderNotFound : LibraryScanError.mediaServiceUnavailable;
+    }
+    return LibraryScanError.unknown;
+}

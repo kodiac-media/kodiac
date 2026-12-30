@@ -1,0 +1,200 @@
+import { EntityManager, ref } from "@mikro-orm/postgresql";
+import { Injectable, Logger } from "@nestjs/common";
+
+import { Episode } from "../entities/episode.entity";
+import { EpisodeTranslation } from "../entities/episode-translation.entity";
+import { Language, languages, MetadataStatus, TitleType, TranslatedField } from "../entities/library.enums";
+import { Season } from "../entities/season.entity";
+import { Title } from "../entities/title.entity";
+import { TitleTranslation } from "../entities/title-translation.entity";
+import { type MetadataCandidate, MetadataProvider, type SeasonMetadata, type TitleMetadata } from "./metadata-provider";
+import { pickBestMatch } from "./pick-best-match";
+import { placeEpisode } from "./place-episodes";
+
+@Injectable()
+export class TitleMetadataService {
+    private readonly logger = new Logger(TitleMetadataService.name);
+
+    constructor(
+        private readonly entityManager: EntityManager,
+        private readonly metadataProvider: MetadataProvider,
+    ) {}
+
+    /** Assigns the files of the title to episodes and optionally loads its metadata. Errors of the metadata source are only logged. */
+    async refresh(titleId: string, { loadMetadata }: { loadMetadata: boolean }): Promise<void> {
+        const em = this.entityManager.fork();
+        const title = await em.findOne(Title, titleId, {
+            populate: ["translations", "seasons.episodes.translations", "seasons.episodes.files", "files.episodes"],
+        });
+        if (!title) {
+            return;
+        }
+
+        const shouldLoad = loadMetadata && (await this.metadataProvider.isConfigured());
+        const hasLoaded = shouldLoad && (await this.logErrors(title, () => this.loadTitle(em, title)));
+        this.placeFiles(em, title);
+        await em.flush();
+
+        if (hasLoaded && title.metadataStatus === MetadataStatus.matched) {
+            const hasLoadedSeasons = await this.logErrors(title, () => this.loadSeasons(em, title));
+            // Without a date, the next scan loads the metadata again
+            title.metadataLoadedAt = hasLoadedSeasons ? new Date() : null;
+            await em.flush();
+        }
+    }
+
+    async match(title: Title, metadataId: string): Promise<void> {
+        await this.entityManager
+            .fork()
+            .nativeUpdate(Title, { id: title.id }, { metadataId, metadataStatus: MetadataStatus.pending, metadataLoadedAt: null });
+        await this.refresh(title.id, { loadMetadata: true });
+    }
+
+    async search({ type, name, year }: { type: TitleType; name: string; year?: number | null }, language: Language): Promise<MetadataCandidate[]> {
+        return type === TitleType.movie
+            ? this.metadataProvider.searchMovies({ name, year, language })
+            : this.metadataProvider.searchSeries({ name, year, language });
+    }
+
+    private async logErrors(title: Title, load: () => Promise<void>): Promise<boolean> {
+        try {
+            await load();
+            return true;
+        } catch (error) {
+            this.logger.error(`Cannot load the metadata of title ${title.id}`, error);
+            if (title.metadataStatus !== MetadataStatus.matched) {
+                title.metadataStatus = MetadataStatus.failed;
+            }
+            return false;
+        }
+    }
+
+    private async loadTitle(em: EntityManager, title: Title): Promise<void> {
+        const metadataId = title.metadataId ?? (await this.findMatch(title))?.id;
+        const metadata = metadataId ? await this.getMetadata(title.type, metadataId) : null;
+        if (!metadataId || !metadata) {
+            title.metadataStatus = MetadataStatus.notFound;
+            title.metadataId = null;
+            title.metadataLoadedAt = new Date();
+            return;
+        }
+
+        const { translations, ...values } = metadata;
+        em.assign(title, { ...values, year: values.year ?? title.detectedYear, metadataId, metadataStatus: MetadataStatus.matched });
+        for (const language of languages) {
+            const translation = getOrCreateTranslation(em, title, language);
+            const { name, overview, genres } = translations[language];
+            translation.genres = genres;
+            if (!translation.lockedFields.includes(TranslatedField.name)) {
+                translation.name = name;
+            }
+            if (!translation.lockedFields.includes(TranslatedField.overview)) {
+                translation.overview = overview;
+            }
+        }
+        title.sortName = translations.en.name ?? metadata.originalName;
+    }
+
+    private getMetadata(type: TitleType, metadataId: string): Promise<TitleMetadata | null> {
+        return type === TitleType.movie ? this.metadataProvider.getMovie(metadataId) : this.metadataProvider.getSeries(metadataId);
+    }
+
+    private async findMatch({ type, detectedName: name, detectedYear: year }: Title): Promise<MetadataCandidate | undefined> {
+        // The year in the file name can differ by one, for example because of a later release in another country
+        const attempts = [...(year ? [year] : []), undefined].flatMap((searchYear) =>
+            [Language.en, Language.de].map((language) => ({ searchYear, language })),
+        );
+        for (const { searchYear, language } of attempts) {
+            const candidates = await this.search({ type, name, year: searchYear }, language);
+            const match = pickBestMatch(candidates, { name, year });
+            if (match) {
+                return match;
+            }
+        }
+        return undefined;
+    }
+
+    private placeFiles(em: EntityManager, title: Title): void {
+        if (title.type !== TitleType.series) {
+            return;
+        }
+
+        for (const file of title.files) {
+            const episodes = file.detectedEpisodes.map((episode) => {
+                const place = placeEpisode({ season: file.detectedSeason, episode }, title.seasonEpisodeCounts);
+                return getOrCreateEpisode(em, title, place);
+            });
+            file.episodes.set(episodes);
+        }
+
+        for (const season of title.seasons) {
+            const unused = season.episodes.getItems().filter((episode) => !title.files.exists((file) => file.episodes.contains(episode)));
+            if (unused.length === season.episodes.length) {
+                em.remove(season);
+            } else {
+                em.remove(unused);
+            }
+        }
+    }
+
+    private async loadSeasons(em: EntityManager, title: Title): Promise<void> {
+        const { metadataId } = title;
+        if (title.type !== TitleType.series || !metadataId) {
+            return;
+        }
+
+        const seasons = await em.find(Season, { title }, { populate: ["episodes.translations"] });
+        for (const season of seasons) {
+            const metadata = await this.metadataProvider.getSeason(metadataId, season.number);
+            if (metadata) {
+                applySeasonMetadata(em, season, metadata);
+            }
+        }
+    }
+}
+
+export function getOrCreateTranslation(em: EntityManager, title: Title, language: Language): TitleTranslation {
+    const existing = title.translations.getItems().find((translation) => translation.language === language);
+    if (existing) {
+        return existing;
+    }
+    const translation = em.create(TitleTranslation, { title: ref(title), language });
+    title.translations.add(translation);
+    return translation;
+}
+
+function getOrCreateEpisode(em: EntityManager, title: Title, place: { season: number; episode: number }): Episode {
+    let season = title.seasons.getItems().find(({ number }) => number === place.season);
+    if (!season) {
+        season = em.create(Season, { title: ref(title), number: place.season });
+        title.seasons.add(season);
+    }
+
+    let episode = season.episodes.getItems().find(({ number }) => number === place.episode);
+    if (!episode) {
+        episode = em.create(Episode, { season: ref(season), number: place.episode });
+        season.episodes.add(episode);
+    }
+    return episode;
+}
+
+function applySeasonMetadata(em: EntityManager, season: Season, metadata: SeasonMetadata): void {
+    season.posterPath = metadata.posterPath;
+    for (const episode of season.episodes) {
+        const episodeMetadata = metadata.episodes.find(({ number }) => number === episode.number);
+        if (!episodeMetadata) {
+            continue;
+        }
+
+        em.assign(episode, {
+            airDate: episodeMetadata.airDate,
+            runtimeMinutes: episodeMetadata.runtimeMinutes,
+            stillPath: episodeMetadata.stillPath,
+        });
+        for (const language of languages) {
+            const existing = episode.translations.getItems().find((translation) => translation.language === language);
+            const translation = existing ?? em.create(EpisodeTranslation, { episode: ref(episode), language });
+            em.assign(translation, episodeMetadata.translations[language]);
+        }
+    }
+}

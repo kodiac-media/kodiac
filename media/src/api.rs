@@ -1,31 +1,55 @@
-use std::sync::Arc;
+use std::{
+    io,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use axum::{
     Json, Router,
-    extract::{Request, State},
+    extract::{Query, Request, State},
     http::{StatusCode, header},
     middleware::{self, Next},
-    response::Response,
+    response::{IntoResponse, Response},
     routing::get,
 };
-use serde::Serialize;
+use futures_util::{StreamExt, stream};
+use serde::{Deserialize, Serialize};
 use subtle::ConstantTimeEq;
+use tokio::sync::Semaphore;
 use tower_http::trace::TraceLayer;
 use utoipa::{
-    Modify, OpenApi, ToSchema,
+    IntoParams, Modify, OpenApi, ToSchema,
     openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme},
 };
 use utoipa_axum::{router::OpenApiRouter, routes};
 
-use crate::ffmpeg::{Ffmpeg, VideoEncoder};
+use crate::{
+    ffmpeg::{Ffmpeg, VideoEncoder},
+    file_name::LibraryType,
+    library::{self, FileList},
+    probe::{self, MediaInfo},
+};
+
+const MAX_FILES_PER_ANALYSIS: usize = 100;
+/// More processes slow down hard disks, because they read from many places at once.
+const MAX_PARALLEL_PROBES: usize = 4;
 
 pub struct AppState {
-    pub token: String,
-    pub ffmpeg: Ffmpeg,
+    token: String,
+    ffmpeg: Ffmpeg,
+    ffprobe_path: PathBuf,
+    media_root: PathBuf,
+    probes: Semaphore,
+}
+
+impl AppState {
+    pub fn new(token: String, ffmpeg: Ffmpeg, ffprobe_path: PathBuf, media_root: PathBuf) -> Self {
+        Self { token, ffmpeg, ffprobe_path, media_root, probes: Semaphore::new(MAX_PARALLEL_PROBES) }
+    }
 }
 
 #[derive(OpenApi)]
-#[openapi(info(title = "Kodiac Media Service"), modifiers(&SecurityAddon))]
+#[openapi(info(title = "Kodiac Media Service"), components(schemas(LibraryType)), modifiers(&SecurityAddon))]
 struct ApiDoc;
 
 struct SecurityAddon;
@@ -39,7 +63,11 @@ impl Modify for SecurityAddon {
 
 /// Endpoints below `/internal` are only for the API. The reverse proxy must not expose them.
 fn internal_routes() -> OpenApiRouter<Arc<AppState>> {
-    OpenApiRouter::with_openapi(ApiDoc::openapi()).routes(routes!(status))
+    OpenApiRouter::with_openapi(ApiDoc::openapi())
+        .routes(routes!(status))
+        .routes(routes!(list_folders))
+        .routes(routes!(list_files))
+        .routes(routes!(analyze_files))
 }
 
 pub fn openapi() -> utoipa::openapi::OpenApi {
@@ -90,11 +118,152 @@ async fn status(State(state): State<Arc<AppState>>) -> Json<Status> {
     })
 }
 
+#[derive(Debug, Serialize, ToSchema)]
+struct ErrorBody {
+    message: String,
+}
+
+struct ApiError(StatusCode, String);
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (self.0, Json(ErrorBody { message: self.1 })).into_response()
+    }
+}
+
+impl From<io::Error> for ApiError {
+    fn from(error: io::Error) -> Self {
+        let status = match error.kind() {
+            io::ErrorKind::InvalidInput => StatusCode::BAD_REQUEST,
+            io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => StatusCode::NOT_FOUND,
+            _ => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        Self(status, error.to_string())
+    }
+}
+
+/// The file system can block for a long time, for example when a disk has to start.
+async fn run_blocking<T: Send + 'static>(task: impl FnOnce() -> io::Result<T> + Send + 'static) -> Result<T, ApiError> {
+    Ok(tokio::task::spawn_blocking(task).await.map_err(io::Error::other)??)
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+struct ListFoldersQuery {
+    /// Relative to the media root. Empty for the media root itself.
+    #[serde(default)]
+    path: String,
+}
+
+#[utoipa::path(
+    get,
+    path = "/internal/folders",
+    operation_id = "listFolders",
+    params(ListFoldersQuery),
+    responses(
+        (status = OK, body = Vec<String>, description = "Names of the folders in the given folder"),
+        (status = BAD_REQUEST, body = ErrorBody),
+        (status = UNAUTHORIZED),
+        (status = NOT_FOUND, body = ErrorBody),
+    ),
+    security(("serviceToken" = []))
+)]
+async fn list_folders(State(state): State<Arc<AppState>>, Query(query): Query<ListFoldersQuery>) -> Result<Json<Vec<String>>, ApiError> {
+    run_blocking(move || library::list_folders(&state.media_root, &query.path)).await.map(Json)
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+struct ListFilesQuery {
+    /// Folder of the library, relative to the media root
+    folder: String,
+    #[serde(rename = "type")]
+    #[param(rename = "type")]
+    library_type: LibraryType,
+}
+
+#[utoipa::path(
+    get,
+    path = "/internal/files",
+    operation_id = "listFiles",
+    params(ListFilesQuery),
+    responses(
+        (status = OK, body = FileList),
+        (status = BAD_REQUEST, body = ErrorBody),
+        (status = UNAUTHORIZED),
+        (status = NOT_FOUND, body = ErrorBody),
+    ),
+    security(("serviceToken" = []))
+)]
+async fn list_files(State(state): State<Arc<AppState>>, Query(query): Query<ListFilesQuery>) -> Result<Json<FileList>, ApiError> {
+    run_blocking(move || library::list_files(&state.media_root, &query.folder, query.library_type)).await.map(Json)
+}
+
+#[derive(Deserialize, ToSchema)]
+struct AnalyzeFilesRequest {
+    /// Folder of the library, relative to the media root
+    folder: String,
+    /// Relative to the folder of the library
+    #[schema(max_items = 100)]
+    paths: Vec<String>,
+}
+
+#[derive(Serialize, ToSchema)]
+struct AnalyzedFile {
+    path: String,
+    /// Missing if the file cannot be read
+    info: Option<MediaInfo>,
+}
+
+#[utoipa::path(
+    post,
+    path = "/internal/analyze",
+    operation_id = "analyzeFiles",
+    request_body = AnalyzeFilesRequest,
+    responses(
+        (status = OK, body = Vec<AnalyzedFile>, description = "One entry per path, in the same order"),
+        (status = BAD_REQUEST, body = ErrorBody),
+        (status = UNAUTHORIZED),
+    ),
+    security(("serviceToken" = []))
+)]
+async fn analyze_files(
+    State(state): State<Arc<AppState>>,
+    Json(request): Json<AnalyzeFilesRequest>,
+) -> Result<Json<Vec<AnalyzedFile>>, ApiError> {
+    if request.paths.len() > MAX_FILES_PER_ANALYSIS {
+        return Err(ApiError(StatusCode::BAD_REQUEST, format!("At most {MAX_FILES_PER_ANALYSIS} files can be analyzed at once")));
+    }
+
+    let folder = &request.folder;
+    let files = stream::iter(request.paths)
+        .map(|path| async {
+            let info = analyze_file(&state, folder, &path).await;
+            if let Err(error) = &info {
+                tracing::warn!(folder, path, error = format!("{error:#}"), "Cannot analyze a file");
+            }
+            AnalyzedFile { path, info: info.ok() }
+        })
+        .buffered(MAX_PARALLEL_PROBES)
+        .collect()
+        .await;
+    Ok(Json(files))
+}
+
+async fn analyze_file(state: &AppState, folder: &str, path: &str) -> anyhow::Result<MediaInfo> {
+    let _permit = state.probes.acquire().await?;
+    let file = library::resolve(&state.media_root, Path::new(folder).join(path))?;
+    probe::probe(&state.ffprobe_path, &file).await
+}
+
 #[cfg(test)]
 mod tests {
-    use axum::body::Body;
+    use std::fs;
+
+    use axum::{body::Body, http::Method};
     use http_body_util::BodyExt;
     use serde_json::{Value, json};
+    use tempfile::tempdir;
     use tower::ServiceExt;
 
     use super::*;
@@ -102,10 +271,14 @@ mod tests {
 
     const TOKEN: &str = "test-token-with-enough-characters";
 
-    fn test_router() -> Router {
+    fn router_with_media(media_root: &Path) -> Router {
         let encoder = VideoEncoder { name: "h264_nvenc".into(), codec: VideoCodec::H264, hardware: true };
         let ffmpeg = Ffmpeg { version: "7.1".into(), encoders: vec![encoder] };
-        router(Arc::new(AppState { token: TOKEN.into(), ffmpeg }))
+        router(Arc::new(AppState::new(TOKEN.into(), ffmpeg, "ffprobe".into(), media_root.into())))
+    }
+
+    fn test_router() -> Router {
+        router_with_media(Path::new("/does/not/exist"))
     }
 
     async fn get_status(authorization: Option<&str>) -> Response {
@@ -114,6 +287,59 @@ mod tests {
             request = request.header(header::AUTHORIZATION, authorization);
         }
         test_router().oneshot(request.body(Body::empty()).unwrap()).await.unwrap()
+    }
+
+    async fn send(media_root: &Path, method: Method, uri: &str, body: Option<Value>) -> (StatusCode, Value) {
+        let request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header(header::AUTHORIZATION, format!("Bearer {TOKEN}"))
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(body.map_or_else(Body::empty, |body| Body::from(body.to_string())))
+            .unwrap();
+        let response = router_with_media(media_root).oneshot(request).await.unwrap();
+        let status = response.status();
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        (status, serde_json::from_slice(&body).unwrap())
+    }
+
+    #[tokio::test]
+    async fn lists_folders_and_files() {
+        let root = tempdir().unwrap();
+        fs::create_dir(root.path().join("movies")).unwrap();
+        fs::write(root.path().join("movies/Heat (1995).mkv"), "video").unwrap();
+
+        assert_eq!(send(root.path(), Method::GET, "/internal/folders", None).await, (StatusCode::OK, json!(["movies"])));
+
+        let (status, list) = send(root.path(), Method::GET, "/internal/files?folder=movies&type=movies", None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(list["files"][0]["path"], "Heat (1995).mkv");
+        assert_eq!(
+            list["files"][0]["detected"],
+            json!({ "type": "movie", "title": "Heat", "year": 1995, "season": null, "episodes": [], "tmdbId": null })
+        );
+    }
+
+    #[tokio::test]
+    async fn reports_wrong_folders() {
+        let root = tempdir().unwrap();
+
+        let (status, body) = send(root.path(), Method::GET, "/internal/files?folder=missing&type=movies", None).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert!(body["message"].is_string());
+        assert_eq!(send(root.path(), Method::GET, "/internal/folders?path=..", None).await.0, StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn reports_files_that_cannot_be_analyzed() {
+        let root = tempdir().unwrap();
+        fs::write(root.path().join("broken.mkv"), "no video").unwrap();
+
+        let body = json!({ "folder": "", "paths": ["broken.mkv", "/etc/passwd"] });
+        let (status, files) = send(root.path(), Method::POST, "/internal/analyze", Some(body)).await;
+
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(files, json!([{ "path": "broken.mkv", "info": null }, { "path": "/etc/passwd", "info": null }]));
     }
 
     #[tokio::test]

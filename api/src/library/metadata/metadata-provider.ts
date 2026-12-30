@@ -1,0 +1,60 @@
+import type { Language } from "../entities/library.enums";
+import type { SeasonEpisodeCount } from "../entities/title.entity";
+
+interface TranslatedText {
+    name: string | null;
+    overview: string | null;
+}
+
+export interface MetadataCandidate {
+    id: string;
+    name: string;
+    originalName: string;
+    year: number | null;
+    overview: string | null;
+}
+
+export interface TitleMetadata {
+    originalName: string;
+    year: number | null;
+    runtimeMinutes: number | null;
+    posterPath: string | null;
+    backdropPath: string | null;
+    /** Empty for movies, without specials */
+    seasonEpisodeCounts: SeasonEpisodeCount[];
+    translations: Record<Language, TranslatedText & { genres: string[] }>;
+}
+
+interface EpisodeMetadata {
+    number: number;
+    airDate: string | null;
+    runtimeMinutes: number | null;
+    stillPath: string | null;
+    translations: Record<Language, TranslatedText>;
+}
+
+export interface SeasonMetadata {
+    posterPath: string | null;
+    episodes: EpisodeMetadata[];
+}
+
+export interface SearchOptions {
+    name: string;
+    year?: number | null;
+    language: Language;
+}
+
+/** Source of titles, descriptions and images. The IDs are only valid for the same provider. */
+export abstract class MetadataProvider {
+    abstract isConfigured(): Promise<boolean>;
+
+    abstract searchMovies(options: SearchOptions): Promise<MetadataCandidate[]>;
+    abstract searchSeries(options: SearchOptions): Promise<MetadataCandidate[]>;
+
+    /** The following methods return `null` if the ID does not exist. */
+    abstract getMovie(id: string): Promise<TitleMetadata | null>;
+    abstract getSeries(id: string): Promise<TitleMetadata | null>;
+    abstract getSeason(seriesId: string, season: number): Promise<SeasonMetadata | null>;
+
+    abstract getImageUrl(path: string, type: "poster" | "backdrop"): string;
+}

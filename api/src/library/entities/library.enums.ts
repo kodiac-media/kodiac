@@ -1,0 +1,69 @@
+import { registerEnumType } from "@nestjs/graphql";
+
+export enum LibraryType {
+    movies = "movies",
+    series = "series",
+    anime = "anime",
+}
+registerEnumType(LibraryType, { name: "LibraryType" });
+
+export enum LibraryScanStatus {
+    idle = "idle",
+    running = "running",
+    failed = "failed",
+}
+registerEnumType(LibraryScanStatus, { name: "LibraryScanStatus" });
+
+export enum LibraryScanError {
+    mediaServiceUnavailable = "mediaServiceUnavailable",
+    folderNotFound = "folderNotFound",
+    folderEmpty = "folderEmpty",
+    interrupted = "interrupted",
+    unknown = "unknown",
+}
+registerEnumType(LibraryScanError, {
+    name: "LibraryScanError",
+    valuesMap: {
+        folderEmpty: { description: "The library has files, but its folder is empty now. The disk is probably not mounted." },
+        interrupted: { description: "The API was stopped during the scan" },
+    },
+});
+
+export enum TitleType {
+    movie = "movie",
+    series = "series",
+}
+registerEnumType(TitleType, { name: "TitleType" });
+
+export enum MetadataStatus {
+    pending = "pending",
+    matched = "matched",
+    notFound = "notFound",
+    failed = "failed",
+}
+registerEnumType(MetadataStatus, { name: "MetadataStatus" });
+
+export enum Language {
+    de = "de",
+    en = "en",
+}
+registerEnumType(Language, { name: "Language" });
+export const languages = Object.values(Language);
+
+export enum TranslatedField {
+    name = "name",
+    overview = "overview",
+}
+registerEnumType(TranslatedField, { name: "TranslatedField" });
+
+export enum MediaFileProblem {
+    notRecognized = "notRecognized",
+    unreadable = "unreadable",
+}
+registerEnumType(MediaFileProblem, {
+    name: "MediaFileProblem",
+    valuesMap: {
+        notRecognized: { description: "The path contains no title or no episode number" },
+        unreadable: { description: "ffprobe cannot read the file" },
+    },
+});

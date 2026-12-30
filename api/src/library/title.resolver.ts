@@ -1,0 +1,145 @@
+import { AffectedEntity, gqlArgsToMikroOrmQuery, gqlSortToMikroOrmOrderBy, RequiredPermission } from "@dextinity/cms-api";
+import { EntityManager, type FilterQuery } from "@mikro-orm/postgresql";
+import { Inject } from "@nestjs/common";
+import { Args, ID, Int, Mutation, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
+import { Config } from "@src/config/config";
+import { CONFIG } from "@src/config/config.module";
+import { basename } from "path";
+
+import { MetadataCandidate } from "./dto/metadata-candidate.object";
+import { PaginatedTitles } from "./dto/paginated-titles";
+import { TitleUpdateInput } from "./dto/title.input";
+import { TitlesArgs } from "./dto/titles.args";
+import { Library } from "./entities/library.entity";
+import { Language } from "./entities/library.enums";
+import { MediaFile } from "./entities/media-file.entity";
+import { Season } from "./entities/season.entity";
+import { Title } from "./entities/title.entity";
+import { TitleTranslation } from "./entities/title-translation.entity";
+import { MetadataProvider } from "./metadata/metadata-provider";
+import { TitleMetadataService } from "./metadata/title-metadata.service";
+import { TitleService } from "./title.service";
+
+@Resolver(() => Title)
+@RequiredPermission(["library"], { skipScopeCheck: true })
+export class TitleResolver {
+    constructor(
+        @Inject(CONFIG) private readonly config: Config,
+        private readonly entityManager: EntityManager,
+        private readonly metadataProvider: MetadataProvider,
+        private readonly titleMetadataService: TitleMetadataService,
+        private readonly titleService: TitleService,
+    ) {}
+
+    @Query(() => Title)
+    @AffectedEntity(Title)
+    async title(@Args("id", { type: () => ID }) id: string): Promise<Title> {
+        return this.entityManager.findOneOrFail(Title, id);
+    }
+
+    @Query(() => PaginatedTitles)
+    async titles(@Args() { search, filter, sort, offset, limit }: TitlesArgs): Promise<PaginatedTitles> {
+        const where = gqlArgsToMikroOrmQuery({ filter }, this.entityManager.getMetadata(Title)) as FilterQuery<Title>;
+        const [titles, totalCount] = await this.entityManager.findAndCount(
+            Title,
+            { $and: [where, ...(search ? [this.titleService.getSearchQuery(search)] : [])] },
+            { offset, limit, orderBy: gqlSortToMikroOrmOrderBy(sort) },
+        );
+        return new PaginatedTitles(titles, totalCount);
+    }
+
+    @Query(() => Boolean, { description: "Whether titles, descriptions and images can be loaded" })
+    async isMetadataSourceConfigured(): Promise<boolean> {
+        return this.metadataProvider.isConfigured();
+    }
+
+    @Query(() => [MetadataCandidate], { description: "Searches the metadata source for entries that fit the title" })
+    @AffectedEntity(Title, { idArg: "titleId" })
+    async metadataCandidates(
+        @Args("titleId", { type: () => ID }) titleId: string,
+        @Args("search") search: string,
+        @Args("language", { type: () => Language }) language: Language,
+    ): Promise<MetadataCandidate[]> {
+        const { type } = await this.entityManager.findOneOrFail(Title, titleId);
+        return this.titleMetadataService.search({ type, name: search }, language);
+    }
+
+    @Mutation(() => Title)
+    @AffectedEntity(Title)
+    async updateTitle(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("input", { type: () => TitleUpdateInput }) input: TitleUpdateInput,
+    ): Promise<Title> {
+        const title = await this.entityManager.findOneOrFail(Title, id, { populate: ["translations"] });
+        const hasUnlockedFields = this.titleService.updateTranslations(title, input.translations);
+        await this.entityManager.flush();
+        return hasUnlockedFields ? this.refresh(title) : title;
+    }
+
+    @Mutation(() => Title, { description: "Assigns the title to an entry of the metadata source and loads it" })
+    @AffectedEntity(Title)
+    async matchTitle(@Args("id", { type: () => ID }) id: string, @Args("metadataId", { type: () => ID }) metadataId: string): Promise<Title> {
+        const title = await this.entityManager.findOneOrFail(Title, id);
+        await this.titleMetadataService.match(title, metadataId);
+        return this.reload(title);
+    }
+
+    @Mutation(() => Title, { description: "Loads the metadata again. Keeps manual changes." })
+    @AffectedEntity(Title)
+    async refreshTitle(@Args("id", { type: () => ID }) id: string): Promise<Title> {
+        return this.refresh(await this.entityManager.findOneOrFail(Title, id));
+    }
+
+    @ResolveField(() => String, { description: "Falls back to English, the original name and the name from the path" })
+    async name(@Parent() title: Title, @Args("language", { type: () => Language, defaultValue: Language.en }) language: Language): Promise<string> {
+        const translations = await title.translations.loadItems();
+        const getName = (wanted: Language) => translations.find((translation) => translation.language === wanted)?.name;
+        return getName(language) || getName(Language.en) || title.originalName || title.detectedName;
+    }
+
+    @ResolveField(() => Library)
+    async library(@Parent() title: Title): Promise<Library> {
+        return title.library.loadOrFail();
+    }
+
+    @ResolveField(() => [TitleTranslation])
+    async translations(@Parent() title: Title): Promise<TitleTranslation[]> {
+        return title.translations.loadItems();
+    }
+
+    @ResolveField(() => [Season])
+    async seasons(@Parent() title: Title): Promise<Season[]> {
+        return title.seasons.loadItems();
+    }
+
+    @ResolveField(() => [MediaFile])
+    async files(@Parent() title: Title): Promise<MediaFile[]> {
+        return title.files.loadItems();
+    }
+
+    @ResolveField(() => String, { nullable: true })
+    posterUrl(@Parent() title: Title, @Args("width", { type: () => Int }) width: number): string | null {
+        return this.getImageUrl(title, "poster", title.posterPath, width);
+    }
+
+    @ResolveField(() => String, { nullable: true })
+    backdropUrl(@Parent() title: Title, @Args("width", { type: () => Int }) width: number): string | null {
+        return this.getImageUrl(title, "backdrop", title.backdropPath, width);
+    }
+
+    /** The version changes with the image, so that browsers can cache the response for a long time. */
+    private getImageUrl({ id }: Title, type: string, path: string | null | undefined, width: number): string | null {
+        return path ? `${this.config.apiUrl}/title-images/${id}/${type}/${width}?version=${encodeURIComponent(basename(path))}` : null;
+    }
+
+    private async refresh(title: Title): Promise<Title> {
+        await this.titleMetadataService.refresh(title.id, { loadMetadata: true });
+        return this.reload(title);
+    }
+
+    private async reload({ id }: Title): Promise<Title> {
+        // The metadata service changes the title with its own entity manager
+        this.entityManager.clear();
+        return this.entityManager.findOneOrFail(Title, id);
+    }
+}

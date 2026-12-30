@@ -7,6 +7,17 @@ input AttachedDocumentInput {
   type: String!
 }
 
+type AudioStream {
+  channels: Int!
+  codec: String!
+  index: Int!
+  isDefault: Boolean!
+
+  """Language code from the file, usually ISO 639-2"""
+  language: String
+  title: String
+}
+
 """
 The `BigInt` scalar type represents non-fractional signed whole numeric values.
 """
@@ -257,12 +268,31 @@ interface DocumentInterface {
   updatedAt: DateTime!
 }
 
+enum DynamicRange {
+  dolbyVision
+  hdr10
+  hlg
+  sdr
+}
+
 type EntityInfo {
   entityName: String!
   id: String!
   name: String!
   secondaryInformation: String
   visible: Boolean!
+}
+
+type Episode {
+  """Date in the format `YYYY-MM-DD`"""
+  airDate: String
+  files: [MediaFile!]!
+  id: ID!
+
+  """Falls back to English"""
+  name(language: Language! = en): String
+  number: Int!
+  runtimeMinutes: Int
 }
 
 input FileFilterInput {
@@ -302,6 +332,12 @@ input FolderFilterInput {
   searchText: String
 }
 
+input IdFilter {
+  equal: ID
+  isAnyOf: [ID!]
+  notEqual: ID
+}
+
 type ImageCropArea {
   focalPoint: FocalPoint!
   height: Float
@@ -322,6 +358,89 @@ input ImageCropAreaInput {
 The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
 """
 scalar JSONObject @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
+
+enum Language {
+  de
+  en
+}
+
+type Library {
+  createdAt: DateTime!
+
+  """Relative to the media root"""
+  folder: String!
+  id: ID!
+  name: String!
+  problemCount: Int!
+
+  """At most 500 files that could not be added"""
+  problemFiles: [MediaFile!]!
+  scanError: LibraryScanError
+  scanStatus: LibraryScanStatus!
+
+  """End of the last successful scan"""
+  scannedAt: DateTime
+  titleCount: Int!
+  type: LibraryType!
+  updatedAt: DateTime!
+}
+
+input LibraryInput {
+  """Relative to the media root"""
+  folder: String!
+  name: String!
+  type: LibraryType!
+}
+
+type LibraryMutationError {
+  code: LibraryMutationErrorCode!
+  field: String
+}
+
+enum LibraryMutationErrorCode {
+  """
+  The folder, a folder above or a folder below belongs to another library
+  """
+  folderInUse
+  folderNotFound
+  mediaServiceUnavailable
+}
+
+type LibraryPayload {
+  errors: [LibraryMutationError!]!
+  library: Library
+}
+
+enum LibraryScanError {
+  """
+  The library has files, but its folder is empty now. The disk is probably not mounted.
+  """
+  folderEmpty
+  folderNotFound
+
+  """The API was stopped during the scan"""
+  interrupted
+  mediaServiceUnavailable
+  unknown
+}
+
+enum LibraryScanStatus {
+  failed
+  idle
+  running
+}
+
+enum LibraryType {
+  anime
+  movies
+  series
+}
+
+input LibraryUpdateInput {
+  """Relative to the media root"""
+  folder: String!
+  name: String!
+}
 
 input LicenseInput {
   author: String
@@ -354,15 +473,90 @@ input LinkInput {
   content: LinkBlockInput!
 }
 
+input ManyToOneFilter {
+  equal: ID
+  isAnyOf: [ID!]
+  notEqual: ID
+}
+
 type MappedFile {
   copy: DamFile!
   rootFile: DamFile!
+}
+
+type MediaFile {
+  audioStreams: [AudioStream!]!
+
+  """In bits per second"""
+  bitRate: Float
+  container: String
+  createdAt: DateTime!
+  durationMs: Float
+  id: ID!
+
+  """Relative to the folder of the library"""
+  path: String!
+  problem: MediaFileProblem
+
+  """In bytes"""
+  size: Float!
+  subtitleStreams: [SubtitleStream!]!
+  videoStreams: [VideoStream!]!
+}
+
+enum MediaFileProblem {
+  """The path contains no title or no episode number"""
+  notRecognized
+
+  """ffprobe cannot read the file"""
+  unreadable
 }
 
 type MediaServiceStatus {
   ffmpegVersion: String!
   version: String!
   videoEncoders: [VideoEncoder!]!
+}
+
+type MetadataCandidate {
+  id: ID!
+  name: String!
+  originalName: String!
+  overview: String
+  year: Int
+}
+
+type MetadataSettings {
+  """The token itself cannot be read"""
+  hasTmdbAccessToken: Boolean!
+}
+
+input MetadataSettingsInput {
+  """`null` removes the token"""
+  tmdbAccessToken: String
+}
+
+type MetadataSettingsMutationError {
+  code: MetadataSettingsMutationErrorCode!
+  field: String
+}
+
+enum MetadataSettingsMutationErrorCode {
+  tmdbUnavailable
+  tokenRejected
+}
+
+enum MetadataStatus {
+  failed
+  matched
+  notFound
+  pending
+}
+
+input MetadataStatusEnumFilter {
+  equal: MetadataStatus
+  isAnyOf: [MetadataStatus!]
+  notEqual: MetadataStatus
 }
 
 input MovePageTreeNodesByNeighbourInput {
@@ -382,38 +576,68 @@ type Mutation {
   copyFilesToScope(fileIds: [ID!]!, inboxFolderId: ID!): CopyFilesResponse!
   createDamFolder(input: CreateDamFolderInput!, scope: DamScopeInput! = {}): DamFolder!
   createDamMediaAlternative(alternative: ID!, for: ID!, input: DamMediaAlternativeInput!): DamMediaAlternative!
+
+  """Creates a library and starts its first scan"""
+  createLibrary(input: LibraryInput!): LibraryPayload!
   createPageTreeNode(category: String!, input: PageTreeNodeCreateInput!, scope: PageTreeNodeScopeInput!): PageTreeNode!
   createRedirect(input: RedirectInput!, scope: RedirectScopeInput!): Redirect!
   currentUserSignOut: String!
   deleteDamFile(id: ID!): Boolean!
   deleteDamFolder(id: ID!): Boolean!
   deleteDamMediaAlternative(id: ID!): Boolean!
+
+  """Deletes the library with its titles. The files stay on the disk."""
+  deleteLibrary(id: ID!): Boolean!
   deletePageTreeNode(id: ID!): Boolean!
   deleteRedirect(id: ID!): Boolean!
   deleteRedirects(ids: [ID!]!): Boolean!
+
+  """Assigns the title to an entry of the metadata source and loads it"""
+  matchTitle(id: ID!, metadataId: ID!): Title!
   moveDamFiles(fileIds: [ID!]!, targetFolderId: ID): [DamFile!]!
   moveDamFolders(folderIds: [ID!]!, scope: DamScopeInput! = {}, targetFolderId: ID): [DamFolder!]!
   movePageTreeNodesByNeighbour(ids: [ID!]!, input: MovePageTreeNodesByNeighbourInput!): [PageTreeNode!]!
   movePageTreeNodesByPos(ids: [ID!]!, input: MovePageTreeNodesByPosInput!): [PageTreeNode!]!
+
+  """Loads the metadata again. Keeps manual changes."""
+  refreshTitle(id: ID!): Title!
   restoreDamFile(id: ID!): DamFile!
   restoreDamFiles(ids: [ID!]!): [DamFile!]!
   saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
   savePage(attachedPageTreeNodeId: ID, input: PageInput!, lastUpdatedAt: DateTime, pageId: ID!): Page!
+
+  """Starts a scan in the background"""
+  scanLibrary(id: ID!): Library!
   updateDamFile(id: ID!, input: UpdateDamFileInput!): DamFile!
   updateDamFolder(id: ID!, input: UpdateDamFolderInput!): DamFolder!
   updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
   updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput! = {}): DamSettings!
+  updateLibrary(id: ID!, input: LibraryUpdateInput!): LibraryPayload!
+  updateMetadataSettings(input: MetadataSettingsInput!): UpdateMetadataSettingsPayload!
   updatePageTreeNode(id: ID!, input: PageTreeNodeUpdateInput!): PageTreeNode!
   updatePageTreeNodeCategory(category: String!, id: ID!): PageTreeNode!
   updatePageTreeNodeSlug(id: ID!, slug: String!): PageTreeNode!
   updatePageTreeNodeVisibility(id: ID!, input: PageTreeNodeUpdateVisibilityInput!): PageTreeNode!
   updateRedirect(id: ID!, input: RedirectInput!, lastUpdatedAt: DateTime): Redirect!
   updateRedirectActiveness(id: ID!, input: RedirectUpdateActivenessInput!): Redirect!
+  updateTitle(id: ID!, input: TitleUpdateInput!): Title!
   userPermissionsCreatePermission(input: UserPermissionInput!, userId: String!): UserPermission!
   userPermissionsDeletePermission(id: ID!): Boolean!
   userPermissionsUpdateContentScopes(input: UserContentScopesInput!, userId: String!): Boolean!
   userPermissionsUpdateOverrideContentScopes(input: UserPermissionOverrideContentScopesInput!): UserPermission!
   userPermissionsUpdatePermission(id: String!, input: UserPermissionInput!): UserPermission!
+}
+
+input NumberFilter {
+  equal: Float
+  greaterThan: Float
+  greaterThanEqual: Float
+  isAnyOf: [Float!]
+  isEmpty: Boolean
+  isNotEmpty: Boolean
+  lowerThan: Float
+  lowerThanEqual: Float
+  notEqual: Float
 }
 
 type Page implements DocumentInterface {
@@ -547,6 +771,11 @@ type PaginatedRedirects {
   totalCount: Int!
 }
 
+type PaginatedTitles {
+  nodes: [Title!]!
+  totalCount: Int!
+}
+
 enum Permission {
   blockPreview
   builds
@@ -556,9 +785,11 @@ enum Permission {
   fileUploads
   fullTextSearch
   impersonation
+  library
   mediaService
   pageTree
   prelogin
+  settings
   sitePreview
   translation
   userPermissions
@@ -601,11 +832,25 @@ type Query {
   damMediaAlternatives(alternative: ID, for: ID, limit: Int! = 25, offset: Int! = 0, search: String, sort: [DamMediaAlternativeSort!], type: DamMediaAlternativeType): PaginatedDamMediaAlternatives!
   damSettings(scope: DamScopeInput! = {}): DamSettings
   findCopiesOfFileInScope(id: ID!, imageCropArea: ImageCropAreaInput, scope: DamScopeInput! = {}): [DamFile!]!
+
+  """Whether titles, descriptions and images can be loaded"""
+  isMetadataSourceConfigured: Boolean!
+  libraries: [Library!]!
+  library(id: ID!): Library!
   link(id: ID!): Link
   mainMenu(scope: PageTreeNodeScopeInput!): [PageTreeNode!]!
 
+  """
+  Names of the folders in a folder below the media root. Empty if the folder does not exist, `null` if the media service cannot be reached.
+  """
+  mediaFolders(parent: String! = ""): [String!]
+
   """Null if the media service cannot be reached"""
   mediaServiceStatus: MediaServiceStatus
+
+  """Searches the metadata source for entries that fit the title"""
+  metadataCandidates(language: Language!, search: String!, titleId: ID!): [MetadataCandidate!]!
+  metadataSettings: MetadataSettings!
   page(id: ID!): Page!
   pageTreeNode(id: ID!): PageTreeNode
   pageTreeNodeByPath(path: String!, scope: PageTreeNodeScopeInput!): PageTreeNode
@@ -618,6 +863,8 @@ type Query {
   redirectSourceAvailable(scope: RedirectScopeInput!, source: String!): Boolean!
   redirects(active: Boolean, query: String, scope: RedirectScopeInput!, sortColumnName: String, sortDirection: SortDirection! = ASC, type: RedirectGenerationType): [Redirect!]! @deprecated(reason: "Use paginatedRedirects instead. Will be removed in the next version.")
   sitePreviewJwt(includeInvisible: Boolean!, path: String!, scope: JSONObject!): String!
+  title(id: ID!): Title!
+  titles(filter: TitleFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [TitleSort!]! = [{direction: ASC, field: sortName}]): PaginatedTitles!
   userPermissionsAvailableContentScopeDimensions: [ContentScopeDimension!]!
   userPermissionsAvailableContentScopes: [ContentScopeWithLabel!]!
   userPermissionsAvailablePermissions: [String!]!
@@ -718,6 +965,14 @@ input RedirectUpdateActivenessInput {
   active: Boolean!
 }
 
+type Season {
+  episodes: [Episode!]!
+  id: ID!
+
+  """0 for specials"""
+  number: Int!
+}
+
 """Seo root block data"""
 scalar SeoBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
@@ -753,6 +1008,118 @@ input StringFilter {
   startsWith: String
 }
 
+type SubtitleStream {
+  codec: String!
+  index: Int!
+  isDefault: Boolean!
+  isForced: Boolean!
+
+  """Language code from the file, usually ISO 639-2"""
+  language: String
+  title: String
+}
+
+type Title {
+  backdropUrl(width: Int!): String
+  createdAt: DateTime!
+
+  """Read from the path of the files"""
+  detectedName: String!
+
+  """Read from the path of the files"""
+  detectedYear: Int
+  files: [MediaFile!]!
+  id: ID!
+  library: Library!
+
+  """ID in the metadata source"""
+  metadataId: String
+
+  """Last search or load in the metadata source"""
+  metadataLoadedAt: DateTime
+  metadataStatus: MetadataStatus!
+
+  """Falls back to English, the original name and the name from the path"""
+  name(language: Language! = en): String!
+  originalName: String
+  posterUrl(width: Int!): String
+  runtimeMinutes: Int
+  seasons: [Season!]!
+  translations: [TitleTranslation!]!
+  type: TitleType!
+  updatedAt: DateTime!
+  year: Int
+}
+
+input TitleFilter {
+  and: [TitleFilter!]
+  createdAt: DateTimeFilter
+  id: IdFilter
+  library: ManyToOneFilter
+  metadataStatus: MetadataStatusEnumFilter
+  or: [TitleFilter!]
+  type: TitleTypeEnumFilter
+  updatedAt: DateTimeFilter
+  year: NumberFilter
+}
+
+input TitleSort {
+  direction: SortDirection! = ASC
+  field: TitleSortField!
+}
+
+enum TitleSortField {
+  createdAt
+  id
+  library_name
+  metadataStatus
+  sortName
+  type
+  updatedAt
+  year
+}
+
+type TitleTranslation {
+  genres: [String!]!
+  id: ID!
+  language: Language!
+
+  """Changed manually, therefore not overwritten by the metadata source"""
+  lockedFields: [TranslatedField!]!
+  name: String
+  overview: String
+}
+
+input TitleTranslationInput {
+  language: Language!
+
+  """Uses the name from the metadata source if empty"""
+  name: String
+
+  """Uses the overview from the metadata source if empty"""
+  overview: String
+}
+
+enum TitleType {
+  movie
+  series
+}
+
+input TitleTypeEnumFilter {
+  equal: TitleType
+  isAnyOf: [TitleType!]
+  notEqual: TitleType
+}
+
+input TitleUpdateInput {
+  translations: [TitleTranslationInput!]!
+}
+
+enum TranslatedField {
+  name
+  overview
+}
+
 input UpdateDamFileInput {
   aiContentType: DamFileAiContentType
   altText: String
@@ -771,6 +1138,10 @@ input UpdateDamFolderInput {
 
 input UpdateImageFileInput {
   cropArea: ImageCropAreaInput
+}
+
+type UpdateMetadataSettingsPayload {
+  errors: [MetadataSettingsMutationError!]!
 }
 
 input UserContentScopesInput {
@@ -853,6 +1224,17 @@ type VideoEncoder {
   codec: VideoCodec!
   hardware: Boolean!
   name: String!
+}
+
+type VideoStream {
+  bitDepth: Int!
+  codec: String!
+  dynamicRange: DynamicRange!
+  frameRate: Float
+  height: Int!
+  index: Int!
+  profile: String
+  width: Int!
 }
 
 type Warning {

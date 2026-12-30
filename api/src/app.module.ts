@@ -37,6 +37,7 @@ import { Config } from "./config/config";
 import { ConfigModule } from "./config/config.module";
 import { DamFile } from "./dam/entities/dam-file.entity";
 import { DamFolder } from "./dam/entities/dam-folder.entity";
+import { LibraryModule } from "./library/library.module";
 import { MediaModule } from "./media/media.module";
 import { MenusModule } from "./menus/menus.module";
 
@@ -130,6 +131,7 @@ export class AppModule {
                 }),
                 DefaultSiteModule,
                 HealthcheckModule,
+                LibraryModule,
                 MediaModule,
                 MenusModule,
                 DependenciesModule,

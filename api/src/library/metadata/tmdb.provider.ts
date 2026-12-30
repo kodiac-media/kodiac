@@ -1,0 +1,215 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { Config } from "@src/config/config";
+import { CONFIG } from "@src/config/config.module";
+import { SettingsService } from "@src/settings/settings.service";
+import { setTimeout as sleep } from "timers/promises";
+
+import { Language, languages } from "../entities/library.enums";
+import { type MetadataCandidate, MetadataProvider, type SearchOptions, type SeasonMetadata, type TitleMetadata } from "./metadata-provider";
+
+const TIMEOUT_MS = 15_000;
+const MAX_ATTEMPTS = 4;
+const DEFAULT_RETRY_SECONDS = 2;
+
+const locales: Record<Language, string> = { de: "de-DE", en: "en-US" };
+const imageSizes = { poster: "w780", backdrop: "w1280" };
+
+// TMDB returns names like `Folge 5` for episodes without a translated name
+const PLACEHOLDER_EPISODE_NAME = /^(episode|folge) \d+$/i;
+const LATIN_TEXT = /\p{Script=Latin}|^[^\p{L}]*$/u;
+
+interface TmdbSearchResult {
+    id: number;
+    title?: string;
+    name?: string;
+    original_title?: string;
+    original_name?: string;
+    release_date?: string;
+    first_air_date?: string;
+    overview?: string;
+}
+
+interface TmdbTitle extends TmdbSearchResult {
+    original_language: string;
+    runtime?: number | null;
+    episode_run_time?: number[];
+    poster_path: string | null;
+    backdrop_path: string | null;
+    genres: { name: string }[];
+    seasons?: { season_number: number; episode_count: number }[];
+}
+
+interface TmdbSeason {
+    poster_path: string | null;
+    episodes: {
+        episode_number: number;
+        name?: string;
+        overview?: string;
+        air_date?: string | null;
+        runtime?: number | null;
+        still_path?: string | null;
+    }[];
+}
+
+@Injectable()
+export class TmdbProvider extends MetadataProvider {
+    constructor(
+        @Inject(CONFIG) private readonly config: Config,
+        private readonly settingsService: SettingsService,
+    ) {
+        super();
+    }
+
+    async isConfigured(): Promise<boolean> {
+        return Boolean(await this.getToken());
+    }
+
+    async isTokenValid(token: string): Promise<boolean> {
+        const response = await this.request(new URL(`${this.config.tmdb.apiUrl}/authentication`), token);
+        if (!response.ok && response.status !== 401) {
+            throw new Error(`TMDB responded with ${response.status}`);
+        }
+        return response.ok;
+    }
+
+    searchMovies({ year, ...options }: SearchOptions): Promise<MetadataCandidate[]> {
+        return this.search("/search/movie", { ...options, ...(year ? { year } : {}) });
+    }
+
+    searchSeries({ year, ...options }: SearchOptions): Promise<MetadataCandidate[]> {
+        return this.search("/search/tv", { ...options, ...(year ? { first_air_date_year: year } : {}) });
+    }
+
+    getMovie(id: string): Promise<TitleMetadata | null> {
+        return this.getTitle(`/movie/${encodeURIComponent(id)}`);
+    }
+
+    getSeries(id: string): Promise<TitleMetadata | null> {
+        return this.getTitle(`/tv/${encodeURIComponent(id)}`);
+    }
+
+    async getSeason(seriesId: string, season: number): Promise<SeasonMetadata | null> {
+        const path = `/tv/${encodeURIComponent(seriesId)}/season/${season}`;
+        const localized = await this.getForAllLanguages<TmdbSeason>(path);
+        if (!localized) {
+            return null;
+        }
+
+        return {
+            posterPath: localized.en.poster_path,
+            episodes: localized.en.episodes.map((episode) => ({
+                number: episode.episode_number,
+                airDate: episode.air_date || null,
+                runtimeMinutes: episode.runtime || null,
+                stillPath: episode.still_path || null,
+                translations: mapLanguages((language) => {
+                    const translated = localized[language].episodes.find(({ episode_number }) => episode_number === episode.episode_number);
+                    const name = translated?.name;
+                    return {
+                        name: name && !PLACEHOLDER_EPISODE_NAME.test(name) ? name : null,
+                        overview: translated?.overview || null,
+                    };
+                }),
+            })),
+        };
+    }
+
+    getImageUrl(path: string, type: "poster" | "backdrop"): string {
+        return `${this.config.tmdb.imageUrl}/${imageSizes[type]}${path}`;
+    }
+
+    private async search(path: string, { name, language, ...params }: { name: string; language: Language } & Record<string, string | number>) {
+        const response = await this.get<{ results: TmdbSearchResult[] }>(path, {
+            ...params,
+            query: name,
+            language: locales[language],
+            include_adult: "false",
+        });
+        return (response?.results ?? []).map((result) => ({
+            id: String(result.id),
+            name: result.title ?? result.name ?? "",
+            originalName: result.original_title ?? result.original_name ?? "",
+            year: parseYear(result.release_date ?? result.first_air_date),
+            overview: result.overview || null,
+        }));
+    }
+
+    private async getTitle(path: string): Promise<TitleMetadata | null> {
+        const localized = await this.getForAllLanguages<TmdbTitle>(path);
+        if (!localized) {
+            return null;
+        }
+
+        const title = localized.en;
+        const originalName = title.original_title ?? title.original_name ?? "";
+        return {
+            originalName,
+            year: parseYear(title.release_date ?? title.first_air_date),
+            runtimeMinutes: title.runtime || title.episode_run_time?.[0] || null,
+            posterPath: title.poster_path,
+            backdropPath: title.backdrop_path,
+            seasonEpisodeCounts: (title.seasons ?? [])
+                .filter(({ season_number }) => season_number > 0)
+                .map(({ season_number, episode_count }) => ({ season: season_number, episodes: episode_count })),
+            translations: mapLanguages((language) => {
+                const { title: movieName, name: seriesName, overview, genres } = localized[language];
+                const name = movieName ?? seriesName;
+                // Without a translation, TMDB returns the original name, for example in Japanese characters
+                const isTranslated = name !== originalName || title.original_language === language || LATIN_TEXT.test(originalName);
+                return { name: (isTranslated && name) || null, overview: overview || null, genres: genres.map((genre) => genre.name) };
+            }),
+        };
+    }
+
+    private async getForAllLanguages<T>(path: string): Promise<Record<Language, T> | null> {
+        const responses = await Promise.all(languages.map((language) => this.get<T>(path, { language: locales[language] })));
+        if (responses.some((response) => response === null)) {
+            return null;
+        }
+        return mapLanguages((language) => responses[languages.indexOf(language)] as T);
+    }
+
+    private async get<T>(path: string, params: Record<string, string | number>): Promise<T | null> {
+        const url = new URL(`${this.config.tmdb.apiUrl}${path}`);
+        for (const [name, value] of Object.entries(params)) {
+            url.searchParams.set(name, String(value));
+        }
+
+        const token = await this.getToken();
+        if (!token) {
+            throw new Error("The access token for TMDB is missing");
+        }
+        for (let attempt = 1; ; attempt++) {
+            const response = await this.request(url, token);
+            if (response.ok) {
+                return (await response.json()) as T;
+            }
+            if (response.status === 404) {
+                return null;
+            }
+            if (response.status !== 429 || attempt === MAX_ATTEMPTS) {
+                throw new Error(`TMDB responded with ${response.status} for ${path}`);
+            }
+            await sleep((Number(response.headers.get("retry-after")) || DEFAULT_RETRY_SECONDS) * 1000);
+        }
+    }
+
+    private request(url: URL, token: string): Promise<Response> {
+        return fetch(url, {
+            headers: { authorization: `Bearer ${token}`, accept: "application/json" },
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+    }
+
+    private async getToken(): Promise<string | null | undefined> {
+        return (await this.settingsService.get()).tmdbAccessToken;
+    }
+}
+
+function mapLanguages<T>(callback: (language: Language) => T): Record<Language, T> {
+    return { [Language.de]: callback(Language.de), [Language.en]: callback(Language.en) };
+}
+
+function parseYear(date: string | undefined): number | null {
+    return date ? Number(date.slice(0, 4)) : null;
+}

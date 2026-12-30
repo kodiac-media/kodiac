@@ -1,0 +1,96 @@
+import {
+    BaseEntity,
+    BigIntType,
+    Collection,
+    Entity,
+    Enum,
+    Index,
+    ManyToMany,
+    ManyToOne,
+    OptionalProps,
+    PrimaryKey,
+    Property,
+    Ref,
+    Unique,
+} from "@mikro-orm/postgresql";
+import { Field, Float, ID, ObjectType } from "@nestjs/graphql";
+import type { components } from "@src/media/media-service.generated";
+import { randomUUID } from "crypto";
+
+import { Episode } from "./episode.entity";
+import { Library } from "./library.entity";
+import { MediaFileProblem } from "./library.enums";
+import { AudioStream, SubtitleStream, VideoStream } from "./media-streams.object";
+import { Title } from "./title.entity";
+
+type Schemas = components["schemas"];
+
+@Entity()
+@ObjectType()
+@Unique({ properties: ["library", "path"] })
+export class MediaFile extends BaseEntity {
+    [OptionalProps]?: "detectedEpisodes" | "videoStreams" | "audioStreams" | "subtitleStreams" | "createdAt";
+
+    @PrimaryKey({ type: "uuid" })
+    @Field(() => ID)
+    id: string = randomUUID();
+
+    @ManyToOne(() => Library, { ref: true, deleteRule: "cascade" })
+    library: Ref<Library>;
+
+    @Property({ columnType: "text" })
+    @Field({ description: "Relative to the folder of the library" })
+    path: string;
+
+    @Property({ type: new BigIntType("number") })
+    @Field(() => Float, { description: "In bytes" })
+    size: number;
+
+    @Property({ type: new BigIntType("number") })
+    modifiedAtMs: number;
+
+    @Enum({ items: () => MediaFileProblem, nullable: true })
+    @Field(() => MediaFileProblem, { nullable: true })
+    problem?: MediaFileProblem | null;
+
+    @Index()
+    @ManyToOne(() => Title, { ref: true, nullable: true, deleteRule: "set null" })
+    title?: Ref<Title> | null;
+
+    @Property({ columnType: "integer", nullable: true })
+    detectedSeason?: number | null;
+
+    @Property({ type: "json", columnType: "jsonb" })
+    detectedEpisodes: number[] = [];
+
+    @ManyToMany(() => Episode, (episode) => episode.files, { owner: true })
+    episodes = new Collection<Episode>(this);
+
+    @Property({ columnType: "text", nullable: true })
+    @Field(() => String, { nullable: true })
+    container?: string | null;
+
+    @Property({ columnType: "integer", nullable: true })
+    @Field(() => Float, { nullable: true })
+    durationMs?: number | null;
+
+    @Property({ type: new BigIntType("number"), nullable: true })
+    @Field(() => Float, { nullable: true, description: "In bits per second" })
+    bitRate?: number | null;
+
+    @Property({ type: "json", columnType: "jsonb" })
+    @Field(() => [VideoStream])
+    videoStreams: Schemas["VideoStream"][] = [];
+
+    @Property({ type: "json", columnType: "jsonb" })
+    @Field(() => [AudioStream])
+    audioStreams: Schemas["AudioStream"][] = [];
+
+    @Property({ type: "json", columnType: "jsonb" })
+    @Field(() => [SubtitleStream])
+    subtitleStreams: Schemas["SubtitleStream"][] = [];
+
+    @Property({ columnType: "timestamp with time zone" })
+    @Field()
+    createdAt: Date = new Date();
+}

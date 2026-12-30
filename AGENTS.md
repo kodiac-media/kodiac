@@ -4,17 +4,30 @@ Self-hosted media server for movies, series and anime. Decisions and the order o
 
 ## Packages
 
-| Folder   | Technology                          | Responsibility                                |
-| -------- | ----------------------------------- | --------------------------------------------- |
-| `api/`   | NestJS, GraphQL, MikroORM, Postgres | Metadata, users, permissions, pages           |
-| `admin/` | React, Dextinity Admin              | Manage the library, build the site            |
-| `site/`  | Next.js                             | Client to browse and watch                    |
-| `media/` | Rust, axum, ffmpeg                  | Scan, analyze, stream and transcode the files |
+| Folder   | Technology                          | Responsibility                                 |
+| -------- | ----------------------------------- | ---------------------------------------------- |
+| `api/`   | NestJS, GraphQL, MikroORM, Postgres | Libraries, metadata, users, permissions, pages |
+| `admin/` | React, Dextinity Admin              | Manage the library, build the site             |
+| `site/`  | Next.js                             | Client to browse and watch                     |
+| `media/` | Rust, axum, ffmpeg                  | Scan, analyze, stream and transcode the files  |
 
-- Only the API accesses the database. The media service reports to the API over HTTP.
+- Only the API accesses the database. The API requests file lists and analyses from the media service over HTTP, the media service never calls the API.
 - Video data never passes through the API or the site.
 - Clients get IDs, never file paths.
 - The content scope contains only `domain`. The site takes the language from the URL.
+
+## Settings
+
+- Settings that an admin can change belong in the `Settings` entity and on the settings page of the admin, not in environment variables.
+- The API must never return secrets, only whether they are set. Pass them in a mutation argument named `input`, because the access log leaves it out.
+
+## Admin UI
+
+- Use the `PageHeader`, `EmptyState`, `EditRowAction` and `useSuccessSnackbar` from `admin/src/common/` on every page.
+- Open a list from the menu, and an object from the list. The object page shows its content in the first tab and its settings in the last one.
+- Add objects in a dialog. Edit them on their page, with the fields grouped in `FieldSet`s.
+- Show problems where they occur and only if there are any, not in a separate tab.
+- Use `SecretField` for secrets. It shows a saved secret as dots.
 
 ## Commands
 

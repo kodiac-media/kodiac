@@ -1,6 +1,6 @@
 # Kodiac
 
-Selbst gehosteter Media Server für Filme, Serien und Anime, auf Basis von [Dextinity](https://github.com/vivid-planet/dextinity) und einem eigenen Media-Dienst in Rust. Bisher steht das Grundgerüst, Medien lassen sich noch nicht abspielen. Aufbau, Entscheidungen und nächste Schritte stehen im [Konzept](docs/konzept.md).
+Selbst gehosteter Media Server für Filme, Serien und Anime, auf Basis von [Dextinity](https://github.com/vivid-planet/dextinity) und einem eigenen Media-Dienst in Rust. Kodiac scannt Bibliotheken und lädt Titel, Beschreibungen und Poster von TMDB. Abspielen lassen sich Medien noch nicht. Aufbau, Entscheidungen und nächste Schritte stehen im [Konzept](docs/konzept.md).
 
 ## Entwicklung
 
@@ -20,7 +20,33 @@ npm run dev
 | Admin  | http://localhost:8000 (als „Admin“ einloggen)  |
 | API    | http://localhost:8000/api/graphql (nach Login) |
 
+Testvideos gehören in den Ordner `media-library/`. Einen anderen Ordner legst du mit `MEDIA_ROOT` in `.env.local` fest. Lege darin je Bibliothek einen Unterordner an und füge die Bibliotheken im Admin unter „Mediathek“ hinzu. Regelmäßige Scans sind in der Entwicklung ausgeschaltet, dort startest du sie im Admin.
+
+Für Titel, Beschreibungen und Poster trägst du im Admin unter „Einstellungen“ das „API Read Access Token“ aus deinem [TMDB-Konto](https://www.themoviedb.org/settings/api) ein.
+
 `npm run lint` prüft alle Pakete, `npm run test:ci` führt alle Tests aus.
+
+## Medien ablegen
+
+Alle Medien liegen auf dem Server unter einem gemeinsamen Ordner. Jede Bibliothek verwendet darin einen eigenen Unterordner:
+
+```
+filme/
+    Matrix (1999)/Matrix (1999).mkv
+    Das Boot (1981).mkv
+serien/
+    Dark (2017)/Staffel 01/Dark S01E01.mkv
+anime/
+    Frieren/Frieren - 29.mkv
+    Your Name. (2016).mkv
+```
+
+- Das Jahr im Namen hilft, den richtigen Titel zu finden. Mit `[tmdbid-603]` im Namen ist die Zuordnung eindeutig.
+- Bei Serien liegt der Ordner der Serie direkt im Ordner der Bibliothek.
+- Folgen ohne Staffel, wie bei Anime üblich, werden durchgezählt und der passenden Staffel zugeordnet.
+- Disc-Images und Ordnerstrukturen von DVDs und Blu-rays werden nicht unterstützt.
+
+Dateien, die Kodiac nicht zuordnen oder lesen kann, meldet der Admin in der Bibliothek über der Liste. Falsch zugeordnete Filme und Serien lassen sich dort unter „Zuordnung“ korrigieren.
 
 ## Deployment
 
@@ -28,6 +54,7 @@ Voraussetzungen auf dem Server:
 
 - Docker mit Compose
 - ein Reverse Proxy, der TLS übernimmt und zwei Hostnamen (Site und Admin) an `KODIAC_PORT` weiterleitet. Der `Host`-Header muss erhalten bleiben.
+- ein Ordner mit den Medien, den alle Benutzer lesen dürfen. Der Media-Dienst läuft als `nobody`.
 - für GPU-Transcoding der NVIDIA-Treiber und das [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 
 **Kodiac noch nicht im Internet freigeben:** Die Site ist bisher ohne Login erreichbar.
@@ -40,6 +67,8 @@ Voraussetzungen auf dem Server:
 ```bash
 docker compose up -d
 ```
+
+5. Im Admin unter „Einstellungen“ das kostenlose „API Read Access Token“ von [TMDB](https://www.themoviedb.org/settings/api) eintragen und unter „Mediathek“ die Bibliotheken anlegen.
 
 Ob die GPU erkannt wurde, zeigt das Dashboard im Admin.
 
@@ -56,5 +85,7 @@ Zu sichern sind die Volumes `kodiac_postgres` und `kodiac_uploads`.
 Ein Tag wie `v0.1.0` auf `main` startet die CI und veröffentlicht danach die Images in der GitHub Container Registry.
 
 ## Lizenz
+
+Dieses Produkt nutzt die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert.
 
 Teile des Codes stammen aus dem Dextinity Starter, siehe [LICENSE.dextinity-starter](LICENSE.dextinity-starter).

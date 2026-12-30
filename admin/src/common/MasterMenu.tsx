@@ -1,4 +1,4 @@
-import { Assets, Dashboard, PageTree, Snips, Wrench } from "@dextinity/admin-icons";
+import { Assets, Dashboard, PageTree, Settings, Snips, Video } from "@dextinity/admin-icons";
 import {
     ContentScopeIndicator,
     createRedirectsPage,
@@ -12,6 +12,8 @@ import {
 import { DashboardPage } from "@src/dashboard/DashboardPage";
 import { Link } from "@src/documents/links/Link";
 import { Page } from "@src/documents/pages/Page";
+import { LibrariesPage } from "@src/library/libraries/LibrariesPage";
+import { SettingsPage } from "@src/settings/SettingsPage";
 import { FormattedMessage } from "react-intl";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -33,19 +35,45 @@ export const masterMenuData: MasterMenuData = [
     },
     {
         type: "route",
-        primary: <FormattedMessage id="menu.pageTree" defaultMessage="Page tree" />,
-        icon: <PageTree />,
+        primary: <FormattedMessage id="menu.library" defaultMessage="Library" />,
+        icon: <Video />,
         route: {
-            path: "/pages/pagetree/main-navigation",
-            render: () => (
-                <PagesPage
-                    path="/pages/pagetree/main-navigation"
-                    documentTypes={pageTreeDocumentTypes}
-                    category="mainNavigation"
-                    renderContentScopeIndicator={(scope) => <ContentScopeIndicator scope={scope} />}
-                />
-            ),
+            path: "/library",
+            component: LibrariesPage,
         },
+        requiredPermission: "library",
+    },
+    {
+        type: "collapsible",
+        primary: <FormattedMessage id="menu.site" defaultMessage="Site" />,
+        icon: <PageTree />,
+        items: [
+            {
+                type: "route",
+                primary: <FormattedMessage id="menu.pageTree" defaultMessage="Page tree" />,
+                route: {
+                    path: "/pages/pagetree/main-navigation",
+                    render: () => (
+                        <PagesPage
+                            path="/pages/pagetree/main-navigation"
+                            documentTypes={pageTreeDocumentTypes}
+                            category="mainNavigation"
+                            renderContentScopeIndicator={(scope) => <ContentScopeIndicator scope={scope} />}
+                        />
+                    ),
+                },
+                requiredPermission: "pageTree",
+            },
+            {
+                type: "route",
+                primary: <FormattedMessage id="menu.redirects" defaultMessage="Redirects" />,
+                route: {
+                    path: "/pages/redirects",
+                    component: RedirectsPage,
+                },
+                requiredPermission: "pageTree",
+            },
+        ],
         requiredPermission: "pageTree",
     },
     {
@@ -69,21 +97,14 @@ export const masterMenuData: MasterMenuData = [
         requiredPermission: ["userPermissions", "impersonation"],
     },
     {
-        type: "collapsible",
-        primary: <FormattedMessage id="menu.system" defaultMessage="System" />,
-        icon: <Wrench />,
-        items: [
-            {
-                type: "route",
-                primary: <FormattedMessage id="menu.redirects" defaultMessage="Redirects" />,
-                route: {
-                    path: "/system/redirects",
-                    component: RedirectsPage,
-                },
-                requiredPermission: "pageTree",
-            },
-        ],
-        requiredPermission: "pageTree",
+        type: "route",
+        primary: <FormattedMessage id="menu.settings" defaultMessage="Settings" />,
+        icon: <Settings />,
+        route: {
+            path: "/settings",
+            component: SettingsPage,
+        },
+        requiredPermission: "settings",
     },
 ];
 

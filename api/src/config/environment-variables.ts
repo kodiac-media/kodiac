@@ -1,7 +1,7 @@
 import { BlobStorageConfig, IsUndefinable } from "@dextinity/cms-api";
 import { PrivateSiteConfig } from "@src/site-configs";
 import { Transform, Type } from "class-transformer";
-import { IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, MinLength, ValidateIf } from "class-validator";
+import { IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUrl, Min, MinLength, ValidateIf } from "class-validator";
 
 export class EnvironmentVariables {
     @IsIn(["development", "production", "test"])
@@ -134,6 +134,17 @@ export class EnvironmentVariables {
     @IsString()
     @MinLength(16)
     MEDIA_SERVICE_TOKEN: string;
+
+    @Type(() => Number)
+    @IsInt()
+    @Min(0)
+    LIBRARY_SCAN_INTERVAL_MINUTES: number = 60;
+
+    @IsUrl({ require_tld: false })
+    TMDB_API_URL: string = "https://api.themoviedb.org/3";
+
+    @IsUrl({ require_tld: false })
+    TMDB_IMAGE_URL: string = "https://image.tmdb.org/t/p";
 
     @IsString()
     @MinLength(16)

@@ -77,6 +77,7 @@ services:
       BASIC_AUTH_SYSTEM_USER_PASSWORD: ${SYSTEM_USER_PASSWORD:?}
       MEDIA_SERVICE_URL: http://media:4100
       MEDIA_SERVICE_TOKEN: ${MEDIA_SERVICE_TOKEN:?}
+      LIBRARY_SCAN_INTERVAL_MINUTES: ${LIBRARY_SCAN_INTERVAL_MINUTES:-60}
       IDP_CLIENT_ID: ${ZITADEL_CLIENT_ID:?}
       IDP_JWKS_URI: ${ZITADEL_URL:?}/oauth/v2/keys
       IDP_END_SESSION_ENDPOINT: ${ZITADEL_URL:?}/oidc/v1/end_session
@@ -133,9 +134,12 @@ services:
     image: ghcr.io/rxphee/kodiac-media:${KODIAC_VERSION:-latest}
     build:
       context: ../media
+    volumes:
+      - ${KODIAC_MEDIA_PATH:?}:/media:ro
     environment:
       SERVER_HOST: 0.0.0.0
       MEDIA_PORT: 4100
+      MEDIA_ROOT: /media
       MEDIA_SERVICE_TOKEN: ${MEDIA_SERVICE_TOKEN:?}
     healthcheck:
       test: [CMD, kodiac-media, healthcheck]

@@ -64,6 +64,13 @@ export function createConfig(processEnv: NodeJS.ProcessEnv) {
             url: envVars.MEDIA_SERVICE_URL,
             token: envVars.MEDIA_SERVICE_TOKEN,
         },
+        library: {
+            scanIntervalMinutes: envVars.LIBRARY_SCAN_INTERVAL_MINUTES,
+        },
+        tmdb: {
+            apiUrl: envVars.TMDB_API_URL,
+            imageUrl: envVars.TMDB_IMAGE_URL,
+        },
         cdn: {
             originCheckSecret: envVars.CDN_ORIGIN_CHECK_SECRET,
         },
