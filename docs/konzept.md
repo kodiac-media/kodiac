@@ -78,8 +78,9 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Beim ersten Start wird eine Default-Site mit Startseite, Filmen, Serien und Anime angelegt.
 - Erste Blöcke: Hero, Medienreihe, Kategorien, Medien-Grid, Text, Bild.
 - Fest programmiert sind Detailseite, Player, Suche und Einstellungen. Ihre Pfade sind im Seitenbaum gesperrt.
-- Content Scopes trennen nur nach Domain, nicht nach Sprache. Damit sind später mehrere Sites möglich, z. B. „Kids“.
-- Welche Medien ein User sehen darf, regeln eigene Bibliotheksrechte, nicht der Content Scope.
+- Es gibt genau eine Site. Unterschiedliche Ansichten, z. B. für Kinder, kommen später über Profile.
+- Content Scopes werden nicht verwendet. Dextinity kommt aber nicht ganz ohne aus: Seitenbaum und Redirects laden nur, wenn der `PageTreeNode` einen Scope hat. Deshalb gibt es einen festen, rein technischen Scope. Er steht in `api/src/dextinity-config.json` und ist im Admin nur noch in der URL und in der Benutzerverwaltung von Dextinity zu sehen.
+- Welche Medien ein User sehen darf, regeln eigene Bibliotheksrechte.
 
 ## Sprachen
 

@@ -5,34 +5,30 @@ import animateBoxInOnScrollStyles from "@src/util/animations/AnimateBoxInOnScrol
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { IntlProvider } from "@src/util/IntlProvider";
 import { loadMessages } from "@src/util/loadMessages";
-import { getSiteConfigForDomain } from "@src/util/siteConfig";
+import { getSiteConfig } from "@src/util/siteConfig";
 import type { Metadata } from "next";
 
 import type { GQLLayoutQuery, GQLLayoutQueryVariables } from "./layout.generated";
 
-export default async function Layout({ children, params }: LayoutProps<"/[visibility]/[domain]/[language]">) {
-    const { domain, language: languageParam } = await params;
-    const siteConfig = getSiteConfigForDomain(domain);
+export default async function Layout({ children, params }: LayoutProps<"/[visibility]/[language]">) {
+    const { language: languageParam } = await params;
 
     let language = languageParam;
 
-    if (!siteConfig.scope.languages.includes(language)) {
+    if (!getSiteConfig().languages.includes(language)) {
         language = "en";
     }
 
     const graphQLFetch = createGraphQLFetch();
 
-    const { header } = await graphQLFetch<GQLLayoutQuery, GQLLayoutQueryVariables>(
-        gql`
-            query Layout($domain: String!) {
-                header: mainMenu(scope: { domain: $domain }) {
-                    ...Header
-                }
+    const { header } = await graphQLFetch<GQLLayoutQuery, GQLLayoutQueryVariables>(gql`
+        query Layout {
+            header: mainMenu {
+                ...Header
             }
-            ${headerFragment}
-        `,
-        { domain },
-    );
+        }
+        ${headerFragment}
+    `);
 
     const messages = await loadMessages(language);
     return (
@@ -52,11 +48,8 @@ export default async function Layout({ children, params }: LayoutProps<"/[visibi
     );
 }
 
-export async function generateMetadata({ params }: LayoutProps<"/[visibility]/[domain]/[language]">): Promise<Metadata> {
-    const { domain } = await params;
-    const siteConfig = getSiteConfigForDomain(domain);
-
+export async function generateMetadata(): Promise<Metadata> {
     return {
-        metadataBase: new URL(siteConfig.url),
+        metadataBase: new URL(getSiteConfig().url),
     };
 }

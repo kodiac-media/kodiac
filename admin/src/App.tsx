@@ -22,7 +22,6 @@ import {
     supportedLanguages,
 } from "@src/lang";
 import { pageTreeCategories } from "@src/pageTree/pageTreeCategories";
-import type { ContentScope as BaseContentScope } from "@src/site-configs";
 import { createTheme } from "@src/theme";
 import { HTML5toTouch } from "rdndmb-html5-to-touch";
 import { useEffect, useMemo } from "react";
@@ -86,24 +85,15 @@ export function App() {
             }}
             siteConfigs={{
                 configs: config.siteConfigs,
-                resolveSiteConfigForScope: (configs, scope) => {
-                    const siteConfig = configs.find((config) => {
-                        return config.scope.domain === scope.domain;
-                    });
-
-                    if (!siteConfig) {
-                        throw new Error(`siteConfig not found for domain ${scope.domain}`);
-                    }
-                    return {
-                        url: siteConfig.url,
-                        preloginEnabled: siteConfig.preloginEnabled || false,
-                        blockPreviewBaseUrl: `${config.previewUrl}/block-preview/${scope.domain}/${language}`,
-                        sitePreviewApiUrl: `${config.previewUrl}/site-preview`,
-                    };
-                },
+                resolveSiteConfigForScope: ([siteConfig]) => ({
+                    url: siteConfig.url,
+                    preloginEnabled: siteConfig.preloginEnabled || false,
+                    blockPreviewBaseUrl: `${config.previewUrl}/block-preview/${language}`,
+                    sitePreviewApiUrl: `${config.previewUrl}/site-preview`,
+                }),
             }}
             buildInformation={{ date: config.buildDate, number: config.buildNumber, commitHash: config.commitSha }}
-            redirects={{ scopeParts: ["domain"] }}
+            redirects={{}}
         >
             <ApolloProvider client={apolloClient}>
                 <AdminLanguageContext.Provider value={adminLanguage}>
@@ -154,9 +144,6 @@ export function App() {
 }
 
 declare module "@dextinity/cms-admin" {
-    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-    interface ContentScope extends BaseContentScope {}
-
     export interface PermissionOverrides {
         permission: GQLPermission;
     }

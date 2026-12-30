@@ -2,7 +2,7 @@ import { generateImageUrl, gql, JsonLd } from "@dextinity/site-nextjs";
 import type { DocumentProps } from "@src/documents";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { recursivelyLoadBlockData } from "@src/util/recursivelyLoadBlockData";
-import { getSiteConfigForDomain } from "@src/util/siteConfig";
+import { getSiteConfig } from "@src/util/siteConfig";
 import type { Metadata, ResolvingMetadata } from "next";
 import { notFound } from "next/navigation";
 import type { Thing, WithContext } from "schema-dts";
@@ -60,9 +60,9 @@ async function fetchData(pageTreeNodeId: string) {
     };
 }
 
-export async function generateMetadata({ pageTreeNodeId, scope, language }: DocumentProps, parent: ResolvingMetadata): Promise<Metadata> {
+export async function generateMetadata({ pageTreeNodeId, language }: DocumentProps, parent: ResolvingMetadata): Promise<Metadata> {
     const data = await fetchData(pageTreeNodeId);
-    const siteConfig = getSiteConfigForDomain(scope.domain);
+    const siteConfig = getSiteConfig();
 
     const document = data?.pageContent?.document;
     if (!document) {
@@ -103,7 +103,7 @@ export async function generateMetadata({ pageTreeNodeId, scope, language }: Docu
     };
 }
 
-export async function Page({ pageTreeNodeId, scope }: DocumentProps) {
+export async function Page({ pageTreeNodeId }: DocumentProps) {
     const graphQLFetch = createGraphQLFetch();
 
     const data = await fetchData(pageTreeNodeId);
@@ -122,21 +122,18 @@ export async function Page({ pageTreeNodeId, scope }: DocumentProps) {
             blockData: document.content,
             graphQLFetch,
             fetch,
-            scope,
         }),
         recursivelyLoadBlockData({
             blockType: "Seo",
             blockData: document.seo,
             graphQLFetch,
             fetch,
-            scope,
         }),
         recursivelyLoadBlockData({
             blockType: "Stage",
             blockData: document.stage,
             graphQLFetch,
             fetch,
-            scope,
         }),
     ]);
 

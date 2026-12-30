@@ -1,5 +1,4 @@
 import { FillSpace, StackToolbar, ToolbarActions, ToolbarBackButton, ToolbarItem } from "@dextinity/admin";
-import { ContentScopeIndicator } from "@dextinity/cms-admin";
 import { Typography } from "@mui/material";
 import type { ReactNode } from "react";
 
@@ -13,7 +12,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, status, actions, isTopLevel = false }: PageHeaderProps) {
     return (
-        <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
+        <StackToolbar>
             {!isTopLevel && <ToolbarBackButton />}
             <ToolbarItem>
                 <Typography variant="h5">{title}</Typography>

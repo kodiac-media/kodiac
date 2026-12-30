@@ -838,7 +838,7 @@ type Query {
   libraries: [Library!]!
   library(id: ID!): Library!
   link(id: ID!): Link
-  mainMenu(scope: PageTreeNodeScopeInput!): [PageTreeNode!]!
+  mainMenu: [PageTreeNode!]!
 
   """
   Names of the folders in a folder below the media root. Empty if the folder does not exist, `null` if the media service cannot be reached.

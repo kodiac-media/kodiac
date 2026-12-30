@@ -5,7 +5,6 @@
 .env
 .env.local
 .env.secrets
-.env.site-configs
 
 # Logs
 logs
@@ -41,8 +40,6 @@ junit.xml
 
 # Uploads
 /uploads
-
-src/site-configs.d.ts
 
 .nestjs_repl_history
 

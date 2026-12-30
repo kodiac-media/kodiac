@@ -1,21 +1,20 @@
 import { gql, useQuery } from "@apollo/client";
 import { LatestContentUpdatesDashboardWidget, useContentScope } from "@dextinity/cms-admin";
 import type { GQLLatestContentUpdatesQueryVariables } from "@src/dashboard/LatestContentUpdates.generated";
+import dextinityConfig from "@src/dextinity-config.json";
 import { categoryToUrlParam } from "@src/pageTree/pageTreeCategories";
 
 import type { GQLLatestContentUpdatesQuery } from "./LatestContentUpdates.generated";
 
 export const LatestContentUpdates = () => {
-    const contentScope = useContentScope();
+    const { match } = useContentScope();
     const { data, loading } = useQuery<GQLLatestContentUpdatesQuery, GQLLatestContentUpdatesQueryVariables>(latestContentUpdatesQuery, {
-        variables: {
-            scope: contentScope.scope,
-        },
+        variables: { scope: dextinityConfig.contentScope },
     });
 
     const rows = data?.paginatedPageTreeNodes.nodes.map((node) => ({
         ...node,
-        editUrl: `${contentScope.match.url}/pages/pagetree/${categoryToUrlParam(node.category)}/${node.id}/edit`,
+        editUrl: `${match.url}/pages/pagetree/${categoryToUrlParam(node.category)}/${node.id}/edit`,
     }));
 
     return <LatestContentUpdatesDashboardWidget rows={rows} loading={loading} />;
@@ -29,9 +28,6 @@ const latestContentUpdatesQuery = gql`
                 updatedAt
                 name
                 path
-                scope {
-                    domain
-                }
                 category
             }
             totalCount

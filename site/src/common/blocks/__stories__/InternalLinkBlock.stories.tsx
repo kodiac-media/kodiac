@@ -2,7 +2,7 @@ import { InternalLinkBlock } from "@src/common/blocks/InternalLinkBlock";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
-const targetPage = { id: "about-us", name: "About us", path: "/about-us", scope: { domain: "main", language: "en" }, documentType: "Page" };
+const targetPage = { id: "about-us", name: "About us", path: "/about-us", documentType: "Page" };
 
 const meta: Meta<typeof InternalLinkBlock> = {
     title: "Blocks/Common/InternalLinkBlock",

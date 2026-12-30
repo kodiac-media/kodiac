@@ -1,10 +1,9 @@
 import { gql } from "@dextinity/site-nextjs";
 import type { ExternalLinkBlockData, InternalLinkBlockData, RedirectsLinkBlockData } from "@src/blocks.generated";
-import type { GQLRedirectScopeInput } from "@src/graphql.generated";
-import type { PublicSiteConfig } from "@src/site-configs";
+import dextinityConfig from "@src/dextinity-config.json";
 import { createSitePath } from "@src/util/createSitePath";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
-import { getHostByHeaders, getSiteConfigForHost, getSiteConfigs } from "@src/util/siteConfig";
+import { getHostByHeaders, getSiteConfig, isSiteHost } from "@src/util/siteConfig";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { memoryCache } from "./cache";
@@ -19,9 +18,6 @@ const domainRedirectsQuery = gql`
                 source
                 target
                 sourceType
-                scope {
-                    domain
-                }
             }
             totalCount
         }
@@ -30,8 +26,8 @@ const domainRedirectsQuery = gql`
 
 type Redirect = GQLDomainRedirectsQuery["paginatedRedirects"]["nodes"][number];
 
-async function fetchDomainRedirects(scope: GQLRedirectScopeInput) {
-    return memoryCache.wrap(`domainRedirects-${scope.domain}`, async () => {
+async function fetchDomainRedirects() {
+    return memoryCache.wrap("domainRedirects", async () => {
         const graphQLFetch = createGraphQLFetch();
         const limit = 50;
 
@@ -40,7 +36,7 @@ async function fetchDomainRedirects(scope: GQLRedirectScopeInput) {
         let currentCount = 0;
         do {
             const data = await graphQLFetch<GQLDomainRedirectsQuery, GQLDomainRedirectsQueryVariables>(domainRedirectsQuery, {
-                scope: { domain: scope.domain },
+                scope: dextinityConfig.contentScope,
                 filter: { sourceType: { equal: "domain" }, active: { equal: true } },
                 offset: currentCount,
                 limit,
@@ -54,37 +50,26 @@ async function fetchDomainRedirects(scope: GQLRedirectScopeInput) {
     });
 }
 
-async function fetchDomainRedirectsForAllScopes() {
-    return (await Promise.all(getSiteConfigs().map((config) => fetchDomainRedirects(config.scope)))).flat();
-}
-
 function normalizeHost(value: string): string {
     return value.replace(/^https?:\/\//, "");
 }
 
 const normalizeDomain = (host: string) => (host.startsWith("www.") ? host.substring(4) : host);
 
-const matchesHostWithAdditionalDomain = (siteConfig: PublicSiteConfig, host: string) => {
-    if (normalizeDomain(siteConfig.domains.main) === normalizeDomain(host)) {
-        return true; // non-www redirect
-    }
-    if (siteConfig.domains.additional?.map(normalizeDomain).includes(normalizeDomain(host))) {
+function isAdditionalHost(host: string): boolean {
+    const { main, additional = [], pattern } = getSiteConfig().domains;
+    // The main domain is included for the non-www redirect
+    if ([main, ...additional].map(normalizeDomain).includes(normalizeDomain(host))) {
         return true;
     }
-    return false;
-};
+    return pattern ? new RegExp(pattern).test(host) : false;
+}
 
-const matchesHostWithPattern = (siteConfig: PublicSiteConfig, host: string) => {
-    if (!siteConfig.domains.pattern) {
-        return false;
-    }
-    return new RegExp(siteConfig.domains.pattern).test(host);
-};
-
-function getRedirectTargetUrl(block: RedirectsLinkBlockData["block"], siteConfig: PublicSiteConfig): string | undefined {
+function getRedirectTargetUrl(block: RedirectsLinkBlockData["block"]): string | undefined {
     if (!block) {
         return undefined;
     }
+    const siteConfig = getSiteConfig();
     const targetBaseUrl = `https://${siteConfig.domains.main}`;
     switch (block.type) {
         case "internal": {
@@ -92,7 +77,7 @@ function getRedirectTargetUrl(block: RedirectsLinkBlockData["block"], siteConfig
             if (internalLink.targetPage) {
                 return `${targetBaseUrl}${createSitePath({
                     path: internalLink.targetPage.path,
-                    language: siteConfig.scope.languages[0],
+                    language: siteConfig.languages[0],
                 })}`;
             }
             break;
@@ -105,67 +90,34 @@ function getRedirectTargetUrl(block: RedirectsLinkBlockData["block"], siteConfig
 
 /**
  * When http host isn't siteConfig.domains.main (instead .pattern or .additional match), redirect to main host.
- * Also applies admin-configured domain redirects (sourceType="domain") for the resolved scope, and
- * cross-scope domain redirects as a last resort when the host doesn't match any site-config.
+ * Before that, the domain redirects from the admin (sourceType="domain") apply, even for hosts that aren't in the site config.
  */
 export function withRedirectToMainHostMiddleware(middleware: CustomMiddleware) {
     return async (request: NextRequest) => {
-        const headers = request.headers;
-        const host = getHostByHeaders(headers);
-        const siteConfig = await getSiteConfigForHost(host);
+        const host = getHostByHeaders(request.headers);
 
-        if (!siteConfig) {
-            const redirectSiteConfig =
-                getSiteConfigs().find((siteConfig) => matchesHostWithAdditionalDomain(siteConfig, host)) ||
-                getSiteConfigs().find((siteConfig) => matchesHostWithPattern(siteConfig, host));
-
-            if (redirectSiteConfig) {
-                const { scope } = redirectSiteConfig;
-
-                const domainRedirects = await fetchDomainRedirects(scope);
-                const redirect = domainRedirects.find((redirect) => normalizeHost(redirect.source) === normalizeHost(host));
-
-                if (redirect) {
-                    const destination = getRedirectTargetUrl((redirect.target as RedirectsLinkBlockData).block, redirectSiteConfig);
-                    if (destination) {
-                        if (normalizeHost(new URL(destination).host) === normalizeHost(host)) {
-                            throw new Error(`Redirect loop detected: ${host} -> ${destination}`);
-                        }
-                        return NextResponse.redirect(destination, { status: 301 });
-                    }
-                }
-
-                // Redirect to Main Host
-                const mainHost = normalizeHost(redirectSiteConfig.domains.main);
-                if (mainHost === normalizeHost(host)) {
-                    throw new Error(`Redirect loop detected: main host ${mainHost} equals current host`);
-                }
-                return NextResponse.redirect(`https://${redirectSiteConfig.domains.main}${request.nextUrl.pathname}${request.nextUrl.search}`, {
-                    status: 301,
-                });
-            }
-
-            // Host doesn't match any site-config — check cross-scope domain redirects as a last resort
-            const domainRedirects = await fetchDomainRedirectsForAllScopes();
-            const redirect = domainRedirects.find((redirect) => normalizeHost(redirect.source) === normalizeHost(host));
-            if (redirect) {
-                const scopedSiteConfig = getSiteConfigs().find((config) => config.scope.domain === redirect.scope.domain);
-
-                if (!scopedSiteConfig) {
-                    throw new Error(`Got redirect to domain ${redirect.scope.domain}, but couldn't find corresponding site-config.`);
-                }
-
-                const destination = getRedirectTargetUrl((redirect.target as RedirectsLinkBlockData).block, scopedSiteConfig);
-                if (destination) {
-                    if (normalizeHost(new URL(destination).host) === normalizeHost(host)) {
-                        throw new Error(`Redirect loop detected: ${host} -> ${destination}`);
-                    }
-                    return NextResponse.redirect(destination, { status: 301 });
-                }
-            }
-
-            return NextResponse.json({ error: `Cannot resolve domain: ${host}` }, { status: 404 });
+        if (await isSiteHost(host)) {
+            return middleware(request);
         }
-        return middleware(request);
+
+        const domainRedirects = await fetchDomainRedirects();
+        const redirect = domainRedirects.find((redirect) => normalizeHost(redirect.source) === normalizeHost(host));
+        const destination = redirect && getRedirectTargetUrl((redirect.target as RedirectsLinkBlockData).block);
+        if (destination) {
+            if (normalizeHost(new URL(destination).host) === normalizeHost(host)) {
+                throw new Error(`Redirect loop detected: ${host} -> ${destination}`);
+            }
+            return NextResponse.redirect(destination, { status: 301 });
+        }
+
+        if (isAdditionalHost(host)) {
+            const mainHost = getSiteConfig().domains.main;
+            if (normalizeHost(mainHost) === normalizeHost(host)) {
+                throw new Error(`Redirect loop detected: main host ${mainHost} equals current host`);
+            }
+            return NextResponse.redirect(`https://${mainHost}${request.nextUrl.pathname}${request.nextUrl.search}`, { status: 301 });
+        }
+
+        return NextResponse.json({ error: `Cannot resolve domain: ${host}` }, { status: 404 });
     };
 }

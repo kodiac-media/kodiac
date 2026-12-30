@@ -47,7 +47,7 @@ export function createExternalLink(targetUrl = "https://www.dextinity.com"): Lin
 
 export function createInternalLink(path = "/about-us"): LinkBlockData {
     const props = {
-        targetPage: { id: "storybook-page", name: "About us", path, scope: { domain: "main" }, documentType: "Page" },
+        targetPage: { id: "storybook-page", name: "About us", path, documentType: "Page" },
     };
     return { attachedBlocks: [{ type: "internal", props }], activeType: "internal", block: { type: "internal", props } };
 }

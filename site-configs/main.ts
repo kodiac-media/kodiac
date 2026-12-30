@@ -9,10 +9,7 @@ export default (() => {
         },
         preloginEnabled: false,
         public: {
-            scope: {
-                domain: "main",
-                languages: ["en", "de"],
-            },
+            languages: ["en", "de"],
         },
     };
 }) satisfies GetSiteConfig;

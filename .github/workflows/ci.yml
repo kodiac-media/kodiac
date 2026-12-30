@@ -98,7 +98,6 @@ jobs:
             api/package-lock.json
       - run: npm ci && npm --prefix api ci
       - run: docker compose up --detach postgres
-      - run: npm run create-site-configs-env
       # Outside of CI, the script also links the .env files into the packages
       - run: npm run setup-project-files
         env:

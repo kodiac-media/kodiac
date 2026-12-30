@@ -5,7 +5,6 @@ import {
     BlockAdminComponentRoot,
     BlockAdminTabLabel,
     BlockPreviewWithTabs,
-    ContentScopeIndicator,
     createUsePage,
     openSitePreviewWindow,
     PageName,
@@ -135,7 +134,7 @@ export const EditPage = ({ id }: Props) => {
                     }}
                 />
             )}
-            <Toolbar scopeIndicator={<ContentScopeIndicator />}>
+            <Toolbar>
                 <ToolbarItem>
                     <IconButton onClick={stackApi?.goBack} size="large">
                         <ArrowLeft />

@@ -17,21 +17,14 @@ function toPublicSiteConfig({ public: publicConfig, ...siteConfig }: SiteConfig)
     };
 }
 
-export const loadPublicSiteConfigs: Loader = async () => ({
+export const loadPublicSiteConfig: Loader = async () => ({
     // Asserted because site-configs/ resolves @dextinity/cli from the root node_modules, which the Site lint doesn't install.
-    publicSiteConfigs: ((await getSiteConfigs()) as SiteConfig[]).map(toPublicSiteConfig),
+    publicSiteConfig: toPublicSiteConfig(((await getSiteConfigs()) as SiteConfig[])[0]),
 });
 
-// On the site this comes from the site config of the requested domain. Components such as Breadcrumbs and
-// ContactFormBlock read it, so stories need one. Set the `siteConfigDomain` parameter to render a story
-// under a site other than the first one.
-export const SiteConfigProviderDecorator: Decorator = (Story, { parameters, loaded }) => {
-    const publicSiteConfigs = loaded.publicSiteConfigs as PublicSiteConfig[];
-    const siteConfig = publicSiteConfigs.find((config) => config.scope.domain === parameters.siteConfigDomain) ?? publicSiteConfigs[0];
-
-    return (
-        <SiteConfigProvider siteConfig={siteConfig}>
-            <Story />
-        </SiteConfigProvider>
-    );
-};
+// Components such as Breadcrumbs and ContactFormBlock read the site config, so stories need one.
+export const SiteConfigProviderDecorator: Decorator = (Story, { loaded }) => (
+    <SiteConfigProvider siteConfig={loaded.publicSiteConfig as PublicSiteConfig}>
+        <Story />
+    </SiteConfigProvider>
+);
