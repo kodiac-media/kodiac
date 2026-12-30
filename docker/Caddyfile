@@ -1,0 +1,16 @@
+{
+	# TLS ends at the reverse proxy in front of Kodiac
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+http://{$KODIAC_HOST} {
+	encode zstd gzip
+	reverse_proxy site:3000
+}
+
+http://{$KODIAC_ADMIN_HOST} {
+	reverse_proxy oauth2-proxy:4180
+}
