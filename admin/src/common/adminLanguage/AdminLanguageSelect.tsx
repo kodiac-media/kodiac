@@ -53,6 +53,7 @@ export function AdminLanguageSelect<Language extends string>({ languages, value,
                 role="listbox"
                 aria-label={intl.formatMessage({ id: "adminLanguageSelect.label", defaultMessage: "Admin language" })}
                 autoFocusItem
+                disablePadding
                 onKeyDown={(event) => {
                     if (event.key === "Tab") {
                         event.preventDefault();
