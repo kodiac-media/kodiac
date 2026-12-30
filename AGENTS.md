@@ -4,14 +4,14 @@ Self-hosted media server for movies, series and anime. Decisions and the order o
 
 ## Packages
 
-| Folder   | Technology                          | Responsibility                                |
-| -------- | ----------------------------------- | --------------------------------------------- |
-| `api/`   | NestJS, GraphQL, MikroORM, Postgres | Metadata, users, permissions, pages           |
-| `admin/` | React, Dextinity Admin              | Manage the library, build the site            |
-| `site/`  | Next.js                             | Client to browse and watch                    |
-| `media/` | Rust, axum, ffmpeg                  | Scan, analyze, stream and transcode the files |
+| Folder   | Technology                          | Responsibility                                 |
+| -------- | ----------------------------------- | ---------------------------------------------- |
+| `api/`   | NestJS, GraphQL, MikroORM, Postgres | Libraries, metadata, users, permissions, pages |
+| `admin/` | React, Dextinity Admin              | Manage the library, build the site             |
+| `site/`  | Next.js                             | Client to browse and watch                     |
+| `media/` | Rust, axum, ffmpeg                  | Scan, analyze, stream and transcode the files  |
 
-- Only the API accesses the database. The media service reports to the API over HTTP.
+- Only the API accesses the database. The API requests file lists and analyses from the media service over HTTP, the media service never calls the API.
 - Video data never passes through the API or the site.
 - Clients get IDs, never file paths.
 - The content scope contains only `domain`. The site takes the language from the URL.

@@ -14,7 +14,7 @@ Kodiac ist ein selbst gehosteter Media Server für Filme, Serien und Anime. Inha
 
 ## Zusammenspiel von API und Media-Dienst
 
-- **Die API besitzt die Datenbank.** Nur sie schreibt in Postgres und verwaltet das Schema. Der Media-Dienst meldet Scan-Ergebnisse gebündelt über eine interne HTTP-API.
+- **Die API besitzt die Datenbank.** Nur sie schreibt in Postgres und verwaltet das Schema. Beim Scan fragt sie den Media-Dienst über eine interne HTTP-API nach den Dateien und lässt nur neue und geänderte analysieren. Der Media-Dienst selbst speichert nichts.
 - **Videodaten laufen nie durch NestJS.** Der Reverse Proxy leitet `/media` direkt an den Media-Dienst.
 - **Zugriff über Playback-Token.** Die API prüft die Rechte und stellt ein kurzlebiges, signiertes Token für genau eine Datei aus. Der Media-Dienst prüft nur die Signatur und braucht dafür keine Datenbankabfrage.
 - **Gemeinsamer Vertrag.** Der Media-Dienst erzeugt eine OpenAPI-Beschreibung, daraus entsteht der TypeScript-Client der API. Die CI prüft, ob beide zusammenpassen.
@@ -90,10 +90,18 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Titel und Beschreibung werden pro Sprache gespeichert. Fallback: gewählte Sprache, Englisch, Originaltitel.
 - Bevorzugte Ton- und Untertitelsprache stellt jeder User selbst ein.
 
+## Bibliotheken
+
+- Eine Bibliothek hat einen Typ (Filme, Serien oder Anime) und einen Ordner.
+- Scans laufen regelmäßig und lassen sich im Admin starten.
+- Titel ohne Dateien werden beim Scan entfernt. Fehlt der Ordner oder ist er leer, bricht der Scan ab und alle Titel bleiben, weil dann vermutlich ein Laufwerk nicht eingehängt ist.
+- Verschobene Dateien behalten ihren Titel samt manuellen Änderungen, solange Name und Jahr im Pfad gleich bleiben.
+
 ## Metadaten
 
-- Quelle zum Start ist TMDB. Die Anbindung ist austauschbar, damit z. B. AniList für Anime dazukommen kann.
+- Quelle zum Start ist TMDB. Die Anbindung ist austauschbar, damit z. B. AniList für Anime dazukommen kann. Ohne Zugriffstoken verwendet Kodiac die Namen aus den Dateipfaden.
 - Anime ist eine eigene Bibliothek, technisch aber wie Filme und Serien aufgebaut.
+- Poster bleiben bei TMDB und werden über imgproxy skaliert. Browser laden sie nur von Kodiac.
 - Manuell geänderte Felder werden von späteren Scans nicht überschrieben.
 
 ## Login
