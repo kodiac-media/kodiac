@@ -1,0 +1,17 @@
+**
+!.npmrc
+!admin
+!api
+!docker/entrypoint.sh
+!docker/start-api.sh
+!media/openapi.json
+!site
+!site-configs
+**/node_modules
+**/.next
+**/.env*
+**/lang-compiled
+**/lang-extracted
+admin/build
+api/dist
+api/uploads

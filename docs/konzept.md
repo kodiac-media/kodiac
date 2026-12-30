@@ -34,7 +34,13 @@ Wie schnell transcodiert wird, bestimmen ffmpeg und die Hardware, nicht die Prog
 1. **Direct Play:** Datei unverändert mit HTTP-Range-Requests ausliefern.
 2. **Remux:** Nur den Container wechseln, z. B. MKV zu fMP4. Bild und Ton bleiben gleich.
 3. **Nur Ton transcodieren:** Bild kopieren, Ton z. B. zu AAC wandeln.
-4. **Voll transcodieren:** Mit Hardware (NVENC, Quick Sync, VAAPI), sonst mit der CPU.
+4. **Voll transcodieren:** Mit der GPU, sonst mit der CPU.
+
+Zielhardware ist eine NVIDIA RTX 3080 Laptop GPU:
+
+- Transcodiert wird zu H.264 oder HEVC. AV1 kann die GPU nur decodieren, nicht encodieren.
+- H.264 mit 10 Bit, verbreitet bei älteren Anime-Releases, kann die GPU nicht decodieren. Das übernimmt die CPU, die GPU encodiert.
+- Andere GPUs (Quick Sync, VAAPI) werden zunächst nicht unterstützt, die Auswahl des Encoders bleibt aber austauschbar.
 
 Weitere Regeln:
 
@@ -59,6 +65,12 @@ Ziele, gemessen im Heimnetz:
 | Start mit Hardware-Transcoding                 | unter 3 Sekunden   |
 | Springen bei Direct Play                       | unter 0,5 Sekunden |
 | Größter sichtbarer Inhalt der Startseite (LCP) | unter 1,5 Sekunden |
+
+TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können, gilt von Anfang an:
+
+- Alles, was der Client braucht, läuft über die GraphQL-API und den Media-Dienst, nicht über Next.js-interne Schnittstellen.
+- API und Media-Dienst akzeptieren Tokens und setzen keine Browser-Cookies voraus.
+- Welche Formate ein Gerät abspielen kann, meldet der Client selbst.
 
 ## Site-Builder
 
@@ -91,9 +103,11 @@ Ziele, gemessen im Heimnetz:
 
 ## Starter: was bleibt, was fliegt
 
-**Bleibt:** API, Admin, Site, Seitenbaum, Menüs, Block-Vorschau, DAM, Blob Storage, imgproxy, Benutzerrechte, Healthcheck, Lint und Tests.
+**Bleibt:** API, Admin, Site, Seitenbaum, Menüs, Block-Vorschau, Redirects, Dependencies-Modul, DAM, Blob Storage, imgproxy, Benutzerrechte, Healthcheck, Lint und Tests.
 
-**Fliegt raus:** Accordion, CTA- und Link-Listen, Footer, Redirects, Dependencies- und Warnings-Modul, Jaeger, DigitalOcean, Deploy-Preview, Greptile, `create-app`, die Lang-Repos, `@mui/x-data-grid-pro` sowie die mitgelieferten Workflows, Test-User und Zugriffsregeln.
+**Fliegt raus:** Accordion, CTA- und Link-Listen, Footer, Warnings-Modul, YouTube- und Vimeo-Videos, Jaeger, Valkey, DigitalOcean, Deploy-Preview, Greptile, `create-app`, die Lang-Repos, `@mui/x-data-grid-pro` sowie die mitgelieferten Workflows, Test-User und Zugriffsregeln.
+
+Redirects und Dependencies-Modul bleiben, weil Seitenbaum und DAM in Dextinity sie voraussetzen.
 
 Das DAM enthält nur Bilder für die Site, z. B. Logo und Hero. Filmdateien und Poster liegen nicht im DAM.
 
@@ -104,18 +118,19 @@ GitHub Actions, bei jedem Pull Request und auf `main`:
 - **TypeScript:** ESLint, Prettier, Typprüfung, knip, Tests, Build
 - **Rust:** `cargo fmt`, Clippy ohne Warnungen, Tests, Build
 - **Medien:** Wiedergabewege mit kurzen, in der CI erzeugten Testvideos
-- **Allgemein:** fehlende Übersetzungen, API-Vertrag, Build der Docker-Images
+- **Allgemein:** fehlende Übersetzungen, API-Vertrag, Datenbank-Migrationen, Build der Docker-Images
 
 Teile, die eine Änderung nicht betrifft, werden übersprungen. Ein Versions-Tag veröffentlicht die Images in der GitHub Container Registry.
 
-Renovate aktualisiert npm, Cargo, Dockerfiles, Compose und GitHub Actions. Dextinity-Pakete werden gemeinsam aktualisiert. Patch-Updates werden nach erfolgreicher CI automatisch gemergt, alles andere wird manuell geprüft.
+Renovate aktualisiert npm, Cargo, Dockerfiles, Compose und GitHub Actions. Patch-Updates werden nach erfolgreicher CI automatisch gemergt, alles andere wird manuell geprüft. Dextinity-Pakete werden gemeinsam und immer manuell aktualisiert, weil ihre Übersetzungen im Projekt liegen und mitgezogen werden müssen.
 
 ## Deployment
 
 - Docker Compose auf einem Server, kein Kubernetes.
-- Dienste: Reverse Proxy, API, Admin, Site, Media, Postgres, imgproxy, oauth2-proxy.
+- TLS übernimmt ein vorhandener Reverse Proxy vor Kodiac.
+- Dienste: interner Reverse Proxy, API, Admin, Site, Media, Postgres, imgproxy, oauth2-proxy.
 - Update mit `docker compose pull` und `docker compose up -d`. Datenbank-Migrationen laufen beim Start der API.
-- Die GPU wird nur in den Media-Container durchgereicht.
+- Die GPU wird nur in den Media-Container durchgereicht. Auf dem Server sind dafür der NVIDIA-Treiber und das NVIDIA Container Toolkit nötig.
 - Dauerhaft gespeichert und zu sichern sind Postgres und der Blob Storage. Der Transcoding-Cache darf jederzeit gelöscht werden.
 
 ## Reihenfolge
@@ -127,9 +142,4 @@ Renovate aktualisiert npm, Cargo, Dockerfiles, Compose und GitHub Actions. Dexti
 5. Site-Builder mit eigenen Blöcken
 6. Zitadel-Rollen und Bibliotheksrechte
 
-Bis Schritt 6 ist Kodiac nicht für den Zugriff aus dem Internet gedacht.
-
-## Offen
-
-- Welche Hardware steht für Transcoding zur Verfügung?
-- Welche Geräte sollen neben dem Browser unterstützt werden, z. B. TV-Apps?
+Bis Schritt 6 ist Kodiac nicht für den Zugriff aus dem Internet gedacht: Die Site ist ohne Login erreichbar, Admins werden über ihre E-Mail-Adresse festgelegt, und die Benutzerliste im Admin zeigt nur die Test-User.

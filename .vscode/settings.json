@@ -1,0 +1,4 @@
+{
+    "eslint.workingDirectories": ["admin", "api", "site"],
+    "stylelint.validate": ["css", "postcss", "scss"]
+}

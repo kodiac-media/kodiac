@@ -1,6 +1,47 @@
 {
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
-  ]
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommitsDisabled"],
+    "timezone": "Europe/Vienna",
+    "schedule": ["before 6am"],
+    "minimumReleaseAge": "3 days",
+    "platformAutomerge": false,
+    "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+    "customManagers": [
+        {
+            "customType": "regex",
+            "managerFilePatterns": ["media/rust-toolchain.toml"],
+            "matchStrings": ["channel = \"(?<currentValue>[^\"]+)\""],
+            "depNameTemplate": "rust",
+            "datasourceTemplate": "docker"
+        }
+    ],
+    "packageRules": [
+        {
+            "matchUpdateTypes": ["patch"],
+            "matchCurrentVersion": "!/^v?0/",
+            "automerge": true
+        },
+        {
+            "description": "The translations in admin/lang/dextinity have to be updated together with the packages",
+            "groupName": "dextinity",
+            "matchPackageNames": ["@dextinity/**"],
+            "allowedVersions": "!/canary/",
+            "minimumReleaseAge": null,
+            "automerge": false
+        },
+        {
+            "groupName": "rust",
+            "matchPackageNames": ["rust"]
+        },
+        {
+            "groupName": "node",
+            "matchPackageNames": ["node", "@types/node"]
+        },
+        {
+            "description": "A new major version needs a manual migration of the database files",
+            "matchPackageNames": ["postgres", "mirror.gcr.io/library/postgres"],
+            "matchUpdateTypes": ["major"],
+            "enabled": false
+        }
+    ]
 }

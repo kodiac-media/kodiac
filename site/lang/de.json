@@ -1,0 +1,15 @@
+{
+    "header.back": "Zurück",
+    "header.backButton.arialLabel": "Zurück",
+    "header.closeButton.arialLabel": "Menü schließen",
+    "header.closeMenu": "Menü schließen",
+    "header.menu.arialLabel": "Menü",
+    "header.overview": "Übersicht",
+    "header.subMenu.arialLabel": "Untermenü von {name}",
+    "header.subMenu.closeButton": "Untermenü von {name} schließen",
+    "notFound.pageNotFound": "Seite nicht gefunden.",
+    "notFound.returnHome": "Zur Startseite",
+    "playPauseButton.pause": "Pause",
+    "playPauseButton.play": "Abspielen",
+    "skipLink.skipToMainContent": "Zum Hauptinhalt springen"
+}

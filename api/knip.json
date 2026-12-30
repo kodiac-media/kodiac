@@ -1,0 +1,10 @@
+{
+    "$schema": "https://unpkg.com/knip@5/schema.json",
+    "entry": ["./src/main.ts", "./src/repl.ts"],
+    "ignore": ["./src/db/migrations/**/*.ts", "src/auth/permission.interface.ts"],
+    "ignoreDependencies": ["@as-integrations/express5", "@dextinity/cli"],
+    "project": ["./src/**/*.{ts,tsx}"],
+    "rules": {
+        "enumMembers": "off"
+    }
+}

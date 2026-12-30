@@ -1,0 +1,37 @@
+# Kodiac
+
+Self-hosted media server for movies, series and anime. Decisions and the order of the next steps are in `docs/konzept.md` (German). Read it before you change the architecture, and update it when a decision changes.
+
+## Packages
+
+| Folder   | Technology                          | Responsibility                                |
+| -------- | ----------------------------------- | --------------------------------------------- |
+| `api/`   | NestJS, GraphQL, MikroORM, Postgres | Metadata, users, permissions, pages           |
+| `admin/` | React, Dextinity Admin              | Manage the library, build the site            |
+| `site/`  | Next.js                             | Client to browse and watch                    |
+| `media/` | Rust, axum, ffmpeg                  | Scan, analyze, stream and transcode the files |
+
+- Only the API accesses the database. The media service reports to the API over HTTP.
+- Video data never passes through the API or the site.
+- Clients get IDs, never file paths.
+- The content scope contains only `domain`. The site takes the language from the URL.
+
+## Commands
+
+- `npm run dev` starts everything, `npm run lint` checks everything, `npm run test:ci` runs all tests.
+- Run a script of a single package with `npm --prefix <package> run <script>`.
+- After a change to the endpoints of the media service, run `npm run media:openapi` and commit `media/openapi.json`. The API generates its types from this file.
+- `api/schema.gql` and `api/block-meta.json` are generated and committed.
+
+## Translations
+
+- Write UI texts with `react-intl` and an English `defaultMessage`.
+- Add every new text to `en.json` and `de.json` in the same change, and translate the German one. The files are in `admin/lang/project` and `site/lang`.
+- `admin/lang/dextinity` contains the texts of the Dextinity packages, copied from [vivid-planet/dextinity-lang](https://github.com/vivid-planet/dextinity-lang). Update them together with the packages and translate what is missing in German.
+- `npm run lint:translations` in `admin` and `site` finds missing and unused texts.
+
+## Conventions
+
+- Write code, comments and commit messages in English.
+- Branch names never start with `feature/`.
+- Commit no secrets. `.env` only contains values for development.
