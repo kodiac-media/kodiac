@@ -1,14 +1,14 @@
 import { deDE as coreDe, enUS as coreEn } from "@mui/material/locale";
-import { deDE as dataGridDe, enUS as dataGridEn } from "@mui/x-data-grid-pro/locales";
+import { deDE as dataGridDe, enUS as dataGridEn } from "@mui/x-data-grid/locales";
 import { deDE as datePickersDe, enUS as datePickersEn } from "@mui/x-date-pickers/locales";
 import type { Locale } from "date-fns";
 import { de, enUS } from "date-fns/locale";
 import type { ResolvedIntlConfig } from "react-intl";
 
-import dextinity_messages_de from "../lang-compiled/dextinity-lang/de.json";
-import dextinity_messages_en from "../lang-compiled/dextinity-lang/en.json";
-import project_messages_de from "../lang-compiled/starter-admin/de.json";
-import project_messages_en from "../lang-compiled/starter-admin/en.json";
+import dextinity_messages_de from "../lang-compiled/dextinity/de.json";
+import dextinity_messages_en from "../lang-compiled/dextinity/en.json";
+import project_messages_de from "../lang-compiled/project/de.json";
+import project_messages_en from "../lang-compiled/project/en.json";
 
 // Add additional languages here. The structure below resolves messages, date-fns and MUI locales for every supported language,
 // so adding a language is a matter of adding its code and the corresponding imports.

@@ -12,9 +12,6 @@ const app = next({ dev, hostname: host, port, webpack: true });
 const handle = app.getRequestHandler();
 
 app.prepare().then(async () => {
-    if (process.env.TRACING_ENABLED === "1") {
-        await import("./tracing.ts");
-    }
     createServer(async (req, res) => {
         try {
             // Be sure to pass `true` as the second argument to `url.parse`.
@@ -40,7 +37,7 @@ app.prepare().then(async () => {
                 // the icon and apple-icon in the /app folder automatically have a generated string added to the filename, so they can be cached for a long time because the hash changes when the file content changes
                 // see: https://nextjs.org/docs/app/api-reference/file-conventions/metadata/app-icons#icon
                 maxAge = "31536000"; // 1 year cache
-            } else if (parsedUrl.pathname == "/robots.txt" || parsedUrl.pathname == "/sitemap.xml" || parsedUrl.pathname == "/favicon.ico") {
+            } else if (parsedUrl.pathname == "/robots.txt" || parsedUrl.pathname == "/favicon.ico") {
                 maxAge = "900"; // 15 minutes cache
             }
 

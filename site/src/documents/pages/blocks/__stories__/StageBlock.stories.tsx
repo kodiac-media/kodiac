@@ -1,5 +1,4 @@
 import { StageBlock } from "@src/documents/pages/blocks/StageBlock";
-import { createListItems } from "@src/storybook/blockFixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { createBasicStage } from "./pageBlockFixtures";
@@ -9,7 +8,7 @@ const meta: Meta<typeof StageBlock> = {
     component: StageBlock,
     parameters: { layout: "fullscreen" },
     args: {
-        data: { blocks: createListItems([createBasicStage()]) },
+        data: { blocks: [{ key: "stage", visible: true, props: createBasicStage() }] },
     },
 };
 

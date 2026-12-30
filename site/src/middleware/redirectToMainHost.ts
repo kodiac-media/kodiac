@@ -1,6 +1,6 @@
 import { gql } from "@dextinity/site-nextjs";
 import type { ExternalLinkBlockData, InternalLinkBlockData, RedirectsLinkBlockData } from "@src/blocks.generated";
-import type { GQLPageTreeNodeScope, GQLRedirectScopeInput } from "@src/graphql.generated";
+import type { GQLRedirectScopeInput } from "@src/graphql.generated";
 import type { PublicSiteConfig } from "@src/site-configs";
 import { createSitePath } from "@src/util/createSitePath";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
@@ -81,17 +81,18 @@ const matchesHostWithPattern = (siteConfig: PublicSiteConfig, host: string) => {
     return new RegExp(siteConfig.domains.pattern).test(host);
 };
 
-function getRedirectTargetUrl(block: RedirectsLinkBlockData["block"], targetBaseUrl: string): string | undefined {
+function getRedirectTargetUrl(block: RedirectsLinkBlockData["block"], siteConfig: PublicSiteConfig): string | undefined {
     if (!block) {
         return undefined;
     }
+    const targetBaseUrl = `https://${siteConfig.domains.main}`;
     switch (block.type) {
         case "internal": {
             const internalLink = block.props as InternalLinkBlockData;
             if (internalLink.targetPage) {
                 return `${targetBaseUrl}${createSitePath({
                     path: internalLink.targetPage.path,
-                    scope: internalLink.targetPage.scope as GQLPageTreeNodeScope,
+                    language: siteConfig.scope.languages[0],
                 })}`;
             }
             break;
@@ -125,10 +126,7 @@ export function withRedirectToMainHostMiddleware(middleware: CustomMiddleware) {
                 const redirect = domainRedirects.find((redirect) => normalizeHost(redirect.source) === normalizeHost(host));
 
                 if (redirect) {
-                    const destination = getRedirectTargetUrl(
-                        (redirect.target as RedirectsLinkBlockData).block,
-                        `https://${redirectSiteConfig.domains.main}`,
-                    );
+                    const destination = getRedirectTargetUrl((redirect.target as RedirectsLinkBlockData).block, redirectSiteConfig);
                     if (destination) {
                         if (normalizeHost(new URL(destination).host) === normalizeHost(host)) {
                             throw new Error(`Redirect loop detected: ${host} -> ${destination}`);
@@ -157,10 +155,7 @@ export function withRedirectToMainHostMiddleware(middleware: CustomMiddleware) {
                     throw new Error(`Got redirect to domain ${redirect.scope.domain}, but couldn't find corresponding site-config.`);
                 }
 
-                const destination = getRedirectTargetUrl(
-                    (redirect.target as RedirectsLinkBlockData).block,
-                    `https://${scopedSiteConfig.domains.main}`,
-                );
+                const destination = getRedirectTargetUrl((redirect.target as RedirectsLinkBlockData).block, scopedSiteConfig);
                 if (destination) {
                     if (normalizeHost(new URL(destination).host) === normalizeHost(host)) {
                         throw new Error(`Redirect loop detected: ${host} -> ${destination}`);

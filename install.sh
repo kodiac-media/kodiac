@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-. ~/.nvm/nvm.sh
+. "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
 
 # jump into project dir
 cd $(dirname $0)

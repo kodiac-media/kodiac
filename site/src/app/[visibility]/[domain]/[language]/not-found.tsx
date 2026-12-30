@@ -1,12 +1,9 @@
 import { NotFoundContent } from "@src/documents/NotFound";
-import { getNotFoundContext } from "@src/util/ServerContext";
 
-export default async function NotFound() {
-    const { domain, language } = getNotFoundContext() || { domain: "main", language: "en" };
-
+export default function NotFound() {
     return (
         <main>
-            <NotFoundContent scope={{ domain, language }} />
+            <NotFoundContent />
         </main>
     );
 }

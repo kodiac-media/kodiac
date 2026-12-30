@@ -302,34 +302,6 @@ input FolderFilterInput {
   searchText: String
 }
 
-type Footer implements DocumentInterface {
-  content: FooterContentBlockData!
-  createdAt: DateTime!
-  id: ID!
-  scope: FooterScope!
-  updatedAt: DateTime!
-}
-
-"""FooterContent root block data"""
-scalar FooterContentBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
-
-"""FooterContent root block input"""
-scalar FooterContentBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
-
-input FooterInput {
-  content: FooterContentBlockInput!
-}
-
-type FooterScope {
-  domain: String!
-  language: String!
-}
-
-input FooterScopeInput {
-  domain: String!
-  language: String!
-}
-
 type ImageCropArea {
   focalPoint: FocalPoint!
   height: Float
@@ -387,6 +359,12 @@ type MappedFile {
   rootFile: DamFile!
 }
 
+type MediaServiceStatus {
+  ffmpegVersion: String!
+  version: String!
+  videoEncoders: [VideoEncoder!]!
+}
+
 input MovePageTreeNodesByNeighbourInput {
   afterId: String
   beforeId: String
@@ -419,7 +397,6 @@ type Mutation {
   movePageTreeNodesByPos(ids: [ID!]!, input: MovePageTreeNodesByPosInput!): [PageTreeNode!]!
   restoreDamFile(id: ID!): DamFile!
   restoreDamFiles(ids: [ID!]!): [DamFile!]!
-  saveFooter(input: FooterInput!, scope: FooterScopeInput!): Footer!
   saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
   savePage(attachedPageTreeNodeId: ID, input: PageInput!, lastUpdatedAt: DateTime, pageId: ID!): Page!
   updateDamFile(id: ID!, input: UpdateDamFileInput!): DamFile!
@@ -501,12 +478,10 @@ input PageTreeNodeCreateInput {
 
 type PageTreeNodeScope {
   domain: String!
-  language: String!
 }
 
 input PageTreeNodeScopeInput {
   domain: String!
-  language: String!
 }
 
 input PageTreeNodeSort {
@@ -572,11 +547,6 @@ type PaginatedRedirects {
   totalCount: Int!
 }
 
-type PaginatedWarnings {
-  nodes: [Warning!]!
-  totalCount: Int!
-}
-
 enum Permission {
   blockPreview
   builds
@@ -586,6 +556,7 @@ enum Permission {
   fileUploads
   fullTextSearch
   impersonation
+  mediaService
   pageTree
   prelogin
   sitePreview
@@ -630,9 +601,11 @@ type Query {
   damMediaAlternatives(alternative: ID, for: ID, limit: Int! = 25, offset: Int! = 0, search: String, sort: [DamMediaAlternativeSort!], type: DamMediaAlternativeType): PaginatedDamMediaAlternatives!
   damSettings(scope: DamScopeInput! = {}): DamSettings
   findCopiesOfFileInScope(id: ID!, imageCropArea: ImageCropAreaInput, scope: DamScopeInput! = {}): [DamFile!]!
-  footer(scope: FooterScopeInput!): Footer
   link(id: ID!): Link
   mainMenu(scope: PageTreeNodeScopeInput!): [PageTreeNode!]!
+
+  """Null if the media service cannot be reached"""
+  mediaServiceStatus: MediaServiceStatus
   page(id: ID!): Page!
   pageTreeNode(id: ID!): PageTreeNode
   pageTreeNodeByPath(path: String!, scope: PageTreeNodeScopeInput!): PageTreeNode
@@ -653,8 +626,6 @@ type Query {
   userPermissionsPermissionList(userId: String!): [UserPermission!]!
   userPermissionsUserById(id: String!): UserPermissionsUser!
   userPermissionsUsers(filter: UserPermissionsUserFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [UserPermissionsUserSort!]): UserPermissionPaginatedUserList!
-  warning(id: ID!): Warning!
-  warnings(filter: WarningFilter, limit: Int! = 25, offset: Int! = 0, scopes: [JSONObject!]!, search: String, sort: [WarningSort!], status: [WarningStatus!]! = [open]): PaginatedWarnings!
 }
 
 type Redirect {
@@ -745,12 +716,6 @@ input RedirectTypeEnumFilter {
 
 input RedirectUpdateActivenessInput {
   active: Boolean!
-}
-
-input ScopeFilter {
-  equal: JSONObject
-  isAnyOf: [JSONObject!]
-  notEqual: JSONObject
 }
 
 """Seo root block data"""
@@ -879,9 +844,19 @@ enum UserPermissionsUserSortField {
   status
 }
 
+enum VideoCodec {
+  h264
+  hevc
+}
+
+type VideoEncoder {
+  codec: VideoCodec!
+  hardware: Boolean!
+  name: String!
+}
+
 type Warning {
   createdAt: DateTime!
-  entityInfo: EntityInfo
   id: ID!
   message: String!
   scope: JSONObject
@@ -891,47 +866,10 @@ type Warning {
   updatedAt: DateTime!
 }
 
-input WarningFilter {
-  and: [WarningFilter!]
-  createdAt: DateTimeFilter
-  message: StringFilter
-  name: StringFilter
-  or: [WarningFilter!]
-  scope: ScopeFilter
-  secondaryInformation: StringFilter
-  severity: WarningSeverityEnumFilter
-  status: WarningStatusEnumFilter
-  type: StringFilter
-  updatedAt: DateTimeFilter
-  visible: BooleanFilter
-}
-
 enum WarningSeverity {
   high
   low
   medium
-}
-
-input WarningSeverityEnumFilter {
-  equal: WarningSeverity
-  isAnyOf: [WarningSeverity!]
-  notEqual: WarningSeverity
-}
-
-input WarningSort {
-  direction: SortDirection! = ASC
-  field: WarningSortField!
-}
-
-enum WarningSortField {
-  createdAt
-  message
-  name
-  severity
-  status
-  type
-  updatedAt
-  visible
 }
 
 type WarningSourceInfo {
@@ -954,10 +892,4 @@ enum WarningStatus {
   ignored
   open
   resolved
-}
-
-input WarningStatusEnumFilter {
-  equal: WarningStatus
-  isAnyOf: [WarningStatus!]
-  notEqual: WarningStatus
 }

@@ -1,6 +1,6 @@
 import { createSpaceBlock } from "@dextinity/cms-api";
 
-export enum Spacing {
+enum Spacing {
     d100 = "d100",
     d200 = "d200",
     d300 = "d300",

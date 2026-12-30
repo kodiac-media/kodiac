@@ -6,6 +6,7 @@ import { useIntl } from "react-intl";
 import backgroundImage1x from "./dashboard-image@1x.jpg";
 import backgroundImage2x from "./dashboard-image@2x.jpg";
 import { LatestContentUpdates } from "./LatestContentUpdates";
+import { MediaServiceStatus } from "./MediaServiceStatus";
 
 export function DashboardPage() {
     const intl = useIntl();
@@ -30,6 +31,16 @@ export function DashboardPage() {
                             }}
                         >
                             <LatestContentUpdates />
+                        </Grid>
+                    )}
+                    {isAllowed("mediaService") && (
+                        <Grid
+                            size={{
+                                xs: 12,
+                                lg: 6,
+                            }}
+                        >
+                            <MediaServiceStatus />
                         </Grid>
                     )}
                 </Grid>

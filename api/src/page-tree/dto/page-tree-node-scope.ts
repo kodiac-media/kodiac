@@ -10,9 +10,4 @@ export class PageTreeNodeScope {
     @Field()
     @IsString()
     domain: string;
-
-    @Property({ type: "text" })
-    @Field()
-    @IsString()
-    language: string;
 }

@@ -10,5 +10,5 @@
         "types": ["node"],
         "verbatimModuleSyntax": true
     },
-    "include": ["server.ts", "tracing.ts", "cache-handler.ts"]
+    "include": ["server.ts"]
 }

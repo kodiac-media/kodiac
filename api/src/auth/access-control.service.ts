@@ -26,6 +26,6 @@ export class AccessControlService extends AbstractAccessControlService {
     }
 
     private hasAllPermissions(user: User) {
-        return this.config.acl.allPermissionsEmails.includes(user.email) || this.config.acl.allPermissionsDomains.includes(user.email.split("@")[1]);
+        return this.config.acl.allPermissionsEmails.includes(user.email);
     }
 }

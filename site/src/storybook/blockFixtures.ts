@@ -1,6 +1,4 @@
 import type {
-    CallToActionBlockData,
-    CallToActionListBlockData,
     DamImageBlockData,
     HeadingBlockData,
     LinkBlockData,
@@ -9,7 +7,6 @@ import type {
     RichTextBlockData,
     SpaceBlockData,
     SvgImageBlockData,
-    TextLinkBlockData,
     TipTapNode,
 } from "@src/blocks.generated";
 
@@ -50,25 +47,19 @@ export function createExternalLink(targetUrl = "https://www.dextinity.com"): Lin
 
 export function createInternalLink(path = "/about-us"): LinkBlockData {
     const props = {
-        targetPage: { id: "storybook-page", name: "About us", path, scope: { domain: "main", language: "en" }, documentType: "Page" },
+        targetPage: { id: "storybook-page", name: "About us", path, scope: { domain: "main" }, documentType: "Page" },
     };
     return { attachedBlocks: [{ type: "internal", props }], activeType: "internal", block: { type: "internal", props } };
-}
-
-export function createTextLink(text: string, link: LinkBlockData = createExternalLink()): TextLinkBlockData {
-    return { text, link };
 }
 
 // An existing public file, so the download works in Storybook.
 export function createFileDownloadLink(): LinkBlockData {
     const props = {
         openFileType: "Download" as const,
-        file: { id: "storybook-logo", name: "dextinity-logo.svg", fileUrl: "/assets/dextinity-logo.svg", size: 3953, mimetype: "image/svg+xml" },
+        file: { id: "storybook-file", name: "arrow-right.svg", fileUrl: "/assets/icons/arrow-right.svg", size: 500, mimetype: "image/svg+xml" },
     };
     return { attachedBlocks: [{ type: "damFileDownload", props }], activeType: "damFileDownload", block: { type: "damFileDownload", props } };
 }
-
-export const emptyLink: LinkBlockData = { attachedBlocks: [] };
 
 // picsum.photos serves a stable image per seed in every size the `urlTemplate` asks for, so stories don't depend on the DAM.
 export function createPixelImage({
@@ -99,7 +90,7 @@ export function createDamImage(options?: Parameters<typeof createPixelImage>[0])
 
 export const emptyDamImage: DamImageBlockData = { attachedBlocks: [] };
 
-export function createSvgImage(fileUrl = "/assets/dextinity-logo.svg"): SvgImageBlockData {
+function createSvgImage(fileUrl = "/assets/icons/arrow-right.svg"): SvgImageBlockData {
     return {
         damFile: {
             id: "storybook-svg",
@@ -123,11 +114,6 @@ export function createImageMedia(options?: Parameters<typeof createPixelImage>[0
     return { attachedBlocks: [{ type: "image", props }], activeType: "image", block: { type: "image", props } };
 }
 
-export function createYouTubeMedia(youtubeIdentifier = "M7lc1UVf-VE"): MediaBlockData {
-    const props = { youtubeIdentifier, showControls: true, previewImage: createPixelImage({ seed: "youtube" }) };
-    return { attachedBlocks: [{ type: "youTubeVideo", props }], activeType: "youTubeVideo", block: { type: "youTubeVideo", props } };
-}
-
 export const emptyMedia: MediaBlockData = { attachedBlocks: [] };
 
 export function createHeading({
@@ -143,22 +129,6 @@ export function createHeading({
         eyebrow: eyebrow ? createRichText(createParagraph(eyebrow)) : emptyRichText,
         headline: createRichText(createHeadingNode(headline, { level })),
     };
-}
-
-export function createCallToActionList(
-    ...callToActions: Array<{ text: string; variant: CallToActionBlockData["variant"]; link?: LinkBlockData }>
-): CallToActionListBlockData {
-    return {
-        blocks: callToActions.map(({ text, variant, link }, index) => ({
-            key: `callToAction${index}`,
-            visible: true,
-            props: { textLink: createTextLink(text, link), variant },
-        })),
-    };
-}
-
-export function createListItems<Props>(items: Props[], keyPrefix = "item"): Array<{ key: string; visible: boolean; props: Props }> {
-    return items.map((props, index) => ({ key: `${keyPrefix}${index}`, visible: true, props }));
 }
 
 export function createBlocksItems<Props>(

@@ -3,7 +3,6 @@ import {
     type BlockLoaderDependencies,
     recursivelyLoadBlockData as dextinityRecursivelyLoadBlockData,
 } from "@dextinity/site-nextjs";
-import { loader as pageTreeIndexLoader } from "@src/common/blocks/PageTreeIndexBlock.loader";
 import type { ContentScope } from "@src/site-configs";
 
 declare module "@dextinity/site-nextjs" {
@@ -12,9 +11,7 @@ declare module "@dextinity/site-nextjs" {
     }
 }
 
-const blockLoaders: Record<string, BlockLoader> = {
-    PageTreeIndex: pageTreeIndexLoader,
-};
+const blockLoaders: Record<string, BlockLoader> = {};
 
 //small wrapper for @dextinity/site-nextjs recursivelyLoadBlockData that injects blockMeta from block-meta.json
 export async function recursivelyLoadBlockData(options: { blockType: string; blockData: unknown } & BlockLoaderDependencies) {

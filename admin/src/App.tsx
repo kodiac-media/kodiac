@@ -97,13 +97,12 @@ export function App() {
                     return {
                         url: siteConfig.url,
                         preloginEnabled: siteConfig.preloginEnabled || false,
-                        blockPreviewBaseUrl: `${config.previewUrl}/block-preview/${scope.domain}/${scope.language}`,
+                        blockPreviewBaseUrl: `${config.previewUrl}/block-preview/${scope.domain}/${language}`,
                         sitePreviewApiUrl: `${config.previewUrl}/site-preview`,
                     };
                 },
             }}
             buildInformation={{ date: config.buildDate, number: config.buildNumber, commitHash: config.commitSha }}
-            contentLanguage={{ resolveContentLanguageForScope: (scope) => scope.language }}
             redirects={{ scopeParts: ["domain"] }}
         >
             <ApolloProvider client={apolloClient}>
@@ -124,8 +123,8 @@ export function App() {
                                                                 path={`${match.path}/preview`}
                                                                 render={(props) => (
                                                                     <SitePreview
-                                                                        resolvePath={(path: string, scope) => {
-                                                                            return `/${scope.language}${path}`;
+                                                                        resolvePath={(path: string) => {
+                                                                            return `/${language}${path}`;
                                                                         }}
                                                                         {...props}
                                                                     />

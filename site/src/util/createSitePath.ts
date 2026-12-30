@@ -1,19 +1,17 @@
-import type { GQLPageTreeNodeScope } from "@src/graphql.generated";
-
-type CreateSitePathOptions = {
+interface CreateSitePathOptions {
     path: string;
-    scope: Pick<GQLPageTreeNodeScope, "language">;
-};
+    language: string;
+}
 
 /**
  * Creates a Site path from the provided options.
  *
- * @return {string} The resolved URL: /{scope.language}/path
+ * @return {string} The resolved URL: /{language}/path
  */
-export const createSitePath = ({ path, scope }: CreateSitePathOptions): string => {
+export const createSitePath = ({ path, language }: CreateSitePathOptions): string => {
     if (!path.startsWith("/")) {
         throw new Error("Path must start with a `/`.");
     }
 
-    return `/${scope.language}${path}`;
+    return `/${language}${path}`;
 };

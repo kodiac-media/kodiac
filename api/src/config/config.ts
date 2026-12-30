@@ -26,7 +26,6 @@ export function createConfig(processEnv: NodeJS.ProcessEnv) {
         },
         acl: {
             allPermissionsEmails: envVars.ACL_ALL_PERMISSIONS_EMAILS,
-            allPermissionsDomains: envVars.ACL_ALL_PERMISSIONS_DOMAINS,
         },
         imgproxy: {
             ...dextinityConfig.imgproxy,
@@ -60,6 +59,10 @@ export function createConfig(processEnv: NodeJS.ProcessEnv) {
                 },
             },
             storageDirectoryPrefix: envVars.BLOB_STORAGE_DIRECTORY_PREFIX,
+        },
+        mediaService: {
+            url: envVars.MEDIA_SERVICE_URL,
+            token: envVars.MEDIA_SERVICE_TOKEN,
         },
         cdn: {
             originCheckSecret: envVars.CDN_ORIGIN_CHECK_SECRET,

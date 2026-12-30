@@ -6,7 +6,7 @@ type PageTreeNode = GQLPageLinkFragment & { id: string; name: string; hideInMenu
 export type PageTreeNodeWithChildren = PageTreeNode & { childNodes: PageTreeNode[] };
 
 function createPageNode(name: string, path: string): PageTreeNode {
-    return { id: path, name, hideInMenu: false, path, documentType: "Page", scope: { language: "en" }, document: { __typename: "Page" } };
+    return { id: path, name, hideInMenu: false, path, documentType: "Page", document: { __typename: "Page" } };
 }
 
 function createLinkNode(name: string, targetUrl: string): PageTreeNode {
@@ -16,7 +16,7 @@ function createLinkNode(name: string, targetUrl: string): PageTreeNode {
         hideInMenu: false,
         path: `/${name.toLowerCase()}`,
         documentType: "Link",
-        scope: { language: "en" },
+
         document: { __typename: "Link", content: createExternalLink(targetUrl) },
     };
 }

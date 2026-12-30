@@ -1,5 +1,5 @@
 {
-    "name": "starter",
+    "name": "kodiac",
     "private": true,
     "scripts": {
         "assign-ports": "node assign-ports.mts",
@@ -8,11 +8,11 @@
         "dev:auth-proxy": "dotenv -e .env.local -e .env -- ./node_modules/.bin/oauth2-proxy --cookie-secret=$(head -c 16 /dev/random | base64)",
         "dev:auth-provider": "dotenv -e .env.local -e .env -- dev-oidc-provider",
         "setup-project-files": "node setup-project-files.js",
-        "lint": "run-p -l lint:{admin,api,root,site}",
+        "lint": "run-p -l lint:{admin,api,media,root,site}",
         "lint:admin": "npm --prefix admin run lint",
         "lint:api": "npm --prefix api run lint",
         "lint:ci": "npm run lint:root",
-        "lint:fix": "run-p -l lint:fix:{admin,api,root,site}",
+        "lint:fix": "run-p -l lint:fix:{admin,api,media,root,site}",
         "lint:fix:admin": "npm --prefix admin run lint:fix",
         "lint:fix:api": "npm --prefix api run lint:fix",
         "lint:fix:root": "npx prettier --write '{,!(admin|api|site)/**/}*.{ts,mts,cts,js,mjs,cjs,json,md,yml,yaml}'",
@@ -36,10 +36,14 @@
         "browser:api": "dotenv -e .env.local -e .env -- sh -c 'open-cli $API_URL/graphql'",
         "browser:admin": "dotenv -e .env.local -e .env -- sh -c 'open-cli $ADMIN_URL'",
         "browser:site": "dotenv -e .env.local -e .env -- sh -c 'open-cli http://localhost:$SITE_PORT'",
-        "browser:jaeger": "dotenv -e .env.local -e .env -- sh -c 'open-cli http://localhost:$JAEGER_UI_PORT'",
         "install-agent-features": "npx @dextinity/cli install-agent-features",
         "setup:ci": "npm run setup-project-files",
-        "setup:download-oauth2-proxy": "dotenv -- sh -c 'npx @dextinity/cli download-oauth2-proxy -v $OAUTH2_PROXY_VERSION'"
+        "setup:download-oauth2-proxy": "dotenv -- sh -c 'npx @dextinity/cli download-oauth2-proxy -v $OAUTH2_PROXY_VERSION'",
+        "lint:media": "cd media && cargo fmt --check && cargo clippy --all-targets -- -D warnings",
+        "lint:fix:media": "cd media && cargo fmt",
+        "media:openapi": "cargo run --quiet --manifest-path media/Cargo.toml -- openapi > media/openapi.json",
+        "test:ci:media": "cargo test --manifest-path media/Cargo.toml",
+        "dev:media": "dotenv -e .env.secrets -e .env.local -e .env -- cargo run --manifest-path media/Cargo.toml"
     },
     "devDependencies": {
         "@dextinity/agent-features": "10.16.0",

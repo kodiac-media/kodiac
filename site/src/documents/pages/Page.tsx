@@ -1,7 +1,5 @@
 import { generateImageUrl, gql, JsonLd } from "@dextinity/site-nextjs";
-import { Breadcrumbs } from "@src/common/components/breadcrumbs/Breadcrumbs";
-import { breadcrumbsFragment } from "@src/common/components/breadcrumbs/Breadcrumbs.fragment";
-import type { GQLPageTreeNodeScopeInput } from "@src/graphql.generated";
+import type { DocumentProps } from "@src/documents";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { recursivelyLoadBlockData } from "@src/util/recursivelyLoadBlockData";
 import { getSiteConfigForDomain } from "@src/util/siteConfig";
@@ -27,15 +25,11 @@ const pageQuery = gql`
                     stage
                 }
             }
-            ...Breadcrumbs
         }
     }
-    ${breadcrumbsFragment}
 `;
 
-type Props = { pageTreeNodeId: string; scope: GQLPageTreeNodeScopeInput };
-
-async function fetchData({ pageTreeNodeId }: Props) {
+async function fetchData(pageTreeNodeId: string) {
     const graphQLFetch = createGraphQLFetch();
 
     const props = await graphQLFetch<GQLPageQuery, GQLPageQueryVariables>(
@@ -66,8 +60,8 @@ async function fetchData({ pageTreeNodeId }: Props) {
     };
 }
 
-export async function generateMetadata({ pageTreeNodeId, scope }: Props, parent: ResolvingMetadata): Promise<Metadata> {
-    const data = await fetchData({ pageTreeNodeId, scope });
+export async function generateMetadata({ pageTreeNodeId, scope, language }: DocumentProps, parent: ResolvingMetadata): Promise<Metadata> {
+    const data = await fetchData(pageTreeNodeId);
     const siteConfig = getSiteConfigForDomain(scope.domain);
 
     const document = data?.pageContent?.document;
@@ -76,7 +70,7 @@ export async function generateMetadata({ pageTreeNodeId, scope }: Props, parent:
     }
 
     const siteUrl = siteConfig.url;
-    const canonicalUrl = (document.seo.canonicalUrl || `${siteUrl}/${scope.language}${data.pageContent.path}`).replace(/\/$/, ""); // Remove trailing slash for "home"
+    const canonicalUrl = (document.seo.canonicalUrl || `${siteUrl}/${language}${data.pageContent.path}`).replace(/\/$/, ""); // Remove trailing slash for "home"
 
     // TODO move into library
     return {
@@ -103,16 +97,16 @@ export async function generateMetadata({ pageTreeNodeId, scope }: Props, parent:
                     }
                     return acc;
                 },
-                { [scope.language]: canonicalUrl } as Record<string, string>,
+                { [language]: canonicalUrl } as Record<string, string>,
             ),
         },
     };
 }
 
-export async function Page({ pageTreeNodeId, scope }: { pageTreeNodeId: string; scope: GQLPageTreeNodeScopeInput }) {
+export async function Page({ pageTreeNodeId, scope }: DocumentProps) {
     const graphQLFetch = createGraphQLFetch();
 
-    const data = await fetchData({ pageTreeNodeId, scope });
+    const data = await fetchData(pageTreeNodeId);
     const document = data?.pageContent?.document;
     if (!document) {
         // no document attached to page
@@ -159,7 +153,6 @@ export async function Page({ pageTreeNodeId, scope }: { pageTreeNodeId: string; 
     return (
         <>
             {structuredData && <JsonLd<Thing> data={structuredData} />}
-            <Breadcrumbs name={data.pageContent.name} path={data.pageContent.path} parentNodes={data.pageContent.parentNodes} scope={scope} />
             {/* ID is used for skip link */}
             <main id="mainContent">
                 <StageBlock data={document.stage} />

@@ -2,7 +2,6 @@ import type { BaseSiteConfig, ExtractPrivateSiteConfig, ExtractPublicSiteConfig 
 
 export type ContentScope = {
     domain: string;
-    language: string;
 };
 
 export interface SiteConfig extends BaseSiteConfig {
@@ -11,14 +10,6 @@ export interface SiteConfig extends BaseSiteConfig {
         scope: {
             domain: string;
             languages: string[];
-        };
-        gtmId?: string;
-        organization: {
-            name: string;
-            url?: string;
-            logo?: string;
-            sameAs?: string[];
-            description?: string;
         };
     };
 }

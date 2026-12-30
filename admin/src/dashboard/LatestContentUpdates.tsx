@@ -31,7 +31,6 @@ const latestContentUpdatesQuery = gql`
                 path
                 scope {
                     domain
-                    language
                 }
                 category
             }

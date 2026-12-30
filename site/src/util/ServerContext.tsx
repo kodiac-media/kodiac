@@ -1,5 +1,4 @@
 import type { VisibilityParam } from "@src/middleware/domainRewrite";
-import type { ContentScope } from "@src/site-configs";
 import { cache } from "react";
 
 // https://github.com/vercel/next.js/discussions/43179#discussioncomment-11192893
@@ -23,5 +22,4 @@ function createServerContext<T>(defaultValue: T): [() => T, (v: T) => void] {
     return [getValue, setValue];
 }
 
-export const [getNotFoundContext, setNotFoundContext] = createServerContext<ContentScope | null>(null);
 export const [getVisibilityParam, setVisibilityParam] = createServerContext<VisibilityParam>("default");

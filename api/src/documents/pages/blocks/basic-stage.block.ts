@@ -9,7 +9,6 @@ import {
     createBlock,
     ExtractBlockInput,
 } from "@dextinity/cms-api";
-import { CallToActionListBlock } from "@src/common/blocks/call-to-action-list.block";
 import { HeadingBlock } from "@src/common/blocks/heading.block";
 import { MediaBlock } from "@src/common/blocks/media.block";
 import { RichTextBlock } from "@src/common/blocks/rich-text.block";
@@ -35,9 +34,6 @@ class BasicStageBlockData extends BlockData {
 
     @BlockField({ type: "enum", enum: Alignment })
     alignment: Alignment;
-
-    @ChildBlock(CallToActionListBlock)
-    callToActionList: BlockDataInterface;
 }
 
 class BasicStageBlockInput extends BlockInput {
@@ -59,9 +55,6 @@ class BasicStageBlockInput extends BlockInput {
     @IsEnum(Alignment)
     @BlockField({ type: "enum", enum: Alignment })
     alignment: Alignment;
-
-    @ChildBlockInput(CallToActionListBlock)
-    callToActionList: ExtractBlockInput<typeof CallToActionListBlock>;
 
     transformToBlockData(): BasicStageBlockData {
         return blockInputToData(BasicStageBlockData, this);

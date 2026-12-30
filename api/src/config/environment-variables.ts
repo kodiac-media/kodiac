@@ -1,7 +1,7 @@
 import { BlobStorageConfig, IsUndefinable } from "@dextinity/cms-api";
 import { PrivateSiteConfig } from "@src/site-configs";
 import { Transform, Type } from "class-transformer";
-import { IsArray, IsBoolean, IsEmail, IsFQDN, IsIn, IsInt, IsOptional, IsString, MinLength, ValidateIf } from "class-validator";
+import { IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, MinLength, ValidateIf } from "class-validator";
 
 export class EnvironmentVariables {
     @IsIn(["development", "production", "test"])
@@ -128,10 +128,12 @@ export class EnvironmentVariables {
     @Transform(({ value }: { value: string }) => value.split(",").filter((v) => v))
     ACL_ALL_PERMISSIONS_EMAILS: string[] = [];
 
-    @IsArray()
-    @IsFQDN({}, { each: true })
-    @Transform(({ value }: { value: string }) => value.split(",").filter((v) => v))
-    ACL_ALL_PERMISSIONS_DOMAINS: string[] = [];
+    @IsString()
+    MEDIA_SERVICE_URL: string;
+
+    @IsString()
+    @MinLength(16)
+    MEDIA_SERVICE_TOKEN: string;
 
     @IsString()
     @MinLength(16)

@@ -1,13 +1,4 @@
-import {
-    DamVideoBlock,
-    OneOfBlock,
-    PreviewSkeleton,
-    type PropsWithData,
-    type SupportedBlocks,
-    VimeoVideoBlock,
-    withPreview,
-    YouTubeVideoBlock,
-} from "@dextinity/site-nextjs";
+import { DamVideoBlock, OneOfBlock, PreviewSkeleton, type PropsWithData, type SupportedBlocks, withPreview } from "@dextinity/site-nextjs";
 import type { MediaBlockData } from "@src/blocks.generated";
 import { DamImageBlock } from "@src/common/blocks/DamImageBlock";
 
@@ -18,12 +9,6 @@ const getSupportedBlocks = (sizes: string, aspectRatio: string, fill?: boolean):
         image: (data) => <DamImageBlock data={data} sizes={sizes} aspectRatio={aspectRatio} fill={fill} />,
         damVideo: (data) => (
             <DamVideoBlock data={data} previewImageSizes={sizes} aspectRatio={aspectRatio} fill={fill} playPauseButton={PlayPauseButton} />
-        ),
-        youTubeVideo: (data) => (
-            <YouTubeVideoBlock data={data} previewImageSizes={sizes} aspectRatio={aspectRatio} fill={fill} playPauseButton={PlayPauseButton} />
-        ),
-        vimeoVideo: (data) => (
-            <VimeoVideoBlock data={data} previewImageSizes={sizes} aspectRatio={aspectRatio} fill={fill} playPauseButton={PlayPauseButton} />
         ),
     };
 };

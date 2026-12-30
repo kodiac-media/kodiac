@@ -9,7 +9,6 @@ import {
     PageTreeModule,
     RedirectsModule,
     UserPermissionsModule,
-    WarningsModule,
 } from "@dextinity/cms-api";
 import { ApolloDriver, ApolloDriverConfig, ValidationError } from "@nestjs/apollo";
 import { DynamicModule, Module } from "@nestjs/common";
@@ -17,14 +16,15 @@ import { ModuleRef } from "@nestjs/core";
 import { Enhancer, GraphQLModule } from "@nestjs/graphql";
 import { AppPermission } from "@src/auth/app-permission.enum";
 import { DbModule } from "@src/db/db.module";
+import { DefaultSiteModule } from "@src/default-site/default-site.module";
 import { Link } from "@src/documents/links/entities/link.entity";
 import { LinksModule } from "@src/documents/links/links.module";
 import { Page } from "@src/documents/pages/entities/page.entity";
 import { PagesModule } from "@src/documents/pages/pages.module";
-import { FootersModule } from "@src/footers/footers.module";
 import { HealthcheckModule } from "@src/healthcheck/healthcheck.module";
 import { PageTreeNodeScope } from "@src/page-tree/dto/page-tree-node-scope";
 import { PageTreeNode } from "@src/page-tree/entities/page-tree-node.entity";
+import { RESERVED_PATHS } from "@src/page-tree/reserved-paths";
 import { RedirectScope } from "@src/redirects/dto/redirect-scope";
 import { ContentScope as BaseContentScope } from "@src/site-configs";
 import { Request } from "express";
@@ -37,6 +37,7 @@ import { Config } from "./config/config";
 import { ConfigModule } from "./config/config.module";
 import { DamFile } from "./dam/entities/dam-file.entity";
 import { DamFolder } from "./dam/entities/dam-folder.entity";
+import { MediaModule } from "./media/media.module";
 import { MenusModule } from "./menus/menus.module";
 
 @Module({})
@@ -87,20 +88,15 @@ export class AppModule {
                 authModule,
                 UserPermissionsModule.forRootAsync({
                     useFactory: (userService: StaticUsersUserService, accessControlService: AccessControlService) => ({
-                        availableContentScopes: config.siteConfigs.flatMap((siteConfig) =>
-                            siteConfig.scope.languages.map((language) => ({
-                                scope: {
-                                    domain: siteConfig.scope.domain,
-                                    language,
-                                },
-                                label: { domain: siteConfig.name, language: language.toUpperCase() },
-                            })),
-                        ),
+                        availableContentScopes: config.siteConfigs.map((siteConfig) => ({
+                            scope: { domain: siteConfig.scope.domain },
+                            label: { domain: siteConfig.name },
+                        })),
                         userService,
                         accessControlService,
                         systemUsers: [SYSTEM_USER_NAME],
                     }),
-                    inject: [StaticUsersUserService, AccessControlService], // TODO Implement correct UserService and remove convertJwtToUser in AuthModule
+                    inject: [StaticUsersUserService, AccessControlService],
                     imports: [authModule],
                     AppPermission,
                 }),
@@ -112,6 +108,7 @@ export class AppModule {
                     Documents: [Page, Link],
                     Scope: PageTreeNodeScope,
                     sitePreviewSecret: config.sitePreviewSecret,
+                    reservedPaths: RESERVED_PATHS,
                 }),
                 RedirectsModule.register({ Scope: RedirectScope }),
                 BlobStorageModule.register({
@@ -131,11 +128,11 @@ export class AppModule {
                         maxSrcResolution: config.dam.maxSrcResolution,
                     },
                 }),
+                DefaultSiteModule,
                 HealthcheckModule,
+                MediaModule,
                 MenusModule,
                 DependenciesModule,
-                FootersModule,
-                WarningsModule,
                 ...(!config.debug
                     ? [
                           AccessLogModule.forRoot({

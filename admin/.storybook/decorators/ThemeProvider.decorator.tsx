@@ -1,7 +1,7 @@
 import { MuiThemeProvider } from "@dextinity/admin";
 import { CssBaseline } from "@mui/material";
 import { enUS } from "@mui/material/locale";
-import { enUS as dataGridEnUS } from "@mui/x-data-grid-pro/locales";
+import { enUS as dataGridEnUS } from "@mui/x-data-grid/locales";
 import { enUS as datePickersEnUS } from "@mui/x-date-pickers/locales";
 import { createTheme } from "@src/theme";
 import type { Decorator } from "@storybook/react-vite";

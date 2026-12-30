@@ -55,6 +55,11 @@ export default defineConfig({
             group: "api",
         },
         {
+            name: "media",
+            script: "npm run dev:media",
+            group: "media",
+        },
+        {
             name: "site",
             script: "npm --prefix site run dev",
             group: "site",

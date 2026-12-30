@@ -1,15 +1,10 @@
 import { gql } from "@dextinity/site-nextjs";
-import { Footer } from "@src/layout/footer/Footer";
-import { footerFragment } from "@src/layout/footer/Footer.fragment";
 import { Header } from "@src/layout/header/Header";
 import { headerFragment } from "@src/layout/header/Header.fragment";
-import { OrganizationJsonLd } from "@src/organization/OrganizationJsonLd";
 import animateBoxInOnScrollStyles from "@src/util/animations/AnimateBoxInOnScroll.module.scss";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { IntlProvider } from "@src/util/IntlProvider";
 import { loadMessages } from "@src/util/loadMessages";
-import { recursivelyLoadBlockData } from "@src/util/recursivelyLoadBlockData";
-import { setNotFoundContext } from "@src/util/ServerContext";
 import { getSiteConfigForDomain } from "@src/util/siteConfig";
 import type { Metadata } from "next";
 
@@ -24,35 +19,20 @@ export default async function Layout({ children, params }: LayoutProps<"/[visibi
     if (!siteConfig.scope.languages.includes(language)) {
         language = "en";
     }
-    setNotFoundContext({ domain, language });
 
     const graphQLFetch = createGraphQLFetch();
 
-    const { header, footer } = await graphQLFetch<GQLLayoutQuery, GQLLayoutQueryVariables>(
+    const { header } = await graphQLFetch<GQLLayoutQuery, GQLLayoutQueryVariables>(
         gql`
-            query Layout($domain: String!, $language: String!) {
-                header: mainMenu(scope: { domain: $domain, language: $language }) {
+            query Layout($domain: String!) {
+                header: mainMenu(scope: { domain: $domain }) {
                     ...Header
-                }
-                footer: footer(scope: { domain: $domain, language: $language }) {
-                    ...Footer
                 }
             }
             ${headerFragment}
-            ${footerFragment}
         `,
-        { domain, language },
+        { domain },
     );
-
-    if (footer) {
-        footer.content = await recursivelyLoadBlockData({
-            blockData: footer.content,
-            blockType: "FooterContent",
-            graphQLFetch,
-            fetch,
-            scope: { domain, language },
-        });
-    }
 
     const messages = await loadMessages(language);
     return (
@@ -63,21 +43,9 @@ export default async function Layout({ children, params }: LayoutProps<"/[visibi
                 </noscript>
             </head>
             <body>
-                {siteConfig.gtmId && (
-                    <noscript>
-                        <iframe
-                            src={`https://www.googletagmanager.com/ns.html?id=${siteConfig.gtmId}`}
-                            height="0"
-                            width="0"
-                            style={{ display: "none", visibility: "hidden" }}
-                        />
-                    </noscript>
-                )}
                 <IntlProvider locale={language} messages={messages}>
-                    <OrganizationJsonLd siteConfig={siteConfig} />
                     <Header header={header} />
                     {children}
-                    {footer && <Footer footer={footer} />}
                 </IntlProvider>
             </body>
         </html>

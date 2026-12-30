@@ -9,9 +9,7 @@ export function withAdminRedirectMiddleware(middleware: CustomMiddleware) {
             const host = getHostByHeaders(request.headers);
             const siteConfig = await getSiteConfigForHost(host);
             if (siteConfig) {
-                const { domain, languages } = siteConfig.scope;
-                const language = languages[0];
-                return NextResponse.redirect(new URL(`/${domain}/${language}`, process.env.ADMIN_URL));
+                return NextResponse.redirect(new URL(`/${siteConfig.scope.domain}`, process.env.ADMIN_URL));
             }
             return NextResponse.redirect(new URL(process.env.ADMIN_URL));
         }

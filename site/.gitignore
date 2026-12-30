@@ -2,7 +2,6 @@
 # Lang files
 /lang-compiled/
 /lang-extracted/
-/lang/
 
 # dependencies
 /node_modules
@@ -59,3 +58,6 @@ next-env.d.ts
 
 # storybook
 /storybook-static
+
+junit.xml
+junit-storybook.xml

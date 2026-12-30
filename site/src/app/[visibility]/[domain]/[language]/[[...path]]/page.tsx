@@ -3,8 +3,8 @@ export const dynamic = "error";
 import { gql } from "@dextinity/site-nextjs";
 import type { ExternalLinkBlockData, InternalLinkBlockData, RedirectsLinkBlockData } from "@src/blocks.generated";
 import { documentTypes } from "@src/documents";
-import type { GQLPageTreeNodeScope } from "@src/graphql.generated";
 import type { VisibilityParam } from "@src/middleware/domainRewrite";
+import { createSitePath } from "@src/util/createSitePath";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { setVisibilityParam } from "@src/util/ServerContext";
 import { getSiteConfigForDomain } from "@src/util/siteConfig";
@@ -41,7 +41,7 @@ async function fetchPageTreeNode(params: PageProps<"/[visibility]/[domain]/[lang
     const skipPage = !siteConfig.scope.languages.includes(language);
 
     const path = `/${(pathParam ?? []).join("/")}`;
-    const { scope } = { scope: { domain, language } };
+    const scope = { domain };
     const graphQLFetch = createGraphQLFetch();
 
     return graphQLFetch<GQLDocumentTypeQuery, GQLDocumentTypeQueryVariables>(
@@ -51,7 +51,7 @@ async function fetchPageTreeNode(params: PageProps<"/[visibility]/[domain]/[lang
             path,
             scope,
             redirectSource: `/${language}${path !== "/" ? path : ""}`,
-            redirectScope: { domain: scope.domain },
+            redirectScope: scope,
         },
         { method: "GET" }, //for request memoization
     );
@@ -61,7 +61,7 @@ export default async function Page({ params }: PageProps<"/[visibility]/[domain]
     const { visibility, domain, language } = await params;
     setVisibilityParam(visibility as VisibilityParam);
 
-    const scope = { domain, language };
+    const scope = { domain };
     const data = await fetchPageTreeNode(params);
 
     if (!data.pageTreeNodeByPath?.documentType) {
@@ -73,7 +73,7 @@ export default async function Page({ params }: PageProps<"/[visibility]/[domain]
                     case "internal": {
                         const internalLink = target.block.props as InternalLinkBlockData;
                         if (internalLink.targetPage) {
-                            destination = `/${(internalLink.targetPage.scope as GQLPageTreeNodeScope).language}/${internalLink.targetPage.path}`;
+                            destination = createSitePath({ language, path: internalLink.targetPage.path });
                         }
                         break;
                     }
@@ -94,6 +94,7 @@ export default async function Page({ params }: PageProps<"/[visibility]/[domain]
     const props = {
         pageTreeNodeId,
         scope,
+        language,
     };
 
     const { component: Component } = documentTypes[data.pageTreeNodeByPath.documentType];
@@ -106,7 +107,7 @@ export async function generateMetadata(
     parent: ResolvingMetadata,
 ): Promise<Metadata> {
     const { domain, language } = await params;
-    const scope = { domain, language };
+    const scope = { domain };
     const data = await fetchPageTreeNode(params);
 
     if (!data.pageTreeNodeByPath?.documentType) {
@@ -118,6 +119,7 @@ export async function generateMetadata(
     const props = {
         pageTreeNodeId,
         scope,
+        language,
     };
     const { generateMetadata } = documentTypes[data.pageTreeNodeByPath.documentType];
     if (!generateMetadata) {

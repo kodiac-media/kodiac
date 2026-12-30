@@ -1,6 +1,5 @@
 import { createCompositeBlock, createCompositeBlockSelectField } from "@dextinity/cms-admin";
 import type { BasicStageBlockData } from "@src/blocks.generated";
-import { CallToActionListBlock } from "@src/common/blocks/CallToActionListBlock";
 import { HeadingBlock } from "@src/common/blocks/HeadingBlock";
 import { MediaBlock } from "@src/common/blocks/MediaBlock";
 import { RichTextBlock } from "@src/common/blocks/RichTextBlock";
@@ -58,10 +57,6 @@ export const BasicStageBlock = createCompositeBlock({
             }),
             title: <FormattedMessage id="basicStageBlock.alignment" defaultMessage="Alignment" />,
             hiddenInSubroute: true,
-        },
-        callToActionList: {
-            block: CallToActionListBlock,
-            title: <FormattedMessage id="basicStageBlock.callToActionList" defaultMessage="Call To Action List" />,
         },
     },
 });

@@ -1,7 +1,6 @@
 "use client";
 
 import { usePreview } from "@dextinity/site-nextjs";
-import { useAnimateGroup } from "@src/util/animations/AnimateGroup";
 import { useGlobalScrollSpeed } from "@src/util/animations/useGlobalScrollSpeed";
 import { useScrolledToPageBottom } from "@src/util/animations/useScrolledToPageBottom";
 import { useWindowSize } from "@src/util/useWindowSize";
@@ -27,27 +26,15 @@ export function AnimateBoxInOnScroll({
     className,
     ...props
 }: PropsWithChildren<AnimateBoxInOnScrollProps>) {
-    const animateGroup = useAnimateGroup();
     const refScrollContainer = useRef<HTMLDivElement | null>(null);
     const [triggerAnimation, setTriggerAnimation] = useState<boolean>(false);
-    const [visibleOnMount, setVisibleOnMount] = useState<boolean>(false);
     const { previewType } = usePreview();
     const windowSize = useWindowSize();
     const scrollSpeed = useGlobalScrollSpeed();
     const scrolledToPageBottom = useScrolledToPageBottom();
 
-    const groupForceVisible = animateGroup?.visible ?? false;
-    const groupOnVisible = animateGroup?.onVisible;
-    const groupDisabled = animateGroup?.disabled ?? false;
-    // Without a group there is nothing to wait for; with one, the breakpoint has to be measured first.
-    const groupInitialized = animateGroup?.initialized ?? true;
-
-    // When AnimateGroup is used and disabled in some breakpoints,
-    // the delay should be 0 to avoid raised delay on elements below each other
-    const effectiveDelay = groupDisabled ? 0 : delay;
-
     // Dynamic delay and animation duration for speedup animation on faster scrolling
-    const dynamicDelay = scrollSpeed > 4 ? effectiveDelay / (scrollSpeed / 4) : effectiveDelay;
+    const dynamicDelay = scrollSpeed > 4 ? delay / (scrollSpeed / 4) : delay;
     const dynamicAnimationDuration = scrollSpeed > 4 ? Math.min(animationDuration / (scrollSpeed / 4), 200) : animationDuration;
 
     // Show immediately if element is already in view on page load
@@ -60,7 +47,6 @@ export function AnimateBoxInOnScroll({
         const rect = scrollContainer.getBoundingClientRect();
         if (rect.top < window.innerHeight && rect.bottom > 0) {
             setTriggerAnimation(true);
-            setVisibleOnMount(true);
         }
         // Mount-only: only the initial-in-view state should trigger this; re-running on prop changes would re-fire the animation.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -73,18 +59,7 @@ export function AnimateBoxInOnScroll({
             return;
         }
         setTriggerAnimation(true);
-        if (!groupDisabled) {
-            groupOnVisible?.();
-        }
-    }, [scrolledToPageBottom, previewType, groupDisabled, groupOnVisible]);
-
-    // Reporting to the group is deferred until it has measured its breakpoint. Child effects run before the group's,
-    // so notifying from the mount effect above would force the whole group visible even at a disabled breakpoint.
-    useEffect(() => {
-        if (visibleOnMount && groupInitialized && !groupDisabled) {
-            groupOnVisible?.();
-        }
-    }, [visibleOnMount, groupInitialized, groupDisabled, groupOnVisible]);
+    }, [scrolledToPageBottom, previewType]);
 
     useEffect(() => {
         const scrollContainer = refScrollContainer.current;
@@ -105,9 +80,6 @@ export function AnimateBoxInOnScroll({
                 entries.forEach((entry) => {
                     if (entry.isIntersecting) {
                         setTriggerAnimation(true);
-                        if (!groupDisabled) {
-                            groupOnVisible?.();
-                        }
                     }
                 });
             },
@@ -124,7 +96,7 @@ export function AnimateBoxInOnScroll({
                 observer.unobserve(scrollContainer);
             }
         };
-    }, [offset, previewType, direction, windowSize, scrollSpeed, groupOnVisible, groupDisabled, triggerAnimation]);
+    }, [offset, previewType, direction, windowSize, scrollSpeed, triggerAnimation]);
 
     // Set CSS variable for delay and duration
     const style = {
@@ -139,7 +111,6 @@ export function AnimateBoxInOnScroll({
                 ref={refScrollContainer}
                 onFocus={() => {
                     setTriggerAnimation(true);
-                    groupOnVisible?.();
                 }}
                 className={clsx(
                     styles.scrollContainer,
@@ -147,7 +118,7 @@ export function AnimateBoxInOnScroll({
                     direction === "right" && styles.fromRight,
                     direction === "top" && styles.fromTop,
                     direction === "bottom" && styles.fromBottom,
-                    (previewType === "BlockPreview" || triggerAnimation || groupForceVisible) && styles.animate,
+                    (previewType === "BlockPreview" || triggerAnimation) && styles.animate,
                 )}
                 style={style}
                 {...props}

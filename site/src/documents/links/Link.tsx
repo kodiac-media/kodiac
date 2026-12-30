@@ -1,6 +1,7 @@
 import { gql } from "@dextinity/site-nextjs";
 import type { DamFileDownloadLinkBlockData, ExternalLinkBlockData, InternalLinkBlockData } from "@src/blocks.generated";
-import type { GQLPageTreeNodeScopeInput } from "@src/graphql.generated";
+import type { DocumentProps } from "@src/documents";
+import { createSitePath } from "@src/util/createSitePath";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { notFound, redirect } from "next/navigation";
 import type { JSX } from "react";
@@ -20,12 +21,7 @@ const linkRedirectQuery = gql`
     }
 `;
 
-interface Props {
-    pageTreeNodeId: string;
-    scope: GQLPageTreeNodeScopeInput;
-}
-
-export async function Link({ pageTreeNodeId }: Props): Promise<JSX.Element> {
+export async function Link({ pageTreeNodeId, language }: DocumentProps): Promise<JSX.Element> {
     const graphqlFetch = createGraphQLFetch();
 
     const { pageTreeNode } = await graphqlFetch<GQLLinkRedirectQuery, GQLLinkRedirectQueryVariables>(linkRedirectQuery, {
@@ -36,9 +32,9 @@ export async function Link({ pageTreeNodeId }: Props): Promise<JSX.Element> {
         const content = pageTreeNode.document.content;
 
         if (content.block?.type === "internal") {
-            const link = (content.block.props as InternalLinkBlockData).targetPage?.path;
-            if (link) {
-                redirect(link);
+            const path = (content.block.props as InternalLinkBlockData).targetPage?.path;
+            if (path) {
+                redirect(createSitePath({ language, path }));
             }
         }
 
