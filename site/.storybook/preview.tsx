@@ -5,12 +5,12 @@ import { Controls, Description, Primary, Stories, Subtitle, Title } from "@story
 import type { Preview } from "@storybook/nextjs-vite";
 
 import { IntlProviderDecorator } from "./decorators/IntlProvider.decorator";
-import { loadPublicSiteConfigs, SiteConfigProviderDecorator } from "./decorators/SiteConfigProvider.decorator";
+import { loadPublicSiteConfig, SiteConfigProviderDecorator } from "./decorators/SiteConfigProvider.decorator";
 
 const preview: Preview = {
     tags: ["autodocs"],
     // The first decorator is the innermost one.
-    loaders: [loadPublicSiteConfigs],
+    loaders: [loadPublicSiteConfig],
     decorators: [IntlProviderDecorator, SiteConfigProviderDecorator],
     parameters: {
         controls: {

@@ -17,12 +17,9 @@ export class AccessControlService extends AbstractAccessControlService {
         return [];
     }
 
-    getContentScopesForUser(user: User): ContentScopesForUser {
-        if (this.hasAllPermissions(user)) {
-            return UserPermissions.allContentScopes;
-        }
-
-        return [];
+    // The only content scope is technical, so it doesn't restrict anyone. Only the permissions decide what a user may do.
+    getContentScopesForUser(): ContentScopesForUser {
+        return UserPermissions.allContentScopes;
     }
 
     private hasAllPermissions(user: User) {

@@ -2,12 +2,13 @@ export const dynamic = "error";
 
 import { gql } from "@dextinity/site-nextjs";
 import type { ExternalLinkBlockData, InternalLinkBlockData, RedirectsLinkBlockData } from "@src/blocks.generated";
+import dextinityConfig from "@src/dextinity-config.json";
 import { documentTypes } from "@src/documents";
-import type { VisibilityParam } from "@src/middleware/domainRewrite";
+import type { VisibilityParam } from "@src/middleware/visibilityRewrite";
 import { createSitePath } from "@src/util/createSitePath";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { setVisibilityParam } from "@src/util/ServerContext";
-import { getSiteConfigForDomain } from "@src/util/siteConfig";
+import { getSiteConfig } from "@src/util/siteConfig";
 import type { Metadata, ResolvingMetadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
@@ -17,11 +18,11 @@ const documentTypeQuery = gql`
     query DocumentType(
         $skipPage: Boolean!
         $path: String!
-        $scope: PageTreeNodeScopeInput!
         $redirectSource: String!
+        $pageTreeScope: PageTreeNodeScopeInput!
         $redirectScope: RedirectScopeInput!
     ) {
-        pageTreeNodeByPath(path: $path, scope: $scope) @skip(if: $skipPage) {
+        pageTreeNodeByPath(path: $path, scope: $pageTreeScope) @skip(if: $skipPage) {
             id
             documentType
         }
@@ -31,17 +32,15 @@ const documentTypeQuery = gql`
     }
 `;
 
-async function fetchPageTreeNode(params: PageProps<"/[visibility]/[domain]/[language]/[[...path]]">["params"]) {
-    const { domain, language, path: pathParam } = await params;
-    const siteConfig = getSiteConfigForDomain(domain);
+async function fetchPageTreeNode(params: PageProps<"/[visibility]/[language]/[[...path]]">["params"]) {
+    const { language, path: pathParam } = await params;
 
-    // Redirects are scoped by domain only, not by language.
+    // Redirects apply to all languages.
     // If the language param isn't a valid language, it may still be the first segment of a redirect source.
     // In that case we skip resolving page and only check if the path is a redirect source.
-    const skipPage = !siteConfig.scope.languages.includes(language);
+    const skipPage = !getSiteConfig().languages.includes(language);
 
     const path = `/${(pathParam ?? []).join("/")}`;
-    const scope = { domain };
     const graphQLFetch = createGraphQLFetch();
 
     return graphQLFetch<GQLDocumentTypeQuery, GQLDocumentTypeQueryVariables>(
@@ -49,19 +48,18 @@ async function fetchPageTreeNode(params: PageProps<"/[visibility]/[domain]/[lang
         {
             skipPage,
             path,
-            scope,
             redirectSource: `/${language}${path !== "/" ? path : ""}`,
-            redirectScope: scope,
+            pageTreeScope: dextinityConfig.contentScope,
+            redirectScope: dextinityConfig.contentScope,
         },
         { method: "GET" }, //for request memoization
     );
 }
 
-export default async function Page({ params }: PageProps<"/[visibility]/[domain]/[language]/[[...path]]">) {
-    const { visibility, domain, language } = await params;
+export default async function Page({ params }: PageProps<"/[visibility]/[language]/[[...path]]">) {
+    const { visibility, language } = await params;
     setVisibilityParam(visibility as VisibilityParam);
 
-    const scope = { domain };
     const data = await fetchPageTreeNode(params);
 
     if (!data.pageTreeNodeByPath?.documentType) {
@@ -93,7 +91,6 @@ export default async function Page({ params }: PageProps<"/[visibility]/[domain]
 
     const props = {
         pageTreeNodeId,
-        scope,
         language,
     };
 
@@ -102,12 +99,8 @@ export default async function Page({ params }: PageProps<"/[visibility]/[domain]
     return <Component {...props} />;
 }
 
-export async function generateMetadata(
-    { params }: PageProps<"/[visibility]/[domain]/[language]/[[...path]]">,
-    parent: ResolvingMetadata,
-): Promise<Metadata> {
-    const { domain, language } = await params;
-    const scope = { domain };
+export async function generateMetadata({ params }: PageProps<"/[visibility]/[language]/[[...path]]">, parent: ResolvingMetadata): Promise<Metadata> {
+    const { language } = await params;
     const data = await fetchPageTreeNode(params);
 
     if (!data.pageTreeNodeByPath?.documentType) {
@@ -118,7 +111,6 @@ export async function generateMetadata(
 
     const props = {
         pageTreeNodeId,
-        scope,
         language,
     };
     const { generateMetadata } = documentTypes[data.pageTreeNodeByPath.documentType];

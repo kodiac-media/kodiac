@@ -14,7 +14,8 @@ Self-hosted media server for movies, series and anime. Decisions and the order o
 - Only the API accesses the database. The API requests file lists and analyses from the media service over HTTP, the media service never calls the API.
 - Video data never passes through the API or the site.
 - Clients get IDs, never file paths.
-- The content scope contains only `domain`. The site takes the language from the URL.
+- There is only one site. Dextinity needs a content scope, so `api/src/dextinity-config.json` defines a fixed one that is only technical. Never use it to separate content or permissions, and don't show it in the admin.
+- The site takes the language from the URL.
 
 ## Settings
 

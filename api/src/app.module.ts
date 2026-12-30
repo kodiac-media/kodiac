@@ -26,7 +26,6 @@ import { PageTreeNodeScope } from "@src/page-tree/dto/page-tree-node-scope";
 import { PageTreeNode } from "@src/page-tree/entities/page-tree-node.entity";
 import { RESERVED_PATHS } from "@src/page-tree/reserved-paths";
 import { RedirectScope } from "@src/redirects/dto/redirect-scope";
-import { ContentScope as BaseContentScope } from "@src/site-configs";
 import { Request } from "express";
 
 import { AccessControlService } from "./auth/access-control.service";
@@ -89,10 +88,7 @@ export class AppModule {
                 authModule,
                 UserPermissionsModule.forRootAsync({
                     useFactory: (userService: StaticUsersUserService, accessControlService: AccessControlService) => ({
-                        availableContentScopes: config.siteConfigs.map((siteConfig) => ({
-                            scope: { domain: siteConfig.scope.domain },
-                            label: { domain: siteConfig.name },
-                        })),
+                        availableContentScopes: [config.contentScope],
                         userService,
                         accessControlService,
                         systemUsers: [SYSTEM_USER_NAME],
@@ -145,9 +141,4 @@ export class AppModule {
             ],
         };
     }
-}
-
-declare module "@dextinity/cms-api" {
-    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-    interface ContentScope extends BaseContentScope {}
 }

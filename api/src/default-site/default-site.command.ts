@@ -3,7 +3,7 @@ import { Command, CommandRunner } from "nest-commander";
 
 import { DefaultSiteService } from "./default-site.service";
 
-@Command({ name: "create-default-site", description: "Creates the default pages for every site that has no pages yet" })
+@Command({ name: "create-default-site", description: "Creates the default pages if there are no pages yet" })
 export class DefaultSiteCommand extends CommandRunner {
     constructor(
         private readonly defaultSiteService: DefaultSiteService,

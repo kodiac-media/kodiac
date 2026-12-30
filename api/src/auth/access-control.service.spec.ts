@@ -43,14 +43,8 @@ describe("AccessControlService", () => {
     });
 
     describe("getContentScopesForUser", () => {
-        it("should return no content scopes by default", () => {
-            const contentScopes = service.getContentScopesForUser(staticUsers.viewer);
-
-            expect(contentScopes).toEqual([]);
-        });
-
-        it("should return all content scopes for Admin", () => {
-            const contentScopes = service.getContentScopesForUser(staticUsers.admin);
+        it("should not restrict users by content scope", () => {
+            const contentScopes = service.getContentScopesForUser();
 
             expect(contentScopes).toEqual(UserPermissions.allContentScopes);
         });

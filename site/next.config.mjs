@@ -68,7 +68,7 @@ const nextConfig = {
         return {
             afterFiles: [
                 {
-                    // Show a 404 instead of trying to render page for paths starting with /_next/ or /assets/ as they don't get rewritten in DomainRewriteMiddleware and cause errors in ...path page
+                    // Show a 404 instead of trying to render page for paths starting with /_next/ or /assets/ as they don't get rewritten in VisibilityRewriteMiddleware and cause errors in ...path page
                     source: "/:prefix(_next|assets)/:path*",
                     destination: "/404",
                 },

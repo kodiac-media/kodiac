@@ -1,6 +1,5 @@
 import { Assets, Dashboard, PageTree, Settings, Snips, Video } from "@dextinity/admin-icons";
 import {
-    ContentScopeIndicator,
     createRedirectsPage,
     DamPage,
     type DocumentInterface,
@@ -58,7 +57,7 @@ export const masterMenuData: MasterMenuData = [
                             path="/pages/pagetree/main-navigation"
                             documentTypes={pageTreeDocumentTypes}
                             category="mainNavigation"
-                            renderContentScopeIndicator={(scope) => <ContentScopeIndicator scope={scope} />}
+                            renderContentScopeIndicator={() => null}
                         />
                     ),
                 },

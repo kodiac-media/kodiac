@@ -3,13 +3,6 @@ import {
     type BlockLoaderDependencies,
     recursivelyLoadBlockData as dextinityRecursivelyLoadBlockData,
 } from "@dextinity/site-nextjs";
-import type { ContentScope } from "@src/site-configs";
-
-declare module "@dextinity/site-nextjs" {
-    export interface BlockLoaderDependencies {
-        scope: ContentScope;
-    }
-}
 
 const blockLoaders: Record<string, BlockLoader> = {};
 

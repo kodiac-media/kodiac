@@ -1,5 +1,4 @@
 import { BlobStorageConfig, IsUndefinable } from "@dextinity/cms-api";
-import { PrivateSiteConfig } from "@src/site-configs";
 import { Transform, Type } from "class-transformer";
 import { IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUrl, Min, MinLength, ValidateIf } from "class-validator";
 
@@ -118,10 +117,6 @@ export class EnvironmentVariables {
     @IsString()
     @IsOptional()
     CDN_ORIGIN_CHECK_SECRET?: string;
-
-    @IsArray()
-    @Transform(({ value }) => JSON.parse(Buffer.from(value, "base64").toString()))
-    PRIVATE_SITE_CONFIGS: PrivateSiteConfig[];
 
     @IsArray()
     @IsEmail({}, { each: true })

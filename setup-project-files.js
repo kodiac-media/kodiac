@@ -19,7 +19,7 @@ const files = [
               },
               {
                   file: ".env.site-configs",
-                  targetDir: ["admin", "api", "site"],
+                  targetDir: ["admin", "site"],
               },
           ]),
     {
@@ -36,7 +36,7 @@ const files = [
     },
     {
         file: "site-configs/site-configs.d.ts",
-        targetDir: ["admin/src", "api/src", "site/src"],
+        targetDir: ["admin/src", "site/src"],
     },
     {
         file: ".npmrc",

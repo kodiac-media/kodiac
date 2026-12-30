@@ -1,4 +1,5 @@
 import { CurrentUserContext, type CurrentUserInterface } from "@dextinity/cms-admin";
+import dextinityConfig from "@src/dextinity-config.json";
 import type { Decorator } from "@storybook/react-vite";
 
 const currentUser: CurrentUserInterface = {
@@ -8,7 +9,7 @@ const currentUser: CurrentUserInterface = {
     impersonated: false,
     authenticatedUser: null,
     permissions: [],
-    allowedContentScopes: [{ scope: { domain: "main", language: "en" }, label: { domain: "Main", language: "English" } }],
+    allowedContentScopes: [{ scope: dextinityConfig.contentScope, label: {} }],
 };
 
 // The real CurrentUserProvider loads the user from the API, which stories run without.

@@ -1,18 +1,10 @@
-import type { BaseSiteConfig, ExtractPrivateSiteConfig, ExtractPublicSiteConfig } from "@dextinity/cli";
-
-export type ContentScope = {
-    domain: string;
-};
+import type { BaseSiteConfig, ExtractPublicSiteConfig } from "@dextinity/cli";
 
 export interface SiteConfig extends BaseSiteConfig {
     preloginPassword?: string;
     public: {
-        scope: {
-            domain: string;
-            languages: string[];
-        };
+        languages: string[];
     };
 }
 
-export type PrivateSiteConfig = ExtractPrivateSiteConfig<SiteConfig>;
 export type PublicSiteConfig = ExtractPublicSiteConfig<SiteConfig>;

@@ -1,4 +1,3 @@
-import type { GQLPageTreeNodeScopeInput } from "@src/graphql.generated";
 import type { Metadata, ResolvingMetadata } from "next";
 import type { ComponentType } from "react";
 
@@ -7,7 +6,6 @@ import { generateMetadata as generateMetadataPage, Page } from "./pages/Page";
 
 export interface DocumentProps {
     pageTreeNodeId: string;
-    scope: GQLPageTreeNodeScopeInput;
     language: string;
 }
 

@@ -9,7 +9,6 @@ COPY .npmrc api/package.json api/package-lock.json api/
 RUN npm --prefix api ci
 COPY api api
 COPY media/openapi.json media/
-COPY site-configs/site-configs.d.ts api/src/
 RUN npm --prefix api run build && npm --prefix api prune --omit=dev
 
 FROM base AS api
