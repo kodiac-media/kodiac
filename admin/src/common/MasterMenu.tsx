@@ -1,4 +1,4 @@
-import { Assets, Dashboard, PageTree, Snips, Wrench } from "@dextinity/admin-icons";
+import { Assets, Dashboard, PageTree, Snips, Video, Wrench } from "@dextinity/admin-icons";
 import {
     ContentScopeIndicator,
     createRedirectsPage,
@@ -12,6 +12,8 @@ import {
 import { DashboardPage } from "@src/dashboard/DashboardPage";
 import { Link } from "@src/documents/links/Link";
 import { Page } from "@src/documents/pages/Page";
+import { LibrariesPage } from "@src/library/libraries/LibrariesPage";
+import { TitlesPage } from "@src/library/titles/TitlesPage";
 import { FormattedMessage } from "react-intl";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -30,6 +32,32 @@ export const masterMenuData: MasterMenuData = [
             path: "/dashboard",
             component: DashboardPage,
         },
+    },
+    {
+        type: "collapsible",
+        primary: <FormattedMessage id="menu.library" defaultMessage="Library" />,
+        icon: <Video />,
+        items: [
+            {
+                type: "route",
+                primary: <FormattedMessage id="menu.titles" defaultMessage="Titles" />,
+                route: {
+                    path: "/library/titles",
+                    component: TitlesPage,
+                },
+                requiredPermission: "library",
+            },
+            {
+                type: "route",
+                primary: <FormattedMessage id="menu.libraries" defaultMessage="Libraries" />,
+                route: {
+                    path: "/library/libraries",
+                    component: LibrariesPage,
+                },
+                requiredPermission: "library",
+            },
+        ],
+        requiredPermission: "library",
     },
     {
         type: "route",
