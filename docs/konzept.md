@@ -103,9 +103,11 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 ## Starter: was bleibt, was fliegt
 
-**Bleibt:** API, Admin, Site, Seitenbaum, Menüs, Block-Vorschau, DAM, Blob Storage, imgproxy, Benutzerrechte, Healthcheck, Lint und Tests.
+**Bleibt:** API, Admin, Site, Seitenbaum, Menüs, Block-Vorschau, Redirects, Dependencies-Modul, DAM, Blob Storage, imgproxy, Benutzerrechte, Healthcheck, Lint und Tests.
 
-**Fliegt raus:** Accordion, CTA- und Link-Listen, Footer, Redirects, Dependencies- und Warnings-Modul, Jaeger, DigitalOcean, Deploy-Preview, Greptile, `create-app`, die Lang-Repos, `@mui/x-data-grid-pro` sowie die mitgelieferten Workflows, Test-User und Zugriffsregeln.
+**Fliegt raus:** Accordion, CTA- und Link-Listen, Footer, Warnings-Modul, YouTube- und Vimeo-Videos, Jaeger, Valkey, DigitalOcean, Deploy-Preview, Greptile, `create-app`, die Lang-Repos, `@mui/x-data-grid-pro` sowie die mitgelieferten Workflows, Test-User und Zugriffsregeln.
+
+Redirects und Dependencies-Modul bleiben, weil Seitenbaum und DAM in Dextinity sie voraussetzen.
 
 Das DAM enthält nur Bilder für die Site, z. B. Logo und Hero. Filmdateien und Poster liegen nicht im DAM.
 
@@ -116,16 +118,17 @@ GitHub Actions, bei jedem Pull Request und auf `main`:
 - **TypeScript:** ESLint, Prettier, Typprüfung, knip, Tests, Build
 - **Rust:** `cargo fmt`, Clippy ohne Warnungen, Tests, Build
 - **Medien:** Wiedergabewege mit kurzen, in der CI erzeugten Testvideos
-- **Allgemein:** fehlende Übersetzungen, API-Vertrag, Build der Docker-Images
+- **Allgemein:** fehlende Übersetzungen, API-Vertrag, Datenbank-Migrationen, Build der Docker-Images
 
 Teile, die eine Änderung nicht betrifft, werden übersprungen. Ein Versions-Tag veröffentlicht die Images in der GitHub Container Registry.
 
-Renovate aktualisiert npm, Cargo, Dockerfiles, Compose und GitHub Actions. Dextinity-Pakete werden gemeinsam aktualisiert. Patch-Updates werden nach erfolgreicher CI automatisch gemergt, alles andere wird manuell geprüft.
+Renovate aktualisiert npm, Cargo, Dockerfiles, Compose und GitHub Actions. Patch-Updates werden nach erfolgreicher CI automatisch gemergt, alles andere wird manuell geprüft. Dextinity-Pakete werden gemeinsam und immer manuell aktualisiert, weil ihre Übersetzungen im Projekt liegen und mitgezogen werden müssen.
 
 ## Deployment
 
 - Docker Compose auf einem Server, kein Kubernetes.
-- Dienste: Reverse Proxy, API, Admin, Site, Media, Postgres, imgproxy, oauth2-proxy.
+- TLS übernimmt ein vorhandener Reverse Proxy vor Kodiac.
+- Dienste: interner Reverse Proxy, API, Admin, Site, Media, Postgres, imgproxy, oauth2-proxy.
 - Update mit `docker compose pull` und `docker compose up -d`. Datenbank-Migrationen laufen beim Start der API.
 - Die GPU wird nur in den Media-Container durchgereicht. Auf dem Server sind dafür der NVIDIA-Treiber und das NVIDIA Container Toolkit nötig.
 - Dauerhaft gespeichert und zu sichern sind Postgres und der Blob Storage. Der Transcoding-Cache darf jederzeit gelöscht werden.
@@ -139,4 +142,4 @@ Renovate aktualisiert npm, Cargo, Dockerfiles, Compose und GitHub Actions. Dexti
 5. Site-Builder mit eigenen Blöcken
 6. Zitadel-Rollen und Bibliotheksrechte
 
-Bis Schritt 6 ist Kodiac nicht für den Zugriff aus dem Internet gedacht.
+Bis Schritt 6 ist Kodiac nicht für den Zugriff aus dem Internet gedacht: Die Site ist ohne Login erreichbar, Admins werden über ihre E-Mail-Adresse festgelegt, und die Benutzerliste im Admin zeigt nur die Test-User.
