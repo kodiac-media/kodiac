@@ -1,0 +1,29 @@
+{
+    "compilerOptions": {
+        "baseUrl": "./",
+        "emitDecoratorMetadata": true,
+        "esModuleInterop": true,
+        "experimentalDecorators": true,
+        "incremental": true,
+        "lib": ["esnext"],
+        "module": "commonjs",
+        "moduleResolution": "node",
+        "outDir": "./dist",
+        "paths": {
+            "@src/*": ["src/*"]
+        },
+        "removeComments": true,
+        "resolveJsonModule": true,
+        "skipLibCheck": true,
+        "sourceMap": true,
+        "strict": true,
+        "strictPropertyInitialization": false,
+        "target": "es2017"
+    },
+    "exclude": ["dist"],
+    "include": ["src"],
+    "watchOptions": {
+        "excludeDirectories": ["node_modules", "dist", "uploads"],
+        "excludeFiles": ["block-meta.json", "node_modules/**/*"]
+    }
+}
