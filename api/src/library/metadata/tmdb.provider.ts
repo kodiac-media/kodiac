@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Config } from "@src/config/config";
 import { CONFIG } from "@src/config/config.module";
+import { SettingsService } from "@src/settings/settings.service";
 import { setTimeout as sleep } from "timers/promises";
 
 import { Language, languages } from "../entities/library.enums";
@@ -52,12 +53,23 @@ interface TmdbSeason {
 
 @Injectable()
 export class TmdbProvider extends MetadataProvider {
-    constructor(@Inject(CONFIG) private readonly config: Config) {
+    constructor(
+        @Inject(CONFIG) private readonly config: Config,
+        private readonly settingsService: SettingsService,
+    ) {
         super();
     }
 
-    get isConfigured(): boolean {
-        return Boolean(this.config.tmdb.accessToken);
+    async isConfigured(): Promise<boolean> {
+        return Boolean(await this.getToken());
+    }
+
+    async isTokenValid(token: string): Promise<boolean> {
+        const response = await this.request(new URL(`${this.config.tmdb.apiUrl}/authentication`), token);
+        if (!response.ok && response.status !== 401) {
+            throw new Error(`TMDB responded with ${response.status}`);
+        }
+        return response.ok;
     }
 
     searchMovies({ year, ...options }: SearchOptions): Promise<MetadataCandidate[]> {
@@ -163,11 +175,12 @@ export class TmdbProvider extends MetadataProvider {
             url.searchParams.set(name, String(value));
         }
 
+        const token = await this.getToken();
+        if (!token) {
+            throw new Error("The access token for TMDB is missing");
+        }
         for (let attempt = 1; ; attempt++) {
-            const response = await fetch(url, {
-                headers: { authorization: `Bearer ${this.config.tmdb.accessToken}`, accept: "application/json" },
-                signal: AbortSignal.timeout(TIMEOUT_MS),
-            });
+            const response = await this.request(url, token);
             if (response.ok) {
                 return (await response.json()) as T;
             }
@@ -179,6 +192,17 @@ export class TmdbProvider extends MetadataProvider {
             }
             await sleep((Number(response.headers.get("retry-after")) || DEFAULT_RETRY_SECONDS) * 1000);
         }
+    }
+
+    private request(url: URL, token: string): Promise<Response> {
+        return fetch(url, {
+            headers: { authorization: `Bearer ${token}`, accept: "application/json" },
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+    }
+
+    private async getToken(): Promise<string | null | undefined> {
+        return (await this.settingsService.get()).tmdbAccessToken;
     }
 }
 

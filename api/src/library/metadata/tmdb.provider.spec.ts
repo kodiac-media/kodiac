@@ -1,4 +1,5 @@
 import type { Config } from "@src/config/config";
+import type { SettingsService } from "@src/settings/settings.service";
 import { createServer, type Server } from "http";
 import type { AddressInfo } from "net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -10,6 +11,13 @@ interface FakeResponse {
     status?: number;
     headers?: Record<string, string>;
     body?: object;
+}
+
+function createProvider(tmdbAccessToken: string | null, apiUrl: string): TmdbProvider {
+    return new TmdbProvider(
+        { tmdb: { apiUrl, imageUrl: "https://images.example.com" } } as Config,
+        { get: async () => ({ tmdbAccessToken }) } as unknown as SettingsService,
+    );
 }
 
 describe("TmdbProvider", () => {
@@ -28,7 +36,7 @@ describe("TmdbProvider", () => {
         });
         await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
         const apiUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/3`;
-        provider = new TmdbProvider({ tmdb: { accessToken: "token", apiUrl, imageUrl: "https://images.example.com" } } as Config);
+        provider = createProvider("token", apiUrl);
     });
 
     afterEach(() => {
@@ -117,8 +125,18 @@ describe("TmdbProvider", () => {
         expect(requests).toHaveLength(2);
     });
 
-    it("is not configured without a token", () => {
-        expect(provider.isConfigured).toBe(true);
-        expect(new TmdbProvider({ tmdb: {} } as Config).isConfigured).toBe(false);
+    it("is not configured without a token", async () => {
+        await expect(provider.isConfigured()).resolves.toBe(true);
+        await expect(createProvider(null, "http://127.0.0.1:1").isConfigured()).resolves.toBe(false);
+    });
+
+    it("checks a new token", async () => {
+        respond = () => ({ body: { success: true } });
+        await expect(provider.isTokenValid("token")).resolves.toBe(true);
+        await expect(provider.isTokenValid("other")).resolves.toBe(false);
+        expect(requests[0].pathname).toBe("/3/authentication");
+
+        respond = () => ({ status: 503 });
+        await expect(provider.isTokenValid("token")).rejects.toThrow("503");
     });
 });

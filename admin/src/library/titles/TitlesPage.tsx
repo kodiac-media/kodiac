@@ -29,7 +29,10 @@ const metadataSourceQuery = gql`
 `;
 
 export function TitlesPage() {
-    const { data } = useQuery<GQLMetadataSourceQuery, GQLMetadataSourceQueryVariables>(metadataSourceQuery);
+    const { data, error } = useQuery<GQLMetadataSourceQuery, GQLMetadataSourceQueryVariables>(metadataSourceQuery);
+    if (error) {
+        throw error;
+    }
 
     return (
         <Stack topLevelTitle={<FormattedMessage id="library.titlesPage.title" defaultMessage="Titles" />}>
@@ -38,10 +41,15 @@ export function TitlesPage() {
                     <StackToolbar scopeIndicator={<ContentScopeIndicator global />}>
                         <ToolbarAutomaticTitleItem />
                     </StackToolbar>
-                    {data?.isMetadataSourceConfigured === false && <MetadataSourceMissingAlert />}
-                    <StackMainContent fullHeight>
-                        <TitlesGrid />
-                    </StackMainContent>
+                    {/* `StackMainContent` measures its position only once, so the alert has to be there before it */}
+                    {data && (
+                        <>
+                            {!data.isMetadataSourceConfigured && <MetadataSourceMissingAlert sx={{ margin: 4, marginBottom: 0 }} />}
+                            <StackMainContent fullHeight>
+                                <TitlesGrid />
+                            </StackMainContent>
+                        </>
+                    )}
                 </StackPage>
                 <StackPage name="edit" title={<FormattedMessage id="library.titlesPage.edit" defaultMessage="Edit title" />}>
                     {(id) => (

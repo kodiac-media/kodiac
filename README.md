@@ -20,7 +20,9 @@ npm run dev
 | Admin  | http://localhost:8000 (als „Admin“ einloggen)  |
 | API    | http://localhost:8000/api/graphql (nach Login) |
 
-Testvideos gehören in den Ordner `media-library/`. Einen anderen Ordner legst du mit `MEDIA_ROOT` in `.env.local` fest. Metadaten werden nur geladen, wenn `TMDB_ACCESS_TOKEN` in `.env.secrets` steht. Beide Dateien werden nicht committet.
+Testvideos gehören in den Ordner `media-library/`. Einen anderen Ordner legst du mit `MEDIA_ROOT` in `.env.local` fest. Lege darin je Bibliothek einen Unterordner an und füge die Bibliotheken im Admin unter „Mediathek > Bibliotheken“ hinzu. Regelmäßige Scans sind in der Entwicklung ausgeschaltet, dort startest du sie im Admin.
+
+Für Titel, Beschreibungen und Poster trägst du im Admin unter „System > Einstellungen“ das „API Read Access Token“ aus deinem [TMDB-Konto](https://www.themoviedb.org/settings/api) ein.
 
 `npm run lint` prüft alle Pakete, `npm run test:ci` führt alle Tests aus.
 
@@ -53,7 +55,6 @@ Voraussetzungen auf dem Server:
 - Docker mit Compose
 - ein Reverse Proxy, der TLS übernimmt und zwei Hostnamen (Site und Admin) an `KODIAC_PORT` weiterleitet. Der `Host`-Header muss erhalten bleiben.
 - ein Ordner mit den Medien, den alle Benutzer lesen dürfen. Der Media-Dienst läuft als `nobody`.
-- ein kostenloses [API Read Access Token von TMDB](https://www.themoviedb.org/settings/api) für Titel, Beschreibungen und Poster
 - für GPU-Transcoding der NVIDIA-Treiber und das [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 
 **Kodiac noch nicht im Internet freigeben:** Die Site ist bisher ohne Login erreichbar.
@@ -66,6 +67,8 @@ Voraussetzungen auf dem Server:
 ```bash
 docker compose up -d
 ```
+
+5. Im Admin unter „System > Einstellungen“ das kostenlose „API Read Access Token“ von [TMDB](https://www.themoviedb.org/settings/api) eintragen und unter „Mediathek > Bibliotheken“ die Bibliotheken anlegen.
 
 Ob die GPU erkannt wurde, zeigt das Dashboard im Admin.
 

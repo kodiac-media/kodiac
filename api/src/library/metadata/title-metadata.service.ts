@@ -30,7 +30,7 @@ export class TitleMetadataService {
             return;
         }
 
-        const shouldLoad = loadMetadata && this.metadataProvider.isConfigured;
+        const shouldLoad = loadMetadata && (await this.metadataProvider.isConfigured());
         const hasLoaded = shouldLoad && (await this.logErrors(title, () => this.loadTitle(em, title)));
         this.placeFiles(em, title);
         await em.flush();

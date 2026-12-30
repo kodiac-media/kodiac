@@ -90,6 +90,11 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Titel und Beschreibung werden pro Sprache gespeichert. Fallback: gewählte Sprache, Englisch, Originaltitel.
 - Bevorzugte Ton- und Untertitelsprache stellt jeder User selbst ein.
 
+## Einstellungen
+
+- Was sich im Betrieb ändern lässt, z. B. das Zugriffstoken für TMDB, steht in der Datenbank und wird im Admin unter „System > Einstellungen“ gepflegt. In der `.env` steht nur, was Kodiac zum Starten braucht.
+- Zugangsdaten lassen sich im Admin setzen und entfernen, aber nicht auslesen. In der Datenbank und ihren Backups stehen sie im Klartext.
+
 ## Bibliotheken
 
 - Eine Bibliothek hat einen Typ (Filme, Serien oder Anime) und einen Ordner.

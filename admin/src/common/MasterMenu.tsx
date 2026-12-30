@@ -14,6 +14,7 @@ import { Link } from "@src/documents/links/Link";
 import { Page } from "@src/documents/pages/Page";
 import { LibrariesPage } from "@src/library/libraries/LibrariesPage";
 import { TitlesPage } from "@src/library/titles/TitlesPage";
+import { SettingsPage } from "@src/settings/SettingsPage";
 import { FormattedMessage } from "react-intl";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -110,8 +111,16 @@ export const masterMenuData: MasterMenuData = [
                 },
                 requiredPermission: "pageTree",
             },
+            {
+                type: "route",
+                primary: <FormattedMessage id="menu.settings" defaultMessage="Settings" />,
+                route: {
+                    path: "/system/settings",
+                    component: SettingsPage,
+                },
+                requiredPermission: "settings",
+            },
         ],
-        requiredPermission: "pageTree",
     },
 ];
 

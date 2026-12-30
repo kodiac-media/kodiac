@@ -526,6 +526,26 @@ type MetadataCandidate {
   year: Int
 }
 
+type MetadataSettings {
+  """The token itself cannot be read"""
+  hasTmdbAccessToken: Boolean!
+}
+
+input MetadataSettingsInput {
+  """`null` removes the token"""
+  tmdbAccessToken: String
+}
+
+type MetadataSettingsMutationError {
+  code: MetadataSettingsMutationErrorCode!
+  field: String
+}
+
+enum MetadataSettingsMutationErrorCode {
+  tmdbUnavailable
+  tokenRejected
+}
+
 enum MetadataStatus {
   failed
   matched
@@ -593,6 +613,7 @@ type Mutation {
   updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
   updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput! = {}): DamSettings!
   updateLibrary(id: ID!, input: LibraryUpdateInput!): LibraryPayload!
+  updateMetadataSettings(input: MetadataSettingsInput!): UpdateMetadataSettingsPayload!
   updatePageTreeNode(id: ID!, input: PageTreeNodeUpdateInput!): PageTreeNode!
   updatePageTreeNodeCategory(category: String!, id: ID!): PageTreeNode!
   updatePageTreeNodeSlug(id: ID!, slug: String!): PageTreeNode!
@@ -768,6 +789,7 @@ enum Permission {
   mediaService
   pageTree
   prelogin
+  settings
   sitePreview
   translation
   userPermissions
@@ -828,6 +850,7 @@ type Query {
 
   """Searches the metadata source for entries that fit the title"""
   metadataCandidates(language: Language!, search: String!, titleId: ID!): [MetadataCandidate!]!
+  metadataSettings: MetadataSettings!
   page(id: ID!): Page!
   pageTreeNode(id: ID!): PageTreeNode
   pageTreeNodeByPath(path: String!, scope: PageTreeNodeScopeInput!): PageTreeNode
@@ -1115,6 +1138,10 @@ input UpdateDamFolderInput {
 
 input UpdateImageFileInput {
   cropArea: ImageCropAreaInput
+}
+
+type UpdateMetadataSettingsPayload {
+  errors: [MetadataSettingsMutationError!]!
 }
 
 input UserContentScopesInput {

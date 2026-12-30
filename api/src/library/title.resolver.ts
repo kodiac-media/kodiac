@@ -49,8 +49,8 @@ export class TitleResolver {
     }
 
     @Query(() => Boolean, { description: "Whether titles, descriptions and images can be loaded" })
-    isMetadataSourceConfigured(): boolean {
-        return this.metadataProvider.isConfigured;
+    async isMetadataSourceConfigured(): Promise<boolean> {
+        return this.metadataProvider.isConfigured();
     }
 
     @Query(() => [MetadataCandidate], { description: "Searches the metadata source for entries that fit the title" })

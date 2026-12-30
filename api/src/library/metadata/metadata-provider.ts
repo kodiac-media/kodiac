@@ -46,7 +46,7 @@ export interface SearchOptions {
 
 /** Source of titles, descriptions and images. The IDs are only valid for the same provider. */
 export abstract class MetadataProvider {
-    abstract readonly isConfigured: boolean;
+    abstract isConfigured(): Promise<boolean>;
 
     abstract searchMovies(options: SearchOptions): Promise<MetadataCandidate[]>;
     abstract searchSeries(options: SearchOptions): Promise<MetadataCandidate[]>;

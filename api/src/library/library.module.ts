@@ -1,6 +1,7 @@
 import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
 import { MediaModule } from "@src/media/media.module";
+import { SettingsModule } from "@src/settings/settings.module";
 
 import { Episode } from "./entities/episode.entity";
 import { EpisodeTranslation } from "./entities/episode-translation.entity";
@@ -12,6 +13,7 @@ import { TitleTranslation } from "./entities/title-translation.entity";
 import { LibraryResolver } from "./library.resolver";
 import { LibraryService } from "./library.service";
 import { MetadataProvider } from "./metadata/metadata-provider";
+import { MetadataSettingsResolver } from "./metadata/metadata-settings.resolver";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TmdbProvider } from "./metadata/tmdb.provider";
 import { LibraryScanScheduler } from "./scan/library-scan.scheduler";
@@ -22,19 +24,25 @@ import { TitleService } from "./title.service";
 import { TitleImagesController } from "./title-images.controller";
 
 @Module({
-    imports: [MediaModule, MikroOrmModule.forFeature([Library, Title, TitleTranslation, Season, Episode, EpisodeTranslation, MediaFile])],
+    imports: [
+        MediaModule,
+        SettingsModule,
+        MikroOrmModule.forFeature([Library, Title, TitleTranslation, Season, Episode, EpisodeTranslation, MediaFile]),
+    ],
     controllers: [TitleImagesController],
     providers: [
-        { provide: MetadataProvider, useClass: TmdbProvider },
+        { provide: MetadataProvider, useExisting: TmdbProvider },
         EpisodeResolver,
         LibraryResolver,
         LibraryScanScheduler,
         LibraryScanService,
         LibraryService,
+        MetadataSettingsResolver,
         SeasonResolver,
         TitleMetadataService,
         TitleResolver,
         TitleService,
+        TmdbProvider,
     ],
 })
 export class LibraryModule {}

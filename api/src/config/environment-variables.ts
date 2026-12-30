@@ -140,10 +140,6 @@ export class EnvironmentVariables {
     @Min(0)
     LIBRARY_SCAN_INTERVAL_MINUTES: number = 60;
 
-    @IsString()
-    @IsOptional()
-    TMDB_ACCESS_TOKEN?: string;
-
     @IsUrl({ require_tld: false })
     TMDB_API_URL: string = "https://api.themoviedb.org/3";
 

@@ -1,5 +1,5 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
-import { Alert, Button, Loading } from "@dextinity/admin";
+import { Alert, type AlertProps, Button, Loading } from "@dextinity/admin";
 import { Search } from "@dextinity/admin-icons";
 import { InputBase, List, ListItem, ListItemText, Paper, Stack, Typography } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
@@ -64,12 +64,12 @@ export function TitleMatch({ id }: { id: string }) {
     return <CandidateSearch id={id} detectedName={data.title.detectedName} currentMetadataId={data.title.metadataId} />;
 }
 
-export function MetadataSourceMissingAlert() {
+export function MetadataSourceMissingAlert({ sx }: Pick<AlertProps, "sx">) {
     return (
-        <Alert severity="warning">
+        <Alert severity="warning" sx={sx}>
             <FormattedMessage
                 id="library.metadataSourceMissing"
-                defaultMessage="Titles, descriptions and images are not loaded, because the server has no access token for TMDB."
+                defaultMessage="Titles, descriptions and images are not loaded, because the access token for TMDB is missing. Enter it under System > Settings."
             />
         </Alert>
     );

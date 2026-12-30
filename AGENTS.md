@@ -16,6 +16,11 @@ Self-hosted media server for movies, series and anime. Decisions and the order o
 - Clients get IDs, never file paths.
 - The content scope contains only `domain`. The site takes the language from the URL.
 
+## Settings
+
+- Settings that an admin can change belong in the `Settings` entity and on the settings page of the admin, not in environment variables.
+- The API must never return secrets, only whether they are set. Pass them in a mutation argument named `input`, because the access log leaves it out.
+
 ## Commands
 
 - `npm run dev` starts everything, `npm run lint` checks everything, `npm run test:ci` runs all tests.
