@@ -1,0 +1,161 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      typescript: ${{ github.ref_type == 'tag' || steps.filter.outputs.typescript == 'true' }}
+      media: ${{ github.ref_type == 'tag' || steps.filter.outputs.media == 'true' }}
+      docker: ${{ github.ref_type == 'tag' || steps.filter.outputs.docker == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        if: github.ref_type != 'tag'
+        with:
+          filters: |
+            typescript:
+                - "{admin,api,site,site-configs}/**"
+                - "*.{js,mts,ts,json}"
+                - ".{env,npmrc,nvmrc}"
+                - "media/openapi.json"
+                - ".github/workflows/ci.yml"
+            media:
+                - "media/**"
+                - ".github/workflows/ci.yml"
+            docker:
+                - "docker/**"
+                - ".dockerignore"
+                - "{admin,api,site}/{package-lock.json,package.json}"
+                - "admin/server/**"
+                - "site/{next.config.mjs,server.ts}"
+                - "media/{Cargo.lock,Cargo.toml,Dockerfile,rust-toolchain.toml}"
+                - ".github/workflows/ci.yml"
+
+  root:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint:ci
+
+  typescript:
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true'
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [admin, api, site]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            ${{ matrix.package }}/**/package-lock.json
+      - run: npm ci && npm --prefix ${{ matrix.package }} ci
+      - run: npm run setup:ci
+      - run: npm --prefix ${{ matrix.package }} run lint:ci
+      - run: npm --prefix ${{ matrix.package }} run build
+      - if: matrix.package != 'api'
+        run: npm --prefix ${{ matrix.package }} exec -- playwright install --with-deps chromium-headless-shell
+      - run: npm --prefix ${{ matrix.package }} run test:ci
+
+  migrations:
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            api/package-lock.json
+      - run: npm ci && npm --prefix api ci
+      - run: docker compose up --detach postgres
+      - run: npm run create-site-configs-env
+      # Outside of CI, the script also links the .env files into the packages
+      - run: npm run setup-project-files
+        env:
+          CI: "false"
+      - run: npm --prefix api run generate
+      - run: npm --prefix api run db:migrate
+      - run: npm --prefix api run console createBlockIndexViews
+      - run: npm --prefix api run create-default-site
+
+  media:
+    needs: changes
+    if: needs.changes.outputs.media == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: media
+      - run: cargo fmt --check
+        working-directory: media
+      - run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: media
+      - run: cargo test --locked
+        working-directory: media
+      - name: Check that `openapi.json` is up to date
+        run: npm run media:openapi && git diff --exit-code -- media/openapi.json
+
+  docker:
+    needs: changes
+    if: needs.changes.outputs.docker == 'true' && github.ref_type != 'tag'
+    name: docker (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: admin, context: ., file: docker/Dockerfile, target: admin }
+          - { image: api, context: ., file: docker/Dockerfile, target: api }
+          - { image: site, context: ., file: docker/Dockerfile, target: site }
+          - { image: media, context: media, file: media/Dockerfile }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
+  # The only check a branch protection rule has to require, because the other jobs can be skipped
+  ci:
+    if: always()
+    needs: [changes, root, typescript, migrations, media, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
