@@ -1,0 +1,98 @@
+import { BaseEntity, Collection, Entity, Enum, ManyToOne, OneToMany, OptionalProps, PrimaryKey, Property, Ref, Unique } from "@mikro-orm/postgresql";
+import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
+import { randomUUID } from "crypto";
+
+import { Library } from "./library.entity";
+import { MetadataStatus, TitleType } from "./library.enums";
+import { MediaFile } from "./media-file.entity";
+import { Season } from "./season.entity";
+import { TitleTranslation } from "./title-translation.entity";
+
+export interface SeasonEpisodeCount {
+    season: number;
+    episodes: number;
+}
+
+@Entity()
+@ObjectType()
+@Unique({ properties: ["library", "type", "detectedKey"] })
+export class Title extends BaseEntity {
+    [OptionalProps]?: "metadataStatus" | "seasonEpisodeCounts" | "createdAt" | "updatedAt";
+
+    @PrimaryKey({ type: "uuid" })
+    @Field(() => ID)
+    id: string = randomUUID();
+
+    @ManyToOne(() => Library, { ref: true, deleteRule: "cascade" })
+    library: Ref<Library>;
+
+    @Enum({ items: () => TitleType })
+    @Field(() => TitleType)
+    type: TitleType;
+
+    @Property({ columnType: "text" })
+    @Field({ description: "Read from the path of the files" })
+    detectedName: string;
+
+    @Property({ columnType: "integer", nullable: true })
+    @Field(() => Int, { nullable: true, description: "Read from the path of the files" })
+    detectedYear?: number | null;
+
+    // Assigns new files to this title. Files with different spellings of the same name get the same key.
+    @Property({ columnType: "text" })
+    detectedKey: string;
+
+    @Property({ columnType: "text" })
+    sortName: string;
+
+    @Property({ columnType: "text", nullable: true })
+    @Field(() => String, { nullable: true })
+    originalName?: string | null;
+
+    @Property({ columnType: "integer", nullable: true })
+    @Field(() => Int, { nullable: true })
+    year?: number | null;
+
+    @Property({ columnType: "integer", nullable: true })
+    @Field(() => Int, { nullable: true })
+    runtimeMinutes?: number | null;
+
+    @Property({ columnType: "text", nullable: true })
+    posterPath?: string | null;
+
+    @Property({ columnType: "text", nullable: true })
+    backdropPath?: string | null;
+
+    // Episodes per season in the metadata source, for files that are numbered across all seasons
+    @Property({ type: "json", columnType: "jsonb" })
+    seasonEpisodeCounts: SeasonEpisodeCount[] = [];
+
+    @Enum({ items: () => MetadataStatus })
+    @Field(() => MetadataStatus)
+    metadataStatus: MetadataStatus = MetadataStatus.pending;
+
+    @Property({ columnType: "text", nullable: true })
+    @Field(() => String, { nullable: true, description: "ID in the metadata source" })
+    metadataId?: string | null;
+
+    @Property({ columnType: "timestamp with time zone", nullable: true })
+    @Field(() => Date, { nullable: true, description: "Last search or load in the metadata source" })
+    metadataLoadedAt?: Date | null;
+
+    @OneToMany(() => TitleTranslation, (translation) => translation.title)
+    translations = new Collection<TitleTranslation>(this);
+
+    @OneToMany(() => Season, (season) => season.title, { orderBy: { number: "asc" } })
+    seasons = new Collection<Season>(this);
+
+    @OneToMany(() => MediaFile, (file) => file.title, { orderBy: { path: "asc" } })
+    files = new Collection<MediaFile>(this);
+
+    @Property({ columnType: "timestamp with time zone" })
+    @Field()
+    createdAt: Date = new Date();
+
+    @Property({ columnType: "timestamp with time zone", onUpdate: () => new Date() })
+    @Field()
+    updatedAt: Date = new Date();
+}

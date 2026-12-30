@@ -11,6 +11,7 @@ import helmet from "helmet";
 import { resolve } from "path";
 
 import { createConfig } from "./config/config";
+import { LibraryScanScheduler } from "./library/scan/library-scan.scheduler";
 
 async function bootstrap(): Promise<void> {
     const logger = new Logger("bootstrap");
@@ -92,6 +93,7 @@ async function bootstrap(): Promise<void> {
     const port = config.apiPort;
     const host = config.serverHost;
     await app.listen(port, host);
+    await app.get(LibraryScanScheduler).start();
     logger.log(`Application is running on: http://${host}:${port}/`);
 }
 

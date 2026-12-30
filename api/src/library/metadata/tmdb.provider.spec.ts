@@ -1,0 +1,124 @@
+import type { Config } from "@src/config/config";
+import { createServer, type Server } from "http";
+import type { AddressInfo } from "net";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { Language } from "../entities/library.enums";
+import { TmdbProvider } from "./tmdb.provider";
+
+interface FakeResponse {
+    status?: number;
+    headers?: Record<string, string>;
+    body?: object;
+}
+
+describe("TmdbProvider", () => {
+    let server: Server;
+    let provider: TmdbProvider;
+    let requests: URL[];
+    let respond: (url: URL) => FakeResponse;
+
+    beforeEach(async () => {
+        requests = [];
+        server = createServer((request, response) => {
+            const url = new URL(request.url ?? "", "http://localhost");
+            requests.push(url);
+            const { status = 200, headers, body = {} } = request.headers.authorization === "Bearer token" ? respond(url) : { status: 401 };
+            response.writeHead(status, headers).end(JSON.stringify(body));
+        });
+        await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+        const apiUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/3`;
+        provider = new TmdbProvider({ tmdb: { accessToken: "token", apiUrl, imageUrl: "https://images.example.com" } } as Config);
+    });
+
+    afterEach(() => {
+        server.close();
+    });
+
+    const isGerman = (url: URL) => url.searchParams.get("language") === "de-DE";
+
+    it("searches movies", async () => {
+        respond = () => ({
+            body: { results: [{ id: 603, title: "Matrix", original_title: "The Matrix", release_date: "1999-03-31", overview: "" }] },
+        });
+
+        const candidates = await provider.searchMovies({ name: "Matrix & Co", year: 1999, language: Language.de });
+
+        expect(candidates).toEqual([{ id: "603", name: "Matrix", originalName: "The Matrix", year: 1999, overview: null }]);
+        expect(requests[0].pathname).toBe("/3/search/movie");
+        expect(Object.fromEntries(requests[0].searchParams)).toEqual({
+            query: "Matrix & Co",
+            year: "1999",
+            language: "de-DE",
+            include_adult: "false",
+        });
+    });
+
+    it("loads a series in all languages", async () => {
+        respond = (url) => ({
+            body: {
+                id: 1,
+                name: isGerman(url) ? "葬送のフリーレン" : "Frieren",
+                original_name: "葬送のフリーレン",
+                original_language: "ja",
+                first_air_date: "2023-09-29",
+                episode_run_time: [24],
+                overview: isGerman(url) ? "" : "An elf",
+                poster_path: "/poster.jpg",
+                backdrop_path: null,
+                genres: [{ name: isGerman(url) ? "Abenteuer" : "Adventure" }],
+                seasons: [
+                    { season_number: 0, episode_count: 3 },
+                    { season_number: 1, episode_count: 28 },
+                ],
+            },
+        });
+
+        await expect(provider.getSeries("1")).resolves.toEqual({
+            originalName: "葬送のフリーレン",
+            year: 2023,
+            runtimeMinutes: 24,
+            posterPath: "/poster.jpg",
+            backdropPath: null,
+            seasonEpisodeCounts: [{ season: 1, episodes: 28 }],
+            translations: {
+                de: { name: null, overview: null, genres: ["Abenteuer"] },
+                en: { name: "Frieren", overview: "An elf", genres: ["Adventure"] },
+            },
+        });
+    });
+
+    it("ignores placeholder names of episodes", async () => {
+        respond = (url) => ({
+            body: { poster_path: null, episodes: [{ episode_number: 5, name: isGerman(url) ? "Folge 5" : "Phantoms of the Dead", air_date: "" }] },
+        });
+
+        const season = await provider.getSeason("1", 1);
+
+        expect(season?.episodes[0]).toMatchObject({ number: 5, airDate: null });
+        expect(season?.episodes[0].translations).toEqual({
+            de: { name: null, overview: null },
+            en: { name: "Phantoms of the Dead", overview: null },
+        });
+    });
+
+    it("returns null for unknown IDs and throws for other errors", async () => {
+        respond = () => ({ status: 404 });
+        await expect(provider.getMovie("1")).resolves.toBeNull();
+
+        respond = () => ({ status: 500 });
+        await expect(provider.getMovie("1")).rejects.toThrow("500");
+    });
+
+    it("repeats the request when TMDB limits the rate", async () => {
+        respond = () => (requests.length === 1 ? { status: 429, headers: { "retry-after": "1" } } : { body: { results: [] } });
+
+        await expect(provider.searchSeries({ name: "Dark", language: Language.en })).resolves.toEqual([]);
+        expect(requests).toHaveLength(2);
+    });
+
+    it("is not configured without a token", () => {
+        expect(provider.isConfigured).toBe(true);
+        expect(new TmdbProvider({ tmdb: {} } as Config).isConfigured).toBe(false);
+    });
+});

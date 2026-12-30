@@ -1,0 +1,40 @@
+import { BaseEntity, Collection, Entity, ManyToMany, ManyToOne, OneToMany, PrimaryKey, Property, Ref, Unique } from "@mikro-orm/postgresql";
+import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
+import { randomUUID } from "crypto";
+
+import { EpisodeTranslation } from "./episode-translation.entity";
+import { MediaFile } from "./media-file.entity";
+import { Season } from "./season.entity";
+
+@Entity()
+@ObjectType()
+@Unique({ properties: ["season", "number"] })
+export class Episode extends BaseEntity {
+    @PrimaryKey({ type: "uuid" })
+    @Field(() => ID)
+    id: string = randomUUID();
+
+    @ManyToOne(() => Season, { ref: true, deleteRule: "cascade" })
+    season: Ref<Season>;
+
+    @Property({ columnType: "integer" })
+    @Field(() => Int)
+    number: number;
+
+    @Property({ columnType: "date", type: "date", nullable: true })
+    @Field(() => String, { nullable: true, description: "Date in the format `YYYY-MM-DD`" })
+    airDate?: string | null;
+
+    @Property({ columnType: "integer", nullable: true })
+    @Field(() => Int, { nullable: true })
+    runtimeMinutes?: number | null;
+
+    @Property({ columnType: "text", nullable: true })
+    stillPath?: string | null;
+
+    @OneToMany(() => EpisodeTranslation, (translation) => translation.episode)
+    translations = new Collection<EpisodeTranslation>(this);
+
+    @ManyToMany(() => MediaFile, (file) => file.episodes, { orderBy: { path: "asc" } })
+    files = new Collection<MediaFile>(this);
+}

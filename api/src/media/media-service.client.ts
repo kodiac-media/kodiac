@@ -5,25 +5,58 @@ import { CONFIG } from "@src/config/config.module";
 import type { operations } from "./media-service.generated";
 
 const TIMEOUT_MS = 5000;
+// `fetch` stops waiting for a response after 5 minutes
+const FILE_ACCESS_TIMEOUT_MS = 290_000;
 
-type StatusResponse = operations["getStatus"]["responses"]["200"]["content"]["application/json"];
+type JsonResponse<Operation extends keyof operations> = operations[Operation]["responses"][200]["content"]["application/json"];
+type ListFilesOptions = operations["listFiles"]["parameters"]["query"];
+type AnalyzeFilesOptions = operations["analyzeFiles"]["requestBody"]["content"]["application/json"];
+
+/** `status` is missing if the media service cannot be reached. */
+export class MediaServiceError extends Error {
+    constructor(
+        message: string,
+        readonly status?: number,
+        options?: ErrorOptions,
+    ) {
+        super(message, options);
+    }
+}
 
 @Injectable()
 export class MediaServiceClient {
     constructor(@Inject(CONFIG) private readonly config: Config) {}
 
-    getStatus(): Promise<StatusResponse> {
-        return this.get<StatusResponse>("/internal/status");
+    getStatus(): Promise<JsonResponse<"getStatus">> {
+        return this.request("/internal/status");
     }
 
-    private async get<Response>(path: string): Promise<Response> {
+    listFolders(path: string): Promise<JsonResponse<"listFolders">> {
+        return this.request(`/internal/folders?${new URLSearchParams({ path })}`);
+    }
+
+    listFiles(options: ListFilesOptions): Promise<JsonResponse<"listFiles">> {
+        return this.request(`/internal/files?${new URLSearchParams(options)}`, { timeoutMs: FILE_ACCESS_TIMEOUT_MS });
+    }
+
+    analyzeFiles(options: AnalyzeFilesOptions): Promise<JsonResponse<"analyzeFiles">> {
+        return this.request("/internal/analyze", { body: options, timeoutMs: FILE_ACCESS_TIMEOUT_MS });
+    }
+
+    private async request<Response>(path: string, { body, timeoutMs = TIMEOUT_MS }: { body?: object; timeoutMs?: number } = {}): Promise<Response> {
         const { url, token } = this.config.mediaService;
+        const headers = { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) };
+
         const response = await fetch(new URL(path, url), {
-            headers: { authorization: `Bearer ${token}` },
-            signal: AbortSignal.timeout(TIMEOUT_MS),
+            method: body ? "POST" : "GET",
+            headers,
+            body: body && JSON.stringify(body),
+            signal: AbortSignal.timeout(timeoutMs),
+        }).catch((error: unknown) => {
+            throw new MediaServiceError("Cannot reach the media service", undefined, { cause: error });
         });
         if (!response.ok) {
-            throw new Error(`Media service responded with ${response.status} for ${path}`);
+            throw new MediaServiceError(`Media service responded with ${response.status} for ${path}`, response.status);
         }
         return (await response.json()) as Response;
     }
