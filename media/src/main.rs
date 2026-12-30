@@ -1,6 +1,9 @@
 mod api;
 mod config;
 mod ffmpeg;
+mod file_name;
+mod library;
+mod probe;
 
 use std::sync::Arc;
 
@@ -33,12 +36,16 @@ async fn serve() -> anyhow::Result<()> {
     let ffmpeg = ffmpeg::detect(&config.ffmpeg_path).await?;
     tracing::info!(version = ffmpeg.version, encoders = ?ffmpeg.encoders, "Detected ffmpeg");
 
+    if !config.media_root.is_dir() {
+        tracing::warn!(path = %config.media_root.display(), "MEDIA_ROOT is not a folder");
+    }
+
     let listener = TcpListener::bind((config.host.as_str(), config.port))
         .await
         .with_context(|| format!("Cannot listen on {}:{}", config.host, config.port))?;
     tracing::info!(address = %listener.local_addr()?, "Listening");
 
-    let state = Arc::new(AppState { token: config.token, ffmpeg });
+    let state = Arc::new(AppState::new(config.token, ffmpeg, config.ffprobe_path, config.media_root));
     axum::serve(listener, api::router(state)).with_graceful_shutdown(shutdown_signal()).await?;
     Ok(())
 }

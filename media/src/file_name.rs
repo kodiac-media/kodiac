@@ -1,0 +1,302 @@
+//! Reads title, year, season and episode from the path of a video file.
+
+use std::{
+    path::Path,
+    sync::LazyLock,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+use regex::Regex;
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+
+const SECONDS_PER_YEAR: u64 = 31_556_952;
+const MAX_EPISODES_PER_FILE: u16 = 20;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum LibraryType {
+    Movies,
+    Series,
+    /// Contains series and movies. Episodes are often numbered without a season.
+    Anime,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum TitleType {
+    Movie,
+    Series,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Detected {
+    #[serde(rename = "type")]
+    pub title_type: TitleType,
+    pub title: String,
+    pub year: Option<u16>,
+    /// Missing if the path contains no season. The episodes can then be numbered across all seasons.
+    pub season: Option<u16>,
+    /// Empty for movies
+    pub episodes: Vec<u16>,
+    /// ID from a tag like `[tmdbid-603]` or `{tmdb-603}`
+    pub tmdb_id: Option<u32>,
+}
+
+macro_rules! regex {
+    ($name:ident, $pattern:literal) => {
+        #[allow(clippy::unwrap_used, reason = "The pattern is constant and covered by the tests")]
+        static $name: LazyLock<Regex> = LazyLock::new(|| Regex::new($pattern).unwrap());
+    };
+}
+
+regex!(TMDB_ID, r"(?i)[\[{(]tmdb(?:id)?[-=](\d+)[\]})]");
+regex!(BRACKETS, r"\[[^\]]*\]|\{[^}]*\}");
+regex!(YEAR_RANGE, r"\(?\b(?:19|20)\d{2}\s*[-–]\s*(?:19|20)\d{2}\b\)?");
+regex!(YEAR_IN_PARENTHESES, r"\(((?:19|20)\d{2})\)");
+regex!(YEAR, r"\b((?:19|20)\d{2})\b");
+regex!(
+    RELEASE_INFO,
+    r"(?i)\b(?:\d{3,4}[pi]|4k|uhd|blu-?ray|b[dr]-?rip|bd|web-?dl|web-?rip|hdtv|dvd-?rip|dvd|remux|[xh][ .]?26[45]|hevc|avc|av1|10-?bit|hi10p?)\b"
+);
+regex!(
+    TRAILING_RELEASE_WORDS,
+    r"(?i)(?:\s+(?:german|english|multi|dual|dl|web|uncut|extended|remastered|repack|proper|complete|internal))+$"
+);
+regex!(SEASON_EPISODE, r"(?i)\bs(\d{1,4})[ .-]*e(\d{1,4})((?:-?e\d{1,4}|-\d{1,3})*)(?:v\d)?\b");
+regex!(SEASON_X_EPISODE, r"(?i)\b(\d{1,2})x(\d{2,3})\b");
+regex!(EPISODE, r"(?i)\b(?:e|ep|episode|folge)[ .-]*(\d{1,4})(?:v\d)?\b");
+regex!(LEADING_EPISODE, r"^(\d{1,4})(?:v\d)?\b");
+regex!(DASH_EPISODE, r" - (\d{1,4})(?:v\d)?\b");
+regex!(TRAILING_EPISODE, r"\s(\d{2,4})(?:v\d)?$");
+regex!(SEASON, r"(?i)\b(?:s|season[ .-]*|staffel[ .-]*)(\d{1,4})\b");
+regex!(SEASON_FOLDER, r"(?i)^(?:(?:s|season[ .-]*|staffel[ .-]*)\d{1,4}\b.*|specials?)$");
+regex!(NUMBER, r"\d+");
+regex!(WHITESPACE, r"\s+");
+
+/// `path` is relative to the folder of the library. Returns nothing if the file cannot be assigned to a movie or an episode.
+pub fn detect(path: &Path, library_type: LibraryType) -> Option<Detected> {
+    let stem = path.file_stem()?.to_str()?.replace('_', " ");
+    let folders: Vec<String> = path.parent()?.components().map(|folder| folder.as_os_str().to_string_lossy().replace('_', " ")).collect();
+
+    let detected = match library_type {
+        LibraryType::Movies => detect_movie(&stem, &folders),
+        LibraryType::Series => detect_episode(&stem, &folders, false),
+        LibraryType::Anime => detect_episode(&stem, &folders, true).or_else(|| detect_movie(&stem, &folders)),
+    }?;
+
+    let tmdb_id = folders.iter().chain([&stem]).find_map(|name| TMDB_ID.captures(name)?[1].parse().ok());
+    Some(Detected { tmdb_id, ..detected })
+}
+
+fn detect_movie(stem: &str, folders: &[String]) -> Option<Detected> {
+    let from_file = parse_name(stem);
+    let from_folder = folders.last().map(|folder| parse_name(folder)).filter(|name| name.year.is_some() && !name.title.is_empty());
+
+    let name = if from_file.year.is_some() && !from_file.title.is_empty() { from_file } else { from_folder.unwrap_or(from_file) };
+    (!name.title.is_empty()).then_some(Detected {
+        title_type: TitleType::Movie,
+        title: name.title,
+        year: name.year,
+        season: None,
+        episodes: Vec::new(),
+        tmdb_id: None,
+    })
+}
+
+fn detect_episode(stem: &str, folders: &[String], is_anime: bool) -> Option<Detected> {
+    let without_brackets = BRACKETS.replace_all(stem, " ");
+    let stem = without_brackets.trim();
+    let position = find_episode(stem, !folders.is_empty(), is_anime)?;
+
+    let from_file = parse_name(&stem[..position.start]);
+    let from_folder = folders.first().filter(|folder| !SEASON_FOLDER.is_match(folder)).map(|folder| parse_name(folder));
+    let season = position.season.or_else(|| folders.iter().rev().find_map(|folder| season_of_folder(folder))).or(from_file.season);
+
+    let name = from_folder.filter(|name| !name.title.is_empty()).unwrap_or(from_file);
+    (!name.title.is_empty()).then_some(Detected {
+        title_type: TitleType::Series,
+        title: name.title,
+        year: name.year,
+        season,
+        episodes: position.episodes,
+        tmdb_id: None,
+    })
+}
+
+struct EpisodePosition {
+    /// Where the episode number starts. The title is in front of it.
+    start: usize,
+    season: Option<u16>,
+    episodes: Vec<u16>,
+}
+
+fn find_episode(stem: &str, is_in_folder: bool, is_anime: bool) -> Option<EpisodePosition> {
+    if let Some(captures) = SEASON_EPISODE.captures(stem) {
+        let first = captures[2].parse().ok()?;
+        let last = NUMBER.find_iter(&captures[3]).last().and_then(|number| number.as_str().parse().ok()).unwrap_or(first);
+        let is_range = last > first && last - first < MAX_EPISODES_PER_FILE;
+        return Some(EpisodePosition {
+            start: captures.get_match().start(),
+            season: captures[1].parse().ok(),
+            episodes: if is_range { (first..=last).collect() } else { vec![first] },
+        });
+    }
+    if let Some(captures) = SEASON_X_EPISODE.captures(stem) {
+        return Some(EpisodePosition {
+            start: captures.get_match().start(),
+            season: captures[1].parse().ok(),
+            episodes: vec![captures[2].parse().ok()?],
+        });
+    }
+
+    let release_info = RELEASE_INFO.find(stem).map_or(stem.len(), |found| found.start());
+    let name = stem[..release_info].trim_end_matches([' ', '(', '-', '.']);
+    let captures = EPISODE
+        .captures(name)
+        .or_else(|| DASH_EPISODE.captures(name))
+        .or_else(|| LEADING_EPISODE.captures(name).filter(|_| is_in_folder))
+        .or_else(|| TRAILING_EPISODE.captures(name).filter(|_| is_anime))?;
+    Some(EpisodePosition { start: captures.get_match().start(), season: None, episodes: vec![captures[1].parse().ok()?] })
+}
+
+fn season_of_folder(folder: &str) -> Option<u16> {
+    if folder.eq_ignore_ascii_case("specials") || folder.eq_ignore_ascii_case("special") {
+        return Some(0);
+    }
+    SEASON.captures(folder)?[1].parse().ok()
+}
+
+struct Name {
+    title: String,
+    year: Option<u16>,
+    season: Option<u16>,
+}
+
+fn parse_name(name: &str) -> Name {
+    let name = TMDB_ID.replace_all(name, " ");
+    let name = BRACKETS.replace_all(&name, " ");
+    let name = YEAR_RANGE.replace_all(&name, " ");
+    let name = name.trim();
+
+    // Without parentheses, the last year is the release year: `Blade.Runner.2049.2017.1080p`
+    let year = YEAR_IN_PARENTHESES
+        .captures_iter(name)
+        .last()
+        .or_else(|| YEAR.captures_iter(name).filter(|captures| captures.get_match().start() > 0 && is_possible_year(&captures[1])).last());
+    let release_info = RELEASE_INFO.find(name).filter(|found| found.start() > 0);
+    let season = SEASON.captures(name).filter(|captures| captures.get_match().start() > 0);
+
+    let end = [
+        year.as_ref().map(|captures| captures.get_match().start()),
+        release_info.map(|found| found.start()),
+        season.as_ref().map(|captures| captures.get_match().start()),
+    ]
+    .into_iter()
+    .flatten()
+    .min()
+    .unwrap_or(name.len());
+
+    let title = &name[..end];
+    let title = if title.trim().contains(' ') { title.to_owned() } else { title.replace('.', " ") };
+    let title = WHITESPACE.replace_all(title.trim_matches([' ', '-', '(', '.']), " ");
+    let title = if release_info.is_some() { TRAILING_RELEASE_WORDS.replace(&title, "") } else { title };
+
+    Name {
+        title: title.into_owned(),
+        year: year.and_then(|captures| captures[1].parse().ok()),
+        season: season.and_then(|captures| captures[1].parse().ok()),
+    }
+}
+
+/// Excludes titles like `Blade Runner 2049`
+fn is_possible_year(year: &str) -> bool {
+    let seconds = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |duration| duration.as_secs());
+    year.parse().is_ok_and(|year: u64| year <= 1970 + seconds / SECONDS_PER_YEAR + 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn movie(path: &str) -> (String, Option<u16>) {
+        let detected = detect(Path::new(path), LibraryType::Movies).unwrap();
+        assert_eq!(detected.title_type, TitleType::Movie);
+        (detected.title, detected.year)
+    }
+
+    fn episode(path: &str, library_type: LibraryType) -> (String, Option<u16>, Vec<u16>) {
+        let detected = detect(Path::new(path), library_type).unwrap();
+        assert_eq!(detected.title_type, TitleType::Series, "{path}");
+        (detected.title, detected.season, detected.episodes)
+    }
+
+    #[test]
+    fn detects_movies() {
+        for (path, title, year) in [
+            ("Heat (1995).mkv", "Heat", Some(1995)),
+            ("Heat (1995)/Heat (1995) - 4K.mkv", "Heat", Some(1995)),
+            ("The.Matrix.1999.German.DL.1080p.BluRay.x264-GROUP.mkv", "The Matrix", Some(1999)),
+            ("The Matrix (1999)/group-matrix-1080p.mkv", "The Matrix", Some(1999)),
+            ("Matrix Collection (1999-2003)/The Matrix.mkv", "The Matrix", None),
+            ("Blade Runner 2049.mkv", "Blade Runner 2049", None),
+            ("Blade.Runner.2049.2017.2160p.mkv", "Blade Runner 2049", Some(2017)),
+            ("2012 (2009).mkv", "2012", Some(2009)),
+            ("1917.mkv", "1917", None),
+            ("Dr. No (1962).mkv", "Dr. No", Some(1962)),
+            ("Das.Boot.German.1080p.mkv", "Das Boot", None),
+            ("Charlotte's Web (2006).mkv", "Charlotte's Web", Some(2006)),
+            ("Der_Untergang_(2004).mkv", "Der Untergang", Some(2004)),
+        ] {
+            assert_eq!(movie(path), (title.to_owned(), year), "{path}");
+        }
+    }
+
+    #[test]
+    fn detects_episodes_of_series() {
+        for (path, title, season, episodes) in [
+            ("Dark (2017)/Season 01/Dark S01E02.mkv", "Dark", Some(1), vec![2]),
+            ("Dark/Staffel 2/03 - Geister.mkv", "Dark", Some(2), vec![3]),
+            ("Dark/Season 1/Folge 4.mkv", "Dark", Some(1), vec![4]),
+            ("Dark/Specials/Dark - 01.mkv", "Dark", Some(0), vec![1]),
+            ("Breaking.Bad.S01.German.1080p/Breaking.Bad.S01E01E02.mkv", "Breaking Bad", Some(1), vec![1, 2]),
+            ("Breaking Bad/Breaking Bad S02E03-E05.mkv", "Breaking Bad", Some(2), vec![3, 4, 5]),
+            ("Breaking Bad/Breaking Bad S02E03-720p.mkv", "Breaking Bad", Some(2), vec![3]),
+            ("The.Office.US.S03E10.720p.WEB-DL.mkv", "The Office US", Some(3), vec![10]),
+            ("Season 1/Friends 1x07.mkv", "Friends", Some(1), vec![7]),
+        ] {
+            assert_eq!(episode(path, LibraryType::Series), (title.to_owned(), season, episodes), "{path}");
+        }
+    }
+
+    #[test]
+    fn detects_anime() {
+        for (path, title, season, episodes) in [
+            ("[Group] Sousou no Frieren - 05 (1080p) [ABCD1234].mkv", "Sousou no Frieren", None, vec![5]),
+            ("[Group] Sousou no Frieren S2 - 05v2 (1080p).mkv", "Sousou no Frieren", Some(2), vec![5]),
+            ("One Piece/[Group] One Piece - 1071 [1080p].mkv", "One Piece", None, vec![1071]),
+            ("[Group] Mob Psycho 100 (BD 1080p)/[Group] Mob Psycho 100 - 03.mkv", "Mob Psycho 100", None, vec![3]),
+            ("[Group] Monster 12 [DVD].mkv", "Monster", None, vec![12]),
+            ("Attack on Titan (2013)/Season 04/Attack on Titan S04E28.mkv", "Attack on Titan", Some(4), vec![28]),
+        ] {
+            assert_eq!(episode(path, LibraryType::Anime), (title.to_owned(), season, episodes), "{path}");
+        }
+
+        let detected = detect(Path::new("Your Name. (2016)/Your Name. (2016).mkv"), LibraryType::Anime).unwrap();
+        assert_eq!((detected.title_type, detected.title.as_str(), detected.year), (TitleType::Movie, "Your Name", Some(2016)));
+    }
+
+    #[test]
+    fn reads_the_tmdb_id() {
+        for path in ["Heat (1995) [tmdbid-949]/Heat.mkv", "Heat {tmdb-949}.mkv"] {
+            let detected = detect(Path::new(path), LibraryType::Movies).unwrap();
+            assert_eq!((detected.title.as_str(), detected.tmdb_id), ("Heat", Some(949)), "{path}");
+        }
+    }
+
+    #[test]
+    fn detects_nothing_in_unrelated_files_of_a_series() {
+        assert_eq!(detect(Path::new("Dark/Making of.mkv"), LibraryType::Series), None);
+    }
+}

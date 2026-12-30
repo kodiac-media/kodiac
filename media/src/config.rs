@@ -9,6 +9,8 @@ pub struct Config {
     pub port: u16,
     pub token: String,
     pub ffmpeg_path: PathBuf,
+    pub ffprobe_path: PathBuf,
+    pub media_root: PathBuf,
 }
 
 impl Config {
@@ -23,6 +25,8 @@ impl Config {
             port: port_from_env()?,
             token,
             ffmpeg_path: env::var_os("FFMPEG_PATH").map_or_else(|| "ffmpeg".into(), PathBuf::from),
+            ffprobe_path: env::var_os("FFPROBE_PATH").map_or_else(|| "ffprobe".into(), PathBuf::from),
+            media_root: env::var_os("MEDIA_ROOT").map(PathBuf::from).context("MEDIA_ROOT must be set")?,
         })
     }
 }
