@@ -1,7 +1,7 @@
 import { AffectedEntity, RequiredPermission } from "@dextinity/cms-api";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Args, Field, ID, Int, Mutation, ObjectType, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
-import { MediaServiceClient } from "@src/media/media-service.client";
+import { MediaServiceClient, MediaServiceError } from "@src/media/media-service.client";
 
 import { LibraryInput, LibraryUpdateInput } from "./dto/library.input";
 import { Library } from "./entities/library.entity";
@@ -41,12 +41,16 @@ export class LibraryResolver {
         return this.entityManager.findAll(Library, { orderBy: { name: "asc" } });
     }
 
-    @Query(() => [String], { description: "Names of the folders in a folder below the media root. Empty if the folder does not exist." })
-    async mediaFolders(@Args("parent", { defaultValue: "" }) parent: string): Promise<string[]> {
+    @Query(() => [String], {
+        nullable: true,
+        description:
+            "Names of the folders in a folder below the media root. Empty if the folder does not exist, `null` if the media service cannot be reached.",
+    })
+    async mediaFolders(@Args("parent", { defaultValue: "" }) parent: string): Promise<string[] | null> {
         try {
             return await this.mediaServiceClient.listFolders(parent);
-        } catch {
-            return [];
+        } catch (error) {
+            return error instanceof MediaServiceError && error.status !== undefined && error.status < 500 ? [] : null;
         }
     }
 

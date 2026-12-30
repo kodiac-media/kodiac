@@ -30,6 +30,8 @@
     "headlineRichTextBlock.size600": "Größe 600",
     "library.folder": "Ordner",
     "library.folder.helperText": "Relativ zum Medienordner des Servers. Gib einen Schrägstrich ein, um die Unterordner zu sehen, zum Beispiel „disk1/“.",
+    "library.folder.mediaServiceUnavailable": "Die Ordner können nicht geladen werden, weil der Media-Dienst nicht läuft.",
+    "library.folder.noFolders": "Der Medienordner des Servers existiert nicht oder enthält keine Unterordner.",
     "library.language.de": "Deutsch",
     "library.language.en": "Englisch",
     "library.librariesGrid.edit": "Bearbeiten",

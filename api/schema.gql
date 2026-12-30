@@ -841,9 +841,9 @@ type Query {
   mainMenu(scope: PageTreeNodeScopeInput!): [PageTreeNode!]!
 
   """
-  Names of the folders in a folder below the media root. Empty if the folder does not exist.
+  Names of the folders in a folder below the media root. Empty if the folder does not exist, `null` if the media service cannot be reached.
   """
-  mediaFolders(parent: String! = ""): [String!]!
+  mediaFolders(parent: String! = ""): [String!]
 
   """Null if the media service cannot be reached"""
   mediaServiceStatus: MediaServiceStatus

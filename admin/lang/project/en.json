@@ -30,6 +30,8 @@
     "headlineRichTextBlock.size600": "Size 600",
     "library.folder": "Folder",
     "library.folder.helperText": "Relative to the media folder of the server. Type a slash to see the folders below, for example “disk1/”.",
+    "library.folder.mediaServiceUnavailable": "The folders cannot be loaded, because the media service is not running.",
+    "library.folder.noFolders": "The media folder of the server does not exist or contains no folders.",
     "library.language.de": "German",
     "library.language.en": "English",
     "library.librariesGrid.edit": "Edit",
