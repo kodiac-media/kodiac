@@ -1,8 +1,8 @@
 import { Video } from "@dextinity/admin-icons";
 import { styled } from "@mui/material/styles";
 
-/** The width is in pixels and fills the parent by default. The height follows from the 2:3 format of posters. */
-export function TitlePoster({ url, width }: { url: string | null; width?: number }) {
+/** Width in pixels. The height follows from the 2:3 format of posters. */
+export function TitlePoster({ url, width }: { url: string | null; width: number }) {
     return <Root sx={{ width }}>{url ? <Image src={url} alt="" loading="lazy" /> : <Video color="disabled" />}</Root>;
 }
 

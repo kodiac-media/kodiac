@@ -8,7 +8,6 @@ import type { GQLLibraryType } from "@src/graphql.generated";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { TitlePoster } from "../titles/TitlePoster";
 import type {
     GQLDeleteLibraryMutation,
     GQLDeleteLibraryMutationVariables,
@@ -16,9 +15,8 @@ import type {
     GQLScanLibraryMutation,
     GQLScanLibraryMutationVariables,
 } from "./LibraryCard.generated";
+import { LibraryImages, libraryImagesFragment } from "./LibraryImages";
 import { LibraryScanInfo } from "./LibraryScanInfo";
-
-const POSTER_COUNT = 5;
 
 export const libraryCardFragment = gql`
     fragment LibraryCard on Library {
@@ -31,11 +29,9 @@ export const libraryCardFragment = gql`
         scanStatus
         scanError
         scannedAt
-        recentTitles(limit: 5) {
-            id
-            posterUrl(width: 256)
-        }
+        ...LibraryImages
     }
+    ${libraryImagesFragment}
 `;
 
 export const scanLibraryMutation = gql`
@@ -55,30 +51,26 @@ const deleteLibraryMutation = gql`
 `;
 
 export function LibraryCard({ library }: { library: GQLLibraryCardFragment }) {
-    const { id, name, type, titleCount, fileSize, problemCount, scanStatus, scanError, scannedAt, recentTitles } = library;
+    const { id, name, type, titleCount, fileSize, problemCount, scanStatus, scanError, scannedAt } = library;
 
     return (
         <Root variant="outlined">
-            <Posters>
-                {Array.from({ length: POSTER_COUNT }, (_, index) => (
-                    <TitlePoster key={recentTitles[index]?.id ?? index} url={recentTitles[index]?.posterUrl ?? null} />
-                ))}
-            </Posters>
+            <LibraryImages library={library} />
             <Content>
-                <Header>
-                    <div>
-                        <Typography variant="h4">{name}</Typography>
-                        <Typography color="textSecondary">
-                            {titleCounts[type](titleCount)}
-                            {" · "}
-                            <PrettyBytes value={fileSize} />
-                        </Typography>
-                    </div>
+                <div>
+                    <Typography variant="h4">{name}</Typography>
+                    <Typography color="textSecondary">
+                        {titleCounts[type](titleCount)}
+                        {" · "}
+                        <PrettyBytes value={fileSize} />
+                    </Typography>
+                </div>
+                <Footer>
+                    <LibraryScanInfo status={scanStatus} error={scanError} problemCount={problemCount} scannedAt={scannedAt} />
                     <Menu>
                         <LibraryMenu library={library} />
                     </Menu>
-                </Header>
-                <LibraryScanInfo status={scanStatus} error={scanError} problemCount={problemCount} scannedAt={scannedAt} />
+                </Footer>
             </Content>
             <CardLink component={StackLink} pageName="library" payload={id} aria-label={name} />
         </Root>
@@ -137,13 +129,6 @@ const Root = styled(Paper)(({ theme }) => ({
     "&:hover, &:has(a:focus-visible)": { outline: `2px solid ${theme.palette.primary.main}` },
 }));
 
-const Posters = styled("div")({
-    display: "grid",
-    gridTemplateColumns: `repeat(${POSTER_COUNT}, minmax(0, 1fr))`,
-    gap: 2,
-    "&& > *": { borderRadius: 0 },
-});
-
 const Content = styled("div")(({ theme }) => ({
     display: "flex",
     flexGrow: 1,
@@ -151,14 +136,14 @@ const Content = styled("div")(({ theme }) => ({
     justifyContent: "space-between",
     gap: theme.spacing(5),
     padding: theme.spacing(4),
+    overflowWrap: "anywhere",
 }));
 
-const Header = styled("div")(({ theme }) => ({
+const Footer = styled("div")(({ theme }) => ({
     display: "flex",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
+    alignItems: "flex-end",
     gap: theme.spacing(2),
-    overflowWrap: "anywhere",
+    "& > :first-of-type": { flexGrow: 1 },
 }));
 
 // The link covers the card, so everything else that can be used has to be above it
@@ -170,4 +155,6 @@ const CardLink = styled(ButtonBase)({
 const Menu = styled("div")({
     position: "relative",
     zIndex: 1,
+    // Aligns the icon with the edge of the content without making the row higher
+    margin: "-8px -8px -8px 0",
 });
