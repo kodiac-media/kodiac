@@ -1,4 +1,4 @@
-import { EntityManager, type FilterQuery } from "@mikro-orm/postgresql";
+import { EntityManager, type FilterQuery, raw } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 
 import { type Language, TranslatedField } from "./entities/library.enums";
@@ -15,12 +15,15 @@ interface TranslationChange {
 export class TitleService {
     constructor(private readonly entityManager: EntityManager) {}
 
+    /** Finds titles that contain every word in any language. Ignores accents, punctuation and upper and lower case. */
     getSearchQuery(search: string): FilterQuery<Title> {
         const words = search.split(/\s+/).filter(Boolean);
         return {
             $and: words.map((word) => {
-                const contains = { $ilike: `%${word.replace(/[%_\\]/g, "\\$&")}%` };
-                return { $or: [{ detectedName: contains }, { originalName: contains }, { translations: { $some: { name: contains } } }] };
+                const contains = (column: string) => ({
+                    [raw((alias) => `"searchKey"(${alias}."${column}") like '%' || "searchKey"(?) || '%'`, [word])]: [],
+                });
+                return { $or: [contains("detectedName"), contains("originalName"), { translations: { $some: contains("name") } }] };
             }),
         };
     }
