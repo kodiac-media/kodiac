@@ -145,7 +145,7 @@ export function MetadataSettingsForm() {
                         helperText={
                             <FormattedMessage
                                 id="settings.metadata.storeImages.helperText"
-                                defaultMessage="Posters and backgrounds are stored when they are first shown. They stay available when TMDB cannot be reached. If this is off, they are loaded from TMDB each time and the task “Delete unused images” deletes all stored images."
+                                defaultMessage="Posters and backgrounds are stored when they are first shown. They stay available when TMDB cannot be reached. If this is off, they are loaded from TMDB each time and the task “Delete unused images” deletes all stored images except uploaded ones."
                             />
                         }
                     />

@@ -10,6 +10,7 @@ import { Readable } from "stream";
 
 import { Title } from "./entities/title.entity";
 import { MetadataProvider } from "./metadata/metadata-provider";
+import { createUploadedImagePath, isUploadedImage } from "./uploaded-image";
 
 const TIMEOUT_MS = 30_000;
 const CONNECT_TIMEOUT_MS = 5_000;
@@ -24,6 +25,8 @@ export type TitleImageFormat = "avif" | "webp";
 export interface TitleImageContent {
     contentType: string;
     stream: Readable;
+    /** Shown until the scaled image is stored */
+    isTemporary?: boolean;
 }
 
 /**
@@ -52,7 +55,7 @@ export class TitleImageStorageService {
 
     async getImage(path: string, type: "poster" | "backdrop", width: number, format: TitleImageFormat): Promise<TitleImageContent> {
         const { storeImages } = await this.settingsService.get();
-        if (!storeImages) {
+        if (!storeImages && !isUploadedImage(path)) {
             return this.loadFromProvider(path, type, width);
         }
 
@@ -65,7 +68,7 @@ export class TitleImageStorageService {
         }
 
         try {
-            const image = await this.loadFromProvider(path, type, width);
+            const image = isUploadedImage(path) ? await this.readUploaded(original) : await this.loadFromProvider(path, type, width);
             store().catch((error) => this.logger.error(`Cannot store ${file}`, error));
             return image;
         } catch (error) {
@@ -92,7 +95,14 @@ export class TitleImageStorageService {
         return { contentType, stream: Readable.fromWeb(response.body) };
     }
 
-    /** Removes images that no title uses. If storing is turned off, no image is used. */
+    /** Returns the path for the title. */
+    async storeUploaded(image: Buffer, { extension, contentType }: { extension: string; contentType: string }): Promise<string> {
+        const path = createUploadedImagePath(extension);
+        await this.write(basename(path), image, contentType);
+        return path;
+    }
+
+    /** Removes images that no title uses. If storing is turned off, only uploaded images are used. */
     async removeUnused({ log, signal }: TaskRunContext): Promise<void> {
         // Listed before the titles are loaded, so that images of titles added in the meantime are kept
         const files = (await this.blobStorage.folderExists(this.directory)) ? await this.blobStorage.listFiles(this.directory) : [];
@@ -100,8 +110,9 @@ export class TitleImageStorageService {
         if (!storeImages) {
             log("storingImagesIsOff", {});
         }
-        const usedFiles = storeImages ? await this.getUsedFiles() : new Set<string>();
-        const unusedFiles = files.filter((file) => !usedFiles.has(file.split(WIDTH_SEPARATOR)[0]));
+        const usedFiles = await this.getUsedFiles();
+        const isUsed = (original: string) => usedFiles.has(original) && (storeImages || isUploadedImage(original));
+        const unusedFiles = files.filter((file) => !isUsed(file.split(WIDTH_SEPARATOR)[0]));
         for (const file of unusedFiles) {
             signal.throwIfAborted();
             await this.blobStorage.removeFile(this.directory, file);
@@ -119,6 +130,11 @@ export class TitleImageStorageService {
 
     private async readStored(file: string, format: TitleImageFormat): Promise<TitleImageContent> {
         return { contentType: `image/${format}`, stream: await this.blobStorage.getFile(this.directory, file) };
+    }
+
+    private async readUploaded(file: string): Promise<TitleImageContent> {
+        const { contentType } = await this.blobStorage.getFileMetaData(this.directory, file);
+        return { contentType, stream: await this.blobStorage.getFile(this.directory, file), isTemporary: true };
     }
 
     private async storeScaled(
@@ -181,8 +197,10 @@ export class TitleImageStorageService {
         if (!response.ok || !contentTypes.includes(contentType)) {
             throw new Error(`Loading ${file} failed with ${response.status} and the type "${contentType}"`);
         }
-        const image = Buffer.from(await response.arrayBuffer());
+        await this.write(file, Buffer.from(await response.arrayBuffer()), contentType);
+    }
 
+    private async write(file: string, image: Buffer, contentType: string): Promise<void> {
         if (!(await this.blobStorage.folderExists(this.directory))) {
             await this.blobStorage.createFolder(this.directory);
         }

@@ -2,6 +2,7 @@ import { type BlobStorageBackendService, ImgproxyService } from "@dextinity/cms-
 import type { EntityManager } from "@mikro-orm/postgresql";
 import type { Config } from "@src/config/config";
 import type { SettingsService } from "@src/settings/settings.service";
+import { basename } from "path";
 import { Readable } from "stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,10 +13,12 @@ describe("TitleImageStorageService", () => {
     let files: Set<string>;
     let settings: { storeImages: boolean };
     let service: TitleImageStorageService;
+    let uploadedPath: string | null;
     const fetchImage = vi.fn<typeof fetch>();
 
     beforeEach(() => {
         files = new Set();
+        uploadedPath = null;
         settings = { storeImages: true };
         fetchImage.mockReset().mockImplementation(async (url) => new Response(String(url), { headers: { "content-type": "image/jpeg" } }));
         vi.stubGlobal("fetch", fetchImage);
@@ -25,6 +28,7 @@ describe("TitleImageStorageService", () => {
             fileExists: async (_folder: string, file: string) => files.has(file),
             createFile: async (_folder: string, file: string) => files.add(file),
             getFile: async (_folder: string, file: string) => Readable.from([`stored ${file}`]),
+            getFileMetaData: async () => ({ contentType: "image/png" }),
             listFiles: async () => [...files],
             removeFile: async (_folder: string, file: string) => files.delete(file),
             getBackendFilePathPrefix: () => "local:///",
@@ -33,7 +37,7 @@ describe("TitleImageStorageService", () => {
         service = new TitleImageStorageService(
             { blob: { storageDirectoryPrefix: "test" } } as Config,
             blobStorage,
-            { fork: () => ({ findAll: async () => [{ posterPath: "/poster.jpg", backdropPath: null }] }) } as unknown as EntityManager,
+            { fork: () => ({ findAll: async () => [{ posterPath: "/poster.jpg", backdropPath: uploadedPath }] }) } as unknown as EntityManager,
             new ImgproxyService({ url: "http://imgproxy", key: "00", salt: "00", quality: 80 } as ConstructorParameters<typeof ImgproxyService>[0]),
             { getImageUrl: (path: string, _type: string, width: number) => `https://images.example.com/${width}${path}` } as MetadataProvider,
             { get: async () => settings } as unknown as SettingsService,
@@ -91,6 +95,26 @@ describe("TitleImageStorageService", () => {
 
         expect(await getText(await getImage())).toBe("https://images.example.com/320/poster.jpg");
         expect(fetchImage).toHaveBeenCalledOnce();
+    });
+
+    it("shows an uploaded image immediately, also if storing images is turned off", async () => {
+        settings.storeImages = false;
+        uploadedPath = await service.storeUploaded(Buffer.from("image"), { extension: "png", contentType: "image/png" });
+
+        expect(await service.getImage(uploadedPath, "backdrop", 1200, "avif")).toMatchObject({ contentType: "image/png", isTemporary: true });
+        await vi.waitFor(() => expect(files.size).toBe(2));
+        expect(fetchImage).toHaveBeenCalledOnce();
+    });
+
+    it("keeps uploaded images if storing images is turned off", async () => {
+        settings.storeImages = false;
+        uploadedPath = await service.storeUploaded(Buffer.from("image"), { extension: "png", contentType: "image/png" });
+        await service.storeUploaded(Buffer.from("image"), { extension: "png", contentType: "image/png" });
+        files.add("poster.jpg");
+
+        await service.removeUnused({ log: () => undefined, signal: new AbortController().signal });
+
+        expect([...files]).toEqual([basename(uploadedPath)]);
     });
 
     it("removes only images that no title uses", async () => {

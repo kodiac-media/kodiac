@@ -10,9 +10,9 @@ export class TitleImageUpdateInput {
     @Field(() => TitleImageType)
     type: TitleImageType;
 
-    // Part of a URL that is loaded, so it must not lead to another path
+    // Part of a URL that is loaded, so it must not lead to another path. Uploaded images have hyphens, unlike those of TMDB.
     @IsNullable()
-    @Matches(/^\/[\w-]+\.\w+$/)
+    @Matches(/^\/\w+\.\w+$/)
     @Field(() => String, { nullable: true, description: "`path` of an available image. Uses the image from the metadata source if empty." })
     path?: string | null;
 }

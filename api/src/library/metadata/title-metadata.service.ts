@@ -8,6 +8,7 @@ import { Language, languages, MetadataStatus, TitleImageType, TitleType, Transla
 import { Season } from "../entities/season.entity";
 import { Title } from "../entities/title.entity";
 import { TitleTranslation } from "../entities/title-translation.entity";
+import { isUploadedImage } from "../uploaded-image";
 import { type MetadataCandidate, MetadataProvider, type SeasonMetadata, type TitleImage, type TitleMetadata } from "./metadata-provider";
 import { pickBestMatch } from "./pick-best-match";
 import { placeEpisode } from "./place-episodes";
@@ -57,8 +58,10 @@ export class TitleMetadataService {
                 metadataId,
                 metadataStatus: MetadataStatus.pending,
                 metadataLoadedAt: null,
-                // Chosen images show the previous entry
-                ...(metadataId !== title.metadataId && { lockedImages: [] }),
+                // Images of the previous entry don't fit anymore
+                ...(metadataId !== title.metadataId && {
+                    lockedImages: title.lockedImages.filter((type) => isUploadedImage(title.getImagePath(type))),
+                }),
             },
         );
         await this.refresh(title.id, { loadMetadata: true });
@@ -84,7 +87,10 @@ export class TitleMetadataService {
 
     /** Returns the image that the metadata source uses for the title. */
     async getDefaultImagePath({ type: titleType, metadataId }: Title, type: TitleImageType): Promise<string | null> {
-        const metadata = metadataId ? await this.getMetadata(titleType, metadataId) : null;
+        if (!metadataId) {
+            return null;
+        }
+        const metadata = await this.getMetadata(titleType, metadataId);
         if (!metadata) {
             throw new Error("The title has no entry in the metadata source");
         }

@@ -19,7 +19,8 @@ export const ImageOptions = styled("div", { shouldForwardProp: (prop) => prop !=
 
 interface ImageOptionProps {
     format: Format;
-    isSelected: boolean;
+    /** Leave it out if the option is an action */
+    isSelected?: boolean;
     disabled: boolean;
     onSelect: () => void;
     image?: { url?: string; alt: string };

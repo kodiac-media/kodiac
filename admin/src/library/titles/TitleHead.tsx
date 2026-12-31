@@ -1,6 +1,6 @@
 import { gql } from "@apollo/client";
 import { Button } from "@dextinity/admin";
-import { ChangeImage } from "@dextinity/admin-icons";
+import { Image } from "@dextinity/admin-icons";
 import { Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { ExpandableText } from "@src/common/ExpandableText";
@@ -65,7 +65,7 @@ export function TitleHead({ title, language, onChangeImages }: TitleHeadProps) {
                         sizes={bannerSizes}
                         alt=""
                     />
-                    <ChangeImagesButton variant="textLight" startIcon={<ChangeImage />} onClick={onChangeImages}>
+                    <ChangeImagesButton variant="textLight" startIcon={<Image />} onClick={onChangeImages}>
                         <FormattedMessage id="library.titleActions.changeImages" defaultMessage="Change images" />
                     </ChangeImagesButton>
                 </>

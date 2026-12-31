@@ -99,4 +99,24 @@ export class Title extends BaseEntity {
     @Property({ columnType: "timestamp with time zone", onUpdate: () => new Date() })
     @Field()
     updatedAt: Date = new Date();
+
+    getImagePath(type: TitleImageType): string | null | undefined {
+        return type === TitleImageType.poster ? this.posterPath : this.backdropPath;
+    }
+
+    /** Scans keep the image. */
+    chooseImage(type: TitleImageType, path: string): void {
+        this.resetImage(type, path);
+        this.lockedImages = [...this.lockedImages, type];
+    }
+
+    /** Scans can replace the image. */
+    resetImage(type: TitleImageType, path: string | null): void {
+        if (type === TitleImageType.poster) {
+            this.posterPath = path;
+        } else {
+            this.backdropPath = path;
+        }
+        this.lockedImages = this.lockedImages.filter((lockedImage) => lockedImage !== type);
+    }
 }

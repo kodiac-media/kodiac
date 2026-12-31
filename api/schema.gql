@@ -1425,6 +1425,9 @@ type Title {
   translations: [TitleTranslation!]!
   type: TitleType!
   updatedAt: DateTime!
+
+  """Images that were uploaded instead of coming from the metadata source"""
+  uploadedImages: [TitleImageType!]!
   year: Int
 }
 

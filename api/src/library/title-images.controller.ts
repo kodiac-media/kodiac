@@ -1,20 +1,27 @@
-import { RequiredPermission } from "@dextinity/cms-api";
+import { AffectedEntity, RequiredPermission } from "@dextinity/cms-api";
 import { EntityManager } from "@mikro-orm/postgresql";
 import {
     BadGatewayException,
+    BadRequestException,
     Controller,
     Get,
     Headers,
+    HttpCode,
     Logger,
     NotFoundException,
     Param,
     ParseEnumPipe,
     ParseIntPipe,
     ParseUUIDPipe,
+    Put,
     Res,
+    UploadedFile,
+    UseInterceptors,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import dextinityConfig from "@src/dextinity-config.json";
 import type { Response } from "express";
+import probe from "probe-image-size";
 import { pipeline } from "stream/promises";
 
 import { TitleImageType } from "./entities/library.enums";
@@ -22,6 +29,10 @@ import { Title } from "./entities/title.entity";
 import { type TitleImageContent, TitleImageStorageService } from "./title-image-storage.service";
 
 const IMAGE_FILE = /^[\w-]+\.\w+$/;
+const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
+// `IMGPROXY_MAX_SRC_RESOLUTION`
+const MAX_UPLOAD_PIXELS = 70_000_000;
+const uploadTypes = ["jpg", "png", "webp"];
 const allowedWidths = [...dextinityConfig.images.imageSizes, ...dextinityConfig.images.deviceSizes];
 
 @Controller("title-images")
@@ -58,13 +69,32 @@ export class TitleImagesController {
         @Res() response: Response,
     ): Promise<void> {
         const title = await this.entityManager.findOne(Title, id);
-        const path = type === TitleImageType.poster ? title?.posterPath : title?.backdropPath;
+        const path = title?.getImagePath(type);
         if (!path) {
             throw new NotFoundException();
         }
         const format = accept?.includes("image/avif") ? "avif" : "webp";
         response.vary("Accept");
         await this.sendImage(() => this.titleImageStorageService.getImage(path, type, width, format), width, response);
+    }
+
+    /** `PUT` instead of `POST`, because browsers don't let other websites send it without permission. */
+    @Put(":id/:type")
+    @HttpCode(204)
+    @AffectedEntity(Title)
+    @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_UPLOAD_SIZE, files: 1 } }))
+    async uploadImage(
+        @Param("id", ParseUUIDPipe) id: string,
+        @Param("type", new ParseEnumPipe(TitleImageType)) type: TitleImageType,
+        @UploadedFile() file: { buffer: Buffer } | undefined,
+    ): Promise<void> {
+        const image = file && probe.sync(file.buffer);
+        if (!image || !uploadTypes.includes(image.type) || image.width * image.height > MAX_UPLOAD_PIXELS) {
+            throw new BadRequestException("Unsupported image");
+        }
+        const title = await this.entityManager.findOneOrFail(Title, id);
+        title.chooseImage(type, await this.titleImageStorageService.storeUploaded(file.buffer, { extension: image.type, contentType: image.mime }));
+        await this.entityManager.flush();
     }
 
     private async sendImage(getImage: () => Promise<TitleImageContent>, width: number, response: Response): Promise<void> {
@@ -80,7 +110,7 @@ export class TitleImagesController {
             throw new BadGatewayException();
         }
 
-        response.setHeader("cache-control", "private, max-age=31536000, immutable");
+        response.setHeader("cache-control", image.isTemporary ? "private, no-store" : "private, max-age=31536000, immutable");
         response.setHeader("content-type", image.contentType);
         try {
             await pipeline(image.stream, response);

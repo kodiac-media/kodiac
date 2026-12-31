@@ -23,6 +23,7 @@ import { MetadataProvider } from "./metadata/metadata-provider";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TitleService } from "./title.service";
 import { TitleListService } from "./title-list.service";
+import { isUploadedImage } from "./uploaded-image";
 
 // Increase it when browsers have to request all images again, for example after a change of the size or quality. Stored images keep
 // the previous one, so `TitleImageStorageService` needs new file names too.
@@ -96,14 +97,11 @@ export class TitleResolver {
         @Args("input", { type: () => TitleImageUpdateInput }) { type, path }: TitleImageUpdateInput,
     ): Promise<Title> {
         const title = await this.entityManager.findOneOrFail(Title, id);
-        const newPath = path ?? (await this.titleMetadataService.getDefaultImagePath(title, type));
-        const otherLockedImages = title.lockedImages.filter((lockedImage) => lockedImage !== type);
-        if (type === TitleImageType.poster) {
-            title.posterPath = newPath;
+        if (path) {
+            title.chooseImage(type, path);
         } else {
-            title.backdropPath = newPath;
+            title.resetImage(type, await this.titleMetadataService.getDefaultImagePath(title, type));
         }
-        title.lockedImages = path ? [...otherLockedImages, type] : otherLockedImages;
         await this.entityManager.flush();
         return title;
     }
@@ -155,8 +153,13 @@ export class TitleResolver {
     })
     async availableImages(@Parent() title: Title, @Args("type", { type: () => TitleImageType }) type: TitleImageType): Promise<TitleImage[] | null> {
         const images = await this.titleMetadataService.getImages(title, type);
-        const currentPath = type === TitleImageType.poster ? title.posterPath : title.backdropPath;
+        const currentPath = title.getImagePath(type);
         return images && images.map((image) => ({ ...image, type, isCurrent: image.path === currentPath }));
+    }
+
+    @ResolveField(() => [TitleImageType], { description: "Images that were uploaded instead of coming from the metadata source" })
+    uploadedImages(@Parent() title: Title): TitleImageType[] {
+        return Object.values(TitleImageType).filter((type) => isUploadedImage(title.getImagePath(type)));
     }
 
     @ResolveField(() => [Season])

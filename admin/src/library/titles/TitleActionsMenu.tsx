@@ -1,4 +1,4 @@
-import { ChangeImage, Link, Reload } from "@dextinity/admin-icons";
+import { Image, Link, Reload } from "@dextinity/admin-icons";
 import { ActionsMenu } from "@src/common/ActionsMenu";
 import { FormattedMessage } from "react-intl";
 
@@ -17,7 +17,7 @@ export function TitleActionsMenu({ onChangeImages, onMatch, onRefresh, hasLabel 
             actions={[
                 {
                     label: <FormattedMessage id="library.titleActions.changeImages" defaultMessage="Change images" />,
-                    icon: <ChangeImage />,
+                    icon: <Image />,
                     onClick: onChangeImages,
                 },
                 {
