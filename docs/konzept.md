@@ -2,6 +2,8 @@
 
 Kodiac ist ein selbst gehosteter Media Server für Filme, Serien und Anime. Inhalte und Verwaltung basieren auf Dextinity, die Medienverarbeitung übernimmt ein eigener Dienst in Rust. Musik und Fotos sind nicht vorgesehen.
 
+**Grundsatz:** Die eigene Kodiac-API und Performance stehen an erster Stelle. Site und eigene Apps nutzen immer direkt die Kodiac-API. Datenmodell und Streaming richten sich nicht nach Jellyfin.
+
 ## Projektstruktur
 
 | Ordner    | Technik                             | Aufgabe                                                        |
@@ -14,18 +16,18 @@ Kodiac ist ein selbst gehosteter Media Server für Filme, Serien und Anime. Inha
 
 ## Zusammenspiel von API und Media-Dienst
 
-- **Die API besitzt die Datenbank.** Nur sie schreibt in Postgres und verwaltet das Schema. Beim Scan fragt sie den Media-Dienst über eine interne HTTP-API nach den Dateien und lässt nur neue und geänderte analysieren. Der Media-Dienst selbst speichert nichts.
+- **Die API besitzt die Datenbank.** Nur sie schreibt in Postgres und verwaltet das Schema. Beim Scan fragt sie den Media-Dienst über eine interne HTTP-API nach den Dateien und lässt nur neue und geänderte analysieren. Der Media-Dienst hat keine Datenbank, er speichert nur einen Cache mit Segmenten.
 - **Videodaten laufen nie durch NestJS.** Der Reverse Proxy leitet `/media` direkt an den Media-Dienst.
-- **Zugriff über Playback-Token.** Die API prüft die Rechte und stellt ein kurzlebiges, signiertes Token für genau eine Datei aus. Der Media-Dienst prüft nur die Signatur und braucht dafür keine Datenbankabfrage.
+- **Zugriff über Playback-Token.** Die API stellt ein Token für genau eine Datei und einen Wiedergabeweg aus. Es ist verschlüsselt, nicht nur signiert, weil es den Dateipfad enthält. Der Media-Dienst braucht deshalb weder Datenbank noch Rückfrage bei der API. Das Token gilt 10 Minuten, der Player erneuert es alle 3 Minuten. Ist es abgelaufen, z. B. weil das Gerät geschlafen hat, holt er ein neues und macht an derselben Stelle weiter.
 - **Gemeinsamer Vertrag.** Der Media-Dienst erzeugt eine OpenAPI-Beschreibung, daraus entsteht der TypeScript-Client der API. Die CI prüft, ob beide zusammenpassen.
 - **Pfade bleiben intern.** Clients sehen nur IDs, nie Dateipfade. Medienordner werden nur lesend eingebunden.
 
 Ablauf beim Abspielen:
 
-1. Der Client meldet der API, welche Codecs und Container das Gerät kann.
-2. Die API prüft die Rechte und fragt den Media-Dienst nach dem besten Wiedergabeweg.
+1. Der Client meldet der API, welche Container und Codecs das Gerät kann, samt Profil, Bittiefe, Auflösung und Tonkanälen.
+2. Die API wählt den besten Wiedergabeweg. Dafür reicht die Analyse aus dem Scan, eine Anfrage an den Media-Dienst ist nicht nötig. Ab Schritt 7 prüft sie hier auch die Rechte.
 3. Der Client bekommt eine URL mit Token und lädt das Video direkt vom Media-Dienst.
-4. Der Client meldet den Wiedergabestand regelmäßig an die API.
+4. Der Client meldet den Wiedergabestand alle 10 Sekunden, bei Pause, beim Springen und beim Verlassen der Seite an die API. Ab 90 % gilt ein Titel als gesehen.
 
 ## Streaming und Transcoding
 
@@ -34,7 +36,9 @@ Wie schnell transcodiert wird, bestimmen ffmpeg und die Hardware, nicht die Prog
 1. **Direct Play:** Datei unverändert mit HTTP-Range-Requests ausliefern.
 2. **Remux:** Nur den Container wechseln, z. B. MKV zu fMP4. Bild und Ton bleiben gleich.
 3. **Nur Ton transcodieren:** Bild kopieren, Ton z. B. zu AAC wandeln.
-4. **Voll transcodieren:** Mit der GPU, sonst mit der CPU.
+4. **Voll transcodieren:** Mit der GPU, sonst mit der CPU. Das gibt es ab Schritt 4, bis dahin zeigt der Player, woran die Wiedergabe scheitert.
+
+Diese Entscheidung und der Wiedergabestand liegen in eigenen Services der API, damit später auch der Jellyfin-Adapter sie nutzen kann.
 
 Zielhardware ist eine NVIDIA RTX 3080 Laptop GPU:
 
@@ -45,8 +49,10 @@ Zielhardware ist eine NVIDIA RTX 3080 Laptop GPU:
 Weitere Regeln:
 
 - Auslieferung als HLS mit fMP4-Segmenten. Beim Springen startet ffmpeg an der neuen Stelle neu.
+- Ohne Transcoding des Bildes lässt sich nur an Keyframes schneiden. Der Media-Dienst liest deshalb zuerst die Keyframes und legt daraus alle Segmentgrenzen fest. So passen Playlist und Zeitstempel auch nach mehrfachem Springen zusammen.
+- Kann das Gerät keinen Mehrkanalton, wird auf Stereo gemischt. Der Center-Kanal ist dabei lauter, damit Dialoge verständlich bleiben.
 - ffmpeg läuft als eigener Prozess und wird beendet, sobald niemand mehr zuschaut.
-- Transcoding pausiert, wenn genug Puffer vorhanden ist. Anzahl gleichzeitiger Transcodes und Cache-Größe sind begrenzt.
+- ffmpeg pausiert, wenn genug Puffer vorhanden ist. Anzahl der Prozesse und Größe des Caches sind begrenzt.
 - ASS-Untertitel, wie bei Anime üblich, rendert der Client. So erzwingen sie kein Transcoding.
 - HDR wird für SDR-Geräte per Tone Mapping umgerechnet.
 
@@ -55,7 +61,8 @@ Weitere Regeln:
 - Seiten kommen vorgerendert vom Server, Daten einzelner User werden getrennt geladen und nicht gemeinsam gecacht.
 - Poster kommen passend skaliert als AVIF oder WebP über imgproxy, mit Platzhalter bis zum Laden.
 - Lange Listen rendern nur sichtbare Einträge.
-- Der Player-Code wird erst geladen, wenn er gebraucht wird.
+- Der Player-Code wird erst geladen, wenn er gebraucht wird. HLS spielt der Browser selbst ab, wenn er es kann, sonst hls.js.
+- Bis zum Site-Builder zeigen Startseite, Filme, Serien und Anime einfache Übersichten der Bibliotheken.
 
 Ziele, gemessen im Heimnetz:
 
@@ -109,7 +116,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Eine Bibliothek hat einen Typ (Filme, Serien oder Anime) und einen Ordner.
 - Scans laufen regelmäßig und lassen sich im Admin starten.
 - Titel ohne Dateien werden beim Scan entfernt. Fehlt der Ordner oder ist er leer, bricht der Scan ab und alle Titel bleiben, weil dann vermutlich ein Laufwerk nicht eingehängt ist.
-- Verschobene Dateien behalten ihren Titel samt manuellen Änderungen, solange Name und Jahr im Pfad gleich bleiben.
+- Verschobene Dateien behalten ihren Titel samt manuellen Änderungen und Wiedergabestand, solange Name und Jahr im Pfad gleich bleiben.
 
 ## Metadaten
 
@@ -159,9 +166,14 @@ Renovate aktualisiert npm, Cargo, Dockerfiles, Compose und GitHub Actions. Patch
 
 1. Starter übernehmen und aufräumen, Rust-Dienst als Grundgerüst, CI, Renovate, Docker Compose
 2. Bibliotheken scannen und Metadaten laden
-3. Direct Play und Remux mit Player und Wiedergabestand
-4. Transcoding mit Hardware, Untertitel, HDR
-5. Site-Builder mit eigenen Blöcken
-6. Zitadel-Rollen und Bibliotheksrechte
+3. Direct Play, Remux und Umwandlung des Tons mit Player und Wiedergabestand
+4. Transcoding des Bildes mit Hardware, Untertitel, HDR
+5. Jellyfin-Adapter, zuerst nur für Swiftfin
+6. Site-Builder mit eigenen Blöcken
+7. Zitadel-Rollen und Bibliotheksrechte
 
-Bis Schritt 6 ist Kodiac nicht für den Zugriff aus dem Internet gedacht: Die Site ist ohne Login erreichbar, Admins werden über ihre E-Mail-Adresse festgelegt, und die Benutzerliste im Admin zeigt nur die Test-User.
+Umgesetzt sind die Schritte 1 bis 3.
+
+Der Jellyfin-Adapter liegt neben der Kodiac-API und nutzt dieselbe Logik und Datenbank. Das Video kommt direkt vom Media-Dienst. Nur Jellyfin-Apps nutzen ihn, und dort darf es etwas langsamer sein. Offen ist die Anmeldung, weil diese Apps kein Zitadel unterstützen.
+
+Bis Schritt 7 ist Kodiac nicht für den Zugriff aus dem Internet gedacht: Die Site ist ohne Login erreichbar, Admins werden über ihre E-Mail-Adresse festgelegt, und die Benutzerliste im Admin zeigt nur die Test-User. Der Wiedergabestand gehört bis dahin einem festen Standard-User, alle Zuschauer teilen ihn sich.

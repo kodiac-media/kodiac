@@ -1,6 +1,6 @@
 # Kodiac
 
-Selbst gehosteter Media Server für Filme, Serien und Anime, auf Basis von [Dextinity](https://github.com/vivid-planet/dextinity) und einem eigenen Media-Dienst in Rust. Kodiac scannt Bibliotheken und lädt Titel, Beschreibungen und Poster von TMDB. Abspielen lassen sich Medien noch nicht. Aufbau, Entscheidungen und nächste Schritte stehen im [Konzept](docs/konzept.md).
+Selbst gehosteter Media Server für Filme, Serien und Anime, auf Basis von [Dextinity](https://github.com/vivid-planet/dextinity) und einem eigenen Media-Dienst in Rust. Kodiac scannt Bibliotheken und lädt Titel, Beschreibungen und Poster von TMDB. In der Site lassen sie sich abspielen. Videos liefert Kodiac unverändert aus oder wechselt nur den Container, den Ton wandelt es bei Bedarf um. Videoformate, die das Gerät nicht unterstützt, z. B. HEVC in manchen Browsern, lassen sich noch nicht abspielen. Aufbau, Entscheidungen und nächste Schritte stehen im [Konzept](docs/konzept.md).
 
 ## Entwicklung
 
@@ -23,6 +23,8 @@ npm run dev
 Testvideos gehören in den Ordner `media-library/`. Einen anderen Ordner legst du mit `MEDIA_ROOT` in `.env.local` fest. Lege darin je Bibliothek einen Unterordner an und füge die Bibliotheken im Admin unter „Mediathek“ hinzu. Regelmäßige Scans sind in der Entwicklung ausgeschaltet, dort startest du sie im Admin.
 
 Für Titel, Beschreibungen und Poster trägst du im Admin unter „Einstellungen“ das „API Read Access Token“ aus deinem [TMDB-Konto](https://www.themoviedb.org/settings/api) ein.
+
+Umgewandelte Videos liegen in `.media-cache/`. Einen anderen Ordner legst du mit `MEDIA_CACHE_PATH` fest. Öffnest du die Site auf einem anderen Gerät, muss es auch den Media-Dienst unter `MEDIA_PUBLIC_URL` erreichen.
 
 `npm run lint` prüft alle Pakete, `npm run test:ci` führt alle Tests aus.
 
@@ -53,7 +55,7 @@ Dateien, die Kodiac nicht zuordnen oder lesen kann, meldet der Admin in der Bibl
 Voraussetzungen auf dem Server:
 
 - Docker mit Compose
-- ein Reverse Proxy, der TLS übernimmt und zwei Hostnamen (Site und Admin) an `KODIAC_PORT` weiterleitet. Der `Host`-Header muss erhalten bleiben.
+- ein Reverse Proxy, der TLS übernimmt und zwei Hostnamen (Site und Admin) an `KODIAC_PORT` weiterleitet. Der `Host`-Header muss erhalten bleiben. Antworten unter `/media` auf dem Host der Site darf er nicht zwischenspeichern oder puffern, bei nginx z. B. mit `proxy_buffering off`.
 - ein Ordner mit den Medien, den alle Benutzer lesen dürfen. Der Media-Dienst läuft als `nobody`.
 - für GPU-Transcoding der NVIDIA-Treiber und das [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 
@@ -70,6 +72,8 @@ docker compose up -d
 
 5. Im Admin unter „Einstellungen“ das kostenlose „API Read Access Token“ von [TMDB](https://www.themoviedb.org/settings/api) eintragen und unter „Mediathek“ die Bibliotheken anlegen.
 
+Den Media-Dienst begrenzen zwei Variablen in der `.env`: `MEDIA_CACHE_MAX_GB` für den Speicherplatz umgewandelter Videos und `MEDIA_MAX_STREAMS` für die Anzahl gleichzeitiger ffmpeg-Prozesse.
+
 Ob die GPU erkannt wurde, zeigt das Dashboard im Admin.
 
 Update auf eine neue Version:
@@ -78,7 +82,7 @@ Update auf eine neue Version:
 docker compose pull && docker compose up -d
 ```
 
-Zu sichern sind die Volumes `kodiac_postgres` und `kodiac_uploads`.
+Zu sichern sind die Volumes `kodiac_postgres` und `kodiac_uploads`. Das Volume `kodiac_media-cache` darf jederzeit gelöscht werden.
 
 ## Release
 
