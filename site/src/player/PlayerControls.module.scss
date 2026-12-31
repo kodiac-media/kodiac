@@ -1,0 +1,88 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    padding: var(--spacing-s600) max(var(--spacing-s400), env(safe-area-inset-right)) max(var(--spacing-s200), env(safe-area-inset-bottom))
+        max(var(--spacing-s400), env(safe-area-inset-left));
+    background-image: linear-gradient(rgb(0 0 0 / 0%), rgb(0 0 0 / 80%));
+}
+
+.buttons {
+    display: flex;
+    align-items: center;
+
+    @media (min-width: $breakpoint-sm) {
+        gap: var(--spacing-s200);
+    }
+}
+
+.button {
+    position: relative;
+    flex-shrink: 0;
+    padding: 8px;
+    border-radius: 4px;
+    touch-action: manipulation;
+
+    &:hover {
+        color: var(--brand-primary-main);
+    }
+}
+
+.seconds {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding-top: 2px;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.volume {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-s100);
+}
+
+.volumeSlider {
+    display: none;
+    width: 88px;
+    height: 4px;
+    margin: 0;
+    appearance: none;
+    border-radius: 2px;
+    background: linear-gradient(to right, #fff var(--value), rgb(255 255 255 / 30%) var(--value));
+    cursor: pointer;
+
+    /* Phones and tablets have buttons for the volume */
+    @media (hover: hover) and (min-width: $breakpoint-sm) {
+        display: block;
+    }
+
+    &::-webkit-slider-thumb {
+        width: 12px;
+        height: 12px;
+        appearance: none;
+        border-radius: 50%;
+        background-color: #fff;
+    }
+
+    &::-moz-range-thumb {
+        width: 12px;
+        height: 12px;
+        border: none;
+        border-radius: 50%;
+        background-color: #fff;
+    }
+}
+
+.time {
+    margin-left: var(--spacing-s200);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.end {
+    display: flex;
+    margin-left: auto;
+}

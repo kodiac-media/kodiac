@@ -3,9 +3,10 @@ mod config;
 mod ffmpeg;
 mod file_name;
 mod library;
+mod playback;
 mod probe;
 
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use anyhow::{Context, bail};
 use tokio::{
@@ -14,7 +15,17 @@ use tokio::{
 };
 use tracing_subscriber::EnvFilter;
 
-use crate::{api::AppState, config::Config};
+use crate::{
+    api::AppState,
+    config::Config,
+    playback::{
+        routes::Playback,
+        session::{Sessions, Settings},
+    },
+};
+
+/// Running video downloads would delay the exit for a long time.
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -40,13 +51,34 @@ async fn serve() -> anyhow::Result<()> {
         tracing::warn!(path = %config.media_root.display(), "MEDIA_ROOT is not a folder");
     }
 
+    let sessions = Sessions::new(Settings {
+        ffmpeg_path: config.ffmpeg_path,
+        ffprobe_path: config.ffprobe_path.clone(),
+        cache_path: config.cache_path,
+        max_cache_size: config.max_cache_size,
+        max_processes: config.max_streams,
+    })?;
+    tokio::spawn(sessions.clone().clean_up_regularly());
+    let playback = Arc::new(Playback::new(&config.token, config.media_root.clone(), sessions.clone())?);
+
     let listener = TcpListener::bind((config.host.as_str(), config.port))
         .await
         .with_context(|| format!("Cannot listen on {}:{}", config.host, config.port))?;
     tracing::info!(address = %listener.local_addr()?, "Listening");
 
     let state = Arc::new(AppState::new(config.token, ffmpeg, config.ffprobe_path, config.media_root));
-    axum::serve(listener, api::router(state)).with_graceful_shutdown(shutdown_signal()).await?;
+    let (shutdown, wait_for_shutdown) = tokio::sync::oneshot::channel::<()>();
+    let server = axum::serve(listener, api::router(state, playback)).with_graceful_shutdown(async { drop(wait_for_shutdown.await) });
+    let stop = async {
+        shutdown_signal().await;
+        shutdown.send(()).ok();
+        sessions.stop_all().await;
+        tokio::time::sleep(SHUTDOWN_TIMEOUT).await;
+    };
+    tokio::select! {
+        result = server.into_future() => result?,
+        () = stop => {}
+    }
     Ok(())
 }
 

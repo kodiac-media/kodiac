@@ -21,6 +21,7 @@ services:
       KODIAC_ADMIN_HOST: ${KODIAC_ADMIN_HOST:?}
     depends_on:
       - site
+      - media
       - oauth2-proxy
 
   oauth2-proxy:
@@ -77,6 +78,7 @@ services:
       BASIC_AUTH_SYSTEM_USER_PASSWORD: ${SYSTEM_USER_PASSWORD:?}
       MEDIA_SERVICE_URL: http://media:4100
       MEDIA_SERVICE_TOKEN: ${MEDIA_SERVICE_TOKEN:?}
+      MEDIA_PUBLIC_URL: https://${KODIAC_HOST:?}/media
       LIBRARY_SCAN_INTERVAL_MINUTES: ${LIBRARY_SCAN_INTERVAL_MINUTES:-60}
       IDP_CLIENT_ID: ${ZITADEL_CLIENT_ID:?}
       IDP_JWKS_URI: ${ZITADEL_URL:?}/oauth/v2/keys
@@ -124,6 +126,7 @@ services:
       ADMIN_URL: https://${KODIAC_ADMIN_HOST:?}
       API_URL_INTERNAL: http://api:4000/api
       API_BASIC_AUTH_SYSTEM_USER_PASSWORD: ${SYSTEM_USER_PASSWORD:?}
+      MEDIA_PUBLIC_URL: https://${KODIAC_HOST:?}/media
       SITE_PREVIEW_SECRET: ${SITE_PREVIEW_SECRET:?}
     depends_on:
       api:
@@ -136,10 +139,14 @@ services:
       context: ../media
     volumes:
       - ${KODIAC_MEDIA_PATH:?}:/media:ro
+      - media-cache:/cache
     environment:
       SERVER_HOST: 0.0.0.0
       MEDIA_PORT: 4100
       MEDIA_ROOT: /media
+      MEDIA_CACHE_PATH: /cache
+      MEDIA_CACHE_MAX_GB: ${MEDIA_CACHE_MAX_GB:-10}
+      MEDIA_MAX_STREAMS: ${MEDIA_MAX_STREAMS:-8}
       MEDIA_SERVICE_TOKEN: ${MEDIA_SERVICE_TOKEN:?}
     healthcheck:
       test: [CMD, kodiac-media, healthcheck]
@@ -170,5 +177,6 @@ services:
       interval: 5s
 
 volumes:
+  media-cache:
   postgres:
   uploads:

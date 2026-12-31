@@ -1,0 +1,100 @@
+import { gql } from "@dextinity/site-nextjs";
+import { Typography } from "@src/common/components/Typography";
+import type { GQLLibraryType } from "@src/graphql.generated";
+import { PageLayout } from "@src/layout/PageLayout";
+import { createGraphQLFetch } from "@src/util/graphQLClient";
+
+import { getContentLanguage } from "./getContentLanguage";
+import type {
+    GQLLibraryOverviewLibrariesQuery,
+    GQLLibraryOverviewLibrariesQueryVariables,
+    GQLLibraryOverviewTitlesQuery,
+    GQLLibraryOverviewTitlesQueryVariables,
+} from "./LibraryOverview.generated";
+import styles from "./LibraryOverview.module.scss";
+import { libraryFetchOptions } from "./libraryPage";
+import { LibraryTitles } from "./LibraryTitles";
+import { ShowLibraryLink } from "./ShowLibraryLink";
+import { titleCardFragment } from "./TitleCard.fragment";
+import { TitleGrid } from "./TitleGrid";
+
+/** Pages of the default site. The site builder replaces this with blocks. */
+const libraryTypeByPath: Record<string, GQLLibraryType> = { "/movies": "movies", "/series": "series", "/anime": "anime" };
+const START_PATH = "/";
+const START_PAGE_SIZE = 12;
+const LIBRARY_PAGE_SIZE = 60;
+
+/** Shows the latest titles of every library on the start page, and all titles on the page of their type. */
+export const LibraryOverview = async ({ path, language }: { path: string; language: string }) => {
+    const type = libraryTypeByPath[path];
+    const isStartPage = path === START_PATH;
+    if (!type && !isStartPage) {
+        return null;
+    }
+
+    const { libraries } = await createGraphQLFetch()<GQLLibraryOverviewLibrariesQuery, GQLLibraryOverviewLibrariesQueryVariables>(
+        gql`
+            query LibraryOverviewLibraries {
+                libraries {
+                    id
+                    name
+                    type
+                }
+            }
+        `,
+        undefined,
+        libraryFetchOptions,
+    );
+    const shownLibraries = libraries.filter((library) => isStartPage || library.type === type);
+    const sections = await Promise.all(
+        shownLibraries.map(async (library) => ({ library, titles: await fetchTitles(library.id, language, isStartPage) })),
+    );
+
+    return (
+        <PageLayout grid>
+            <div className={styles.root}>
+                {sections
+                    .filter(({ titles }) => titles.totalCount > 0)
+                    .map(({ library: { id, name }, titles: { nodes, totalCount } }) => (
+                        <section key={id} aria-label={name}>
+                            {(isStartPage || shownLibraries.length > 1) && (
+                                <div className={styles.header}>
+                                    <Typography variant="headline550">{name}</Typography>
+                                    {isStartPage && <ShowLibraryLink id={id} titleCount={totalCount} />}
+                                </div>
+                            )}
+                            {isStartPage ? (
+                                <TitleGrid titles={nodes} />
+                            ) : (
+                                <LibraryTitles libraryId={id} initialTitles={nodes} totalCount={totalCount} />
+                            )}
+                        </section>
+                    ))}
+            </div>
+        </PageLayout>
+    );
+};
+
+async function fetchTitles(libraryId: string, language: string, isStartPage: boolean) {
+    const { titles } = await createGraphQLFetch()<GQLLibraryOverviewTitlesQuery, GQLLibraryOverviewTitlesQueryVariables>(
+        gql`
+            query LibraryOverviewTitles($libraryId: ID!, $language: Language!, $limit: Int!, $sort: [TitleSort!]!) {
+                titles(filter: { library: { equal: $libraryId } }, limit: $limit, sort: $sort) {
+                    totalCount
+                    nodes {
+                        ...TitleCard
+                    }
+                }
+            }
+            ${titleCardFragment}
+        `,
+        {
+            libraryId,
+            language: getContentLanguage(language),
+            limit: isStartPage ? START_PAGE_SIZE : LIBRARY_PAGE_SIZE,
+            sort: isStartPage ? [{ field: "createdAt", direction: "DESC" }] : [{ field: "sortName", direction: "ASC" }],
+        },
+        libraryFetchOptions,
+    );
+    return titles;
+}

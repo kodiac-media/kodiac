@@ -1,0 +1,10 @@
+.root {
+    position: absolute;
+    top: 88px;
+    left: 50%;
+    padding: var(--spacing-s200) var(--spacing-s400);
+    border-radius: 4px;
+    background-color: var(--brand-grey-900);
+    font-size: 15px;
+    transform: translateX(-50%);
+}

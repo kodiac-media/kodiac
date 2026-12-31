@@ -7,6 +7,7 @@ import { withPreviewMiddleware } from "./middleware/preview";
 import { withRedirectToMainHostMiddleware } from "./middleware/redirectToMainHost";
 import { withRobotsMiddleware } from "./middleware/robots";
 import { withSkipRewriteMiddleware } from "./middleware/skipRewrite";
+import { withTitleImagesRewriteMiddleware } from "./middleware/titleImagesRewrite";
 import { withVisibilityRewriteMiddleware } from "./middleware/visibilityRewrite";
 
 export default chain([
@@ -14,6 +15,7 @@ export default chain([
     withAdminRedirectMiddleware,
     withSkipRewriteMiddleware,
     withDamRewriteMiddleware,
+    withTitleImagesRewriteMiddleware,
     withContentSecurityPolicyHeadersMiddleware,
     withPreviewMiddleware,
     withRedirectToMainHostMiddleware,

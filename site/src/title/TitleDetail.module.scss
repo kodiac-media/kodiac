@@ -1,0 +1,60 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    grid-column: 2 / -2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-s500);
+    padding: var(--spacing-s600) 0 var(--spacing-d300);
+
+    @media (min-width: $breakpoint-sm) {
+        grid-template-columns: minmax(160px, 300px) minmax(0, 1fr);
+        gap: var(--spacing-d100);
+    }
+}
+
+.poster {
+    align-self: start;
+    width: 160px;
+
+    @media (min-width: $breakpoint-sm) {
+        width: auto;
+    }
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-s300);
+}
+
+.library {
+    color: var(--text-secondary);
+    font-size: 15px;
+    text-decoration: none;
+
+    &:hover {
+        color: var(--brand-primary-main);
+    }
+}
+
+.details {
+    display: flex;
+    gap: var(--spacing-s400);
+    color: var(--text-secondary);
+}
+
+.actions {
+    width: 100%;
+    margin: var(--spacing-s200) 0;
+}
+
+.overview {
+    max-width: 720px;
+    text-wrap: pretty;
+}
+
+.seasons {
+    grid-column: 1 / -1;
+}

@@ -7,8 +7,14 @@
 }
 
 http://{$KODIAC_HOST} {
-	encode zstd gzip
-	reverse_proxy site:3000
+	# Videos go directly to the media service. Caddy neither compresses nor stores them.
+	handle /media/* {
+		reverse_proxy media:4100
+	}
+	handle {
+		encode zstd gzip
+		reverse_proxy site:3000
+	}
 }
 
 http://{$KODIAC_ADMIN_HOST} {

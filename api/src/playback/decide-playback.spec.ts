@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+
+import { decidePlayback, type PlayableFile, type PlaybackDevice, PlaybackMethod, PlaybackProblem } from "./decide-playback";
+
+type VideoStream = PlayableFile["videoStreams"][number];
+type AudioStream = PlayableFile["audioStreams"][number];
+
+const video = (values: Partial<VideoStream> = {}): VideoStream => ({
+    index: 0,
+    codec: "h264",
+    profile: "High",
+    width: 1920,
+    height: 1080,
+    bitDepth: 8,
+    dynamicRange: "sdr",
+    ...values,
+});
+const audio = (values: Partial<AudioStream> = {}): AudioStream => ({ index: 1, codec: "aac", channels: 2, isDefault: true, ...values });
+
+const mp4 = (values: Partial<PlayableFile> = {}): PlayableFile => ({
+    path: "Heat.mp4",
+    container: "mov,mp4,m4a,3gp,3g2,mj2",
+    videoStreams: [video()],
+    audioStreams: [audio()],
+    ...values,
+});
+const mkv = (values: Partial<PlayableFile> = {}): PlayableFile => mp4({ path: "Heat.mkv", container: "matroska,webm", ...values });
+
+const h264 = { codec: "h264", profiles: ["Main", "High"], maxBitDepth: 8, maxWidth: 4096, maxHeight: 2304, dolbyVisionProfiles: [] };
+const aac = { codec: "aac", maxChannels: 8 };
+const browser: PlaybackDevice = {
+    files: [{ container: "mp4", video: [h264], audio: [aac] }],
+    hls: { video: [h264], audio: [aac] },
+    outputChannels: 2,
+    canSelectAudioTrack: false,
+};
+
+describe("decidePlayback", () => {
+    it("plays supported files directly", () => {
+        expect(decidePlayback(mp4(), browser).method).toBe(PlaybackMethod.directPlay);
+        expect(decidePlayback(mp4({ audioStreams: [] }), browser)).toMatchObject({ method: PlaybackMethod.directPlay, audio: undefined });
+    });
+
+    it("changes only the container if the device plays the codecs", () => {
+        expect(decidePlayback(mkv(), browser)).toMatchObject({ method: PlaybackMethod.remux, audioMode: "copy" });
+        expect(decidePlayback(mkv({ audioStreams: [] }), browser)).toMatchObject({ method: PlaybackMethod.remux, audioMode: undefined });
+    });
+
+    it("depends on the device and not on the file alone", () => {
+        const tv = { ...browser, files: [{ container: "matroska", video: [h264], audio: [{ codec: "ac3", maxChannels: 6 }] }] };
+        const file = mkv({ audioStreams: [audio({ codec: "ac3", channels: 6 })] });
+
+        expect(decidePlayback(file, tv).method).toBe(PlaybackMethod.directPlay);
+        expect(decidePlayback(file, browser).method).toBe(PlaybackMethod.convertAudio);
+    });
+
+    it("distinguishes WebM from other Matroska files", () => {
+        const device = { ...browser, files: [{ container: "webm", video: [h264], audio: [aac] }] };
+
+        expect(decidePlayback(mkv({ path: "Heat.webm" }), device).method).toBe(PlaybackMethod.directPlay);
+        expect(decidePlayback(mkv(), device).method).toBe(PlaybackMethod.remux);
+    });
+
+    it.each([
+        ["ac3", 6, 2, "stereo"],
+        ["ac3", 6, 6, "surround"],
+        ["dts", 8, 8, "surround"],
+        ["ac3", 2, 6, "stereo"],
+        ["eac3", 1, 2, "stereo"],
+    ])("converts %s with %i channels for %i speakers to %s", (codec, channels, outputChannels, audioMode) => {
+        const file = mkv({ audioStreams: [audio({ codec, channels })] });
+
+        expect(decidePlayback(file, { ...browser, outputChannels })).toMatchObject({ method: PlaybackMethod.convertAudio, audioMode });
+    });
+
+    it("converts audio with more channels than the device can decode", () => {
+        const device = { ...browser, files: [{ container: "mp4", video: [h264], audio: [{ codec: "aac", maxChannels: 2 }] }] };
+        const hls = { video: [h264], audio: [{ codec: "aac", maxChannels: 2 }] };
+
+        expect(decidePlayback(mp4({ audioStreams: [audio({ channels: 6 })] }), { ...device, hls })).toMatchObject({
+            method: PlaybackMethod.convertAudio,
+            audioMode: "stereo",
+        });
+    });
+
+    describe("with several audio tracks", () => {
+        const file = mp4({ audioStreams: [audio({ index: 1 }), audio({ index: 2, isDefault: false }), audio({ index: 3, codec: "dts" })] });
+
+        it("plays the default track directly", () => {
+            expect(decidePlayback(file, browser)).toMatchObject({ method: PlaybackMethod.directPlay, audio: { index: 1 } });
+        });
+
+        it("remuxes another track if the device cannot select it", () => {
+            expect(decidePlayback(file, browser, 2)).toMatchObject({ method: PlaybackMethod.remux, audio: { index: 2 } });
+            expect(decidePlayback(file, browser, 3)).toMatchObject({ method: PlaybackMethod.convertAudio, audio: { index: 3 } });
+            expect(decidePlayback(file, { ...browser, canSelectAudioTrack: true }, 2).method).toBe(PlaybackMethod.directPlay);
+        });
+
+        it("does not play the wrong track if the default is not the first one", () => {
+            const japaneseFirst = mp4({ audioStreams: [audio({ index: 1, isDefault: false }), audio({ index: 2 })] });
+
+            expect(decidePlayback(japaneseFirst, browser)).toMatchObject({ method: PlaybackMethod.remux, audio: { index: 2 } });
+        });
+    });
+
+    it.each([
+        ["another codec", video({ codec: "hevc", profile: "Main 10", bitDepth: 10 }), PlaybackProblem.videoCodec],
+        ["10 bit", video({ profile: "High 10", bitDepth: 10 }), PlaybackProblem.videoProfile],
+        ["another profile", video({ profile: "High 4:4:4 Predictive" }), PlaybackProblem.videoProfile],
+        ["a high resolution", video({ width: 7680, height: 4320 }), PlaybackProblem.resolution],
+        ["Dolby Vision without a compatible picture", video({ dolbyVisionProfile: 5 }), PlaybackProblem.dolbyVision],
+    ])("explains why it cannot play %s", (_, stream, problem) => {
+        for (const file of [mp4({ videoStreams: [stream] }), mkv({ videoStreams: [stream] })]) {
+            expect(decidePlayback(file, browser)).toEqual({ method: null, problem });
+        }
+    });
+
+    it("plays portrait videos and other versions of Dolby Vision", () => {
+        expect(decidePlayback(mp4({ videoStreams: [video({ width: 2160, height: 3840 })] }), browser).method).toBe(PlaybackMethod.directPlay);
+        expect(decidePlayback(mp4({ videoStreams: [video({ dolbyVisionProfile: 8 })] }), browser).method).toBe(PlaybackMethod.directPlay);
+    });
+
+    it("explains other problems", () => {
+        const onlyFiles = { ...browser, hls: undefined };
+        expect(decidePlayback(mkv(), onlyFiles)).toEqual({ method: null, problem: PlaybackProblem.container });
+        expect(decidePlayback(mp4({ videoStreams: [] }), browser)).toEqual({ method: null, problem: PlaybackProblem.noFile });
+        expect(decidePlayback(mkv({ audioStreams: [audio({ codec: "unknown" })] }), browser)).toEqual({
+            method: null,
+            problem: PlaybackProblem.audioCodec,
+        });
+    });
+});

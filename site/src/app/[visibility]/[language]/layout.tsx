@@ -1,14 +1,8 @@
-import { gql } from "@dextinity/site-nextjs";
-import { Header } from "@src/layout/header/Header";
-import { headerFragment } from "@src/layout/header/Header.fragment";
 import animateBoxInOnScrollStyles from "@src/util/animations/AnimateBoxInOnScroll.module.scss";
-import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { IntlProvider } from "@src/util/IntlProvider";
 import { loadMessages } from "@src/util/loadMessages";
 import { getSiteConfig } from "@src/util/siteConfig";
 import type { Metadata } from "next";
-
-import type { GQLLayoutQuery, GQLLayoutQueryVariables } from "./layout.generated";
 
 export default async function Layout({ children, params }: LayoutProps<"/[visibility]/[language]">) {
     const { language: languageParam } = await params;
@@ -18,17 +12,6 @@ export default async function Layout({ children, params }: LayoutProps<"/[visibi
     if (!getSiteConfig().languages.includes(language)) {
         language = "en";
     }
-
-    const graphQLFetch = createGraphQLFetch();
-
-    const { header } = await graphQLFetch<GQLLayoutQuery, GQLLayoutQueryVariables>(gql`
-        query Layout {
-            header: mainMenu {
-                ...Header
-            }
-        }
-        ${headerFragment}
-    `);
 
     const messages = await loadMessages(language);
     return (
@@ -40,7 +23,6 @@ export default async function Layout({ children, params }: LayoutProps<"/[visibi
             </head>
             <body>
                 <IntlProvider locale={language} messages={messages}>
-                    <Header header={header} />
                     {children}
                 </IntlProvider>
             </body>

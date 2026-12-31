@@ -97,6 +97,16 @@ export class TitleResolver {
         return getName(language) || getName(Language.en) || title.originalName || title.detectedName;
     }
 
+    @ResolveField(() => String, { nullable: true, description: "Falls back to English" })
+    async overview(
+        @Parent() title: Title,
+        @Args("language", { type: () => Language, defaultValue: Language.en }) language: Language,
+    ): Promise<string | null> {
+        const translations = await title.translations.loadItems();
+        const getOverview = (wanted: Language) => translations.find((translation) => translation.language === wanted)?.overview;
+        return getOverview(language) || getOverview(Language.en) || null;
+    }
+
     @ResolveField(() => Library)
     async library(@Parent() title: Title): Promise<Library> {
         return title.library.loadOrFail();

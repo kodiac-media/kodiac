@@ -32,7 +32,7 @@ jobs:
                 - "{admin,api,site,site-configs}/**"
                 - "*.{js,mts,ts,json}"
                 - ".{env,npmrc,nvmrc}"
-                - "media/openapi.json"
+                - "media/{openapi.json,tests/**}"
                 - ".github/workflows/ci.yml"
             media:
                 - "media/**"

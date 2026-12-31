@@ -1,0 +1,71 @@
+import { Field, ID, Int, ObjectType, registerEnumType } from "@nestjs/graphql";
+import { Episode } from "@src/library/entities/episode.entity";
+import { MediaFile } from "@src/library/entities/media-file.entity";
+import { Title } from "@src/library/entities/title.entity";
+
+import { PlaybackMethod, PlaybackProblem } from "../decide-playback";
+
+registerEnumType(PlaybackMethod, {
+    name: "PlaybackMethod",
+    valuesMap: {
+        directPlay: { description: "The URL leads to the unchanged file" },
+        remux: { description: "The URL leads to an HLS playlist. Video and audio are copied." },
+        convertAudio: { description: "The URL leads to an HLS playlist. The video is copied and the audio converted." },
+    },
+});
+registerEnumType(PlaybackProblem, {
+    name: "PlaybackProblem",
+    valuesMap: {
+        videoProfile: { description: "The device plays the codec, but not with this profile or bit depth" },
+        dolbyVision: { description: "The video has no picture for devices without Dolby Vision" },
+        container: { description: "The device plays the video, but neither in this container nor with HLS" },
+    },
+});
+
+@ObjectType()
+export class PlaybackSource {
+    @Field(() => PlaybackMethod)
+    method: PlaybackMethod;
+
+    @Field({ description: "Address at the media service. HLS starts faster with the position in seconds in the parameter `start`." })
+    url: string;
+
+    @Field({ description: "Clients send a POST request to this address when they stop. Without it, resources are freed later." })
+    stopUrl: string;
+
+    @Field({ description: "For `renewPlayback`" })
+    token: string;
+
+    @Field(() => Int, { description: "Clients renew the playback in this interval, also while it is paused" })
+    renewIntervalSeconds: number;
+
+    @Field(() => Int, { nullable: true, description: "Index of the selected audio stream in the file" })
+    audioStreamIndex?: number;
+}
+
+@ObjectType()
+export class Playback {
+    @Field(() => MediaFile, { nullable: true })
+    file?: MediaFile;
+
+    @Field(() => PlaybackSource, { nullable: true })
+    source?: PlaybackSource;
+
+    @Field(() => PlaybackProblem, { nullable: true, description: "Reason why there is no source" })
+    problem?: PlaybackProblem;
+}
+
+@ObjectType()
+export class PlayableItem {
+    @Field(() => ID)
+    id: string;
+
+    @Field(() => Title)
+    title: Title;
+
+    @Field(() => Episode, { nullable: true, description: "Missing for movies" })
+    episode?: Episode;
+
+    @Field(() => Episode, { nullable: true })
+    nextEpisode?: Episode;
+}

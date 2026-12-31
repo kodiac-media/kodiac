@@ -130,6 +130,9 @@ export class EnvironmentVariables {
     @MinLength(16)
     MEDIA_SERVICE_TOKEN: string;
 
+    @IsUrl({ require_tld: false })
+    MEDIA_PUBLIC_URL: string;
+
     @Type(() => Number)
     @IsInt()
     @Min(0)

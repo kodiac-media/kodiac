@@ -1,0 +1,494 @@
+//! Runs ffmpeg for the clients that watch with HLS, and limits processes and disk space.
+
+use std::{
+    collections::{BTreeMap, HashMap, VecDeque},
+    io,
+    path::{Path, PathBuf},
+    sync::{
+        Arc, Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::{Duration, Instant, SystemTime},
+};
+
+use tokio::{
+    fs::File,
+    sync::{Mutex as AsyncMutex, OwnedSemaphorePermit, Semaphore, watch},
+    task::AbortHandle,
+    time::{interval, timeout},
+};
+
+use crate::playback::{
+    cache::{self, Cache},
+    keyframes,
+    plan::{Plan, TICKS_PER_SECOND, from_seconds},
+    remux::{Output, Remuxer, Source},
+    token::HlsSelection,
+};
+
+/// ffmpeg waits when it is this far ahead of the client.
+const BUFFER_AHEAD: i64 = 60 * TICKS_PER_SECOND;
+/// Waiting for the next segments is faster than starting ffmpeg again.
+const MAX_SEGMENTS_TO_WAIT: usize = 3;
+const SEGMENT_TIMEOUT: Duration = Duration::from_secs(60);
+/// A paused client loads nothing, so ffmpeg stops. It starts again as soon as the client needs the next segment.
+const STOP_PROCESS_AFTER: Duration = Duration::from_secs(30);
+const REMOVE_SESSION_AFTER: Duration = Duration::from_mins(10);
+/// If all processes are in use, a client that has loaded nothing for this time loses its process.
+const TAKE_PROCESS_AFTER: Duration = Duration::from_secs(12);
+const PROCESS_EXIT_TIMEOUT: Duration = Duration::from_secs(2);
+const CLEANUP_INTERVAL: Duration = Duration::from_secs(5);
+const MAX_CACHED_PLANS: usize = 100;
+
+#[derive(Debug)]
+pub struct Settings {
+    pub ffmpeg_path: PathBuf,
+    pub ffprobe_path: PathBuf,
+    pub cache_path: PathBuf,
+    pub max_cache_size: u64,
+    pub max_processes: usize,
+}
+
+#[derive(Debug)]
+pub enum SessionError {
+    /// The segment does not exist
+    NotFound,
+    /// Too many processes, or the client has already jumped to another position
+    Busy,
+    Failed(anyhow::Error),
+}
+
+impl<E: Into<anyhow::Error>> From<E> for SessionError {
+    fn from(error: E) -> Self {
+        Self::Failed(error.into())
+    }
+}
+
+struct CachedSegment {
+    size: u64,
+    last_used: Instant,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RunStatus {
+    Active,
+    Finished,
+    Failed,
+}
+
+struct Run {
+    id: u64,
+    next: usize,
+    status: RunStatus,
+    abort: AbortHandle,
+}
+
+#[derive(Default)]
+struct State {
+    run: Option<Run>,
+    has_init: bool,
+    segments: BTreeMap<usize, CachedSegment>,
+    /// Last segment that the client asked for
+    requested: usize,
+    /// The session has been removed. Requests that still wait must not start a process.
+    is_closed: bool,
+}
+
+impl State {
+    fn is_covered(&self, segment: usize) -> bool {
+        self.run
+            .as_ref()
+            .is_some_and(|run| run.status == RunStatus::Active && (run.next..=run.next + MAX_SEGMENTS_TO_WAIT).contains(&segment))
+    }
+
+    fn has_active_run(&self) -> bool {
+        self.run.as_ref().is_some_and(|run| run.status == RunStatus::Active)
+    }
+
+    fn update_run(&mut self, id: u64, update: impl FnOnce(&mut Run)) {
+        if let Some(run) = self.run.as_mut().filter(|run| run.id == id) {
+            update(run);
+        }
+    }
+}
+
+pub struct Session {
+    source: Source,
+    plan: Arc<Plan>,
+    folder: PathBuf,
+    state: watch::Sender<State>,
+    /// Prevents that requests at the same time start several processes
+    start: AsyncMutex<()>,
+    last_used: Mutex<Instant>,
+}
+
+impl Session {
+    pub fn plan(&self) -> &Plan {
+        &self.plan
+    }
+
+    fn touch(&self) {
+        *lock(&self.last_used) = Instant::now();
+    }
+
+    fn idle_time(&self) -> Duration {
+        lock(&self.last_used).elapsed()
+    }
+
+    fn stop_run(&self) {
+        self.state.send_if_modified(|state| match state.run.take() {
+            Some(run) => {
+                run.abort.abort();
+                true
+            }
+            None => false,
+        });
+    }
+}
+
+type PlanKey = (PathBuf, SystemTime, u32);
+
+pub struct Sessions {
+    settings: Settings,
+    cache: Cache,
+    cache_size: AtomicU64,
+    processes: Arc<Semaphore>,
+    next_run_id: AtomicU64,
+    active: AsyncMutex<HashMap<String, Arc<Session>>>,
+    plans: Mutex<VecDeque<(PlanKey, Arc<Plan>)>>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Sessions {
+    pub fn new(settings: Settings) -> anyhow::Result<Arc<Self>> {
+        Ok(Arc::new(Self {
+            cache: Cache::open(&settings.cache_path)?,
+            cache_size: AtomicU64::new(0),
+            processes: Arc::new(Semaphore::new(settings.max_processes)),
+            next_run_id: AtomicU64::new(0),
+            active: AsyncMutex::default(),
+            plans: Mutex::default(),
+            settings,
+        }))
+    }
+
+    /// Stops processes and removes sessions that nobody uses anymore.
+    pub async fn clean_up_regularly(self: Arc<Self>) {
+        let mut interval = interval(CLEANUP_INTERVAL);
+        loop {
+            interval.tick().await;
+            self.clean_up(STOP_PROCESS_AFTER, REMOVE_SESSION_AFTER).await;
+        }
+    }
+
+    pub async fn clean_up(&self, stop_process_after: Duration, remove_session_after: Duration) {
+        let unused: Vec<_> = {
+            let mut sessions = self.active.lock().await;
+            for session in sessions.values().filter(|session| session.idle_time() >= stop_process_after) {
+                session.stop_run();
+            }
+            sessions.extract_if(|_, session| session.idle_time() >= remove_session_after).map(|(_, session)| session).collect()
+        };
+        for session in unused {
+            self.discard(&session).await;
+        }
+    }
+
+    pub async fn stop(&self, id: &str) {
+        let session = self.active.lock().await.remove(id);
+        if let Some(session) = session {
+            self.discard(&session).await;
+        }
+    }
+
+    pub async fn stop_all(&self) {
+        let sessions: Vec<_> = self.active.lock().await.drain().map(|(_, session)| session).collect();
+        for session in sessions {
+            self.discard(&session).await;
+        }
+    }
+
+    async fn discard(&self, session: &Session) {
+        // Waits until no request is about to start a process
+        let _guard = session.start.lock().await;
+        session.stop_run();
+        let mut size = 0;
+        session.state.send_modify(|state| {
+            state.is_closed = true;
+            size = std::mem::take(&mut state.segments).values().map(|segment| segment.size).sum();
+        });
+        self.cache_size.fetch_sub(size, Ordering::Relaxed);
+        if let Err(error) = tokio::fs::remove_dir_all(&session.folder).await {
+            tracing::warn!(%error, "Cannot delete the segments of a session");
+        }
+    }
+
+    pub async fn get_or_create(&self, id: &str, file: PathBuf, selection: HlsSelection) -> Result<Arc<Session>, SessionError> {
+        if let Some(session) = self.active.lock().await.get(id) {
+            session.touch();
+            return Ok(session.clone());
+        }
+
+        // Can take long for files without an index, so other clients must not wait for it
+        let plan = self.plan(&file, selection.video_index).await?;
+        let mut sessions = self.active.lock().await;
+        if let Some(session) = sessions.get(id) {
+            return Ok(session.clone());
+        }
+        let session = Arc::new(Session {
+            source: Source { file, selection },
+            plan,
+            folder: self.cache.create_folder(id).await?,
+            state: watch::Sender::default(),
+            start: AsyncMutex::default(),
+            last_used: Mutex::new(Instant::now()),
+        });
+        sessions.insert(id.into(), session.clone());
+        Ok(session)
+    }
+
+    async fn plan(&self, file: &Path, video_index: u32) -> anyhow::Result<Arc<Plan>> {
+        let modified_at = tokio::fs::metadata(file).await?.modified()?;
+        let key = (file.to_owned(), modified_at, video_index);
+        if let Some((_, plan)) = lock(&self.plans).iter().find(|(cached, _)| *cached == key) {
+            return Ok(plan.clone());
+        }
+
+        let index = keyframes::read(&self.settings.ffprobe_path, file, video_index).await?;
+        let plan = Arc::new(Plan::new(&index));
+        let mut plans = lock(&self.plans);
+        plans.push_back((key, plan.clone()));
+        if plans.len() > MAX_CACHED_PLANS {
+            plans.pop_front();
+        }
+        Ok(plan)
+    }
+
+    /// Starts ffmpeg before the client asks for the first segment.
+    pub async fn prepare(self: &Arc<Self>, session: &Arc<Session>, start: f64) -> Result<(), SessionError> {
+        let segment = session.plan.segment_at(from_seconds(start));
+        let _guard = session.start.lock().await;
+        let is_available = {
+            let state = session.state.borrow();
+            state.has_init && state.segments.contains_key(&segment) || state.is_covered(segment)
+        };
+        if is_available { Ok(()) } else { self.start_run(session, segment).await }
+    }
+
+    pub async fn init(self: &Arc<Self>, session: &Arc<Session>) -> Result<File, SessionError> {
+        self.wait(session, None).await
+    }
+
+    pub async fn segment(self: &Arc<Self>, session: &Arc<Session>, segment: usize) -> Result<File, SessionError> {
+        if segment >= session.plan.segment_count() {
+            return Err(SessionError::NotFound);
+        }
+        session.state.send_modify(|state| state.requested = segment);
+        self.wait(session, Some(segment)).await
+    }
+
+    /// Waits for a segment, or for the description of the tracks if there is no segment.
+    async fn wait(self: &Arc<Self>, session: &Arc<Session>, segment: Option<usize>) -> Result<File, SessionError> {
+        let is_ready = |state: &State| segment.map_or(state.has_init, |segment| state.segments.contains_key(&segment));
+        let mut changes = session.state.subscribe();
+        let mut started_run = None;
+        loop {
+            session.touch();
+            let run_id = {
+                let _guard = session.start.lock().await;
+                if session.state.borrow().is_closed {
+                    return Err(SessionError::Busy);
+                }
+                if is_ready(&session.state.borrow()) {
+                    match Self::open(session, segment).await {
+                        Err(error) if error.kind() == io::ErrorKind::NotFound => self.forget(session, segment),
+                        result => return Ok(result?),
+                    }
+                }
+
+                let (requested, is_covered, run) = {
+                    let state = session.state.borrow();
+                    let wanted = segment.unwrap_or(state.requested);
+                    let is_covered = if segment.is_some() { state.is_covered(wanted) } else { state.has_active_run() };
+                    (state.requested, is_covered, state.run.as_ref().map(|run| (run.id, run.status)))
+                };
+                match run {
+                    Some((id, status)) if started_run == Some(id) && status != RunStatus::Active => {
+                        return Err(match status {
+                            RunStatus::Failed => anyhow::anyhow!("ffmpeg failed").into(),
+                            _ => SessionError::NotFound,
+                        });
+                    }
+                    Some((id, _)) if is_covered => started_run = Some(id),
+                    // The client has jumped to another position in the meantime. Its new request needs the process.
+                    _ if started_run.is_some() && segment.is_some_and(|segment| segment != requested) => return Err(SessionError::Busy),
+                    _ => {
+                        self.start_run(session, segment.unwrap_or(requested)).await?;
+                        started_run = session.state.borrow().run.as_ref().map(|run| run.id);
+                    }
+                }
+                started_run
+            };
+
+            let has_changed = |state: &State| {
+                is_ready(state) || state.run.as_ref().is_none_or(|run| Some(run.id) != run_id || run.status != RunStatus::Active)
+            };
+            // Regularly shows that the session is in use while the client waits for a slow disk
+            let wait = async {
+                while timeout(CLEANUP_INTERVAL, changes.wait_for(has_changed)).await.is_err() {
+                    session.touch();
+                }
+            };
+            if timeout(SEGMENT_TIMEOUT, wait).await.is_err() {
+                return Err(anyhow::anyhow!("ffmpeg takes too long").into());
+            }
+        }
+    }
+
+    async fn open(session: &Session, segment: Option<usize>) -> io::Result<File> {
+        let Some(segment) = segment else { return File::open(cache::init_path(&session.folder)).await };
+        session.state.send_if_modified(|state| {
+            if let Some(cached) = state.segments.get_mut(&segment) {
+                cached.last_used = Instant::now();
+            }
+            false
+        });
+        File::open(cache::segment_path(&session.folder, segment)).await
+    }
+
+    /// Somebody has deleted a file of the cache.
+    fn forget(&self, session: &Session, segment: Option<usize>) {
+        session.state.send_modify(|state| match segment {
+            Some(segment) => {
+                let size = state.segments.remove(&segment).map_or(0, |segment| segment.size);
+                self.cache_size.fetch_sub(size, Ordering::Relaxed);
+            }
+            None => state.has_init = false,
+        });
+    }
+
+    /// Replaces the current process of the session. The caller holds the lock for the start.
+    async fn start_run(self: &Arc<Self>, session: &Arc<Session>, segment: usize) -> Result<(), SessionError> {
+        if session.state.borrow().is_closed {
+            return Err(SessionError::Busy);
+        }
+        session.stop_run();
+        let permit = self.reserve_process(session).await?;
+        let id = self.next_run_id.fetch_add(1, Ordering::Relaxed);
+        tracing::debug!(id, segment, file = %session.source.file.display(), "Starting ffmpeg");
+
+        let remuxer = Remuxer::start(&self.settings.ffmpeg_path, &session.source, session.plan.clone(), segment)?;
+        // The task must not finish before the state knows it
+        let (started, wait_for_start) = tokio::sync::oneshot::channel::<()>();
+        let task = tokio::spawn({
+            let (sessions, session) = (self.clone(), session.clone());
+            async move {
+                wait_for_start.await.ok();
+                let result = sessions.run(&session, id, remuxer).await;
+                drop(permit);
+                let status = match result {
+                    Ok(()) => RunStatus::Finished,
+                    Err(error) => {
+                        tracing::error!(error = format!("{error:#}"), file = %session.source.file.display(), "Cannot remux a file");
+                        RunStatus::Failed
+                    }
+                };
+                session.state.send_modify(|state| state.update_run(id, |run| run.status = status));
+            }
+        });
+        session.state.send_modify(|state| {
+            state.requested = segment;
+            state.run = Some(Run { id, next: segment, status: RunStatus::Active, abort: task.abort_handle() });
+        });
+        started.send(()).ok();
+        Ok(())
+    }
+
+    async fn reserve_process(&self, session: &Arc<Session>) -> Result<OwnedSemaphorePermit, SessionError> {
+        if let Ok(permit) = self.processes.clone().try_acquire_owned() {
+            return Ok(permit);
+        }
+
+        let least_used = {
+            let sessions = self.active.lock().await;
+            let others = sessions.values().filter(|other| !Arc::ptr_eq(other, session) && other.state.borrow().has_active_run());
+            others.max_by_key(|other| other.idle_time()).filter(|other| other.idle_time() >= TAKE_PROCESS_AFTER).cloned()
+        };
+        if let Some(least_used) = least_used {
+            least_used.stop_run();
+        }
+        // Also covers the previous process of this session, which needs a moment to exit
+        let permit = timeout(PROCESS_EXIT_TIMEOUT, self.processes.clone().acquire_owned()).await;
+        permit.map_err(|_| SessionError::Busy)?.map_err(Into::into)
+    }
+
+    async fn run(&self, session: &Session, id: u64, mut remuxer: Remuxer) -> anyhow::Result<()> {
+        let mut changes = session.state.subscribe();
+        while let Some(output) = remuxer.next().await? {
+            match output {
+                Output::Init(data) => {
+                    if !session.state.borrow().has_init {
+                        cache::write_init(&session.folder, &data).await?;
+                        session.state.send_modify(|state| state.has_init = true);
+                    }
+                }
+                Output::Segment(segment) => {
+                    let size = cache::write_segment(&session.folder, &segment).await?;
+                    let next = segment.index + 1;
+                    let mut replaced = None;
+                    session.state.send_modify(|state| {
+                        replaced = state.segments.insert(segment.index, CachedSegment { size, last_used: Instant::now() });
+                        state.update_run(id, |run| run.next = next);
+                    });
+                    self.cache_size.fetch_add(size, Ordering::Relaxed);
+                    self.cache_size.fetch_sub(replaced.map_or(0, |replaced| replaced.size), Ordering::Relaxed);
+                    self.limit_cache().await;
+
+                    changes.wait_for(|state| !self.is_far_ahead(&session.plan, state, next)).await?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn is_far_ahead(&self, plan: &Plan, state: &State, next: usize) -> bool {
+        if next <= state.requested + 1 {
+            return false;
+        }
+        let max_size = self.settings.max_cache_size / (2 * self.settings.max_processes as u64);
+        let size: u64 = state.segments.range(state.requested + 1..next).map(|(_, segment)| segment.size).sum();
+        size > max_size || plan.start(next) - plan.start(state.requested) > BUFFER_AHEAD
+    }
+
+    /// Deletes the segments that have not been used for the longest time, but none that a client needs next.
+    async fn limit_cache(&self) {
+        if self.cache_size.load(Ordering::Relaxed) <= self.settings.max_cache_size {
+            return;
+        }
+
+        let sessions: Vec<_> = self.active.lock().await.values().cloned().collect();
+        let mut candidates = Vec::new();
+        for session in &sessions {
+            let state = session.state.borrow();
+            let needed = state.requested..=state.run.as_ref().map_or(state.requested, |run| run.next);
+            let unneeded = state.segments.iter().filter(|(index, _)| !needed.contains(index));
+            candidates.extend(unneeded.map(|(index, segment)| (segment.last_used, session, *index)));
+        }
+        candidates.sort_by_key(|(last_used, ..)| *last_used);
+
+        for (_, session, index) in candidates {
+            if self.cache_size.load(Ordering::Relaxed) <= self.settings.max_cache_size {
+                break;
+            }
+            let mut removed = None;
+            session.state.send_modify(|state| removed = state.segments.remove(&index));
+            if let Some(removed) = removed {
+                self.cache_size.fetch_sub(removed.size, Ordering::Relaxed);
+                tokio::fs::remove_file(cache::segment_path(&session.folder, index)).await.ok();
+            }
+        }
+    }
+}

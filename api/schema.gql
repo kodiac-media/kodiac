@@ -263,6 +263,43 @@ input DependentFilter {
   visible: BooleanFilter
 }
 
+input DeviceAudioCodecInput {
+  """Name of the codec in ffmpeg, for example `aac`"""
+  codec: String!
+
+  """Channels that the device can decode, even if it has fewer speakers"""
+  maxChannels: Int!
+}
+
+input DeviceFileFormatInput {
+  audio: [DeviceAudioCodecInput!]!
+
+  """`mp4`, `webm`, `matroska` or the name of the format in ffmpeg"""
+  container: String!
+  video: [DeviceVideoCodecInput!]!
+}
+
+input DeviceFormatInput {
+  audio: [DeviceAudioCodecInput!]!
+  video: [DeviceVideoCodecInput!]!
+}
+
+input DeviceVideoCodecInput {
+  """Name of the codec in ffmpeg, for example `h264`"""
+  codec: String!
+
+  """
+  Profiles of Dolby Vision without a picture for other devices, for example 5
+  """
+  dolbyVisionProfiles: [Int!]! = []
+  maxBitDepth: Int!
+  maxHeight: Int!
+  maxWidth: Int!
+
+  """Names of the profiles in ffmpeg, for example `High 10`"""
+  profiles: [String!]!
+}
+
 interface DocumentInterface {
   id: ID!
   updatedAt: DateTime!
@@ -293,6 +330,7 @@ type Episode {
   name(language: Language! = en): String
   number: Int!
   runtimeMinutes: Int
+  season: Season!
 }
 
 input FileFilterInput {
@@ -601,6 +639,14 @@ type Mutation {
 
   """Loads the metadata again. Keeps manual changes."""
   refreshTitle(id: ID!): Title!
+
+  """
+  Returns the address to which the client sends a POST request. Its current URL then stays valid. Null if it has to start again.
+  """
+  renewPlayback(input: RenewPlaybackInput!): String
+
+  """Null if the movie or episode does not exist anymore"""
+  reportPlaybackProgress(input: PlaybackProgressInput!): PlaybackState
   restoreDamFile(id: ID!): DamFile!
   restoreDamFiles(ids: [ID!]!): [DamFile!]!
   saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
@@ -608,6 +654,9 @@ type Mutation {
 
   """Starts a scan in the background"""
   scanLibrary(id: ID!): Library!
+
+  """Decides how the device plays the movie or episode"""
+  startPlayback(input: StartPlaybackInput!): Playback!
   updateDamFile(id: ID!, input: UpdateDamFileInput!): DamFile!
   updateDamFolder(id: ID!, input: UpdateDamFolderInput!): DamFolder!
   updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
@@ -802,6 +851,110 @@ input PermissionFilter {
   notEqual: Permission
 }
 
+type PlayableItem {
+  """Missing for movies"""
+  episode: Episode
+  id: ID!
+  nextEpisode: Episode
+  title: Title!
+}
+
+type Playback {
+  file: MediaFile
+
+  """Reason why there is no source"""
+  problem: PlaybackProblem
+  source: PlaybackSource
+}
+
+input PlaybackDeviceInput {
+  """Whether the device can switch between the audio tracks of a file"""
+  canSelectAudioTrack: Boolean!
+
+  """Files that the device plays unchanged"""
+  files: [DeviceFileFormatInput!]!
+
+  """Formats that the device plays in HLS with fMP4 segments"""
+  hls: DeviceFormatInput
+
+  """Channels of the connected speakers"""
+  outputChannels: Int!
+}
+
+enum PlaybackMethod {
+  """
+  The URL leads to an HLS playlist. The video is copied and the audio converted.
+  """
+  convertAudio
+
+  """The URL leads to the unchanged file"""
+  directPlay
+
+  """The URL leads to an HLS playlist. Video and audio are copied."""
+  remux
+}
+
+enum PlaybackProblem {
+  audioCodec
+
+  """The device plays the video, but neither in this container nor with HLS"""
+  container
+
+  """The video has no picture for devices without Dolby Vision"""
+  dolbyVision
+  noFile
+  resolution
+  videoCodec
+
+  """The device plays the codec, but not with this profile or bit depth"""
+  videoProfile
+}
+
+input PlaybackProgressInput {
+  durationMs: Float!
+
+  """ID of a movie or an episode"""
+  itemId: ID!
+  positionMs: Float!
+}
+
+type PlaybackSource {
+  """Index of the selected audio stream in the file"""
+  audioStreamIndex: Int
+  method: PlaybackMethod!
+
+  """Clients renew the playback in this interval, also while it is paused"""
+  renewIntervalSeconds: Int!
+
+  """
+  Clients send a POST request to this address when they stop. Without it, resources are freed later.
+  """
+  stopUrl: String!
+
+  """For `renewPlayback`"""
+  token: String!
+
+  """
+  Address at the media service. HLS starts faster with the position in seconds in the parameter `start`.
+  """
+  url: String!
+}
+
+type PlaybackState {
+  durationMs: Float!
+
+  """Stays true when the viewer starts again"""
+  isWatched: Boolean!
+
+  """ID of the movie or episode"""
+  itemId: ID!
+  lastWatchedAt: DateTime!
+  positionMs: Float!
+
+  """Position at which playback continues. 0 if the end was reached."""
+  resumePositionMs: Float!
+}
+
 type Query {
   blockPreviewJwt(includeInvisible: Boolean!, scope: JSONObject!, url: String!): String!
   currentUser: CurrentUser!
@@ -831,6 +984,9 @@ type Query {
   damMediaAlternative(id: ID!): DamMediaAlternative!
   damMediaAlternatives(alternative: ID, for: ID, limit: Int! = 25, offset: Int! = 0, search: String, sort: [DamMediaAlternativeSort!], type: DamMediaAlternativeType): PaginatedDamMediaAlternatives!
   damSettings(scope: DamScopeInput! = {}): DamSettings
+
+  """Episode with which the current user continues the series"""
+  episodeToWatch(titleId: ID!): Episode
   findCopiesOfFileInScope(id: ID!, imageCropArea: ImageCropAreaInput, scope: DamScopeInput! = {}): [DamFile!]!
 
   """Whether titles, descriptions and images can be loaded"""
@@ -858,6 +1014,15 @@ type Query {
   pageTreeNodeSlugAvailable(parentId: ID, scope: PageTreeNodeScopeInput!, slug: String!): SlugAvailability!
   paginatedPageTreeNodes(category: String, documentType: String, limit: Int! = 25, offset: Int! = 0, scope: PageTreeNodeScopeInput!, sort: [PageTreeNodeSort!]): PaginatedPageTreeNodes!
   paginatedRedirects(filter: RedirectFilter, limit: Int! = 25, offset: Int! = 0, scope: RedirectScopeInput!, search: String, sort: [RedirectSort!]): PaginatedRedirects!
+
+  """Movie or episode with this ID"""
+  playableItem(id: ID!): PlayableItem
+
+  """Contains only items that the current user has started"""
+  playbackStates(
+    """IDs of movies and episodes"""
+    itemIds: [ID!]!
+  ): [PlaybackState!]!
   redirect(id: ID!): Redirect!
   redirectBySource(scope: RedirectScopeInput!, source: String!, sourceType: RedirectSourceType!): Redirect
   redirectSourceAvailable(scope: RedirectScopeInput!, source: String!): Boolean!
@@ -965,6 +1130,10 @@ input RedirectUpdateActivenessInput {
   active: Boolean!
 }
 
+input RenewPlaybackInput {
+  token: String!
+}
+
 type Season {
   episodes: [Episode!]!
   id: ID!
@@ -995,6 +1164,18 @@ scalar StageBlockData @specifiedBy(url: "http://www.ecma-international.org/publi
 
 """Stage root block input"""
 scalar StageBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
+
+input StartPlaybackInput {
+  """Index of the stream in the file. Defaults to the default track."""
+  audioStreamIndex: Int
+  device: PlaybackDeviceInput!
+
+  """Keeps the file, for example when only the audio track changes"""
+  fileId: ID
+
+  """ID of a movie or an episode"""
+  itemId: ID!
+}
 
 input StringFilter {
   contains: String
@@ -1042,6 +1223,9 @@ type Title {
   """Falls back to English, the original name and the name from the path"""
   name(language: Language! = en): String!
   originalName: String
+
+  """Falls back to English"""
+  overview(language: Language! = en): String
   posterUrl(width: Int!): String
   runtimeMinutes: Int
   seasons: [Season!]!
