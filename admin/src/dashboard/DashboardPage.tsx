@@ -3,8 +3,7 @@ import { DashboardHeader, useUserPermissionCheck } from "@dextinity/cms-admin";
 import { Grid } from "@mui/material";
 import { useIntl } from "react-intl";
 
-import backgroundImage1x from "./dashboard-image@1x.jpg";
-import backgroundImage2x from "./dashboard-image@2x.jpg";
+import backgroundImage from "./dashboard-image@1x.jpg";
 import { LatestContentUpdates } from "./LatestContentUpdates";
 import { MediaServiceStatus } from "./MediaServiceStatus";
 
@@ -16,13 +15,19 @@ export function DashboardPage() {
         <Stack topLevelTitle={intl.formatMessage({ id: "dashboard", defaultMessage: "Dashboard" })}>
             <DashboardHeader
                 backgroundImageUrl={{
-                    "1x": backgroundImage1x,
-                    "2x": backgroundImage2x,
+                    "1x": backgroundImage,
+                    "2x": backgroundImage,
                 }}
             />
             <Toolbar />
             <MainContent>
-                <Grid container direction="row" spacing={4}>
+                <Grid
+                    container
+                    direction="row"
+                    spacing={4}
+                    // The header of the widgets has smaller corners than the widget
+                    sx={{ "& > * > .MuiPaper-root": { overflow: "hidden" } }}
+                >
                     {isAllowed("pageTree") && (
                         <Grid
                             size={{

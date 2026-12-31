@@ -15,7 +15,7 @@ export function PageHeader({ title, status, actions, isTopLevel = false }: PageH
         <StackToolbar>
             {!isTopLevel && <ToolbarBackButton />}
             <ToolbarItem>
-                <Typography variant="h5">{title}</Typography>
+                <Typography variant="h4">{title}</Typography>
             </ToolbarItem>
             {status && <ToolbarItem>{status}</ToolbarItem>}
             <FillSpace />

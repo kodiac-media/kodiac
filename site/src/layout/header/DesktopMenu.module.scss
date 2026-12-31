@@ -29,10 +29,10 @@
     white-space: nowrap;
     list-style-type: none;
     padding: var(--spacing-s100);
-    background-color: white;
-    border-left: 1px solid var(--brand-grey-200);
-    border-bottom: 1px solid var(--brand-grey-200);
-    border-right: 1px solid var(--brand-grey-200);
+    background-color: var(--brand-grey-800);
+    border-left: 1px solid var(--brand-grey-700);
+    border-bottom: 1px solid var(--brand-grey-700);
+    border-right: 1px solid var(--brand-grey-700);
 
     &--expanded {
         display: flex;
@@ -67,7 +67,7 @@
 .animatedChevron {
     width: 20px;
     height: 20px;
-    color: var(--brand-grey-800);
+    color: var(--text-primary);
     transform: rotate(0deg);
     transition: transform 0.4s ease;
 
@@ -79,7 +79,7 @@
 
 .closeSublevelNavigationButton {
     opacity: 0;
-    background-color: white;
+    background-color: var(--brand-grey-800);
     position: absolute;
     top: 0;
     right: 0;
@@ -102,7 +102,7 @@
     text-decoration: none;
     display: inline-block;
     padding: var(--spacing-s100) 0;
-    color: var(--brand-grey-800);
+    color: var(--text-primary);
 
     &:hover {
         color: var(--brand-primary-main);

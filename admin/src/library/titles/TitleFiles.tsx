@@ -2,6 +2,7 @@ import { gql, useQuery } from "@apollo/client";
 import { type GridColDef, PrettyBytes } from "@dextinity/admin";
 import { DataGrid } from "@mui/x-data-grid";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
+import { MonospaceText } from "@src/common/MonospaceText";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
@@ -112,6 +113,7 @@ export function TitleFiles({ id }: { id: string }) {
                 field: "path",
                 headerName: intl.formatMessage({ id: "library.mediaFile.path", defaultMessage: "File" }),
                 valueGetter: (_, { file }) => file.path,
+                renderCell: ({ value }) => <MonospaceText>{value}</MonospaceText>,
                 flex: 2,
                 minWidth: 250,
             },
@@ -119,7 +121,8 @@ export function TitleFiles({ id }: { id: string }) {
                 field: "video",
                 headerName: intl.formatMessage({ id: "library.titleFiles.video", defaultMessage: "Video" }),
                 valueGetter: (_, { file }) => getVideoLabel(file),
-                width: 210,
+                renderCell: ({ value }) => <MonospaceText>{value}</MonospaceText>,
+                width: 250,
             },
             {
                 field: "audio",
