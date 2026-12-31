@@ -14,15 +14,6 @@ export const createTheme = (muiLocale: object[]) =>
         {
             palette: {
                 primary: { light: "#00F562", main: "#00D956", dark: "#00A843", contrastText: "#0E1012" },
-                error: { light: "#FF6B7E", main: "#D91B38", dark: "#991025", contrastText: "#FFFFFF" },
-                warning: { light: "#FFD05B", main: "#FFB000", dark: "#8F5900", contrastText: "#0E1012" },
-                info: { light: "#5CC8FF", main: "#0369A1", dark: "#024970", contrastText: "#FFFFFF" },
-                success: { light: "#2DD4BF", main: "#0B7A75", dark: "#065450", contrastText: "#FFFFFF" },
-                grey: {
-                    // Dextinity uses these two for the title of widgets and dialogs, and for the header
-                    A200: "#2B2B2B",
-                    A400: "#1F1F1F",
-                },
             },
             typography: {
                 fontFamily,
