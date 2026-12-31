@@ -572,6 +572,7 @@ type MetadataCandidate {
   name: String!
   originalName: String!
   overview: String
+  posterUrl(width: Int!): String
   year: Int
 }
 

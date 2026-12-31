@@ -1,10 +1,12 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
-import { Alert, Button, Loading, LocalErrorScopeApolloContext } from "@dextinity/admin";
-import { Search } from "@dextinity/admin-icons";
-import { InputBase, List, ListItem, ListItemText, Paper, Stack, Typography } from "@mui/material";
+import { Alert, Loading, LocalErrorScopeApolloContext, Tooltip } from "@dextinity/admin";
+import { Check, Video } from "@dextinity/admin-icons";
+import { ButtonBase, Stack, Typography } from "@mui/material";
+import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { ApiErrorReason } from "@src/common/feedback/apiError";
-import { useState } from "react";
+import { SearchField } from "@src/common/SearchField";
+import { type ComponentProps, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { MetadataSourceMissingAlert } from "../MetadataSourceMissingAlert";
@@ -38,6 +40,7 @@ const metadataCandidatesQuery = gql`
             originalName
             year
             overview
+            posterUrl(width: 320)
         }
     }
 `;
@@ -82,13 +85,17 @@ interface CandidateSearchProps extends TitleMatchProps {
 function CandidateSearch({ id, detectedName, currentMetadataId, onMatched }: CandidateSearchProps) {
     const intl = useIntl();
     const { language } = useAdminLanguage();
-    const [input, setInput] = useState(detectedName);
     const [search, setSearch] = useState(detectedName);
+    const [chosenId, setChosenId] = useState<string>();
 
-    const { data, loading, error } = useQuery<GQLMetadataCandidatesQuery, GQLMetadataCandidatesQueryVariables>(metadataCandidatesQuery, {
-        variables: { titleId: id, search, language },
-        context: LocalErrorScopeApolloContext,
-    });
+    const { data, previousData, loading, error } = useQuery<GQLMetadataCandidatesQuery, GQLMetadataCandidatesQueryVariables>(
+        metadataCandidatesQuery,
+        {
+            variables: { titleId: id, search: search.trim(), language },
+            context: LocalErrorScopeApolloContext,
+            skip: !search.trim(),
+        },
+    );
     const [matchTitle, { data: matchData, loading: isMatching, error: matchError }] = useMutation<
         GQLMatchTitleMutation,
         GQLMatchTitleMutationVariables
@@ -102,74 +109,192 @@ function CandidateSearch({ id, detectedName, currentMetadataId, onMatched }: Can
         },
         onError: () => {},
     });
+    const candidates = search.trim() && !error ? (data ?? previousData)?.metadataCandidates : undefined;
     const hasNotLoaded = matchData && matchData.matchTitle.metadataStatus !== "matched";
 
     return (
         <Stack spacing={4}>
             <Typography>
-                <FormattedMessage id="library.titleMatch.description" defaultMessage="For titles where nothing or the wrong entry was found." />
-            </Typography>
-            <Stack
-                component="form"
-                direction="row"
-                spacing={2}
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    setSearch(input.trim());
-                }}
-            >
-                <InputBase
-                    fullWidth
-                    value={input}
-                    onChange={(event) => setInput(event.target.value)}
-                    inputProps={{ "aria-label": intl.formatMessage({ id: "library.titleMatch.search", defaultMessage: "Search" }) }}
+                <FormattedMessage
+                    id="library.titleMatch.description"
+                    defaultMessage="Loads names, descriptions and images of the chosen entry. Manual changes stay."
                 />
-                <Button type="submit" startIcon={<Search />} disabled={!input.trim()}>
-                    <FormattedMessage id="library.titleMatch.search" defaultMessage="Search" />
-                </Button>
-            </Stack>
+            </Typography>
+            <SearchField
+                fullWidth
+                value={search}
+                onChange={setSearch}
+                label={intl.formatMessage({ id: "library.titleMatch.search", defaultMessage: "Search TMDB" })}
+            />
 
             {matchError && (
                 <Alert severity="error">
                     <ApiErrorReason error={matchError} />
                 </Alert>
             )}
-            {loading && <Loading behavior="fillParent" />}
+            {loading && !candidates && <Loading behavior="fillParent" />}
             {(error || hasNotLoaded) && (
                 <Alert severity="error">
                     <FormattedMessage id="library.titleMatch.error" defaultMessage="TMDB cannot be reached or rejected the access token." />
                 </Alert>
             )}
-            {data?.metadataCandidates.length === 0 && (
+            {candidates?.length === 0 && (
                 <Alert severity="info">
                     <FormattedMessage id="library.titleMatch.empty" defaultMessage="Nothing found. A different spelling may help." />
                 </Alert>
             )}
-            {data && data.metadataCandidates.length > 0 && (
-                <Paper variant="outlined">
-                    <List disablePadding>
-                        {data.metadataCandidates.map((candidate) => (
-                            <ListItem key={candidate.id} divider sx={{ gap: 4 }}>
-                                <ListItemText
-                                    primary={`${candidate.name}${candidate.year ? ` (${candidate.year})` : ""}`}
-                                    secondary={candidate.overview || candidate.originalName}
-                                />
-                                <Button
-                                    disabled={isMatching || candidate.id === currentMetadataId}
-                                    onClick={() => matchTitle({ variables: { id, metadataId: candidate.id, language } })}
-                                >
-                                    {candidate.id === currentMetadataId ? (
-                                        <FormattedMessage id="library.titleMatch.current" defaultMessage="Assigned" />
-                                    ) : (
-                                        <FormattedMessage id="library.titleMatch.assign" defaultMessage="Assign" />
-                                    )}
-                                </Button>
-                            </ListItem>
-                        ))}
-                    </List>
-                </Paper>
+            {candidates && candidates.length > 0 && (
+                <Candidates aria-busy={loading}>
+                    {candidates.map((candidate) => (
+                        <CandidateTile
+                            key={candidate.id}
+                            candidate={candidate}
+                            isAssigned={candidate.id === currentMetadataId}
+                            isSaving={isMatching && chosenId === candidate.id}
+                            disabled={isMatching}
+                            onAssign={() => {
+                                setChosenId(candidate.id);
+                                matchTitle({ variables: { id, metadataId: candidate.id, language } });
+                            }}
+                        />
+                    ))}
+                </Candidates>
             )}
         </Stack>
     );
 }
+
+interface CandidateTileProps {
+    candidate: GQLMetadataCandidatesQuery["metadataCandidates"][number];
+    isAssigned: boolean;
+    isSaving: boolean;
+    disabled: boolean;
+    onAssign: () => void;
+}
+
+function CandidateTile({
+    candidate: { name, originalName, year, overview, posterUrl },
+    isAssigned,
+    isSaving,
+    disabled,
+    onAssign,
+}: CandidateTileProps) {
+    return (
+        <Tooltip
+            title={
+                <>
+                    {originalName !== name && (
+                        <Typography component="span" variant="subtitle2">
+                            {originalName}
+                        </Typography>
+                    )}
+                    {overview && <Overview>{overview}</Overview>}
+                </>
+            }
+            disableHoverListener={originalName === name && !overview}
+            describeChild
+            enterDelay={500}
+            enterNextDelay={500}
+        >
+            <Tile disabled={disabled || isAssigned} onClick={onAssign}>
+                <Poster>
+                    {posterUrl ? <PosterImage src={posterUrl} alt="" loading="lazy" /> : <Video color="disabled" fontSize="large" />}
+                    {isSaving && (
+                        <Saving>
+                            <Loading behavior="fillParent" />
+                        </Saving>
+                    )}
+                    {!isSaving && (
+                        <Action className={isAssigned ? undefined : "assign"}>
+                            {isAssigned ? (
+                                <>
+                                    <Check fontSize="inherit" />
+                                    <FormattedMessage id="library.titleMatch.current" defaultMessage="Assigned" />
+                                </>
+                            ) : (
+                                <FormattedMessage id="library.titleMatch.assign" defaultMessage="Assign" />
+                            )}
+                        </Action>
+                    )}
+                </Poster>
+                <Name variant="body2">{name}</Name>
+                <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 400 }}>
+                    {year ?? <FormattedMessage id="library.titleMatch.unknownYear" defaultMessage="Year unknown" />}
+                </Typography>
+            </Tile>
+        </Tooltip>
+    );
+}
+
+const Candidates = styled("div")(({ theme }) => ({
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))",
+    gap: theme.spacing(4),
+    "&[aria-busy=true]": { opacity: 0.6 },
+}));
+
+const Tile = styled(ButtonBase)(({ theme }) => ({
+    flexDirection: "column",
+    alignItems: "stretch",
+    justifyContent: "flex-start",
+    textAlign: "left",
+    "&:hover .poster, &:focus-visible .poster": { outline: `2px solid ${theme.palette.primary.main}` },
+    // Devices without a mouse always show the action
+    "@media (hover: hover)": {
+        "&:not(:hover, :focus-visible) .assign": { opacity: 0 },
+    },
+}));
+
+const Poster = styled((props: ComponentProps<"span">) => <span {...props} className={`poster ${props.className}`} />)(({ theme }) => ({
+    position: "relative",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    aspectRatio: "2 / 3",
+    marginBottom: theme.spacing(2),
+    overflow: "hidden",
+    borderRadius: 4,
+    backgroundColor: theme.palette.grey[100],
+}));
+
+const PosterImage = styled("img")({
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+});
+
+const Action = styled("span")(({ theme }) => ({
+    ...theme.typography.subtitle2,
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    left: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing(1),
+    padding: theme.spacing(2),
+    backgroundColor: theme.palette.primary.main,
+    color: theme.palette.primary.contrastText,
+}));
+
+const Saving = styled("span")({
+    position: "absolute",
+    inset: 0,
+    display: "flex",
+    backgroundColor: "rgba(255, 255, 255, 0.7)",
+});
+
+const Name = styled(Typography)({
+    display: "-webkit-box",
+    overflow: "hidden",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+});
+
+const Overview = styled("span")({
+    display: "-webkit-box",
+    overflow: "hidden",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 6,
+});

@@ -27,6 +27,7 @@ interface TmdbSearchResult {
     release_date?: string;
     first_air_date?: string;
     overview?: string;
+    poster_path?: string | null;
 }
 
 interface TmdbTitle extends TmdbSearchResult {
@@ -131,6 +132,7 @@ export class TmdbProvider extends MetadataProvider {
             originalName: result.original_title ?? result.original_name ?? "",
             year: parseYear(result.release_date ?? result.first_air_date),
             overview: result.overview || null,
+            posterPath: result.poster_path ?? null,
         }));
     }
 

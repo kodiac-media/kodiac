@@ -16,6 +16,7 @@ import { MetadataProvider } from "./metadata/metadata-provider";
 import { MetadataSettingsResolver } from "./metadata/metadata-settings.resolver";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TmdbProvider } from "./metadata/tmdb.provider";
+import { MetadataCandidateResolver } from "./metadata-candidate.resolver";
 import { LibraryScanScheduler } from "./scan/library-scan.scheduler";
 import { LibraryScanService } from "./scan/library-scan.service";
 import { EpisodeResolver, SeasonResolver } from "./season.resolver";
@@ -38,6 +39,7 @@ import { TitleListService } from "./title-list.service";
         LibraryScanScheduler,
         LibraryScanService,
         LibraryService,
+        MetadataCandidateResolver,
         MetadataSettingsResolver,
         SeasonResolver,
         TitleListService,

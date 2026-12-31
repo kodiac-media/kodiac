@@ -22,7 +22,7 @@ export function TitleMatchDialog({ title: { id, name }, onClose, onMatched }: Ti
             fullWidth
             title={<FormattedMessage id="library.titleMatchDialog.title" defaultMessage="Reassign “{name}”" values={{ name }} />}
         >
-            <DialogContent sx={{ minHeight: 400 }}>
+            <DialogContent sx={{ height: 640 }}>
                 <TitleMatch
                     id={id}
                     onMatched={() => {

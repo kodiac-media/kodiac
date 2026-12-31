@@ -1,25 +1,13 @@
 import { gql, useQuery } from "@apollo/client";
-import { Button, ClearInputAdornment, FillSpace, LocalErrorScopeApolloContext, messages as dextinityMessages, Tooltip } from "@dextinity/admin";
-import { Filter, Grid, List, Reset, Search } from "@dextinity/admin-icons";
-import {
-    Checkbox,
-    FormControl,
-    FormLabel,
-    InputAdornment,
-    InputBase,
-    ListItemText,
-    MenuItem,
-    Popover,
-    Select,
-    Stack,
-    ToggleButton,
-    ToggleButtonGroup,
-} from "@mui/material";
+import { Button, FillSpace, LocalErrorScopeApolloContext, Tooltip } from "@dextinity/admin";
+import { Filter, Grid, List, Reset } from "@dextinity/admin-icons";
+import { Checkbox, FormControl, FormLabel, ListItemText, MenuItem, Popover, Select, Stack, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { messageDescriptorMapToValueOptions } from "@src/common/enums/messageDescriptorMapToValueOptions";
+import { SearchField } from "@src/common/SearchField";
 import type { GQLLibraryType } from "@src/graphql.generated";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 
 import { metadataStatusMessageDescriptorMap } from "../enums/MetadataStatusChip";
@@ -30,7 +18,6 @@ import { emptyTitlesFilter, type TitlesFilter, type TitlesListState } from "./us
 
 export type TitlesView = "table" | "catalog";
 
-const SEARCH_DELAY_MS = 300;
 const ALL = "all";
 
 const titleGenresQuery = gql`
@@ -40,7 +27,6 @@ const titleGenresQuery = gql`
 `;
 
 const messages = defineMessages({
-    search: { id: "library.titlesToolbar.search", defaultMessage: "Search" },
     sort: { id: "library.titlesToolbar.sort", defaultMessage: "Sort by" },
     view: { id: "library.titlesToolbar.view", defaultMessage: "View" },
     table: { id: "library.titlesToolbar.table", defaultMessage: "Table" },
@@ -72,7 +58,7 @@ export function TitlesToolbar({ libraryId, libraryType, state, onChange, view, o
 
     return (
         <Root>
-            <SearchField value={state.search} onChange={(search) => onChange({ search })} />
+            <SearchField sx={{ width: 220 }} value={state.search} onChange={(search) => onChange({ search })} />
             <FilterButton libraryId={libraryId} libraryType={libraryType} filter={state.filter} onChange={(filter) => onChange({ filter })} />
             <FillSpace />
             {/* The table is sorted with its column headers */}
@@ -119,49 +105,6 @@ function ViewButton({ label, icon, ...props }: ViewButtonProps) {
                 {icon}
             </ToggleButton>
         </Tooltip>
-    );
-}
-
-function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-    const intl = useIntl();
-    const label = intl.formatMessage(messages.search);
-    const [input, setInput] = useState(value);
-    const timeout = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-    // The list can reset the search
-    useEffect(() => setInput(value), [value]);
-    useEffect(() => () => clearTimeout(timeout.current), []);
-
-    return (
-        <InputBase
-            sx={{ width: 220 }}
-            value={input}
-            onChange={({ target }) => {
-                setInput(target.value);
-                clearTimeout(timeout.current);
-                timeout.current = setTimeout(() => onChange(target.value), SEARCH_DELAY_MS);
-            }}
-            placeholder={label}
-            startAdornment={
-                <InputAdornment position="start">
-                    <Search />
-                </InputAdornment>
-            }
-            endAdornment={
-                input && (
-                    <ClearInputAdornment
-                        position="end"
-                        slotProps={{ buttonBase: { "aria-label": intl.formatMessage(dextinityMessages.clear) } }}
-                        onClick={() => {
-                            clearTimeout(timeout.current);
-                            setInput("");
-                            onChange("");
-                        }}
-                    />
-                )
-            }
-            inputProps={{ "aria-label": label, role: "searchbox" }}
-        />
     );
 }
 
