@@ -10,9 +10,11 @@ import { MetadataCandidate } from "./dto/metadata-candidate.object";
 import { PaginatedTitles } from "./dto/paginated-titles";
 import { TitleUpdateInput } from "./dto/title.input";
 import { TitleFileSummary } from "./dto/title-file-summary.object";
+import { TitleImageUpdateInput } from "./dto/title-image.input";
+import { TitleImage } from "./dto/title-image.object";
 import { TitlesArgs } from "./dto/titles.args";
 import { Library } from "./entities/library.entity";
-import { Language } from "./entities/library.enums";
+import { Language, TitleImageType } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
@@ -22,7 +24,8 @@ import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TitleService } from "./title.service";
 import { TitleListService } from "./title-list.service";
 
-// Increase it when browsers have to request all images again, for example after a change of the size or quality
+// Increase it when browsers have to request all images again, for example after a change of the size or quality. Stored images keep
+// the previous one, so `TitleImageStorageService` needs new file names too.
 const IMAGE_FORMAT_VERSION = 3;
 
 @Resolver(() => Title)
@@ -86,6 +89,25 @@ export class TitleResolver {
         return hasUnlockedFields ? this.refresh(title) : title;
     }
 
+    @Mutation(() => Title, { description: "Scans keep a chosen image" })
+    @AffectedEntity(Title)
+    async updateTitleImage(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("input", { type: () => TitleImageUpdateInput }) { type, path }: TitleImageUpdateInput,
+    ): Promise<Title> {
+        const title = await this.entityManager.findOneOrFail(Title, id);
+        const newPath = path ?? (await this.titleMetadataService.getDefaultImagePath(title, type));
+        const otherLockedImages = title.lockedImages.filter((lockedImage) => lockedImage !== type);
+        if (type === TitleImageType.poster) {
+            title.posterPath = newPath;
+        } else {
+            title.backdropPath = newPath;
+        }
+        title.lockedImages = path ? [...otherLockedImages, type] : otherLockedImages;
+        await this.entityManager.flush();
+        return title;
+    }
+
     @Mutation(() => Title, { description: "Assigns the title to an entry of the metadata source and loads it" })
     @AffectedEntity(Title)
     async matchTitle(@Args("id", { type: () => ID }) id: string, @Args("metadataId", { type: () => ID }) metadataId: string): Promise<Title> {
@@ -127,6 +149,16 @@ export class TitleResolver {
         return title.translations.loadItems();
     }
 
+    @ResolveField(() => [TitleImage], {
+        nullable: true,
+        description: "Images in the metadata source, the best rated ones first. `null` if the title has no entry there.",
+    })
+    async availableImages(@Parent() title: Title, @Args("type", { type: () => TitleImageType }) type: TitleImageType): Promise<TitleImage[] | null> {
+        const images = await this.titleMetadataService.getImages(title, type);
+        const currentPath = type === TitleImageType.poster ? title.posterPath : title.backdropPath;
+        return images && images.map((image) => ({ ...image, type, isCurrent: image.path === currentPath }));
+    }
+
     @ResolveField(() => [Season])
     async seasons(@Parent() title: Title): Promise<Season[]> {
         return title.seasons.loadItems();
@@ -149,16 +181,16 @@ export class TitleResolver {
 
     @ResolveField(() => String, { nullable: true })
     posterUrl(@Parent() title: Title, @Args("width", { type: () => Int }) width: number): string | null {
-        return this.getImageUrl(title, "poster", title.posterPath, width);
+        return this.getImageUrl(title, TitleImageType.poster, title.posterPath, width);
     }
 
     @ResolveField(() => String, { nullable: true })
     backdropUrl(@Parent() title: Title, @Args("width", { type: () => Int }) width: number): string | null {
-        return this.getImageUrl(title, "backdrop", title.backdropPath, width);
+        return this.getImageUrl(title, TitleImageType.backdrop, title.backdropPath, width);
     }
 
     /** The version changes with the image and `IMAGE_FORMAT_VERSION`, so that browsers can cache the response for a long time. */
-    private getImageUrl({ id }: Title, type: string, path: string | null | undefined, width: number): string | null {
+    private getImageUrl({ id }: Title, type: TitleImageType, path: string | null | undefined, width: number): string | null {
         return path
             ? `${this.config.apiUrl}/title-images/${id}/${type}/${width}?version=${IMAGE_FORMAT_VERSION}-${encodeURIComponent(basename(path))}`
             : null;

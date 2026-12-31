@@ -1,7 +1,8 @@
-import type { BlobStorageBackendService } from "@dextinity/cms-api";
+import { type BlobStorageBackendService, ImgproxyService } from "@dextinity/cms-api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import type { Config } from "@src/config/config";
 import type { SettingsService } from "@src/settings/settings.service";
+import { Readable } from "stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { MetadataProvider } from "./metadata/metadata-provider";
@@ -16,13 +17,14 @@ describe("TitleImageStorageService", () => {
     beforeEach(() => {
         files = new Set();
         settings = { storeImages: true };
-        fetchImage.mockReset().mockImplementation(async () => new Response("image", { headers: { "content-type": "image/jpeg" } }));
+        fetchImage.mockReset().mockImplementation(async (url) => new Response(String(url), { headers: { "content-type": "image/jpeg" } }));
         vi.stubGlobal("fetch", fetchImage);
 
         const blobStorage = {
             folderExists: async () => true,
             fileExists: async (_folder: string, file: string) => files.has(file),
             createFile: async (_folder: string, file: string) => files.add(file),
+            getFile: async (_folder: string, file: string) => Readable.from([`stored ${file}`]),
             listFiles: async () => [...files],
             removeFile: async (_folder: string, file: string) => files.delete(file),
             getBackendFilePathPrefix: () => "local:///",
@@ -32,6 +34,7 @@ describe("TitleImageStorageService", () => {
             { blob: { storageDirectoryPrefix: "test" } } as Config,
             blobStorage,
             { fork: () => ({ findAll: async () => [{ posterPath: "/poster.jpg", backdropPath: null }] }) } as unknown as EntityManager,
+            new ImgproxyService({ url: "http://imgproxy", key: "00", salt: "00", quality: 80 } as ConstructorParameters<typeof ImgproxyService>[0]),
             { getImageUrl: (path: string, _type: string, width: number) => `https://images.example.com/${width}${path}` } as MetadataProvider,
             { get: async () => settings } as unknown as SettingsService,
         );
@@ -41,35 +44,61 @@ describe("TitleImageStorageService", () => {
         vi.unstubAllGlobals();
     });
 
-    it("stores the original only once", async () => {
-        const urls = await Promise.all([service.getImageUrl("/poster.jpg", "poster", 320), service.getImageUrl("/poster.jpg", "poster", 640)]);
-        urls.push(await service.getImageUrl("/poster.jpg", "poster", 320));
+    const getText = async ({ stream }: { stream: Readable }) => (await stream.toArray()).join("");
+    const getImage = (width = 320) => service.getImage("/poster.jpg", "poster", width, "avif");
 
-        expect(new Set(urls)).toEqual(new Set(["local:///test-title-images/poster.jpg"]));
-        expect(fetchImage).toHaveBeenCalledOnce();
-        expect(fetchImage.mock.calls[0][0]).toBe("https://images.example.com/Infinity/poster.jpg");
+    it("shows the image of the metadata provider until its own is stored", async () => {
+        const images = await Promise.all([getImage(), getImage()]);
+        expect(await Promise.all(images.map(getText))).toEqual([
+            "https://images.example.com/320/poster.jpg",
+            "https://images.example.com/320/poster.jpg",
+        ]);
+
+        await vi.waitFor(() => expect([...files].sort()).toEqual(["poster.jpg", "poster.jpg@320.avif"]));
+        fetchImage.mockClear();
+        await vi.waitFor(async () => expect(await getImage()).toMatchObject({ contentType: "image/avif" }));
+        expect(await getText(await getImage())).toBe("stored poster.jpg@320.avif");
     });
 
-    it("uses the metadata provider if the image cannot be stored", async () => {
+    it("loads the original only once for several sizes", async () => {
+        await Promise.all([getImage(320), getImage(640), getImage(1200)]);
+
+        await vi.waitFor(() => expect(files.size).toBe(4));
+        expect(fetchImage.mock.calls.filter(([url]) => url === "https://images.example.com/Infinity/poster.jpg")).toHaveLength(1);
+    });
+
+    it("scales the stored original if the metadata provider cannot be reached", async () => {
+        files.add("poster.jpg");
+        fetchImage.mockImplementation(async (url) => {
+            if (String(url).startsWith("https://images")) {
+                throw new Error("offline");
+            }
+            return new Response("scaled", { headers: { "content-type": "image/avif" } });
+        });
+
+        expect(await getText(await getImage())).toBe("stored poster.jpg@320.avif");
+    });
+
+    it("fails if there is neither a stored image nor one from the metadata provider", async () => {
         fetchImage.mockImplementation(async () => new Response("not found", { status: 404 }));
 
-        expect(await service.getImageUrl("/poster.jpg", "poster", 320)).toBe("https://images.example.com/320/poster.jpg");
+        await expect(getImage()).rejects.toThrow("404");
         expect(files.size).toBe(0);
     });
 
     it("stores nothing if this is turned off", async () => {
         settings.storeImages = false;
 
-        expect(await service.getImageUrl("/poster.jpg", "poster", 320)).toBe("https://images.example.com/320/poster.jpg");
-        expect(fetchImage).not.toHaveBeenCalled();
+        expect(await getText(await getImage())).toBe("https://images.example.com/320/poster.jpg");
+        expect(fetchImage).toHaveBeenCalledOnce();
     });
 
     it("removes only images that no title uses", async () => {
-        files = new Set(["poster.jpg", "unused.jpg"]);
+        files = new Set(["poster.jpg", "poster.jpg@320.avif", "unused.jpg", "unused.jpg@320.avif"]);
 
         await service.removeUnused({ log: () => undefined, signal: new AbortController().signal });
 
-        expect([...files]).toEqual(["poster.jpg"]);
+        expect([...files]).toEqual(["poster.jpg", "poster.jpg@320.avif"]);
     });
 
     it("removes all images if storing them is turned off", async () => {

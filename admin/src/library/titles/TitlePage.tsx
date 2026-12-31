@@ -25,6 +25,7 @@ import { movieFileFragment, MovieFiles } from "./MovieFiles";
 import { TitleActionsMenu } from "./TitleActionsMenu";
 import { TitleForm } from "./TitleForm";
 import { TitleHead, titleHeadFragment } from "./TitleHead";
+import { TitleImagesDialog } from "./TitleImagesDialog";
 import { TitleMatchDialog } from "./TitleMatchDialog";
 import type { GQLTitlePageQuery, GQLTitlePageQueryVariables } from "./TitlePage.generated";
 import { hasMetadataProblem } from "./TitleStatusHint";
@@ -73,6 +74,7 @@ export function TitlePage({ id }: { id: string }) {
     });
     const isDetailsTab = useLocation().pathname.endsWith(DETAILS_PATH);
     const refreshTitle = useRefreshTitle({ onRefreshed: refetch });
+    const [isChangingImages, setIsChangingImages] = useState(false);
     const [isMatching, setIsMatching] = useState(false);
 
     const title = data?.title;
@@ -98,7 +100,12 @@ export function TitlePage({ id }: { id: string }) {
                     title={fullName}
                     actions={
                         <>
-                            <TitleActionsMenu hasLabel onMatch={() => setIsMatching(true)} onRefresh={refresh} />
+                            <TitleActionsMenu
+                                hasLabel
+                                onChangeImages={() => setIsChangingImages(true)}
+                                onMatch={() => setIsMatching(true)}
+                                onRefresh={refresh}
+                            />
                             {isDetailsTab && <SaveBoundarySaveButton />}
                         </>
                     }
@@ -114,7 +121,7 @@ export function TitlePage({ id }: { id: string }) {
                         ) : (
                             <MetadataSourceMissingAlert sx={{ marginBottom: 4 }} />
                         ))}
-                    <TitleHead title={title} language={language} />
+                    <TitleHead title={title} language={language} onChangeImages={() => setIsChangingImages(true)} />
                     <TabsArea>
                         <RouterTabs>
                             <RouterTab
@@ -139,6 +146,7 @@ export function TitlePage({ id }: { id: string }) {
                         </RouterTabs>
                     </TabsArea>
                 </StackMainContent>
+                {isChangingImages && <TitleImagesDialog title={title} onClose={() => setIsChangingImages(false)} />}
                 {isMatching && <TitleMatchDialog title={title} onClose={() => setIsMatching(false)} onMatched={refetch} />}
             </SaveBoundary>
         </StackPageTitle>

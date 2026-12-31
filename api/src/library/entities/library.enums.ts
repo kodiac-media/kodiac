@@ -60,6 +60,12 @@ export enum TranslatedField {
 }
 registerEnumType(TranslatedField, { name: "TranslatedField" });
 
+export enum TitleImageType {
+    poster = "poster",
+    backdrop = "backdrop",
+}
+registerEnumType(TitleImageType, { name: "TitleImageType" });
+
 export enum MediaFileProblem {
     notRecognized = "notRecognized",
     unreadable = "unreadable",

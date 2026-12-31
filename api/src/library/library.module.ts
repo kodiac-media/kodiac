@@ -22,6 +22,7 @@ import { LibraryScanService } from "./scan/library-scan.service";
 import { EpisodeResolver, SeasonResolver } from "./season.resolver";
 import { TitleResolver } from "./title.resolver";
 import { TitleService } from "./title.service";
+import { TitleImageResolver } from "./title-image.resolver";
 import { TitleImageStorageService } from "./title-image-storage.service";
 import { TitleImagesController } from "./title-images.controller";
 import { TitleListService } from "./title-list.service";
@@ -43,6 +44,7 @@ import { TitleListService } from "./title-list.service";
         MetadataCandidateResolver,
         MetadataSettingsResolver,
         SeasonResolver,
+        TitleImageResolver,
         TitleImageStorageService,
         TitleListService,
         TitleMetadataService,

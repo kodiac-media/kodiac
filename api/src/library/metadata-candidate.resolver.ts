@@ -13,6 +13,6 @@ export class MetadataCandidateResolver {
 
     @ResolveField(() => String, { nullable: true })
     posterUrl(@Parent() { posterPath }: MetadataCandidate, @Args("width", { type: () => Int }) width: number): string | null {
-        return posterPath ? `${this.config.apiUrl}/title-images/candidates${posterPath}/${width}` : null;
+        return posterPath ? `${this.config.apiUrl}/title-images/candidates/poster${posterPath}/${width}` : null;
     }
 }

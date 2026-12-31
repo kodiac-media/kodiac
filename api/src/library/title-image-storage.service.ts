@@ -1,4 +1,4 @@
-import { BlobStorageBackendService } from "@dextinity/cms-api";
+import { BlobStorageBackendService, Extension, ImgproxyService, ResizingType } from "@dextinity/cms-api";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { Config } from "@src/config/config";
@@ -6,42 +6,90 @@ import { CONFIG } from "@src/config/config.module";
 import { SettingsService } from "@src/settings/settings.service";
 import type { TaskRunContext } from "@src/tasks/task-log";
 import { basename } from "path";
+import { Readable } from "stream";
 
 import { Title } from "./entities/title.entity";
 import { MetadataProvider } from "./metadata/metadata-provider";
 
 const TIMEOUT_MS = 30_000;
+const CONNECT_TIMEOUT_MS = 5_000;
+// Scaling needs a lot of CPU, which other requests need too
+const MAX_PARALLEL_JOBS = 2;
+// Between the name of the original and the width in the name of a scaled image
+const WIDTH_SEPARATOR = "@";
+const contentTypes = ["image/avif", "image/jpeg", "image/png", "image/webp"];
 
-/** Keeps the original images of titles in the blob storage, so that they don't have to be loaded from the metadata provider each time. */
+export type TitleImageFormat = "avif" | "webp";
+
+export interface TitleImageContent {
+    contentType: string;
+    stream: Readable;
+}
+
+/**
+ * Keeps the images of titles in the blob storage, as original and in every requested size. Until a size is stored, the image comes
+ * from the metadata provider, because scaling takes seconds.
+ */
 @Injectable()
 export class TitleImageStorageService {
     private readonly logger = new Logger(TitleImageStorageService.name);
     private readonly directory: string;
-    private readonly downloads = new Map<string, Promise<void>>();
+    /** Files that are being written or wait for it */
+    private readonly pendingFiles = new Map<string, Promise<void>>();
+    private readonly waitingJobs: (() => void)[] = [];
+    private runningJobs = 0;
 
     constructor(
         @Inject(CONFIG) config: Config,
         private readonly blobStorage: BlobStorageBackendService,
         private readonly entityManager: EntityManager,
+        private readonly imgproxyService: ImgproxyService,
         private readonly metadataProvider: MetadataProvider,
         private readonly settingsService: SettingsService,
     ) {
         this.directory = `${config.blob.storageDirectoryPrefix}-title-images`;
     }
 
-    /** Returns the URL for imgproxy. Stores the image first if it is missing. */
-    async getImageUrl(path: string, type: "poster" | "backdrop", width: number): Promise<string> {
+    async getImage(path: string, type: "poster" | "backdrop", width: number, format: TitleImageFormat): Promise<TitleImageContent> {
         const { storeImages } = await this.settingsService.get();
-        if (storeImages) {
-            const file = basename(path);
-            try {
-                await this.store(file, this.metadataProvider.getImageUrl(path, type, Infinity));
-                return `${this.blobStorage.getBackendFilePathPrefix()}${this.directory}/${file}`;
-            } catch (error) {
-                this.logger.error(`Cannot store the ${type} ${path}`, error);
-            }
+        if (!storeImages) {
+            return this.loadFromProvider(path, type, width);
         }
-        return this.metadataProvider.getImageUrl(path, type, width);
+
+        const original = basename(path);
+        const file = `${original}${WIDTH_SEPARATOR}${width}.${format}`;
+        const store = () => this.storeOnce(file, () => this.storeScaled(file, { path, type, width, format }));
+        // Checked first, because the file already exists while it is being written
+        if (!this.pendingFiles.has(file) && (await this.blobStorage.fileExists(this.directory, file))) {
+            return this.readStored(file, format);
+        }
+
+        try {
+            const image = await this.loadFromProvider(path, type, width);
+            store().catch((error) => this.logger.error(`Cannot store ${file}`, error));
+            return image;
+        } catch (error) {
+            if (!(await this.blobStorage.fileExists(this.directory, original))) {
+                throw error;
+            }
+            await store();
+            return this.readStored(file, format);
+        }
+    }
+
+    async loadFromProvider(path: string, type: "poster" | "backdrop", width: number): Promise<TitleImageContent> {
+        // Only limits the time until the response starts, because an original can take longer on a slow connection
+        const abortController = new AbortController();
+        const timeout = setTimeout(() => abortController.abort(), CONNECT_TIMEOUT_MS);
+        const response = await fetch(this.metadataProvider.getImageUrl(path, type, width), { signal: abortController.signal }).finally(() =>
+            clearTimeout(timeout),
+        );
+        const contentType = response.headers.get("content-type") ?? "";
+        if (!response.ok || !response.body || !contentTypes.includes(contentType)) {
+            await response.body?.cancel();
+            throw new Error(`The metadata provider responded with ${response.status} and the type "${contentType}" for ${path}`);
+        }
+        return { contentType, stream: Readable.fromWeb(response.body) };
     }
 
     /** Removes images that no title uses. If storing is turned off, no image is used. */
@@ -53,7 +101,7 @@ export class TitleImageStorageService {
             log("storingImagesIsOff", {});
         }
         const usedFiles = storeImages ? await this.getUsedFiles() : new Set<string>();
-        const unusedFiles = files.filter((file) => !usedFiles.has(file));
+        const unusedFiles = files.filter((file) => !usedFiles.has(file.split(WIDTH_SEPARATOR)[0]));
         for (const file of unusedFiles) {
             signal.throwIfAborted();
             await this.blobStorage.removeFile(this.directory, file);
@@ -62,31 +110,76 @@ export class TitleImageStorageService {
         log("imagesChecked", { checked: files.length, deleted: unusedFiles.length });
     }
 
+    /** Returns the names of the originals. */
     private async getUsedFiles(): Promise<Set<string>> {
         const titles = await this.entityManager.fork().findAll(Title, { fields: ["posterPath", "backdropPath"] });
         const paths = titles.flatMap(({ posterPath, backdropPath }) => [posterPath, backdropPath]);
         return new Set(paths.filter((path) => path != null).map((path) => basename(path)));
     }
 
-    private async store(file: string, url: string): Promise<void> {
-        // Checked first, because the file already exists while it is being written
-        let download = this.downloads.get(file);
-        if (!download) {
-            download = this.downloadIfMissing(file, url).finally(() => this.downloads.delete(file));
-            this.downloads.set(file, download);
-        }
-        await download;
+    private async readStored(file: string, format: TitleImageFormat): Promise<TitleImageContent> {
+        return { contentType: `image/${format}`, stream: await this.blobStorage.getFile(this.directory, file) };
     }
 
-    private async downloadIfMissing(file: string, url: string): Promise<void> {
-        if (await this.blobStorage.fileExists(this.directory, file)) {
-            return;
-        }
+    private async storeScaled(
+        file: string,
+        { path, type, width, format }: { path: string; type: "poster" | "backdrop"; width: number; format: TitleImageFormat },
+    ): Promise<void> {
+        const original = basename(path);
+        await this.storeOnce(original, () => this.storeOriginal(original, this.metadataProvider.getImageUrl(path, type, Infinity)));
 
+        await this.runJob(async () => {
+            const imgproxyPath = this.imgproxyService
+                .builder()
+                .resize(ResizingType.FIT, width)
+                // Without it, imgproxy compresses AVIF much more
+                .quality()
+                // Supported by imgproxy, but missing in the enum
+                .format(format as Extension)
+                .generateUrl(`${this.blobStorage.getBackendFilePathPrefix()}${this.directory}/${original}`);
+            await this.download(file, this.imgproxyService.getSignedUrl(imgproxyPath));
+        });
+    }
+
+    private async storeOriginal(file: string, url: string): Promise<void> {
+        if (!(await this.blobStorage.fileExists(this.directory, file))) {
+            await this.runJob(() => this.download(file, url));
+        }
+    }
+
+    private storeOnce(file: string, store: () => Promise<void>): Promise<void> {
+        let pending = this.pendingFiles.get(file);
+        if (!pending) {
+            pending = store().finally(() => this.pendingFiles.delete(file));
+            this.pendingFiles.set(file, pending);
+        }
+        return pending;
+    }
+
+    private async runJob(job: () => Promise<void>): Promise<void> {
+        if (this.runningJobs >= MAX_PARALLEL_JOBS) {
+            // The finished job passes its place on
+            await new Promise<void>((resolve) => this.waitingJobs.push(resolve));
+        } else {
+            this.runningJobs++;
+        }
+        try {
+            await job();
+        } finally {
+            const next = this.waitingJobs.shift();
+            if (next) {
+                next();
+            } else {
+                this.runningJobs--;
+            }
+        }
+    }
+
+    private async download(file: string, url: string): Promise<void> {
         const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
         const contentType = response.headers.get("content-type") ?? "";
-        if (!response.ok || !contentType.startsWith("image/")) {
-            throw new Error(`The metadata provider responded with ${response.status} and the type "${contentType}"`);
+        if (!response.ok || !contentTypes.includes(contentType)) {
+            throw new Error(`Loading ${file} failed with ${response.status} and the type "${contentType}"`);
         }
         const image = Buffer.from(await response.arrayBuffer());
 

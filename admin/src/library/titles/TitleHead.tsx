@@ -1,4 +1,6 @@
 import { gql } from "@apollo/client";
+import { Button } from "@dextinity/admin";
+import { ChangeImage } from "@dextinity/admin-icons";
 import { Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { ExpandableText } from "@src/common/ExpandableText";
@@ -44,9 +46,10 @@ const bannerSizes = "(min-width: 900px) 200vw, 100vw";
 interface TitleHeadProps {
     title: GQLTitleHeadFragment;
     language: string;
+    onChangeImages: () => void;
 }
 
-export function TitleHead({ title, language }: TitleHeadProps) {
+export function TitleHead({ title, language, onChangeImages }: TitleHeadProps) {
     const { type, originalName, overview, runtimeMinutes, posterUrl, backdropUrl, translations, episodeCount, files } = title;
     const isMovie = type === "movie";
     const getGenres = (wanted: string) => translations.find((translation) => translation.language === wanted)?.genres ?? [];
@@ -55,12 +58,17 @@ export function TitleHead({ title, language }: TitleHeadProps) {
     return (
         <Root variant="outlined">
             {backdropUrl && (
-                <Banner
-                    src={backdropUrl}
-                    srcSet={`${backdropUrl} 1200w, ${title.backdropUrl2048} 2048w, ${title.backdropUrl2560} 2560w, ${title.backdropUrl3840} 3840w`}
-                    sizes={bannerSizes}
-                    alt=""
-                />
+                <>
+                    <Banner
+                        src={backdropUrl}
+                        srcSet={`${backdropUrl} 1200w, ${title.backdropUrl2048} 2048w, ${title.backdropUrl2560} 2560w, ${title.backdropUrl3840} 3840w`}
+                        sizes={bannerSizes}
+                        alt=""
+                    />
+                    <ChangeImagesButton variant="textLight" startIcon={<ChangeImage />} onClick={onChangeImages}>
+                        <FormattedMessage id="library.titleActions.changeImages" defaultMessage="Change images" />
+                    </ChangeImagesButton>
+                </>
             )}
             <Content>
                 <Poster isOverlapping={Boolean(backdropUrl)}>
@@ -119,6 +127,7 @@ function Runtime({ minutes }: { minutes: number }) {
 }
 
 const Root = styled(Paper)(({ theme }) => ({
+    position: "relative",
     marginBottom: theme.spacing(6),
     overflow: "hidden",
 }));
@@ -135,6 +144,15 @@ const Banner = styled("img")(({ theme }) => ({
         aspectRatio: "auto",
         height: "clamp(300px, 24vw, 520px)",
     },
+}));
+
+const ChangeImagesButton = styled(Button)(({ theme }) => ({
+    position: "absolute",
+    top: theme.spacing(3),
+    right: theme.spacing(3),
+    // Readable on every image
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    "&:hover": { backgroundColor: "rgba(0, 0, 0, 0.8)" },
 }));
 
 const Content = styled("div")(({ theme }) => ({

@@ -102,6 +102,28 @@ describe("TmdbProvider", () => {
         });
     });
 
+    it("only returns images in a used language", async () => {
+        const image = (file_path: string, iso_639_1: string | null) => ({ file_path, iso_639_1, width: 2000, height: 3000 });
+        respond = (url) =>
+            url.pathname.endsWith("/images")
+                ? {
+                      body: {
+                          posters: [image("/ja.jpg", "ja"), image("/fr.jpg", "fr"), image("/de.jpg", "de")],
+                          backdrops: [image("/none.jpg", null)],
+                      },
+                  }
+                : { body: { original_language: "ja" } };
+
+        await expect(provider.getSeriesImages("1")).resolves.toEqual({
+            posters: [
+                { path: "/ja.jpg", language: "ja", width: 2000, height: 3000 },
+                { path: "/de.jpg", language: "de", width: 2000, height: 3000 },
+            ],
+            backdrops: [{ path: "/none.jpg", language: null, width: 2000, height: 3000 }],
+        });
+        expect(requests.map(({ pathname }) => pathname).sort()).toEqual(["/3/tv/1", "/3/tv/1/images"]);
+    });
+
     it("ignores placeholder names of episodes", async () => {
         respond = (url) => ({
             body: { poster_path: null, episodes: [{ episode_number: 5, name: isGerman(url) ? "Folge 5" : "Phantoms of the Dead", air_date: "" }] },

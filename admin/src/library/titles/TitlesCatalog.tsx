@@ -12,7 +12,7 @@ import type { TitlesViewProps } from "./TitlesList";
 import type { GQLTitlesListItemFragment } from "./TitlesList.generated";
 import { hasMetadataProblem } from "./TitleStatusHint";
 
-export function TitlesCatalog({ titles, loading, state: { page }, emptyState, onRefresh, onMatch }: TitlesViewProps) {
+export function TitlesCatalog({ titles, loading, state: { page }, emptyState, onRefresh, onChangeImages, onMatch }: TitlesViewProps) {
     const scrollRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         scrollRef.current?.scrollTo({ top: 0 });
@@ -23,7 +23,7 @@ export function TitlesCatalog({ titles, loading, state: { page }, emptyState, on
             {titles.length > 0 ? (
                 <Tiles>
                     {titles.map((title) => (
-                        <Tile key={title.id} title={title} onRefresh={onRefresh} onMatch={onMatch} />
+                        <Tile key={title.id} title={title} onRefresh={onRefresh} onChangeImages={onChangeImages} onMatch={onMatch} />
                     ))}
                 </Tiles>
             ) : loading ? (
@@ -35,11 +35,11 @@ export function TitlesCatalog({ titles, loading, state: { page }, emptyState, on
     );
 }
 
-interface TileProps extends Pick<TitlesViewProps, "onRefresh" | "onMatch"> {
+interface TileProps extends Pick<TitlesViewProps, "onRefresh" | "onChangeImages" | "onMatch"> {
     title: GQLTitlesListItemFragment;
 }
 
-function Tile({ title, onRefresh, onMatch }: TileProps) {
+function Tile({ title, onRefresh, onChangeImages, onMatch }: TileProps) {
     const { id, name, year, posterUrl, metadataStatus, fileSummary } = title;
 
     return (
@@ -70,7 +70,11 @@ function Tile({ title, onRefresh, onMatch }: TileProps) {
                     </Typography>
                 </Texts>
                 <Menu>
-                    <TitleActionsMenu onRefresh={onRefresh && (() => onRefresh(title))} onMatch={() => onMatch(title)} />
+                    <TitleActionsMenu
+                        onRefresh={onRefresh && (() => onRefresh(title))}
+                        onChangeImages={() => onChangeImages(title)}
+                        onMatch={() => onMatch(title)}
+                    />
                 </Menu>
             </Caption>
         </div>

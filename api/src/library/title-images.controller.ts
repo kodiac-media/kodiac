@@ -1,4 +1,4 @@
-import { Extension, ImgproxyService, RequiredPermission, ResizingType } from "@dextinity/cms-api";
+import { RequiredPermission } from "@dextinity/cms-api";
 import { EntityManager } from "@mikro-orm/postgresql";
 import {
     BadGatewayException,
@@ -15,22 +15,13 @@ import {
 } from "@nestjs/common";
 import dextinityConfig from "@src/dextinity-config.json";
 import type { Response } from "express";
-import { Readable } from "stream";
 import { pipeline } from "stream/promises";
 
+import { TitleImageType } from "./entities/library.enums";
 import { Title } from "./entities/title.entity";
-import { MetadataProvider } from "./metadata/metadata-provider";
-import { TitleImageStorageService } from "./title-image-storage.service";
+import { type TitleImageContent, TitleImageStorageService } from "./title-image-storage.service";
 
-enum TitleImageType {
-    poster = "poster",
-    backdrop = "backdrop",
-}
-
-// Supported by imgproxy, but missing in the enum
-const AVIF = "avif" as Extension;
 const IMAGE_FILE = /^[\w-]+\.\w+$/;
-const TIMEOUT_MS = 30_000;
 const allowedWidths = [...dextinityConfig.images.imageSizes, ...dextinityConfig.images.deviceSizes];
 
 @Controller("title-images")
@@ -40,16 +31,14 @@ export class TitleImagesController {
 
     constructor(
         private readonly entityManager: EntityManager,
-        private readonly imgproxyService: ImgproxyService,
-        private readonly metadataProvider: MetadataProvider,
         private readonly titleImageStorageService: TitleImageStorageService,
     ) {}
 
-    @Get("candidates/:file/:width")
-    async candidatePoster(
+    @Get("candidates/:type/:file/:width")
+    async candidateImage(
+        @Param("type", new ParseEnumPipe(TitleImageType)) type: TitleImageType,
         @Param("file") file: string,
         @Param("width", ParseIntPipe) width: number,
-        @Headers("accept") accept: string | undefined,
         @Res() response: Response,
     ): Promise<void> {
         // The file is part of the URL that is loaded, so it must not lead to another path
@@ -57,7 +46,7 @@ export class TitleImagesController {
             throw new NotFoundException();
         }
         // Not stored, because most candidates are not chosen
-        await this.sendImage(() => this.metadataProvider.getImageUrl(`/${file}`, TitleImageType.poster, width), width, accept, response);
+        await this.sendImage(() => this.titleImageStorageService.loadFromProvider(`/${file}`, type, width), width, response);
     }
 
     @Get(":id/:type/:width")
@@ -73,36 +62,31 @@ export class TitleImagesController {
         if (!path) {
             throw new NotFoundException();
         }
-        await this.sendImage(() => this.titleImageStorageService.getImageUrl(path, type, width), width, accept, response);
+        const format = accept?.includes("image/avif") ? "avif" : "webp";
+        response.vary("Accept");
+        await this.sendImage(() => this.titleImageStorageService.getImage(path, type, width, format), width, response);
     }
 
-    private async sendImage(
-        getImageUrl: () => string | Promise<string>,
-        width: number,
-        accept: string | undefined,
-        response: Response,
-    ): Promise<void> {
+    private async sendImage(getImage: () => Promise<TitleImageContent>, width: number, response: Response): Promise<void> {
         if (!allowedWidths.includes(width)) {
             throw new NotFoundException();
         }
 
-        const imageUrl = await getImageUrl();
-        const imgproxyPath = this.imgproxyService
-            .builder()
-            .resize(ResizingType.FIT, width)
-            // Without it, imgproxy compresses AVIF much more
-            .quality()
-            .format(accept?.includes("image/avif") ? AVIF : Extension.WEBP)
-            .generateUrl(imageUrl);
-        const image = await fetch(this.imgproxyService.getSignedUrl(imgproxyPath), { signal: AbortSignal.timeout(TIMEOUT_MS) });
-        if (!image.ok || !image.body) {
-            this.logger.error(`imgproxy responded with ${image.status} for ${imageUrl}`);
+        let image: TitleImageContent;
+        try {
+            image = await getImage();
+        } catch (error) {
+            this.logger.error("Cannot load a title image", error);
             throw new BadGatewayException();
         }
 
-        response.vary("Accept");
         response.setHeader("cache-control", "private, max-age=31536000, immutable");
-        response.setHeader("content-type", image.headers.get("content-type") ?? "application/octet-stream");
-        await pipeline(Readable.fromWeb(image.body), response);
+        response.setHeader("content-type", image.contentType);
+        try {
+            await pipeline(image.stream, response);
+        } catch (error) {
+            // Browsers cancel images that are not visible anymore. After the start, an error can no longer change the response.
+            this.logger.debug(error);
+        }
     }
 }

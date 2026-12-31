@@ -139,8 +139,9 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 - Quelle zum Start ist TMDB. Die Anbindung ist austauschbar, damit z. B. AniList für Anime dazukommen kann. Ohne Zugriffstoken verwendet Kodiac die Namen aus den Dateipfaden.
 - Anime ist eine eigene Bibliothek, technisch aber wie Filme und Serien aufgebaut.
-- Poster und Hintergrundbilder werden beim ersten Anzeigen von TMDB geladen und im Original im Blob Storage gespeichert, getrennt vom DAM. Das lässt sich im Admin ausschalten. Bilder, die kein Titel mehr verwendet, löscht eine Aufgabe, bei ausgeschaltetem Speichern alle. Jede neue Verwendung eines gespeicherten Bildes muss sie berücksichtigen. imgproxy skaliert sie, Browser laden sie nur von Kodiac.
-- Manuell geänderte Felder werden von späteren Scans nicht überschrieben.
+- Poster und Hintergrundbilder werden im Blob Storage gespeichert, getrennt vom DAM: das Original und jede angezeigte Größe, die imgproxy daraus erzeugt. Beim ersten Anzeigen reicht die API das Bild sofort von TMDB durch und speichert es im Hintergrund, weil das Skalieren Sekunden dauert. Das lässt sich im Admin ausschalten. Bilder, die kein Titel mehr verwendet, löscht eine Aufgabe, bei ausgeschaltetem Speichern alle. Jede neue Verwendung eines gespeicherten Bildes muss sie berücksichtigen. Browser laden Bilder nur von Kodiac.
+- Poster und Hintergrundbild lassen sich im Admin aus den Vorschlägen von TMDB wählen. Angeboten werden Bilder ohne Text, auf Deutsch, Englisch und in der Originalsprache. Wird ein Titel neu zugeordnet, verfällt die Auswahl, weil sie den alten Eintrag zeigt.
+- Manuell geänderte Felder und gewählte Bilder werden von späteren Scans nicht überschrieben.
 - Offen: TMDB erlaubt, Daten und Bilder höchstens 6 Monate zwischenzuspeichern. Gespeicherte Bilder werden noch nicht erneuert.
 
 ## Login
