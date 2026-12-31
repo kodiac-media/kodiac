@@ -16,7 +16,7 @@ Self-hosted media server for movies, series and anime. Decisions and the order o
 - Clients get IDs, never file paths.
 - There is only one site. Dextinity needs a content scope, so `api/src/dextinity-config.json` defines a fixed one that is only technical. Never use it to separate content or permissions, and don't show it in the admin.
 - The site takes the language from the URL.
-- Work that runs regularly is a task in `api/src/tasks`, so that admins can start and schedule it. Don't add other timers. It writes what it does to its log with a code from `api/src/tasks/task-log.ts`, and `admin/src/tasks/taskLogText.ts` contains the texts.
+- Work that runs regularly is a task in `api/src/tasks`, so that admins can start and schedule it. Don't add other timers. It writes what it does to its log with a code from `api/src/tasks/task-log.ts`, and `admin/src/tasks/taskLogText.ts` contains the texts. It ends soon after its `signal` is aborted and leaves nothing half done.
 - The task `deleteUnusedImages` deletes every stored title image that `TitleImageStorageService` does not know as used. Extend `getUsedFiles` when something else uses these images.
 
 ## Settings

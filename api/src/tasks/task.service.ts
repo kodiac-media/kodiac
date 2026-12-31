@@ -7,7 +7,7 @@ import { SettingsService } from "@src/settings/settings.service";
 import { Task } from "./entities/task.entity";
 import { TaskFrequency, TaskName, TaskStatus } from "./entities/task.enums";
 import { TaskRun } from "./entities/task-run.entity";
-import { TaskLog, type WriteTaskLog } from "./task-log";
+import { TaskLog, type TaskRunContext } from "./task-log";
 import { getNextRun, type TaskSchedule } from "./task-schedule";
 
 const CHECK_INTERVAL_MS = 15_000;
@@ -23,14 +23,15 @@ const defaultSchedule: TaskSchedule = {
 
 interface TaskDefinition {
     defaultFrequency: TaskFrequency;
-    /** Throws if the task fails */
-    run: (log: WriteTaskLog) => Promise<void>;
+    /** Throws if the task fails or is stopped */
+    run: (context: TaskRunContext) => Promise<void>;
 }
 
 @Injectable()
 export class TaskService implements OnApplicationShutdown {
     private readonly logger = new Logger(TaskService.name);
     private readonly definitions: Record<TaskName, TaskDefinition>;
+    private readonly controllers = new Map<TaskName, AbortController>();
     private timer?: NodeJS.Timeout;
 
     constructor(
@@ -40,8 +41,11 @@ export class TaskService implements OnApplicationShutdown {
         titleImageStorageService: TitleImageStorageService,
     ) {
         this.definitions = {
-            [TaskName.scanLibraries]: { defaultFrequency: TaskFrequency.interval, run: (log) => libraryScanService.scanAll(log) },
-            [TaskName.deleteUnusedImages]: { defaultFrequency: TaskFrequency.daily, run: (log) => titleImageStorageService.removeUnused(log) },
+            [TaskName.scanLibraries]: { defaultFrequency: TaskFrequency.interval, run: (context) => libraryScanService.scanAll(context) },
+            [TaskName.deleteUnusedImages]: {
+                defaultFrequency: TaskFrequency.daily,
+                run: (context) => titleImageStorageService.removeUnused(context),
+            },
         };
     }
 
@@ -94,6 +98,15 @@ export class TaskService implements OnApplicationShutdown {
         }
     }
 
+    /** The task ends as soon as it has finished its current step. What it has done so far is kept. */
+    stop(name: TaskName): void {
+        this.controllers.get(name)?.abort();
+    }
+
+    isStopping(name: TaskName): boolean {
+        return this.controllers.get(name)?.signal.aborted ?? false;
+    }
+
     async updateSchedule(name: TaskName, schedule: TaskSchedule): Promise<void> {
         const { timeZone } = await this.settingsService.get();
         await this.entityManager.fork().nativeUpdate(Task, { name }, { ...schedule, nextRunAt: getNextRun(schedule, timeZone, new Date()) });
@@ -138,6 +151,8 @@ export class TaskService implements OnApplicationShutdown {
     private async run(name: TaskName, isManual: boolean, startedAt: Date): Promise<void> {
         const em = this.entityManager.fork();
         const log = new TaskLog();
+        const controller = new AbortController();
+        this.controllers.set(name, controller);
         let status = TaskStatus.succeeded;
         let saveTimer: NodeJS.Timeout | undefined;
         try {
@@ -151,12 +166,17 @@ export class TaskService implements OnApplicationShutdown {
             }, SAVE_LOG_INTERVAL_MS);
 
             try {
-                await this.definitions[name].run(log.write);
+                await this.definitions[name].run({ log: log.write, signal: controller.signal });
             } catch (error) {
-                this.logger.error(`The task ${name} failed`, error);
-                status = TaskStatus.failed;
+                if (controller.signal.aborted) {
+                    status = TaskStatus.stopped;
+                    log.write("stopped", {});
+                } else {
+                    this.logger.error(`The task ${name} failed`, error);
+                    status = TaskStatus.failed;
+                }
                 // The log already contains the reason if the task knows it
-                if (log.problemCount === 0) {
+                if (status === TaskStatus.failed && log.problemCount === 0) {
                     log.write("unexpectedError", { error: error instanceof Error ? error.message : String(error) });
                 }
             }
@@ -168,6 +188,7 @@ export class TaskService implements OnApplicationShutdown {
         } finally {
             clearInterval(saveTimer);
             // Must always happen, because the task could not be started again
+            this.controllers.delete(name);
             await em.nativeUpdate(Task, { name }, { status });
         }
     }

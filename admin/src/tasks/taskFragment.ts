@@ -9,6 +9,7 @@ export const taskFragment = gql`
         weekday
         timeZone
         status
+        isStopping
         startedAt
         nextRunAt
     }

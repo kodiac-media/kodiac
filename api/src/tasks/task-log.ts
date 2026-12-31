@@ -21,6 +21,7 @@ export enum TaskLogCode {
     storingImagesIsOff = "storingImagesIsOff",
     imageDeleted = "imageDeleted",
     imagesChecked = "imagesChecked",
+    stopped = "stopped",
     unexpectedError = "unexpectedError",
 }
 registerEnumType(TaskLogCode, { name: "TaskLogCode" });
@@ -40,10 +41,17 @@ interface TaskLogValues {
     storingImagesIsOff: Record<string, never>;
     imageDeleted: { file: string };
     imagesChecked: { checked: number; deleted: number };
+    stopped: Record<string, never>;
     unexpectedError: { error: string };
 }
 
 export type WriteTaskLog = <Code extends keyof TaskLogValues>(code: Code, values: TaskLogValues[Code]) => void;
+
+export interface TaskRunContext {
+    log: WriteTaskLog;
+    /** Aborted when a user stops the task. The task then throws, after it has finished what it cannot leave half done. */
+    signal: AbortSignal;
+}
 
 export interface StoredTaskLogEntry {
     createdAt: string;
@@ -61,7 +69,7 @@ const levels: Partial<Record<TaskLogCode, TaskLogLevel>> = {
     unexpectedError: TaskLogLevel.error,
 };
 
-const summaryCodes = [TaskLogCode.libraryScanned, TaskLogCode.imagesChecked];
+const summaryCodes = [TaskLogCode.libraryScanned, TaskLogCode.imagesChecked, TaskLogCode.stopped];
 
 /** Collects what happens during a run. The first scan of a large library would have thousands of entries, so their number is limited. */
 export class TaskLog {

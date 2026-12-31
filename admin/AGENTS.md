@@ -66,7 +66,7 @@ If you add a building block, add it here.
 
 ## Forms
 
-- Group the fields in `FieldSet`s with a title.
+- Group the fields in `FieldSet`s with a title. Leave a gap of `theme.spacing(4)` between them, they have none on their own.
 - Only Dextinity fields with `variant="horizontal" fullWidth`, also in dialogs. No `Box` for margins and no widths in pixels.
 - `helperText` explains a field. Warnings are an `Alert` at the top of the section. `placeholder` is only for examples.
 - Labels have no colon, no "(optional)" and no "Is …". Labels of switches are statements ("Allow transcoding"), not "Enabled" or "Disabled".

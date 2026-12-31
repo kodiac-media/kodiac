@@ -2,7 +2,7 @@ import { EntityManager, ref } from "@mikro-orm/postgresql";
 import { Injectable, Logger } from "@nestjs/common";
 import { MediaServiceClient, MediaServiceError } from "@src/media/media-service.client";
 import type { components } from "@src/media/media-service.generated";
-import type { WriteTaskLog } from "@src/tasks/task-log";
+import type { TaskRunContext } from "@src/tasks/task-log";
 
 import { hasSameFiles, Library } from "../entities/library.entity";
 import { LibraryScanError, LibraryScanStatus, MediaFileProblem, MetadataStatus, TitleType } from "../entities/library.enums";
@@ -40,7 +40,7 @@ export class LibraryScanService {
     ) {}
 
     /** Starts a scan in the background. Returns `false` if the library is already being scanned. */
-    async start(library: Library, log?: WriteTaskLog): Promise<boolean> {
+    async start(library: Library, task?: TaskRunContext): Promise<boolean> {
         const startedScans = await this.entityManager
             .fork()
             .nativeUpdate(
@@ -49,7 +49,7 @@ export class LibraryScanService {
                 { scanStatus: LibraryScanStatus.running, scanError: null },
             );
         if (startedScans > 0) {
-            this.queue = this.queue.then(() => this.run(library, log));
+            this.queue = this.queue.then(() => this.run(library, task));
         }
         return startedScans > 0;
     }
@@ -70,25 +70,32 @@ export class LibraryScanService {
             );
     }
 
-    /** Scans all libraries and waits for the end. Throws if a scan failed. */
-    async scanAll(log: WriteTaskLog): Promise<void> {
+    /** Scans all libraries one after the other. Throws if a scan failed or the task is stopped. */
+    async scanAll(task: TaskRunContext): Promise<void> {
         for (const library of await this.entityManager.fork().findAll(Library)) {
-            if (!(await this.start(library, log))) {
-                log("libraryAlreadyScanning", { library: library.name });
+            task.signal.throwIfAborted();
+            if (await this.start(library, task)) {
+                await this.queue;
+            } else {
+                task.log("libraryAlreadyScanning", { library: library.name });
             }
         }
-        await this.queue;
+        task.signal.throwIfAborted();
         const failedScans = await this.entityManager.fork().count(Library, { scanStatus: LibraryScanStatus.failed });
         if (failedScans > 0) {
             throw new Error(`${failedScans} libraries could not be scanned`);
         }
     }
 
-    private async run({ id: libraryId, name }: Library, log?: WriteTaskLog): Promise<void> {
+    private async run({ id: libraryId, name }: Library, task?: TaskRunContext): Promise<void> {
         try {
-            const result = await this.scan(libraryId, log);
+            const result = await this.scan(libraryId, task);
+            if (task?.signal.aborted) {
+                await this.entityManager.fork().nativeUpdate(Library, { id: libraryId }, { scanStatus: LibraryScanStatus.idle });
+                return;
+            }
             if (result) {
-                log?.("libraryScanFailed", { library: name, error: result });
+                task?.log("libraryScanFailed", { library: name, error: result });
             }
             await this.finish(libraryId, result);
         } catch (error) {
@@ -97,18 +104,35 @@ export class LibraryScanService {
         }
     }
 
-    private async scan(libraryId: string, log?: WriteTaskLog): Promise<LibraryScanError | null> {
+    private async scan(libraryId: string, task?: TaskRunContext): Promise<LibraryScanError | null> {
+        const changedTitleIds = new Set<string>();
         try {
+            task?.signal.throwIfAborted();
             const library = await this.entityManager.fork().findOneOrFail(Library, libraryId);
-            const changedTitleIds = await this.syncFiles(library, log);
-            await this.refreshTitles(library, changedTitleIds, log);
+            await this.syncFiles(library, changedTitleIds, task);
+            await this.refreshTitles(library, changedTitleIds, task);
 
             const currentLibrary = await this.entityManager.fork().findOneOrFail(Library, libraryId);
             // The type or folders were changed during the scan
-            return hasSameFiles(currentLibrary, library) ? null : await this.scan(libraryId, log);
+            return hasSameFiles(currentLibrary, library) ? null : await this.scan(libraryId, task);
         } catch (error) {
+            if (task?.signal.aborted) {
+                await this.finishLater(changedTitleIds);
+                return null;
+            }
             this.logger.error(`Scan of library ${libraryId} failed`, error);
             return getErrorCode(error);
+        }
+    }
+
+    /** The next scan does not see these files as changed, so they are assigned now and it only loads the metadata. */
+    private async finishLater(titleIds: Set<string>): Promise<void> {
+        const ids = [...titleIds];
+        await this.entityManager.fork().nativeUpdate(Title, { id: { $in: ids }, metadataStatus: MetadataStatus.matched }, { metadataLoadedAt: null });
+        for (const id of ids) {
+            await this.titleMetadataService
+                .refresh(id, { loadMetadata: false })
+                .catch((error) => this.logger.error(`Cannot assign the files of title ${id}`, error));
         }
     }
 
@@ -122,9 +146,9 @@ export class LibraryScanService {
             );
     }
 
-    /** Returns the IDs of the titles that got or lost files. */
-    private async syncFiles(library: Library, log?: WriteTaskLog): Promise<Set<string>> {
-        const { files: listed, unreadable } = await this.listFiles(library);
+    /** Adds the IDs of the titles that got or lost files to `changedTitleIds`. */
+    private async syncFiles(library: Library, changedTitleIds: Set<string>, task?: TaskRunContext): Promise<void> {
+        const { files: listed, unreadable } = await this.listFiles(library, task?.signal);
         const em = this.entityManager.fork();
         const known = await em.find(
             MediaFile,
@@ -140,7 +164,6 @@ export class LibraryScanService {
             throw new ScanError(LibraryScanError.folderEmpty);
         }
 
-        const changedTitleIds = new Set<string>();
         const knownByPath = new Map(known.map((file) => [file.path, file]));
         const added = listed.filter(({ path }) => !knownByPath.has(path));
         const modified = listed.filter((file) => {
@@ -148,12 +171,14 @@ export class LibraryScanService {
             return existing && (existing.size !== file.size || existing.modifiedAtMs !== file.modifiedAt);
         });
         const withProblem = listed.filter((file) => knownByPath.get(file.path)?.problem && !modified.includes(file));
-        added.forEach(({ path }) => log?.("fileAdded", { path }));
-        modified.forEach(({ path }) => log?.("fileChanged", { path }));
 
         const changed = [...added, ...modified, ...withProblem];
         for (let start = 0; start < changed.length; start += FILES_PER_ANALYSIS) {
-            await this.analyze(library, changed.slice(start, start + FILES_PER_ANALYSIS), changedTitleIds, log);
+            task?.signal.throwIfAborted();
+            const files = changed.slice(start, start + FILES_PER_ANALYSIS);
+            await this.analyze(library, files, changedTitleIds, task);
+            files.filter(({ path }) => !knownByPath.has(path)).forEach(({ path }) => task?.log("fileAdded", { path }));
+            files.filter((file) => modified.includes(file)).forEach(({ path }) => task?.log("fileChanged", { path }));
         }
 
         if (library.scannedType !== library.type) {
@@ -168,7 +193,7 @@ export class LibraryScanService {
         const listedPaths = new Set(listed.map(({ path }) => path));
         const removed = known.filter(({ path }) => !listedPaths.has(path) && !unreadable.some((parent) => isBelow(path, parent)));
         for (const file of removed) {
-            log?.("fileRemoved", { path: file.path });
+            task?.log("fileRemoved", { path: file.path });
             if (file.title) {
                 changedTitleIds.add(file.title.id);
             }
@@ -182,22 +207,21 @@ export class LibraryScanService {
 
         const emptyTitles = await em.find(Title, { library, files: { $none: {} } }, { fields: ["id"] });
         await em.nativeDelete(Title, { id: { $in: emptyTitles.map(({ id }) => id) } });
-        log?.("libraryScanned", {
+        task?.log("libraryScanned", {
             library: library.name,
             files: listed.length,
             added: added.length,
             changed: modified.length,
             removed: removed.length,
         });
-        return changedTitleIds;
     }
 
     /** Returns paths relative to the media root. */
-    private async listFiles({ folders, type }: Library): Promise<{ files: ListedFile[]; unreadable: string[] }> {
+    private async listFiles({ folders, type }: Library, signal?: AbortSignal): Promise<{ files: ListedFile[]; unreadable: string[] }> {
         const files: ListedFile[] = [];
         const unreadable: string[] = [];
         for (const folder of folders) {
-            const list = await this.mediaServiceClient.listFiles({ folder, type });
+            const list = await this.mediaServiceClient.listFiles({ folder, type }, signal);
             files.push(...list.files.map((file) => ({ ...file, path: `${folder}/${file.path}` })));
             // An empty path stands for the whole folder
             unreadable.push(...list.unreadable.map((path) => (path ? `${folder}/${path}` : folder)));
@@ -205,8 +229,8 @@ export class LibraryScanService {
         return { files, unreadable };
     }
 
-    private async analyze(library: Library, files: ListedFile[], changedTitleIds: Set<string>, log?: WriteTaskLog): Promise<void> {
-        const analyzed = await this.mediaServiceClient.analyzeFiles({ paths: files.map(({ path }) => path) });
+    private async analyze(library: Library, files: ListedFile[], changedTitleIds: Set<string>, task?: TaskRunContext): Promise<void> {
+        const analyzed = await this.mediaServiceClient.analyzeFiles({ paths: files.map(({ path }) => path) }, task?.signal);
         const infoByPath = new Map(analyzed.map(({ path, info }) => [path, info]));
 
         const em = this.entityManager.fork();
@@ -226,7 +250,7 @@ export class LibraryScanService {
             }
             const problem = getProblem(detected, info);
             if (problem) {
-                log?.("fileNotProcessed", { path, problem });
+                task?.log("fileNotProcessed", { path, problem });
             }
             em.assign(file, {
                 size,
@@ -289,7 +313,7 @@ export class LibraryScanService {
         });
     }
 
-    private async refreshTitles(library: Library, changedTitleIds: Set<string>, log?: WriteTaskLog): Promise<void> {
+    private async refreshTitles(library: Library, changedTitleIds: Set<string>, task?: TaskRunContext): Promise<void> {
         const now = Date.now();
         const outdated = await this.entityManager.fork().find(
             Title,
@@ -307,11 +331,14 @@ export class LibraryScanService {
 
         const ids = [...new Set([...changedTitleIds, ...outdated.map(({ id }) => id)])];
         const refreshNext = async (): Promise<void> => {
-            for (let id = ids.pop(); id; id = ids.pop()) {
-                await this.titleMetadataService.refresh(id, { loadMetadata: true, log });
+            for (let id = ids.pop(); id && !task?.signal.aborted; id = ids.pop()) {
+                await this.titleMetadataService.refresh(id, { loadMetadata: true, log: task?.log });
+                changedTitleIds.delete(id);
             }
         };
         await Promise.all(Array.from({ length: PARALLEL_TITLES }, refreshNext));
+        // Not earlier, so that no title is still being refreshed
+        task?.signal.throwIfAborted();
     }
 }
 

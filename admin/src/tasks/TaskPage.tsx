@@ -13,7 +13,7 @@ import {
     StackPageTitle,
     StackSwitch,
 } from "@dextinity/admin";
-import { Play } from "@dextinity/admin-icons";
+import { Close, Play } from "@dextinity/admin-icons";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
 import type { GQLTaskName } from "@src/graphql.generated";
@@ -28,6 +28,7 @@ import { TaskRunPage } from "./TaskRunPage";
 import { TaskRuns } from "./TaskRuns";
 import { TaskScheduleForm } from "./TaskScheduleForm";
 import { useStartTask } from "./useStartTask";
+import { useStopTask } from "./useStopTask";
 
 const POLL_INTERVAL_MS = 2000;
 const SETTINGS_PATH = "/settings";
@@ -49,6 +50,7 @@ export function TaskPage({ name }: { name: GQLTaskName }) {
         fetchPolicy: "cache-and-network",
     });
     const { start, loading: isStarting } = useStartTask(name);
+    const { stop, loading: isStopping } = useStopTask(name);
     const isSettingsTab = useLocation().pathname.endsWith(SETTINGS_PATH);
     const task = data?.task;
 
@@ -60,12 +62,16 @@ export function TaskPage({ name }: { name: GQLTaskName }) {
                     <SaveBoundary>
                         <PageHeader
                             title={<TaskName value={name} />}
-                            status={task && <TaskStatusChip name={name} status={task.status} />}
+                            status={task && <TaskStatusChip name={name} status={task.status} isStopping={task.isStopping} />}
                             actions={
                                 isSettingsTab ? (
                                     <SaveBoundarySaveButton />
+                                ) : task?.status === "running" ? (
+                                    <Button startIcon={<Close />} disabled={isStopping || task.isStopping} onClick={stop}>
+                                        <FormattedMessage id="tasks.stop" defaultMessage="Stop" />
+                                    </Button>
                                 ) : (
-                                    <Button startIcon={<Play />} disabled={!task || isStarting || task.status === "running"} onClick={start}>
+                                    <Button startIcon={<Play />} disabled={!task || isStarting} onClick={start}>
                                         <FormattedMessage id="tasks.start" defaultMessage="Start now" />
                                     </Button>
                                 )

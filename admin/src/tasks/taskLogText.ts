@@ -29,6 +29,10 @@ const codeMessages: Record<GQLTaskLogCode, MessageDescriptor> = defineMessages({
         id: "tasks.taskLog.imagesChecked",
         defaultMessage: "{checked, plural, one {# stored image} other {# stored images}} checked, {deleted} deleted",
     },
+    stopped: {
+        id: "tasks.taskLog.stopped",
+        defaultMessage: "Stopped by hand. Everything up to this point is kept, the next run does the rest.",
+    },
     unexpectedError: { id: "tasks.taskLog.unexpectedError", defaultMessage: "Unexpected error: {error}" },
 });
 

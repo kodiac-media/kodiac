@@ -4,7 +4,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import { Config } from "@src/config/config";
 import { CONFIG } from "@src/config/config.module";
 import { SettingsService } from "@src/settings/settings.service";
-import type { WriteTaskLog } from "@src/tasks/task-log";
+import type { TaskRunContext } from "@src/tasks/task-log";
 import { basename } from "path";
 
 import { Title } from "./entities/title.entity";
@@ -45,7 +45,7 @@ export class TitleImageStorageService {
     }
 
     /** Removes images that no title uses. If storing is turned off, no image is used. */
-    async removeUnused(log: WriteTaskLog): Promise<void> {
+    async removeUnused({ log, signal }: TaskRunContext): Promise<void> {
         // Listed before the titles are loaded, so that images of titles added in the meantime are kept
         const files = (await this.blobStorage.folderExists(this.directory)) ? await this.blobStorage.listFiles(this.directory) : [];
         const { storeImages } = await this.settingsService.get();
@@ -55,6 +55,7 @@ export class TitleImageStorageService {
         const usedFiles = storeImages ? await this.getUsedFiles() : new Set<string>();
         const unusedFiles = files.filter((file) => !usedFiles.has(file));
         for (const file of unusedFiles) {
+            signal.throwIfAborted();
             await this.blobStorage.removeFile(this.directory, file);
             log("imageDeleted", { file });
         }

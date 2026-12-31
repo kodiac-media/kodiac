@@ -36,6 +36,11 @@ export class TaskResolver {
         return (await this.settingsService.get()).timeZone;
     }
 
+    @ResolveField(() => Boolean, { description: "The task was stopped, but still finishes its current step" })
+    isStopping(@Parent() { name }: Task): boolean {
+        return this.taskService.isStopping(name);
+    }
+
     @ResolveField(() => [TaskRun], { description: "The latest runs first. Their `entries` are only available in `taskRun`." })
     runs(@Parent() { name }: Task): Promise<TaskRun[]> {
         return this.taskService.getRuns(name);
@@ -44,6 +49,12 @@ export class TaskResolver {
     @Mutation(() => Task, { description: "Runs the task in the background. Does nothing if it is already running." })
     async startTask(@Args("name", { type: () => TaskName }) name: TaskName): Promise<Task> {
         await this.taskService.start(name, { isManual: true });
+        return this.taskService.get(name);
+    }
+
+    @Mutation(() => Task, { description: "Keeps what the task has done so far. Does nothing if it is not running." })
+    stopTask(@Args("name", { type: () => TaskName }) name: TaskName): Promise<Task> {
+        this.taskService.stop(name);
         return this.taskService.get(name);
     }
 

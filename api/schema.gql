@@ -685,6 +685,11 @@ type Mutation {
   Runs the task in the background. Does nothing if it is already running.
   """
   startTask(name: TaskName!): Task!
+
+  """
+  Keeps what the task has done so far. Does nothing if it is not running.
+  """
+  stopTask(name: TaskName!): Task!
   updateDamFile(id: ID!, input: UpdateDamFileInput!): DamFile!
   updateDamFolder(id: ID!, input: UpdateDamFolderInput!): DamFolder!
   updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
@@ -1262,6 +1267,9 @@ type Task {
 
   """For `interval`"""
   intervalMinutes: Int!
+
+  """The task was stopped, but still finishes its current step"""
+  isStopping: Boolean!
   name: TaskName!
 
   """`null` if the task is off"""
@@ -1306,6 +1314,7 @@ enum TaskLogCode {
   metadataFailed
   metadataLoaded
   metadataNotFound
+  stopped
   storingImagesIsOff
   unexpectedError
 }
@@ -1364,6 +1373,9 @@ enum TaskStatus {
   interrupted
   neverRun
   running
+
+  """A user stopped the last run"""
+  stopped
   succeeded
 }
 

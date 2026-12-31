@@ -1,4 +1,5 @@
 import { SaveBoundary, SaveBoundarySaveButton, Stack, StackMainContent } from "@dextinity/admin";
+import { styled } from "@mui/material/styles";
 import { PageHeader } from "@src/common/PageHeader";
 import { FormattedMessage } from "react-intl";
 
@@ -15,10 +16,17 @@ export function SettingsPage() {
                     actions={<SaveBoundarySaveButton />}
                 />
                 <StackMainContent>
-                    <GeneralSettingsForm />
-                    <MetadataSettingsForm />
+                    <Sections>
+                        <GeneralSettingsForm />
+                        <MetadataSettingsForm />
+                    </Sections>
                 </StackMainContent>
             </SaveBoundary>
         </Stack>
     );
 }
+
+const Sections = styled("div")(({ theme }) => ({
+    display: "grid",
+    gap: theme.spacing(4),
+}));

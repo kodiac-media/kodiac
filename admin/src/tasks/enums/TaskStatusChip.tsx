@@ -12,6 +12,7 @@ const { Component: TaskStatus } = createTranslatableEnum<GQLTaskStatus>({
     running: defineMessage({ id: "tasks.taskStatus.running", defaultMessage: "Running" }),
     succeeded: defineMessage({ id: "tasks.taskStatus.succeeded", defaultMessage: "Successful" }),
     failed: defineMessage({ id: "tasks.taskStatus.failed", defaultMessage: "Failed" }),
+    stopped: defineMessage({ id: "tasks.taskStatus.stopped", defaultMessage: "Stopped" }),
     interrupted: defineMessage({ id: "tasks.taskStatus.interrupted", defaultMessage: "Interrupted" }),
 });
 
@@ -20,16 +21,21 @@ const colors: Record<GQLTaskStatus, ChipProps["color"]> = {
     running: "primary",
     succeeded: "success",
     failed: "error",
+    stopped: "default",
     interrupted: "warning",
 };
 
 interface TaskStatusChipProps {
     name: GQLTaskName;
     status: GQLTaskStatus;
+    isStopping?: boolean;
     problemCount?: number;
 }
 
-export function TaskStatusChip({ name, status, problemCount = 0 }: TaskStatusChipProps) {
+export function TaskStatusChip({ name, status, isStopping = false, problemCount = 0 }: TaskStatusChipProps) {
+    if (status === "running" && isStopping) {
+        return <Chip color="warning" label={<FormattedMessage id="tasks.taskStatus.stopping" defaultMessage="Stopping" />} />;
+    }
     if (status === "succeeded" && problemCount > 0) {
         return (
             <Chip
