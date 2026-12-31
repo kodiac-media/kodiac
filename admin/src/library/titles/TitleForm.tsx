@@ -1,20 +1,20 @@
 import { gql, useApolloClient, useQuery } from "@apollo/client";
-import { FieldSet, FinalForm, Loading, TextAreaField, TextField, useFormApiRef } from "@dextinity/admin";
+import { FieldSet, FinalForm, Loading, LocalErrorScopeApolloContext, TextAreaField, TextField, useFormApiRef } from "@dextinity/admin";
 import { queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
-import { Box, Paper, Typography } from "@mui/material";
+import { Tab, Tabs } from "@mui/material";
+import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
+import { InfoTooltip } from "@src/common/InfoTooltip";
+import { QueryError } from "@src/common/QueryError";
 import type { GQLLanguage, GQLTranslatedField } from "@src/graphql.generated";
 import type { FormApi } from "final-form";
 import isEqual from "lodash.isequal";
-import { useMemo } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import type { GQLTitleQuery, GQLTitleQueryVariables, GQLUpdateTitleMutation, GQLUpdateTitleMutationVariables } from "./TitleForm.generated";
 import { titleMetadataFragment } from "./titleMetadata";
 import type { GQLTitleMetadataFragment } from "./titleMetadata.generated";
-import { TitlePoster } from "./TitlePoster";
-
-const POSTER_WIDTH = 200;
 
 const titleQuery = gql`
     query Title($id: ID!, $language: Language!) {
@@ -61,8 +61,10 @@ export function TitleForm({ id }: { id: string }) {
     const formApiRef = useFormApiRef<FormValues>();
     const { data, error, loading, refetch } = useQuery<GQLTitleQuery, GQLTitleQueryVariables>(titleQuery, {
         variables: { id, language: adminLanguage },
+        context: LocalErrorScopeApolloContext,
     });
     const title = data?.title;
+    const [language, setLanguage] = useState<GQLLanguage>(adminLanguage);
 
     const initialValues = useMemo(() => getFormValues(title), [title]);
 
@@ -96,70 +98,78 @@ export function TitleForm({ id }: { id: string }) {
         setTimeout(() => form.initialize(getFormValues(data?.updateTitle)));
     };
 
-    const getHelperText = (language: GQLLanguage, field: GQLTranslatedField) =>
+    const getHelperText = (field: GQLTranslatedField) =>
         getTranslation(title, language)?.lockedFields.includes(field) && (
             <FormattedMessage
                 id="library.titleForm.locked"
-                defaultMessage="Changed manually and kept by scans. Clear the field to load the original text again."
+                defaultMessage="Changed manually and kept by scans. Clearing the field loads the original text again."
             />
         );
 
     if (error) {
-        throw error;
+        return <QueryError error={error} onRetry={() => refetch()} />;
     }
     if (loading && !title) {
         return <Loading behavior="fillPageHeight" />;
     }
 
     return (
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "flex-start" }}>
-            <Paper sx={{ boxSizing: "content-box", width: POSTER_WIDTH, padding: 4 }}>
-                <TitlePoster url={title?.posterUrl ?? null} width={POSTER_WIDTH} />
-                {title?.originalName && (
-                    <Typography variant="body2" sx={{ marginTop: 2 }}>
-                        <FormattedMessage
-                            id="library.titleForm.originalName"
-                            defaultMessage="Original: {name}"
-                            values={{ name: title.originalName }}
-                        />
-                    </Typography>
-                )}
-                <Typography variant="body2">{getTranslation(title, adminLanguage)?.genres.join(", ")}</Typography>
-            </Paper>
-            <Box sx={{ flex: 1, minWidth: 300 }}>
-                <FinalForm<FormValues>
-                    apiRef={formApiRef}
-                    onSubmit={handleSubmit}
-                    mode="edit"
-                    initialValues={initialValues}
-                    initialValuesEqual={isEqual}
-                    subscription={{}}
-                >
-                    {() => (
-                        <>
-                            {saveConflict.dialogs}
+        <FinalForm<FormValues>
+            apiRef={formApiRef}
+            onSubmit={handleSubmit}
+            mode="edit"
+            initialValues={initialValues}
+            initialValuesEqual={isEqual}
+            subscription={{}}
+        >
+            {() => (
+                <>
+                    {saveConflict.dialogs}
+                    <FieldSet
+                        title={
+                            <>
+                                <FormattedMessage id="library.titleForm.texts" defaultMessage="Texts" />
+                                <InfoTooltip>
+                                    <FormattedMessage
+                                        id="library.titleForm.texts.info"
+                                        defaultMessage="Title and description come from TMDB. Scans and “Reload metadata” only update texts that were not changed manually. A cleared field is loaded from TMDB again."
+                                    />
+                                </InfoTooltip>
+                            </>
+                        }
+                        initiallyExpanded
+                    >
+                        <LanguageTabs value={language} onChange={(_, value) => setLanguage(value)}>
                             {languages.map((language) => (
-                                <FieldSet key={language} initiallyExpanded title={languageLabels[language]}>
-                                    <TextField
-                                        fullWidth
-                                        variant="horizontal"
-                                        name={`${language}.name`}
-                                        label={<FormattedMessage id="library.title.name" defaultMessage="Title" />}
-                                        helperText={getHelperText(language, "name")}
-                                    />
-                                    <TextAreaField
-                                        fullWidth
-                                        variant="horizontal"
-                                        name={`${language}.overview`}
-                                        label={<FormattedMessage id="library.title.overview" defaultMessage="Description" />}
-                                        helperText={getHelperText(language, "overview")}
-                                    />
-                                </FieldSet>
+                                <Tab key={language} value={language} label={languageLabels[language]} />
                             ))}
-                        </>
-                    )}
-                </FinalForm>
-            </Box>
-        </Box>
+                        </LanguageTabs>
+                        <Fragment key={language}>
+                            <TextField
+                                fullWidth
+                                variant="horizontal"
+                                name={`${language}.name`}
+                                label={<FormattedMessage id="library.title.name" defaultMessage="Title" />}
+                                helperText={getHelperText("name")}
+                            />
+                            <TextAreaField
+                                fullWidth
+                                variant="horizontal"
+                                name={`${language}.overview`}
+                                // Grows with the text
+                                rows={undefined}
+                                minRows={5}
+                                label={<FormattedMessage id="library.title.overview" defaultMessage="Description" />}
+                                helperText={getHelperText("overview")}
+                            />
+                        </Fragment>
+                    </FieldSet>
+                </>
+            )}
+        </FinalForm>
     );
 }
+
+const LanguageTabs = styled(Tabs)(({ theme }) => ({
+    marginBottom: theme.spacing(5),
+})) as typeof Tabs;

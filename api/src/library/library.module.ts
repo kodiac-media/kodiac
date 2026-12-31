@@ -12,6 +12,7 @@ import { Title } from "./entities/title.entity";
 import { TitleTranslation } from "./entities/title-translation.entity";
 import { LibraryResolver } from "./library.resolver";
 import { LibraryService } from "./library.service";
+import { MediaFileResolver } from "./media-file.resolver";
 import { MetadataProvider } from "./metadata/metadata-provider";
 import { MetadataSettingsResolver } from "./metadata/metadata-settings.resolver";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
@@ -39,6 +40,7 @@ import { TitleListService } from "./title-list.service";
         LibraryScanScheduler,
         LibraryScanService,
         LibraryService,
+        MediaFileResolver,
         MetadataCandidateResolver,
         MetadataSettingsResolver,
         SeasonResolver,

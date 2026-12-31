@@ -10,7 +10,7 @@ import type { GQLLibraryType } from "@src/graphql.generated";
 import { type ReactNode, useId, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 
-import { metadataStatusMessageDescriptorMap } from "../enums/MetadataStatusChip";
+import { metadataStatusMessageDescriptorMap } from "../enums/MetadataStatus";
 import { titleTypeMessageDescriptorMap } from "../enums/TitleType";
 import { videoQualityMessageDescriptorMap } from "../enums/VideoQuality";
 import type { GQLTitleGenresQuery, GQLTitleGenresQueryVariables } from "./TitlesToolbar.generated";

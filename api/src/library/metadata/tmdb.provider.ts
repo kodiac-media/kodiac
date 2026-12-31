@@ -12,7 +12,8 @@ const MAX_ATTEMPTS = 4;
 const DEFAULT_RETRY_SECONDS = 2;
 
 const locales: Record<Language, string> = { de: "de-DE", en: "en-US" };
-const imageSizes = { poster: "w780", backdrop: "w1280" };
+// The largest widths that TMDB offers besides the original
+const maxImageWidths = { poster: 780, backdrop: 1280 };
 
 // TMDB returns names like `Folge 5` for episodes without a translated name
 const PLACEHOLDER_EPISODE_NAME = /^(episode|folge) \d+$/i;
@@ -115,8 +116,11 @@ export class TmdbProvider extends MetadataProvider {
         };
     }
 
-    getImageUrl(path: string, type: "poster" | "backdrop"): string {
-        return `${this.config.tmdb.imageUrl}/${imageSizes[type]}${path}`;
+    getImageUrl(path: string, type: "poster" | "backdrop", width: number): string {
+        const maxWidth = maxImageWidths[type];
+        // The original has several megabytes
+        const size = width > maxWidth ? "original" : `w${maxWidth}`;
+        return `${this.config.tmdb.imageUrl}/${size}${path}`;
     }
 
     private async search(path: string, { name, language, ...params }: { name: string; language: Language } & Record<string, string | number>) {

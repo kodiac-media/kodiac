@@ -81,8 +81,10 @@ export class TitleImagesController {
         const imgproxyPath = this.imgproxyService
             .builder()
             .resize(ResizingType.FIT, width)
+            // Without it, imgproxy compresses AVIF much more
+            .quality()
             .format(accept?.includes("image/avif") ? AVIF : Extension.WEBP)
-            .generateUrl(this.metadataProvider.getImageUrl(path, type));
+            .generateUrl(this.metadataProvider.getImageUrl(path, type, width));
         const image = await fetch(this.imgproxyService.getSignedUrl(imgproxyPath), { signal: AbortSignal.timeout(TIMEOUT_MS) });
         if (!image.ok || !image.body) {
             this.logger.error(`imgproxy responded with ${image.status} for the ${type} ${path}`);

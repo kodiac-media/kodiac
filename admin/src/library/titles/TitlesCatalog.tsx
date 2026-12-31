@@ -5,7 +5,7 @@ import { styled } from "@mui/material/styles";
 import { contextMenuArea } from "@src/common/ActionsMenu";
 import { useEffect, useRef } from "react";
 
-import { MetadataStatus } from "../enums/MetadataStatusChip";
+import { MetadataStatus } from "../enums/MetadataStatus";
 import { VideoQuality } from "../enums/VideoQuality";
 import { TitleActionsMenu } from "./TitleActionsMenu";
 import type { TitlesViewProps } from "./TitlesList";
@@ -70,7 +70,7 @@ function Tile({ title, onRefresh, onMatch }: TileProps) {
                     </Typography>
                 </Texts>
                 <Menu>
-                    <TitleActionsMenu title={title} onRefresh={onRefresh} onMatch={onMatch} />
+                    <TitleActionsMenu onRefresh={onRefresh && (() => onRefresh(title))} onMatch={() => onMatch(title)} />
                 </Menu>
             </Caption>
         </div>

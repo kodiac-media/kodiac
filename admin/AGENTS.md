@@ -14,6 +14,8 @@ Use these from `src/common/` on every page:
 - `feedback/useFeedbackSnackbar`: every snackbar after an action. `showError` is for a caught error, `showFailure` for a request that succeeds but reports a problem.
 - `feedback/apiError`: `ApiErrorReason` shows the reason of any caught error, instead of `error.message`.
 - `SearchField`: every search outside of a `DataGridToolbar`. It searches while typing, without a button.
+- `ExpandableText`: long texts outside of forms. Shows three lines and "Show more".
+- `InfoTooltip`: explanation of a section, as an icon after the title of its `FieldSet`.
 - `RelativeTime`: times such as "2 hours ago".
 
 Requests that show their error in a snackbar or dialog set `context: LocalErrorScopeApolloContext`, otherwise the global error dialog opens too.
@@ -54,7 +56,7 @@ If you add a building block, add it here.
 ## Object page
 
 - Edit an object on its page, never in a dialog. A dialog is fine for a single choice, such as an image.
-- On the right of the header: `ActionsMenu` with the same actions as the row, then `SaveBoundarySaveButton` inside `SaveBoundary`. The save button is only on tabs with a form, and there is only one.
+- On the right of the header: `ActionsMenu hasLabel` ("More actions" next to the three dots) with the same actions as the row, then `SaveBoundarySaveButton` inside `SaveBoundary`. The save button is only on tabs with a form, and there is only one.
 - Tabs are `RouterTabs`: content first, settings last. Never tabs inside tabs. Local tabs are only allowed inside forms, for example for languages.
 - One tab with settings is called "Settings". If there are several, name them after their content.
 - No tab bar if there is only one tab. A tab doesn't have the same name as a section inside it.

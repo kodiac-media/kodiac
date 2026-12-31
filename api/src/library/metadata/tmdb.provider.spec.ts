@@ -145,4 +145,10 @@ describe("TmdbProvider", () => {
         respond = () => ({ status: 503 });
         await expect(provider.isTokenValid("token")).rejects.toThrow("503");
     });
+
+    it("uses the original image only if the smaller one is not wide enough", () => {
+        expect(provider.getImageUrl("/a.jpg", "backdrop", 1200)).toBe("https://images.example.com/w1280/a.jpg");
+        expect(provider.getImageUrl("/a.jpg", "backdrop", 1920)).toBe("https://images.example.com/original/a.jpg");
+        expect(provider.getImageUrl("/a.jpg", "poster", 1080)).toBe("https://images.example.com/original/a.jpg");
+    });
 });

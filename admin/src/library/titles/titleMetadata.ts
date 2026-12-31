@@ -1,5 +1,7 @@
 import { gql } from "@apollo/client";
 
+import { titleBackdropFragment } from "./TitleHead";
+
 /** Contains everything that changes when the metadata is loaded again. */
 export const titleMetadataFragment = gql`
     fragment TitleMetadata on Title {
@@ -8,8 +10,11 @@ export const titleMetadataFragment = gql`
         name(language: $language)
         year
         originalName
+        overview(language: $language)
+        runtimeMinutes
         metadataStatus
         posterUrl(width: 320)
+        ...TitleBackdrop
         translations {
             id
             language
@@ -19,6 +24,7 @@ export const titleMetadataFragment = gql`
             lockedFields
         }
     }
+    ${titleBackdropFragment}
 `;
 
 export const refreshTitleMutation = gql`

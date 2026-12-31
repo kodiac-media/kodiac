@@ -1,12 +1,11 @@
 import { gql, useQuery } from "@apollo/client";
 import type { GridColDef } from "@dextinity/admin";
 import { DataGrid } from "@mui/x-data-grid";
-import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum";
 import { MonospaceText } from "@src/common/MonospaceText";
-import type { GQLMediaFileProblem } from "@src/graphql.generated";
 import { useMemo } from "react";
-import { defineMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
+import { MediaFileProblem } from "../enums/MediaFileProblem";
 import type { GQLProblemFilesGridItemFragment, GQLProblemFilesGridQuery, GQLProblemFilesGridQueryVariables } from "./ProblemFilesGrid.generated";
 
 const problemFilesQuery = gql`
@@ -24,14 +23,6 @@ const problemFilesQuery = gql`
         problem
     }
 `;
-
-const { Component: MediaFileProblem } = createTranslatableEnum<GQLMediaFileProblem>({
-    notRecognized: defineMessage({
-        id: "library.mediaFileProblem.notRecognized",
-        defaultMessage: "No title or episode number found in the path",
-    }),
-    unreadable: defineMessage({ id: "library.mediaFileProblem.unreadable", defaultMessage: "The file is damaged or not a video" }),
-});
 
 export function ProblemFilesGrid({ libraryId }: { libraryId: string }) {
     const intl = useIntl();

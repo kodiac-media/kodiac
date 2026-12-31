@@ -57,5 +57,6 @@ export abstract class MetadataProvider {
     abstract getSeries(id: string): Promise<TitleMetadata | null>;
     abstract getSeason(seriesId: string, season: number): Promise<SeasonMetadata | null>;
 
-    abstract getImageUrl(path: string, type: "poster" | "backdrop"): string;
+    /** Returns an image that is at least `width` pixels wide, if there is one */
+    abstract getImageUrl(path: string, type: "poster" | "backdrop", width: number): string;
 }
