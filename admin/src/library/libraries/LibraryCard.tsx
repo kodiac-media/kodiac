@@ -78,7 +78,6 @@ function LibraryMenu({ library: { id, name, type, titleCount, scanStatus, banner
     return (
         <>
             <ActionsMenu
-                onCard
                 actions={[
                     {
                         label: <FormattedMessage {...messages.edit} />,
