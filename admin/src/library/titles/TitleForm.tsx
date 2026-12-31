@@ -4,6 +4,7 @@ import { queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@de
 import { Tab, Tabs } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
+import { InfoTooltip } from "@src/common/InfoTooltip";
 import { QueryError } from "@src/common/QueryError";
 import type { GQLLanguage, GQLTranslatedField } from "@src/graphql.generated";
 import type { FormApi } from "final-form";
@@ -125,9 +126,16 @@ export function TitleForm({ id }: { id: string }) {
                 <>
                     {saveConflict.dialogs}
                     <FieldSet
-                        title={<FormattedMessage id="library.titleForm.texts" defaultMessage="Texts" />}
-                        supportText={
-                            <FormattedMessage id="library.titleForm.texts.support" defaultMessage="Loaded from TMDB. Scans keep manual changes." />
+                        title={
+                            <>
+                                <FormattedMessage id="library.titleForm.texts" defaultMessage="Texts" />
+                                <InfoTooltip>
+                                    <FormattedMessage
+                                        id="library.titleForm.texts.info"
+                                        defaultMessage="Title and description come from TMDB. Scans and “Reload metadata” only update texts that were not changed manually. A cleared field is loaded from TMDB again."
+                                    />
+                                </InfoTooltip>
+                            </>
                         }
                         initiallyExpanded
                     >

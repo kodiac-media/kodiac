@@ -115,29 +115,29 @@ export function TitlePage({ id }: { id: string }) {
                             <MetadataSourceMissingAlert sx={{ marginBottom: 4 }} />
                         ))}
                     <TitleHead title={title} language={language} />
-                    <RouterTabs>
-                        <RouterTab
-                            path=""
-                            label={
-                                isMovie ? (
-                                    <FormattedMessage id="library.title.files" defaultMessage="Files" />
-                                ) : (
-                                    <FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />
-                                )
-                            }
-                        >
-                            {isMovie ? <MovieFiles files={title.files} /> : <EpisodeFiles seasons={title.seasons} />}
-                        </RouterTab>
-                        <RouterTab
-                            forceRender
-                            path={DETAILS_PATH}
-                            label={<FormattedMessage id="library.titlePage.details" defaultMessage="Details" />}
-                        >
-                            <DetailsContent>
+                    <TabsArea>
+                        <RouterTabs>
+                            <RouterTab
+                                path=""
+                                label={
+                                    isMovie ? (
+                                        <FormattedMessage id="library.title.files" defaultMessage="Files" />
+                                    ) : (
+                                        <FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />
+                                    )
+                                }
+                            >
+                                {isMovie ? <MovieFiles files={title.files} /> : <EpisodeFiles seasons={title.seasons} />}
+                            </RouterTab>
+                            <RouterTab
+                                forceRender
+                                path={DETAILS_PATH}
+                                label={<FormattedMessage id="library.titlePage.details" defaultMessage="Details" />}
+                            >
                                 <TitleForm id={id} />
-                            </DetailsContent>
-                        </RouterTab>
-                    </RouterTabs>
+                            </RouterTab>
+                        </RouterTabs>
+                    </TabsArea>
                 </StackMainContent>
                 {isMatching && <TitleMatchDialog title={title} onClose={() => setIsMatching(false)} onMatched={refetch} />}
             </SaveBoundary>
@@ -145,9 +145,9 @@ export function TitlePage({ id }: { id: string }) {
     );
 }
 
-// Leaves enough space below the form to scroll it to the top of the window
-const DetailsContent = styled("div")({
-    minHeight: "calc(100vh - 270px)",
+// Files and forms at the end of the page can be scrolled up from the edge of the window
+const TabsArea = styled("div")({
+    paddingBottom: "25vh",
 });
 
 interface MetadataProblemAlertProps {

@@ -15,6 +15,7 @@ Use these from `src/common/` on every page:
 - `feedback/apiError`: `ApiErrorReason` shows the reason of any caught error, instead of `error.message`.
 - `SearchField`: every search outside of a `DataGridToolbar`. It searches while typing, without a button.
 - `ExpandableText`: long texts outside of forms. Shows three lines and "Show more".
+- `InfoTooltip`: explanation of a section, as an icon after the title of its `FieldSet`.
 - `RelativeTime`: times such as "2 hours ago".
 
 Requests that show their error in a snackbar or dialog set `context: LocalErrorScopeApolloContext`, otherwise the global error dialog opens too.

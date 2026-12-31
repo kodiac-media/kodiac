@@ -38,6 +38,9 @@ export const titleHeadFragment = gql`
     ${titleBackdropFragment}
 `;
 
+// Loads twice the displayed width on large screens, because the scaled-down image looks sharper there
+const bannerSizes = "(min-width: 900px) 200vw, 100vw";
+
 interface TitleHeadProps {
     title: GQLTitleHeadFragment;
     language: string;
@@ -55,7 +58,7 @@ export function TitleHead({ title, language }: TitleHeadProps) {
                 <Banner
                     src={backdropUrl}
                     srcSet={`${backdropUrl} 1200w, ${title.backdropUrl2048} 2048w, ${title.backdropUrl2560} 2560w, ${title.backdropUrl3840} 3840w`}
-                    sizes="100vw"
+                    sizes={bannerSizes}
                     alt=""
                 />
             )}
