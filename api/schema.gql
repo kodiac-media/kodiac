@@ -328,8 +328,23 @@ type EntityInfo {
 type Episode {
   """Date in the format `YYYY-MM-DD`"""
   airDate: String
+
+  """
+  Scene images in the metadata source, the best rated ones first. `null` if the series has no entry there.
+  """
+  availableStills: [TitleImage!]
   files: [MediaFile!]!
   id: ID!
+
+  """
+  Whether the scene image was chosen manually and is therefore not overwritten by the metadata source
+  """
+  isStillLocked: Boolean!
+
+  """
+  Whether the scene image was uploaded instead of coming from the metadata source
+  """
+  isStillUploaded: Boolean!
 
   """Falls back to English"""
   name(language: Language! = en): String
@@ -344,6 +359,13 @@ type Episode {
   stillUrl(width: Int!): String
   translations: [EpisodeTranslation!]!
   updatedAt: DateTime!
+}
+
+input EpisodeStillUpdateInput {
+  """
+  `path` of an available image. Uses the image from the metadata source if empty.
+  """
+  path: String
 }
 
 type EpisodeTranslation {
@@ -761,6 +783,9 @@ type Mutation {
   updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
   updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput! = {}): DamSettings!
   updateEpisode(id: ID!, input: EpisodeUpdateInput!): Episode!
+
+  """Scans keep a chosen image"""
+  updateEpisodeStill(id: ID!, input: EpisodeStillUpdateInput!): Episode!
   updateGeneralSettings(input: GeneralSettingsInput!): GeneralSettings!
 
   """Starts a scan if the type or folders change"""
@@ -1572,7 +1597,7 @@ type TitleImage {
   """Of the original"""
   height: Int!
 
-  """Whether the title uses the image"""
+  """Whether the image is in use"""
   isCurrent: Boolean!
 
   """ISO 639-1 code of the text in the image, `null` without text"""

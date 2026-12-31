@@ -77,6 +77,8 @@ export abstract class MetadataProvider {
     abstract getMovieImages(id: string): Promise<TitleImages | null>;
     abstract getSeriesImages(id: string): Promise<TitleImages | null>;
 
+    abstract getEpisodeImages(seriesId: string, season: number, episode: number): Promise<TitleImage[] | null>;
+
     /** Returns an image that is at least `width` pixels wide, if there is one */
     abstract getImageUrl(path: string, type: ImageType, width: number): string;
 }

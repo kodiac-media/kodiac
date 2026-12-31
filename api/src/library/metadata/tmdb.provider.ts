@@ -171,6 +171,11 @@ export class TmdbProvider extends MetadataProvider {
         return this.getImages(`/tv/${encodeURIComponent(id)}`);
     }
 
+    async getEpisodeImages(seriesId: string, season: number, episode: number): Promise<TitleImage[] | null> {
+        const images = await this.get<{ stills: TmdbImage[] }>(`/tv/${encodeURIComponent(seriesId)}/season/${season}/episode/${episode}/images`, {});
+        return images && images.stills.map(mapImage);
+    }
+
     getImageUrl(path: string, type: ImageType, width: number): string {
         const availableWidth = imageWidths[type].find((imageWidth) => imageWidth >= width);
         return `${this.config.tmdb.imageUrl}/${availableWidth ? `w${availableWidth}` : "original"}${path}`;
@@ -232,10 +237,7 @@ export class TmdbProvider extends MetadataProvider {
 
         // Popular titles have hundreds of images in other languages
         const usedLanguages: (string | null)[] = [null, title.original_language, ...languages];
-        const mapImages = (all: TmdbImage[]): TitleImage[] =>
-            all
-                .filter(({ iso_639_1 }) => usedLanguages.includes(iso_639_1))
-                .map(({ file_path, iso_639_1, width, height }) => ({ path: file_path, language: iso_639_1, width, height }));
+        const mapImages = (all: TmdbImage[]): TitleImage[] => all.filter(({ iso_639_1 }) => usedLanguages.includes(iso_639_1)).map(mapImage);
         return { posters: mapImages(images.posters), backdrops: mapImages(images.backdrops) };
     }
 
@@ -282,6 +284,10 @@ export class TmdbProvider extends MetadataProvider {
     private async getToken(): Promise<string | null | undefined> {
         return (await this.settingsService.get()).tmdbAccessToken;
     }
+}
+
+function mapImage({ file_path, iso_639_1, width, height }: TmdbImage): TitleImage {
+    return { path: file_path, language: iso_639_1, width, height };
 }
 
 function mapLanguages<T>(callback: (language: Language) => T): Record<Language, T> {

@@ -1,12 +1,10 @@
 import { gql } from "@apollo/client";
-import { Button } from "@dextinity/admin";
 import { Image } from "@dextinity/admin-icons";
-import { styled } from "@mui/material/styles";
 import { FormattedMessage } from "react-intl";
 
 import { Fact } from "../Facts";
 import { useGenreNames } from "../useGenreNames";
-import { MediaHead } from "./MediaHead";
+import { BannerButton, MediaHead } from "./MediaHead";
 import { Runtime } from "./Runtime";
 import type { GQLTitleHeadFragment } from "./TitleHead.generated";
 
@@ -50,9 +48,9 @@ export function TitleHead({ title, onChangeImages }: TitleHeadProps) {
         <MediaHead
             bannerUrls={{ 1200: backdropUrl, 2048: title.backdropUrl2048, 2560: title.backdropUrl2560, 3840: title.backdropUrl3840 }}
             bannerAction={
-                <ChangeImagesButton variant="textLight" startIcon={<Image />} onClick={onChangeImages}>
+                <BannerButton variant="textLight" startIcon={<Image />} onClick={onChangeImages}>
                     <FormattedMessage id="library.titleActions.changeImages" defaultMessage="Change images" />
-                </ChangeImagesButton>
+                </BannerButton>
             }
             posterUrl={posterUrl}
             facts={
@@ -87,9 +85,3 @@ export function TitleHead({ title, onChangeImages }: TitleHeadProps) {
         />
     );
 }
-
-const ChangeImagesButton = styled(Button)({
-    // Readable on every image
-    backgroundColor: "rgba(0, 0, 0, 0.6)",
-    "&:hover": { backgroundColor: "rgba(0, 0, 0, 0.8)" },
-});

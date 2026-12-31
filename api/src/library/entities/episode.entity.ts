@@ -22,7 +22,7 @@ import { Season } from "./season.entity";
 @ObjectType()
 @Unique({ properties: ["season", "number"] })
 export class Episode extends BaseEntity {
-    [OptionalProps]?: "updatedAt";
+    [OptionalProps]?: "isStillLocked" | "updatedAt";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -45,6 +45,10 @@ export class Episode extends BaseEntity {
 
     @Property({ columnType: "text", nullable: true })
     stillPath?: string | null;
+
+    @Property({ columnType: "boolean" })
+    @Field({ description: "Whether the scene image was chosen manually and is therefore not overwritten by the metadata source" })
+    isStillLocked: boolean = false;
 
     @OneToMany(() => EpisodeTranslation, (translation) => translation.episode)
     translations = new Collection<EpisodeTranslation>(this);

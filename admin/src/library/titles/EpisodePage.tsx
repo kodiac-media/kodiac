@@ -11,24 +11,25 @@ import {
     Tooltip,
     useStackSwitchApi,
 } from "@dextinity/admin";
-import { ArrowLeft, ArrowRight } from "@dextinity/admin-icons";
+import { ArrowLeft, ArrowRight, Image } from "@dextinity/admin-icons";
 import { IconButton } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
-import { type ReactElement, useEffect } from "react";
+import { type ReactElement, useEffect, useState } from "react";
 import { defineMessages, FormattedDate, FormattedMessage, useIntl } from "react-intl";
 import { useLocation } from "react-router-dom";
 
 import { Fact } from "../Facts";
+import { EpisodeActionsMenu } from "./EpisodeActionsMenu";
 import { EpisodeForm, episodeFormFragment } from "./EpisodeForm";
+import { EpisodeImageDialog, episodeStillFragment } from "./EpisodeImageDialog";
 import type { GQLEpisodePageQuery, GQLEpisodePageQueryVariables } from "./EpisodePage.generated";
 import { formatEpisodeCode } from "./formatEpisodeCode";
 import { getEpisodeName } from "./getEpisodeName";
 import { mediaFileFragment, MediaFiles } from "./MediaFiles";
-import { MediaHead } from "./MediaHead";
+import { BannerButton, MediaHead } from "./MediaHead";
 import { Runtime } from "./Runtime";
-import { TabsArea } from "./TabsArea";
 
 const DETAILS_PATH = "/details";
 /** Includes the path that `SaveBoundary` adds */
@@ -41,10 +42,7 @@ const episodePageQuery = gql`
             number
             airDate
             runtimeMinutes
-            stillUrl(width: 1200)
-            stillUrl2048: stillUrl(width: 2048)
-            stillUrl2560: stillUrl(width: 2560)
-            stillUrl3840: stillUrl(width: 3840)
+            ...EpisodeStill
             ...EpisodeForm
             files {
                 ...MediaFileDetails
@@ -65,6 +63,7 @@ const episodePageQuery = gql`
             }
         }
     }
+    ${episodeStillFragment}
     ${episodeFormFragment}
     ${mediaFileFragment}
 `;
@@ -84,6 +83,8 @@ export function EpisodePage({ id }: { id: string }) {
         fetchPolicy: "cache-and-network",
     });
     const isDetailsTab = useLocation().pathname.endsWith(DETAILS_PATH);
+
+    const [isChangingImage, setIsChangingImage] = useState(false);
 
     // The list of episodes is often scrolled down when an episode is opened
     useEffect(() => {
@@ -128,13 +129,24 @@ export function EpisodePage({ id }: { id: string }) {
                                 id={episodeIds[index + 1]}
                                 isDetailsTab={isDetailsTab}
                             />
+                            <EpisodeActionsMenu hasLabel onChangeImage={() => setIsChangingImage(true)} />
                             {isDetailsTab && <SaveBoundarySaveButton />}
                         </>
                     }
                 />
                 <StackMainContent>
                     <MediaHead
-                        bannerUrls={{ 1200: episode.stillUrl, 2048: episode.stillUrl2048, 2560: episode.stillUrl2560, 3840: episode.stillUrl3840 }}
+                        bannerUrls={{
+                            1200: episode.stillUrl1200,
+                            2048: episode.stillUrl2048,
+                            2560: episode.stillUrl2560,
+                            3840: episode.stillUrl3840,
+                        }}
+                        bannerAction={
+                            <BannerButton variant="textLight" startIcon={<Image />} onClick={() => setIsChangingImage(true)}>
+                                <FormattedMessage id="library.episodeActions.changeImage" defaultMessage="Change image" />
+                            </BannerButton>
+                        }
                         posterUrl={season.title.posterUrl}
                         facts={
                             <>
@@ -153,21 +165,20 @@ export function EpisodePage({ id }: { id: string }) {
                         }
                         overview={overview}
                     />
-                    <TabsArea>
-                        <RouterTabs>
-                            <RouterTab path="" label={<FormattedMessage id="library.title.files" defaultMessage="Files" />}>
-                                <MediaFiles files={files} />
-                            </RouterTab>
-                            <RouterTab
-                                forceRender
-                                path={DETAILS_PATH}
-                                label={<FormattedMessage id="library.titlePage.details" defaultMessage="Details" />}
-                            >
-                                <EpisodeForm episode={episode} onReload={refetch} />
-                            </RouterTab>
-                        </RouterTabs>
-                    </TabsArea>
+                    <RouterTabs>
+                        <RouterTab path="" label={<FormattedMessage id="library.title.files" defaultMessage="Files" />}>
+                            <MediaFiles files={files} />
+                        </RouterTab>
+                        <RouterTab
+                            forceRender
+                            path={DETAILS_PATH}
+                            label={<FormattedMessage id="library.titlePage.details" defaultMessage="Details" />}
+                        >
+                            <EpisodeForm episode={episode} onReload={refetch} />
+                        </RouterTab>
+                    </RouterTabs>
                 </StackMainContent>
+                {isChangingImage && <EpisodeImageDialog episode={{ id, name: fullName }} onClose={() => setIsChangingImage(false)} />}
             </SaveBoundary>
         </StackPageTitle>
     );

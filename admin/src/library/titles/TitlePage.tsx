@@ -24,7 +24,6 @@ import { MetadataSourceMissingAlert } from "../MetadataSourceMissingAlert";
 import { EpisodeList, episodeListItemFragment } from "./EpisodeList";
 import { EpisodePage } from "./EpisodePage";
 import { mediaFileFragment, MediaFiles } from "./MediaFiles";
-import { TabsArea } from "./TabsArea";
 import { TitleActionsMenu } from "./TitleActionsMenu";
 import { TitleForm } from "./TitleForm";
 import { TitleHead, titleHeadFragment } from "./TitleHead";
@@ -147,29 +146,23 @@ function TitleOverview({ title, isMetadataSourceConfigured, onReload }: TitleOve
                         <MetadataSourceMissingAlert sx={{ marginBottom: 4 }} />
                     ))}
                 <TitleHead title={title} onChangeImages={() => setIsChangingImages(true)} />
-                <TabsArea>
-                    <RouterTabs>
-                        <RouterTab
-                            path=""
-                            label={
-                                isMovie ? (
-                                    <FormattedMessage id="library.title.files" defaultMessage="Files" />
-                                ) : (
-                                    <FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />
-                                )
-                            }
-                        >
-                            {isMovie ? <MediaFiles files={title.files} /> : <EpisodeList seasons={title.seasons} />}
-                        </RouterTab>
-                        <RouterTab
-                            forceRender
-                            path={DETAILS_PATH}
-                            label={<FormattedMessage id="library.titlePage.details" defaultMessage="Details" />}
-                        >
-                            <TitleForm id={title.id} />
-                        </RouterTab>
-                    </RouterTabs>
-                </TabsArea>
+                <RouterTabs>
+                    <RouterTab
+                        path=""
+                        label={
+                            isMovie ? (
+                                <FormattedMessage id="library.title.files" defaultMessage="Files" />
+                            ) : (
+                                <FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />
+                            )
+                        }
+                    >
+                        {isMovie ? <MediaFiles files={title.files} /> : <EpisodeList seasons={title.seasons} />}
+                    </RouterTab>
+                    <RouterTab forceRender path={DETAILS_PATH} label={<FormattedMessage id="library.titlePage.details" defaultMessage="Details" />}>
+                        <TitleForm id={title.id} />
+                    </RouterTab>
+                </RouterTabs>
             </StackMainContent>
             {isChangingImages && <TitleImagesDialog title={title} onClose={() => setIsChangingImages(false)} />}
             {isMatching && <TitleMatchDialog title={title} onClose={() => setIsMatching(false)} onMatched={onReload} />}

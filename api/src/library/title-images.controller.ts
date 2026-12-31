@@ -35,7 +35,14 @@ const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
 // `IMGPROXY_MAX_SRC_RESOLUTION`
 const MAX_UPLOAD_PIXELS = 70_000_000;
 const uploadTypes = ["jpg", "png", "webp"];
+const imageTypes = { ...TitleImageType, still: "still" } as const satisfies Record<string, ImageType>;
 const allowedWidths = [...dextinityConfig.images.imageSizes, ...dextinityConfig.images.deviceSizes];
+
+interface UploadedImage {
+    buffer: Buffer;
+}
+
+const uploadInterceptor = FileInterceptor("file", { limits: { fileSize: MAX_UPLOAD_SIZE, files: 1 } });
 
 @Controller("title-images")
 @RequiredPermission(["library"], { skipScopeCheck: true })
@@ -49,7 +56,7 @@ export class TitleImagesController {
 
     @Get("candidates/:type/:file/:width")
     async candidateImage(
-        @Param("type", new ParseEnumPipe(TitleImageType)) type: TitleImageType,
+        @Param("type", new ParseEnumPipe(imageTypes)) type: ImageType,
         @Param("file") file: string,
         @Param("width", ParseIntPipe) width: number,
         @Res() response: Response,
@@ -89,19 +96,35 @@ export class TitleImagesController {
     @Put(":id/:type")
     @HttpCode(204)
     @AffectedEntity(Title)
-    @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_UPLOAD_SIZE, files: 1 } }))
+    @UseInterceptors(uploadInterceptor)
     async uploadImage(
         @Param("id", ParseUUIDPipe) id: string,
         @Param("type", new ParseEnumPipe(TitleImageType)) type: TitleImageType,
-        @UploadedFile() file: { buffer: Buffer } | undefined,
+        @UploadedFile() file: UploadedImage | undefined,
     ): Promise<void> {
+        const path = await this.storeUploaded(file);
+        const title = await this.entityManager.findOneOrFail(Title, id);
+        title.chooseImage(type, path);
+        await this.entityManager.flush();
+    }
+
+    @Put("episodes/:id/still")
+    @HttpCode(204)
+    @AffectedEntity(Episode)
+    @UseInterceptors(uploadInterceptor)
+    async uploadEpisodeImage(@Param("id", ParseUUIDPipe) id: string, @UploadedFile() file: UploadedImage | undefined): Promise<void> {
+        const stillPath = await this.storeUploaded(file);
+        const episode = await this.entityManager.findOneOrFail(Episode, id);
+        this.entityManager.assign(episode, { stillPath, isStillLocked: true });
+        await this.entityManager.flush();
+    }
+
+    private async storeUploaded(file: UploadedImage | undefined): Promise<string> {
         const image = file && probe.sync(file.buffer);
         if (!image || !uploadTypes.includes(image.type) || image.width * image.height > MAX_UPLOAD_PIXELS) {
             throw new BadRequestException("Unsupported image");
         }
-        const title = await this.entityManager.findOneOrFail(Title, id);
-        title.chooseImage(type, await this.titleImageStorageService.storeUploaded(file.buffer, { extension: image.type, contentType: image.mime }));
-        await this.entityManager.flush();
+        return this.titleImageStorageService.storeUploaded(file.buffer, { extension: image.type, contentType: image.mime });
     }
 
     private async sendStoredImage(

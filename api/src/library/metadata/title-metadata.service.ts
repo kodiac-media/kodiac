@@ -52,7 +52,11 @@ export class TitleMetadataService {
     }
 
     async match(title: Title, metadataId: string): Promise<void> {
-        await this.entityManager.fork().nativeUpdate(
+        const em = this.entityManager.fork();
+        if (metadataId !== title.metadataId) {
+            await unlockStills(em, title);
+        }
+        await em.nativeUpdate(
             Title,
             { id: title.id },
             {
@@ -96,6 +100,19 @@ export class TitleMetadataService {
             throw new Error("The title has no entry in the metadata source");
         }
         return type === TitleImageType.poster ? metadata.posterPath : metadata.backdropPath;
+    }
+
+    /** Returns `null` if the series has no entry in the metadata source. */
+    async getStills(episode: Episode): Promise<TitleImage[] | null> {
+        const { metadataId, season } = await getPlace(episode);
+        return metadataId ? ((await this.metadataProvider.getEpisodeImages(metadataId, season, episode.number)) ?? []) : null;
+    }
+
+    /** Returns the scene image that the metadata source uses for the episode. */
+    async getDefaultStillPath(episode: Episode): Promise<string | null> {
+        const { metadataId, season } = await getPlace(episode);
+        const metadata = metadataId ? await this.metadataProvider.getSeason(metadataId, season) : null;
+        return metadata?.episodes.find(({ number }) => number === episode.number)?.stillPath ?? null;
     }
 
     private async logErrors(title: Title, load: () => Promise<void>, log?: WriteTaskLog): Promise<boolean> {
@@ -246,12 +263,28 @@ function applySeasonMetadata(em: EntityManager, season: Season, metadata: Season
         em.assign(episode, {
             airDate: episodeMetadata.airDate,
             runtimeMinutes: episodeMetadata.runtimeMinutes,
-            stillPath: episodeMetadata.stillPath,
         });
+        if (!episode.isStillLocked) {
+            episode.stillPath = episodeMetadata.stillPath;
+        }
         for (const language of languages) {
             applyTranslation(getOrCreateEpisodeTranslation(em, episode, language), episodeMetadata.translations[language]);
         }
     }
+}
+
+async function getPlace(episode: Episode): Promise<{ metadataId: string | null | undefined; season: number }> {
+    const season = await episode.season.loadOrFail({ populate: ["title"] });
+    return { metadataId: season.title.$.metadataId, season: season.number };
+}
+
+/** Scene images of the previous entry don't fit anymore, uploaded ones stay. */
+async function unlockStills(em: EntityManager, title: Title): Promise<void> {
+    const episodes = await em.find(Episode, { season: { title }, isStillLocked: true });
+    for (const episode of episodes) {
+        episode.isStillLocked = isUploadedImage(episode.stillPath);
+    }
+    await em.flush();
 }
 
 function getLogName({ detectedName, detectedYear }: Title): string {

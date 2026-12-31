@@ -1,35 +1,15 @@
-import { gql, useApolloClient } from "@apollo/client";
-import { LocalErrorScopeApolloContext } from "@dextinity/admin";
 import { useDextinityConfig } from "@dextinity/cms-admin";
-import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
-import type { GQLTitleImageType } from "@src/graphql.generated";
 import { type ReactNode, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { titleMetadataFragment } from "./titleMetadata";
-import type { GQLUploadedTitleQuery, GQLUploadedTitleQueryVariables } from "./useUploadTitleImage.generated";
-
-const uploadedTitleQuery = gql`
-    query UploadedTitle($id: ID!, $language: Language!) {
-        title(id: $id) {
-            ...TitleMetadata
-            lockedImages
-            uploadedImages
-        }
-    }
-    ${titleMetadataFragment}
-`;
-
-interface UseUploadTitleImageOptions {
-    titleId: string;
-    type: GQLTitleImageType;
-    onUploaded: () => void;
+interface UseUploadImageOptions {
+    /** Path of the image in the API, after `title-images/` */
+    path: string;
+    onUploaded: () => Promise<void>;
 }
 
-export function useUploadTitleImage({ titleId, type, onUploaded }: UseUploadTitleImageOptions) {
+export function useUploadImage({ path, onUploaded }: UseUploadImageOptions) {
     const { apiUrl } = useDextinityConfig();
-    const { language } = useAdminLanguage();
-    const client = useApolloClient();
     const [isUploading, setIsUploading] = useState(false);
     const [uploadError, setUploadError] = useState<ReactNode>();
 
@@ -39,19 +19,12 @@ export function useUploadTitleImage({ titleId, type, onUploaded }: UseUploadTitl
         try {
             const body = new FormData();
             body.append("file", file);
-            const response = await fetch(`${apiUrl}/title-images/${titleId}/${type}`, { method: "PUT", body });
+            const response = await fetch(`${apiUrl}/title-images/${path}`, { method: "PUT", body });
             if (!response.ok) {
                 setUploadError(<UploadErrorReason status={response.status} />);
                 return;
             }
-            // Updates the image everywhere in the admin
-            await client.query<GQLUploadedTitleQuery, GQLUploadedTitleQueryVariables>({
-                query: uploadedTitleQuery,
-                variables: { id: titleId, language },
-                context: LocalErrorScopeApolloContext,
-                fetchPolicy: "network-only",
-            });
-            onUploaded();
+            await onUploaded();
         } catch {
             setUploadError(<FormattedMessage id="common.apiError.unreachable" defaultMessage="The server could not be reached." />);
         } finally {

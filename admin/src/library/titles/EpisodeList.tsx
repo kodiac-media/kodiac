@@ -3,14 +3,18 @@ import { FieldSet, PrettyBytes, useStackSwitchApi } from "@dextinity/admin";
 import { Video } from "@dextinity/admin-icons";
 import { Stack, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
+import { contextMenuArea } from "@src/common/ActionsMenu";
 import { EditRowAction } from "@src/common/EditRowAction";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
 import { dynamicRangeLabels } from "../dynamicRangeLabels";
 import { VideoQuality } from "../enums/VideoQuality";
 import { normalizeLanguages } from "../streamLanguages";
+import { EpisodeActionsMenu } from "./EpisodeActionsMenu";
+import { EpisodeImageDialog } from "./EpisodeImageDialog";
 import type { GQLEpisodeListItemFragment } from "./EpisodeList.generated";
+import { formatEpisodeCode } from "./formatEpisodeCode";
 import { getEpisodeName } from "./getEpisodeName";
 import { NoFiles } from "./NoFiles";
 import { SeasonName } from "./SeasonName";
@@ -41,6 +45,9 @@ interface EpisodeListProps {
 }
 
 export function EpisodeList({ seasons }: EpisodeListProps) {
+    const intl = useIntl();
+    const [episodeToChangeImage, setEpisodeToChangeImage] = useState<{ id: string; name: string }>();
+
     if (seasons.length === 0) {
         return <NoFiles />;
     }
@@ -63,16 +70,31 @@ export function EpisodeList({ seasons }: EpisodeListProps) {
                 >
                     <List>
                         {episodes.map((episode) => (
-                            <EpisodeRow key={episode.id} episode={episode} />
+                            <EpisodeRow
+                                key={episode.id}
+                                episode={episode}
+                                onChangeImage={() =>
+                                    setEpisodeToChangeImage({
+                                        id: episode.id,
+                                        name: `${formatEpisodeCode(number, episode.number)} ${getEpisodeName(intl, episode)}`,
+                                    })
+                                }
+                            />
                         ))}
                     </List>
                 </FieldSet>
             ))}
+            {episodeToChangeImage && <EpisodeImageDialog episode={episodeToChangeImage} onClose={() => setEpisodeToChangeImage(undefined)} />}
         </Stack>
     );
 }
 
-function EpisodeRow({ episode: { id, number, name, airDate, stillUrl, files } }: { episode: GQLEpisodeListItemFragment }) {
+interface EpisodeRowProps {
+    episode: GQLEpisodeListItemFragment;
+    onChangeImage: () => void;
+}
+
+function EpisodeRow({ episode: { id, number, name, airDate, stillUrl, files }, onChangeImage }: EpisodeRowProps) {
     const intl = useIntl();
     const { activatePage } = useStackSwitchApi();
     const [file] = files;
@@ -81,7 +103,7 @@ function EpisodeRow({ episode: { id, number, name, airDate, stillUrl, files } }:
 
     return (
         // The pencil does the same for the keyboard
-        <Row onClick={() => activatePage("episode", id)}>
+        <Row {...contextMenuArea} onClick={() => activatePage("episode", id)}>
             <Still>{stillUrl ? <StillImage src={stillUrl} alt="" loading="lazy" /> : <Video color="disabled" />}</Still>
             <Name>
                 <Typography variant="subtitle1">{`${number}. ${getEpisodeName(intl, { name, number })}`}</Typography>
@@ -99,9 +121,11 @@ function EpisodeRow({ episode: { id, number, name, airDate, stillUrl, files } }:
             <Column label={<FormattedMessage id="library.title.size" defaultMessage="Size" />}>
                 <PrettyBytes value={files.reduce((sum, { size }) => sum + size, 0)} />
             </Column>
-            <div onClick={(event) => event.stopPropagation()}>
+            {/* Also stops clicks in the menu */}
+            <Actions onClick={(event) => event.stopPropagation()}>
                 <EditRowAction pageName="episode" id={id} />
-            </div>
+                <EpisodeActionsMenu onChangeImage={onChangeImage} />
+            </Actions>
         </Row>
     );
 }
@@ -157,6 +181,11 @@ const Name = styled("div")({
     flex: 1,
     minWidth: 0,
     overflowWrap: "anywhere",
+});
+
+const Actions = styled("div")({
+    display: "flex",
+    flexShrink: 0,
 });
 
 const ColumnRoot = styled("div")(({ theme }) => ({

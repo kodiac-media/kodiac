@@ -6,6 +6,8 @@ import { Config } from "@src/config/config";
 import { CONFIG } from "@src/config/config.module";
 
 import { EpisodeUpdateInput } from "./dto/episode.input";
+import { EpisodeStillUpdateInput } from "./dto/episode-still.input";
+import { TitleImage } from "./dto/title-image.object";
 import { Episode } from "./entities/episode.entity";
 import { EpisodeTranslation } from "./entities/episode-translation.entity";
 import { Language, TranslatedField } from "./entities/library.enums";
@@ -14,6 +16,7 @@ import { Season } from "./entities/season.entity";
 import { getImageUrl } from "./get-image-url";
 import { getOrCreateEpisodeTranslation, TitleMetadataService } from "./metadata/title-metadata.service";
 import { updateTranslations } from "./update-translations";
+import { isUploadedImage } from "./uploaded-image";
 
 @Resolver(() => Episode)
 @RequiredPermission(["library"], { skipScopeCheck: true })
@@ -53,6 +56,19 @@ export class EpisodeResolver {
         return this.entityManager.findOneOrFail(Episode, id);
     }
 
+    @Mutation(() => Episode, { description: "Scans keep a chosen image" })
+    @AffectedEntity(Episode)
+    async updateEpisodeStill(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("input", { type: () => EpisodeStillUpdateInput }) { path }: EpisodeStillUpdateInput,
+    ): Promise<Episode> {
+        const episode = await this.entityManager.findOneOrFail(Episode, id);
+        episode.stillPath = path || (await this.titleMetadataService.getDefaultStillPath(episode));
+        episode.isStillLocked = Boolean(path);
+        await this.entityManager.flush();
+        return episode;
+    }
+
     @ResolveField(() => String, { nullable: true, description: "Falls back to English" })
     async name(
         @Parent() episode: Episode,
@@ -77,6 +93,20 @@ export class EpisodeResolver {
     @ResolveField(() => String, { nullable: true, description: "Image of a scene" })
     stillUrl(@Parent() { id, stillPath }: Episode, @Args("width", { type: () => Int }) width: number): string | null {
         return getImageUrl(this.config, `episodes/${id}/still`, stillPath, width);
+    }
+
+    @ResolveField(() => Boolean, { description: "Whether the scene image was uploaded instead of coming from the metadata source" })
+    isStillUploaded(@Parent() { stillPath }: Episode): boolean {
+        return isUploadedImage(stillPath);
+    }
+
+    @ResolveField(() => [TitleImage], {
+        nullable: true,
+        description: "Scene images in the metadata source, the best rated ones first. `null` if the series has no entry there.",
+    })
+    async availableStills(@Parent() episode: Episode): Promise<TitleImage[] | null> {
+        const images = await this.titleMetadataService.getStills(episode);
+        return images && images.map((image) => ({ ...image, type: "still", isCurrent: image.path === episode.stillPath }));
     }
 
     @ResolveField(() => Season)

@@ -1,3 +1,4 @@
+import { Button } from "@dextinity/admin";
 import { Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { ExpandableText } from "@src/common/ExpandableText";
@@ -117,3 +118,9 @@ const Texts = styled("div")(({ theme }) => ({
     gap: theme.spacing(4),
     minWidth: 0,
 }));
+
+export const BannerButton = styled(Button)({
+    // Readable on every image
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    "&:hover": { backgroundColor: "rgba(0, 0, 0, 0.8)" },
+});
