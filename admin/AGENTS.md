@@ -1,0 +1,109 @@
+# Admin UI
+
+Read the section for the part you build. Labels in this file are the English `defaultMessage`, the German ones go into `lang/project/de.json`.
+
+## Building blocks
+
+Use these from `src/common/` on every page:
+
+- `PageHeader`: header of every page. `status` is for a badge, `actions` for buttons, `isTopLevel` for pages opened from the menu.
+- `EmptyState`: every empty list or page.
+- `EditRowAction` and `ActionsMenu`: end of a grid row. `ActionsMenu` is also for any other menu with three dots. "Delete" always comes last, in red.
+- `DeleteDialog`: every confirmation of a deletion. `onDelete` throws to keep the dialog open with the reason. Close it and call `showSuccess` yourself.
+- `feedback/useFeedbackSnackbar`: every snackbar after an action.
+- `feedback/apiError`: `ApiErrorReason` shows the reason of any caught error, instead of `error.message`.
+- `RelativeTime`: times such as "2 hours ago".
+
+Requests that show their error in a snackbar or dialog set `context: LocalErrorScopeApolloContext`, otherwise the global error dialog opens too.
+
+If you add a building block, add it here.
+
+## Structure
+
+- Levels as `StackPage`: list → object page → sub-object. The model is `src/library/libraries/LibrariesPage.tsx`.
+- Menu entries are in `src/common/MasterMenu.tsx`: related ones in `type: "collapsible"`, icons only on the top level, `requiredPermission` on the entry or group, paths in kebab-case.
+- Forms are in `StackMainContent`, a grid in a tab is in `FullHeightContent`, a grid that fills the page is in `StackMainContent fullHeight`.
+- "Add/Edit/Delete X" for objects, "Settings" for configuration without an object. Never "New", "Create" or "Configuration".
+
+### Page states
+
+- Loading: `<Loading behavior="fillPageHeight" />` for a page, `<Loading />` for an area, `Skeleton` for a cell. `CircularProgress` is only for the status of a process that runs on the server, such as a scan.
+- Empty: icon, title ("No libraries yet"), one sentence and the add button. Never an empty table.
+- Error: fills the content area while header and menu stay. Shows the reason, "Retry" and "Details".
+- Every `catch` shows the error or throws it again.
+- Show problems where they occur and only if there are any, not in a separate tab.
+
+## Lists
+
+- Toolbar (`DataGridToolbar`): `GridToolbarQuickFilter` and `GridFilterButton` on the left, filters in the URL. On the right, `ActionsMenu` if needed, then one `responsive` button "Add X".
+- Clicking a row opens the object. At the end of the row comes the pencil, then the menu with the three dots. Don't use an arrow.
+- Badges instead of checkmarks or raw values, at most 3 different values. Green is good, gray is off, orange needs attention, red is only for errors. Add a tooltip if the meaning is unclear.
+- Grids with server pagination pass `rowCount` from `useBufferedRowCount`. Otherwise the count is unknown while the next page loads, and the grid goes back to the first page.
+- No columns for IDs, indexes or sort keys. Truncate long texts and show the full text in a tooltip.
+
+## Add
+
+- Dialog with `useEditDialog`, title "Add X", only required fields. Everything else has a default.
+- After saving, the list stays open and loads again, with the snackbar "X “Name” added".
+
+## Object page
+
+- Edit an object on its page, never in a dialog. A dialog is fine for a single choice, such as an image.
+- On the right of the header: `ActionsMenu` with the same actions as the row, then `SaveBoundarySaveButton` inside `SaveBoundary`. The save button is only on tabs with a form, and there is only one.
+- Tabs are `RouterTabs`: content first, settings last. Never tabs inside tabs. Local tabs are only allowed inside forms, for example for languages.
+- One tab with settings is called "Settings". If there are several, name them after their content.
+- No tab bar if there is only one tab. A tab doesn't have the same name as a section inside it.
+
+## Forms
+
+- Group the fields in `FieldSet`s with a title.
+- Only Dextinity fields with `variant="horizontal" fullWidth`, also in dialogs. No `Box` for margins and no widths in pixels.
+- `helperText` explains a field. Warnings are an `Alert` at the top of the section. `placeholder` is only for examples.
+- Labels have no colon, no "(optional)" and no "Is …". Labels of switches are statements ("Allow transcoding"), not "Enabled" or "Disabled".
+- `Switch` if it changes the form, otherwise `Checkbox`.
+- `SecretField` for secrets. It shows a saved secret as dots.
+- Advanced settings have a good default and a technical effect, such as limits and timeouts. Put them in a collapsed section at the end, never nested. If one differs from its default, show that while the section is collapsed.
+
+## Dialogs
+
+- `Dialog` from `@dextinity/admin` with `DialogContent`, never the one from MUI.
+- The title is "Add X", a question ("Delete library “Movies”?") or a noun ("Files that could not be processed"). It names the object and never contains enum values.
+- "Cancel" on the left, one primary button on the right: "Save", "Apply" or another verb. Never "Yes", "No" or "OK". Dialogs that only inform have "Close". The primary button shows a loading state and is disabled while saving.
+- Escape, the X and a click outside cancel. Ask first if the form has changes.
+- Set the size with props: default, `maxWidth="md" fullWidth`, or `lg` for grids.
+
+### Delete
+
+- Say what is deleted with the object, with counts, and what stays if users could expect otherwise.
+- Use an `Alert` with `severity="warning"` only if users notice the effect immediately. Nobody has to type the name to confirm.
+- Confirm everything that cannot be undone, such as delete, clear and reset.
+- Removing an assignment is "Remove", not "Delete".
+
+## Snackbars
+
+Bottom right, always with the name of the object:
+
+| Kind    | Color | Duration | Content                           |
+| ------- | ----- | -------- | --------------------------------- |
+| Success | green | 5 s      | "Library “Movies” deleted"        |
+| Error   | red   | 10 s     | what failed, reason and "Details" |
+
+Errors inside a dialog are shown in the dialog, not in a snackbar.
+
+## Texts
+
+- Don't address the user ("you", "du", "Sie"). Buttons are verbs.
+- Sentence case in English. Counts use ICU plurals.
+- Use the `messages` of Dextinity for cancel, save, apply, close, delete and remove. Never define their IDs again.
+- No enum values, JSON or bare `error.message` in the UI.
+
+## Accessibility
+
+- Buttons with only an icon have a tooltip and the same text as `aria-label`.
+- Everything that works with the mouse also works with the keyboard.
+
+## Before the pull request
+
+- Test the loading, empty and error states.
+- Check a phone, a normal and a very wide window.
+- Add screenshots if the UI changes.

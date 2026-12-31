@@ -24,11 +24,7 @@ Self-hosted media server for movies, series and anime. Decisions and the order o
 
 ## Admin UI
 
-- Use the `PageHeader`, `EmptyState`, `EditRowAction` and `useSuccessSnackbar` from `admin/src/common/` on every page.
-- Open a list from the menu, and an object from the list. The object page shows its content in the first tab and its settings in the last one.
-- Add objects in a dialog. Edit them on their page, with the fields grouped in `FieldSet`s.
-- Show problems where they occur and only if there are any, not in a separate tab.
-- Use `SecretField` for secrets. It shows a saved secret as dots.
+Read `admin/AGENTS.md` before you add or change a page, list, form or dialog in the admin.
 
 ## Commands
 

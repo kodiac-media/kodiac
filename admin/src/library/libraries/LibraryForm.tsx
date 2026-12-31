@@ -1,7 +1,7 @@
 import { gql, useApolloClient, useQuery } from "@apollo/client";
 import { FieldSet, filterByFragment, FinalForm, Loading, SelectField, TextField, useFormApiRef } from "@dextinity/admin";
 import { queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
-import { useSuccessSnackbar } from "@src/common/feedback/useSuccessSnackbar";
+import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
 import type { GQLLibraryMutationErrorCode } from "@src/graphql.generated";
 import { FORM_ERROR } from "final-form";
 import isEqual from "lodash.isequal";
@@ -96,7 +96,7 @@ export function LibraryForm({ id }: { id?: string }) {
     const client = useApolloClient();
     const mode = id ? "edit" : "add";
     const formApiRef = useFormApiRef<FormValues>();
-    const showSuccess = useSuccessSnackbar();
+    const { showSuccess } = useFeedbackSnackbar();
 
     const { data, error, loading, refetch } = useQuery<GQLLibraryQuery, GQLLibraryQueryVariables>(
         libraryQuery,
@@ -135,7 +135,7 @@ export function LibraryForm({ id }: { id?: string }) {
         const { data } = await client.mutate<GQLCreateLibraryMutation, GQLCreateLibraryMutationVariables>({
             mutation: createLibraryMutation,
             variables: { input: { ...input, type } },
-            refetchQueries: ["LibrariesGrid"],
+            refetchQueries: ["LibrariesOverview"],
         });
         if (data?.createLibrary.library) {
             showSuccess(<FormattedMessage id="library.added" defaultMessage="Library “{name}” added" values={{ name: input.name }} />);

@@ -403,10 +403,21 @@ enum Language {
 }
 
 type Library {
+  """
+  Its backdrop is the banner. The chosen title, otherwise the last added one.
+  """
+  bannerTitle: Title
+
+  """At most 60 titles with a backdrop, the last added first"""
+  bannerTitles(search: String): [Title!]!
   createdAt: DateTime!
+
+  """Size of all files in bytes"""
+  fileSize: Float!
 
   """Relative to the media root"""
   folder: String!
+  hasChosenBanner: Boolean!
   id: ID!
   name: String!
   problemCount: Int!
@@ -662,6 +673,9 @@ type Mutation {
   updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
   updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput! = {}): DamSettings!
   updateLibrary(id: ID!, input: LibraryUpdateInput!): LibraryPayload!
+
+  """Without a title, the banner follows the last added title"""
+  updateLibraryBanner(id: ID!, titleId: ID): Library!
   updateMetadataSettings(input: MetadataSettingsInput!): UpdateMetadataSettingsPayload!
   updatePageTreeNode(id: ID!, input: PageTreeNodeUpdateInput!): PageTreeNode!
   updatePageTreeNodeCategory(category: String!, id: ID!): PageTreeNode!

@@ -1,4 +1,4 @@
-import { gql, useMutation, useQuery } from "@apollo/client";
+import { gql, useQuery } from "@apollo/client";
 import {
     Button,
     FullHeightContent,
@@ -22,11 +22,10 @@ import { LibraryScanStatusChip } from "../enums/LibraryScanStatusChip";
 import { LibraryType } from "../enums/LibraryType";
 import { TitlePage } from "../titles/TitlePage";
 import { TitlesGrid } from "../titles/TitlesGrid";
-import { scanLibraryMutation } from "./LibrariesGrid";
-import type { GQLScanLibraryMutation, GQLScanLibraryMutationVariables } from "./LibrariesGrid.generated";
 import { LibraryForm } from "./LibraryForm";
 import type { GQLLibraryPageItemFragment, GQLLibraryPageQuery, GQLLibraryPageQueryVariables } from "./LibraryPage.generated";
 import { ProblemFilesAlert } from "./ProblemFilesAlert";
+import { useScanLibrary } from "./useScanLibrary";
 
 const POLL_INTERVAL_MS = 2000;
 const SETTINGS_PATH = "/settings";
@@ -84,7 +83,7 @@ export function LibraryPage({ id }: { id: string }) {
 function LibraryOverview({ library }: { library: GQLLibraryPageItemFragment }) {
     const { id, name, type, scanStatus, scanError, problemCount } = library;
     const isSettingsTab = useLocation().pathname.endsWith(SETTINGS_PATH);
-    const [scan, { loading }] = useMutation<GQLScanLibraryMutation, GQLScanLibraryMutationVariables>(scanLibraryMutation, { variables: { id } });
+    const { scan, loading } = useScanLibrary({ id, name });
     const isScanning = scanStatus === "running";
 
     return (
@@ -96,7 +95,7 @@ function LibraryOverview({ library }: { library: GQLLibraryPageItemFragment }) {
                     isSettingsTab ? (
                         <SaveBoundarySaveButton />
                     ) : (
-                        <Button variant="secondary" startIcon={<Reload />} disabled={loading || isScanning} onClick={() => scan()}>
+                        <Button variant="secondary" startIcon={<Reload />} disabled={loading || isScanning} onClick={scan}>
                             <FormattedMessage id="library.scan" defaultMessage="Scan now" />
                         </Button>
                     )

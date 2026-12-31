@@ -1,4 +1,5 @@
 import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/outfit";
 import "@fontsource-variable/plus-jakarta-sans";
 
 import { ApolloProvider } from "@apollo/client";
@@ -14,6 +15,7 @@ import {
 import { css, Global } from "@emotion/react";
 import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
+import { FeedbackSnackbarProvider } from "@src/common/feedback/FeedbackSnackbarProvider";
 import type { GQLPermission } from "@src/graphql.generated";
 import {
     getClosestSupportedLanguageFromBrowserLanguages,
@@ -104,36 +106,38 @@ export function App() {
                             <LocalizationProvider adapterLocale={dateFnsLocale} dateAdapter={AdapterDateFns}>
                                 <DndProvider options={HTML5toTouch}>
                                     <SnackbarProvider>
-                                        <ErrorDialogHandler />
-                                        <CurrentUserProvider>
-                                            <RouterBrowserRouter>
-                                                <GlobalStyle />
-                                                <ContentScopeProvider>
-                                                    {({ match }) => (
-                                                        <Switch>
-                                                            <Route
-                                                                path={`${match.path}/preview`}
-                                                                render={(props) => (
-                                                                    <SitePreview
-                                                                        resolvePath={(path: string) => {
-                                                                            return `/${language}${path}`;
-                                                                        }}
-                                                                        {...props}
-                                                                    />
-                                                                )}
-                                                            />
-                                                            <Route
-                                                                render={() => (
-                                                                    <MasterLayout headerComponent={MasterHeader} menuComponent={AppMasterMenu}>
-                                                                        <MasterMenuRoutes menu={masterMenuData} />
-                                                                    </MasterLayout>
-                                                                )}
-                                                            />
-                                                        </Switch>
-                                                    )}
-                                                </ContentScopeProvider>
-                                            </RouterBrowserRouter>
-                                        </CurrentUserProvider>
+                                        <FeedbackSnackbarProvider>
+                                            <ErrorDialogHandler />
+                                            <CurrentUserProvider>
+                                                <RouterBrowserRouter>
+                                                    <GlobalStyle />
+                                                    <ContentScopeProvider>
+                                                        {({ match }) => (
+                                                            <Switch>
+                                                                <Route
+                                                                    path={`${match.path}/preview`}
+                                                                    render={(props) => (
+                                                                        <SitePreview
+                                                                            resolvePath={(path: string) => {
+                                                                                return `/${language}${path}`;
+                                                                            }}
+                                                                            {...props}
+                                                                        />
+                                                                    )}
+                                                                />
+                                                                <Route
+                                                                    render={() => (
+                                                                        <MasterLayout headerComponent={MasterHeader} menuComponent={AppMasterMenu}>
+                                                                            <MasterMenuRoutes menu={masterMenuData} />
+                                                                        </MasterLayout>
+                                                                    )}
+                                                                />
+                                                            </Switch>
+                                                        )}
+                                                    </ContentScopeProvider>
+                                                </RouterBrowserRouter>
+                                            </CurrentUserProvider>
+                                        </FeedbackSnackbarProvider>
                                     </SnackbarProvider>
                                 </DndProvider>
                             </LocalizationProvider>

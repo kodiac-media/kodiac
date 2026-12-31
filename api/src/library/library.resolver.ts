@@ -1,15 +1,18 @@
 import { AffectedEntity, RequiredPermission } from "@dextinity/cms-api";
-import { EntityManager } from "@mikro-orm/postgresql";
-import { Args, Field, ID, Int, Mutation, ObjectType, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
+import { EntityManager, raw, ref } from "@mikro-orm/postgresql";
+import { Args, Field, Float, ID, Int, Mutation, ObjectType, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
 import { MediaServiceClient, MediaServiceError } from "@src/media/media-service.client";
 
 import { LibraryInput, LibraryUpdateInput } from "./dto/library.input";
 import { Library } from "./entities/library.entity";
 import { MediaFile } from "./entities/media-file.entity";
+import { Title } from "./entities/title.entity";
 import { LibraryMutationError, LibraryService } from "./library.service";
 import { LibraryScanService } from "./scan/library-scan.service";
+import { TitleService } from "./title.service";
 
 const MAX_PROBLEM_FILES = 500;
+const MAX_BANNER_TITLES = 60;
 
 @ObjectType()
 class LibraryPayload {
@@ -28,6 +31,7 @@ export class LibraryResolver {
         private readonly libraryService: LibraryService,
         private readonly libraryScanService: LibraryScanService,
         private readonly mediaServiceClient: MediaServiceClient,
+        private readonly titleService: TitleService,
     ) {}
 
     @Query(() => Library)
@@ -98,9 +102,51 @@ export class LibraryResolver {
         return this.startScan(await this.entityManager.findOneOrFail(Library, id));
     }
 
+    @Mutation(() => Library, { description: "Without a title, the banner follows the last added title" })
+    @AffectedEntity(Library)
+    async updateLibraryBanner(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("titleId", { type: () => ID, nullable: true }) titleId?: string | null,
+    ): Promise<Library> {
+        const library = await this.entityManager.findOneOrFail(Library, id);
+        library.bannerTitle = titleId ? ref(await this.entityManager.findOneOrFail(Title, { id: titleId, library })) : null;
+        await this.entityManager.flush();
+        return library;
+    }
+
     @ResolveField(() => Int)
     async titleCount(@Parent() library: Library): Promise<number> {
         return library.titles.loadCount();
+    }
+
+    @ResolveField(() => Float, { description: "Size of all files in bytes" })
+    async fileSize(@Parent() library: Library): Promise<number> {
+        const [{ size }] = await this.entityManager
+            .createQueryBuilder(MediaFile)
+            .select(raw("coalesce(sum(size), 0) as size"))
+            .where({ library })
+            .execute<[{ size: string }]>("all");
+        return Number(size);
+    }
+
+    @ResolveField(() => Title, { nullable: true, description: "Its backdrop is the banner. The chosen title, otherwise the last added one." })
+    async bannerTitle(@Parent() library: Library): Promise<Title | null> {
+        const chosenTitle = await library.bannerTitle?.load();
+        if (chosenTitle?.backdropPath) {
+            return chosenTitle;
+        }
+        const [lastTitle] = await this.findBannerTitles(library, { limit: 1 });
+        return lastTitle ?? null;
+    }
+
+    @ResolveField(() => Boolean)
+    hasChosenBanner(@Parent() library: Library): boolean {
+        return Boolean(library.bannerTitle);
+    }
+
+    @ResolveField(() => [Title], { description: `At most ${MAX_BANNER_TITLES} titles with a backdrop, the last added first` })
+    async bannerTitles(@Parent() library: Library, @Args("search", { nullable: true }) search?: string): Promise<Title[]> {
+        return this.findBannerTitles(library, { search, limit: MAX_BANNER_TITLES });
     }
 
     @ResolveField(() => Int)
@@ -111,6 +157,14 @@ export class LibraryResolver {
     @ResolveField(() => [MediaFile], { description: `At most ${MAX_PROBLEM_FILES} files that could not be added` })
     async problemFiles(@Parent() library: Library): Promise<MediaFile[]> {
         return this.entityManager.find(MediaFile, { library, problem: { $ne: null } }, { orderBy: { path: "asc" }, limit: MAX_PROBLEM_FILES });
+    }
+
+    private async findBannerTitles(library: Library, { search, limit }: { search?: string; limit: number }): Promise<Title[]> {
+        return this.entityManager.find(
+            Title,
+            { $and: [{ library, backdropPath: { $ne: null } }, ...(search ? [this.titleService.getSearchQuery(search)] : [])] },
+            { orderBy: { createdAt: "desc", id: "asc" }, limit },
+        );
     }
 
     private async startScan(library: Library): Promise<Library> {

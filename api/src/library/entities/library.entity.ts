@@ -1,4 +1,4 @@
-import { BaseEntity, Collection, Entity, Enum, OneToMany, OptionalProps, PrimaryKey, Property } from "@mikro-orm/postgresql";
+import { BaseEntity, Collection, Entity, Enum, Index, ManyToOne, OneToMany, OptionalProps, PrimaryKey, Property, Ref } from "@mikro-orm/postgresql";
 import { Field, ID, ObjectType } from "@nestjs/graphql";
 import { randomUUID } from "crypto";
 
@@ -38,6 +38,11 @@ export class Library extends BaseEntity {
     @Property({ columnType: "timestamp with time zone", nullable: true })
     @Field(() => Date, { nullable: true, description: "End of the last successful scan" })
     scannedAt?: Date | null;
+
+    // The card of the library shows the backdrop of this title. Without it, the last added title is used.
+    @Index()
+    @ManyToOne(() => Title, { ref: true, nullable: true, deleteRule: "set null" })
+    bannerTitle?: Ref<Title> | null;
 
     @OneToMany(() => Title, (title) => title.library)
     titles = new Collection<Title>(this);
