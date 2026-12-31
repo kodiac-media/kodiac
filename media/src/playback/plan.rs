@@ -7,7 +7,7 @@ use crate::playback::keyframes::KeyframeIndex;
 /// Time base of all timestamps in this module and of the video in the segments
 pub const TICKS_PER_SECOND: i64 = 90_000;
 /// Short segments start faster, because playback only starts with a complete segment.
-const TARGET_DURATION: i64 = 4 * TICKS_PER_SECOND;
+const TARGET_DURATION: i64 = 2 * TICKS_PER_SECOND;
 const MIN_LAST_DURATION: i64 = TICKS_PER_SECOND / 2;
 
 /// The same file always leads to the same plan, no matter where playback starts.
@@ -93,8 +93,8 @@ mod tests {
     fn starts_segments_only_at_keyframes() {
         let plan = plan(&[0.0, 1.5, 3.0, 4.5, 5.0, 20.0, 21.0, 24.0, 28.1], 28.4);
 
-        assert_eq!(starts(&plan), [0.0, 4.5, 20.0, 24.0]);
-        assert_eq!([0.0, 4.4, 4.5, 23.9, 99.0].map(|time| plan.segment_at(from_seconds(time))), [0, 0, 1, 2, 3]);
+        assert_eq!(starts(&plan), [0.0, 3.0, 5.0, 20.0, 24.0]);
+        assert_eq!([0.0, 2.9, 3.0, 23.9, 99.0].map(|time| plan.segment_at(from_seconds(time))), [0, 0, 1, 3, 4]);
         assert_eq!(plan.segment_at(-5), 0);
     }
 

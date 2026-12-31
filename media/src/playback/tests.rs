@@ -24,6 +24,9 @@ use crate::playback::{
 const SERVICE_TOKEN: &str = "test-token-with-enough-characters";
 const H264: [&str; 8] = ["-c:v", "libx264", "-preset", "ultrafast", "-g", "48", "-bf", "2"];
 
+/// The test videos are 20 seconds long and have a keyframe every 2 seconds.
+const ALL_SEGMENTS: [usize; 10] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
 struct Server {
     media: TempDir,
     cache: TempDir,
@@ -292,10 +295,10 @@ async fn remuxes_mkv_without_changes() {
     let token = hls_token("remux", "video.mkv", "h264", Some((1, AudioMode::Copy)));
 
     let playlist = String::from_utf8(server.get(&format!("{token}/index.m3u8")).await.to_vec()).unwrap();
-    assert_eq!(playlist.matches("#EXTINF:4.00000,").count(), 4);
-    assert!(playlist.contains("4.m4s\n#EXT-X-ENDLIST"));
+    assert_eq!(playlist.matches("#EXTINF:2.00000,").count(), 9);
+    assert!(playlist.contains("9.m4s\n#EXT-X-ENDLIST"));
 
-    let (init, segments) = server.load(&token, &[0, 1, 2, 3, 4]).await;
+    let (init, segments) = server.load(&token, &ALL_SEGMENTS).await;
     let video = join(&init, &segments);
     assert_eq!(describe(&video).await, "h264,avc1\naac,mp4a,1\n");
     let (video_times, audio_times) = segment_times(&init, &segments);
@@ -304,7 +307,7 @@ async fn remuxes_mkv_without_changes() {
 
     // After jumps, the same segments have to come out, no matter which process creates them
     let token = hls_token("jumps", "video.mkv", "h264", Some((1, AudioMode::Copy)));
-    let (_, segments) = server.load(&token, &[3, 1, 4, 0, 2]).await;
+    let (_, segments) = server.load(&token, &[6, 2, 9, 0, 4, 7, 3, 8, 1, 5]).await;
     decode_audio(&join(&init, &segments)).await;
     let after_jumps = segment_times(&init, &segments);
     assert_close(&after_jumps.0, &video_times, 0.01);
@@ -317,8 +320,8 @@ async fn starts_each_segment_at_its_position_in_the_playlist() {
     server.add_video("video.mkv", &["-c:a", "ac3", "-ac", "6"]).await;
     let token = hls_token("positions", "video.mkv", "h264", Some((1, AudioMode::Stereo)));
 
-    let (init, segments) = server.load(&token, &[2, 0, 4]).await;
-    for (index, start) in [(0, 0.0), (2, 8_000.0), (4, 16_000.0)] {
+    let (init, segments) = server.load(&token, &[4, 0, 8]).await;
+    for (index, start) in [(0, 0.0), (4, 8_000.0), (8, 16_000.0)] {
         let (video, audio) = segment_times(&init, &segments[index..=index]);
         assert!((video[0] - start).abs() < 0.01, "The video of segment {index} starts at {}", video[0]);
         // The audio starts with the first complete frame
@@ -332,7 +335,7 @@ async fn converts_audio_without_gaps() {
     server.add_video("video.mkv", &["-c:a", "ac3", "-ac", "6"]).await;
 
     let token = hls_token("sequential", "video.mkv", "h264", Some((1, AudioMode::Stereo)));
-    let (init, segments) = server.load(&token, &[0, 1, 2, 3, 4]).await;
+    let (init, segments) = server.load(&token, &ALL_SEGMENTS).await;
     let sequential = join(&init, &segments);
     assert_eq!(describe(&sequential).await, "h264,avc1\naac,mp4a,2\n");
     let (_, times) = segment_times(&init, &segments);
@@ -340,7 +343,7 @@ async fn converts_audio_without_gaps() {
 
     // Every segment comes from another process
     let token = hls_token("jumps", "video.mkv", "h264", Some((1, AudioMode::Stereo)));
-    let (_, segments) = server.load(&token, &[4, 3, 2, 1, 0]).await;
+    let (_, segments) = server.load(&token, &[9, 8, 7, 6, 5, 4, 3, 2, 1, 0]).await;
     let jumps = join(&init, &segments);
     assert_close(&segment_times(&init, &segments).1, &times, 0.01);
 
@@ -372,7 +375,7 @@ async fn keeps_dialogue_audible_in_stereo() {
     server.add_video("video.mkv", &["-filter_complex", filter, "-map", "0:v", "-map", "[mix]", "-c:a", "ac3", "-b:a", "640k"]).await;
     let token = hls_token("dialogue", "video.mkv", "h264", Some((1, AudioMode::Stereo)));
 
-    let (init, segments) = server.load(&token, &[0, 1, 2, 3, 4]).await;
+    let (init, segments) = server.load(&token, &ALL_SEGMENTS).await;
     let samples = decode_audio(&join(&init, &segments)).await;
 
     let peak = |seconds: std::ops::Range<usize>| {
@@ -417,7 +420,7 @@ async fn plays_recordings_without_index() {
     server.add_video("video.ts", &["-c:a", "ac3"]).await;
     let token = hls_token("recording", "video.ts", "h264", Some((1, AudioMode::Stereo)));
 
-    let (init, segments) = server.load(&token, &[3, 0, 1, 2, 4]).await;
+    let (init, segments) = server.load(&token, &[6, 0, 1, 2, 3, 4, 5, 7, 8, 9]).await;
 
     decode_audio(&join(&init, &segments)).await;
     let (video_times, audio_times) = segment_times(&init, &segments);
@@ -433,7 +436,7 @@ async fn reports_missing_segments_and_broken_files() {
     std::fs::write(server.media.path().join("broken.mkv"), "no video").unwrap();
     let token = hls_token("missing", "video.mkv", "h264", Some((1, AudioMode::Copy)));
 
-    for name in ["5.m4s", "-1.m4s", "0.mp4", "file"] {
+    for name in ["10.m4s", "-1.m4s", "0.mp4", "file"] {
         assert_eq!(server.status(Method::GET, &format!("{token}/{name}")).await, StatusCode::NOT_FOUND, "{name}");
     }
     let broken = hls_token("broken", "broken.mkv", "h264", None);
@@ -478,7 +481,7 @@ async fn limits_the_size_of_the_cache() {
     server.add_video("video.mkv", &["-c:a", "aac"]).await;
     let token = hls_token("cache", "video.mkv", "h264", Some((1, AudioMode::Copy)));
 
-    let (_, segments) = server.load(&token, &[0, 1, 2, 3, 4]).await;
+    let (_, segments) = server.load(&token, &ALL_SEGMENTS).await;
     let size: u64 = std::fs::read_dir(server.cache.path().join("kodiac-streams/cache"))
         .unwrap()
         .map(|file| file.unwrap().metadata().unwrap().len())
