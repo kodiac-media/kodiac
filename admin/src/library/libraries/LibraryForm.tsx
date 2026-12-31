@@ -19,6 +19,7 @@ import type {
     GQLUpdateLibraryMutation,
     GQLUpdateLibraryMutationVariables,
 } from "./LibraryForm.generated";
+import { TypeChangeCanceledError, useTypeChangeDialog } from "./useTypeChangeDialog";
 
 const libraryFormFragment = gql`
     fragment LibraryFormDetails on Library {
@@ -33,6 +34,7 @@ const libraryQuery = gql`
         library(id: $id) {
             id
             updatedAt
+            titleCount
             ...LibraryFormDetails
         }
     }
@@ -57,11 +59,13 @@ const createLibraryMutation = gql`
 `;
 
 const updateLibraryMutation = gql`
-    mutation UpdateLibrary($id: ID!, $input: LibraryUpdateInput!) {
+    mutation UpdateLibrary($id: ID!, $input: LibraryInput!) {
         updateLibrary(id: $id, input: $input) {
             library {
                 id
                 updatedAt
+                scanStatus
+                scanError
                 ...LibraryFormDetails
             }
             errors {
@@ -92,11 +96,17 @@ function getSubmissionErrors(errors: { code: GQLLibraryMutationErrorCode; field:
     return errors.length > 0 ? Object.fromEntries(errors.map(({ code, field }) => [field ?? FORM_ERROR, submissionErrorMessages[code]])) : undefined;
 }
 
-export function LibraryForm({ id }: { id?: string }) {
+interface LibraryFormProps {
+    id?: string;
+    onSaveCanceled?: () => void;
+}
+
+export function LibraryForm({ id, onSaveCanceled }: LibraryFormProps) {
     const client = useApolloClient();
     const mode = id ? "edit" : "add";
     const formApiRef = useFormApiRef<FormValues>();
     const { showSuccess } = useFeedbackSnackbar();
+    const { confirmTypeChange, typeChangeDialog } = useTypeChangeDialog();
 
     const { data, error, loading, refetch } = useQuery<GQLLibraryQuery, GQLLibraryQueryVariables>(
         libraryQuery,
@@ -119,28 +129,34 @@ export function LibraryForm({ id }: { id?: string }) {
         },
     });
 
-    const handleSubmit = async ({ type, ...input }: FormValues) => {
+    const handleSubmit = async (input: FormValues) => {
         if (await saveConflict.checkForConflicts()) {
             throw new Error("Conflicts detected");
         }
 
         if (id) {
-            const { data } = await client.mutate<GQLUpdateLibraryMutation, GQLUpdateLibraryMutationVariables>({
+            const hasNewType = input.type !== data?.library.type;
+            if (hasNewType && data?.library.titleCount && !(await confirmTypeChange(data.library.name))) {
+                // After the save boundary has finished saving
+                setTimeout(() => onSaveCanceled?.());
+                throw new TypeChangeCanceledError();
+            }
+            const { data: updateData } = await client.mutate<GQLUpdateLibraryMutation, GQLUpdateLibraryMutationVariables>({
                 mutation: updateLibraryMutation,
                 variables: { id, input },
             });
-            return getSubmissionErrors(data?.updateLibrary.errors);
+            return getSubmissionErrors(updateData?.updateLibrary.errors);
         }
 
-        const { data } = await client.mutate<GQLCreateLibraryMutation, GQLCreateLibraryMutationVariables>({
+        const { data: createData } = await client.mutate<GQLCreateLibraryMutation, GQLCreateLibraryMutationVariables>({
             mutation: createLibraryMutation,
-            variables: { input: { ...input, type } },
+            variables: { input },
             refetchQueries: ["LibrariesOverview"],
         });
-        if (data?.createLibrary.library) {
+        if (createData?.createLibrary.library) {
             showSuccess(<FormattedMessage id="library.added" defaultMessage="Library “{name}” added" values={{ name: input.name }} />);
         }
-        return getSubmissionErrors(data?.createLibrary.errors);
+        return getSubmissionErrors(createData?.createLibrary.errors);
     };
 
     if (error) {
@@ -160,9 +176,11 @@ export function LibraryForm({ id }: { id?: string }) {
                 name="type"
                 label={<FormattedMessage id="library.type" defaultMessage="Type" />}
                 options={libraryTypeOptions}
-                disabled={mode === "edit"}
                 helperText={
-                    <FormattedMessage id="library.type.helperText" defaultMessage="Cannot be changed later. Anime can contain series and movies." />
+                    <FormattedMessage
+                        id="library.type.helperText"
+                        defaultMessage="Decides how the file names are read. “Anime” and “Mixed” can contain movies and series. In “Mixed”, files without a clear episode number are movies."
+                    />
                 }
             />
             <FolderField />
@@ -176,11 +194,14 @@ export function LibraryForm({ id }: { id?: string }) {
             mode={mode}
             initialValues={initialValues}
             initialValuesEqual={isEqual}
+            // An empty error keeps the changes in the form without a message
+            resolveSubmitErrors={(error) => ({ [FORM_ERROR]: error instanceof TypeChangeCanceledError ? "" : String(error) })}
             subscription={{}}
         >
             {() => (
                 <>
                     {saveConflict.dialogs}
+                    {typeChangeDialog}
                     {mode === "add" ? (
                         fields
                     ) : (

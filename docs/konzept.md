@@ -113,7 +113,9 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 ## Bibliotheken
 
-- Eine Bibliothek hat einen Typ (Filme, Serien oder Anime) und einen Ordner.
+- Eine Bibliothek hat einen Typ (Filme, Serien, Anime oder Gemischt) und einen Ordner. Der Typ bestimmt, wie die Dateinamen gelesen werden.
+- In gemischten Bibliotheken ist eine Datei nur mit klarer Folgennummer eine Folge, z. B. `S01E02`, sonst ein Film. Die Site zeigt ihre Titel unter Filme und Serien.
+- Wird der Typ geändert, ordnet der nächste Scan alle Dateien neu zu. Titel, die dabei Film oder Serie bleiben, behalten manuelle Änderungen und Wiedergabestände.
 - Im Admin zeigt jede Bibliothek das Hintergrundbild ihres neuesten Titels. Man kann stattdessen einen Titel festlegen, dessen Bild bleibt.
 - Die Titel einer Bibliothek gibt es als Tabelle und als Katalog mit derselben Suche und denselben Filtern. Sortiert wird nach dem Namen in der Sprache, die angezeigt wird.
 - Die Suche findet Titel über den deutschen, englischen und originalen Namen und den Namen aus dem Pfad. Akzente, Satzzeichen sowie Groß- und Kleinschreibung sind egal.

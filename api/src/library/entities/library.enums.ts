@@ -4,8 +4,12 @@ export enum LibraryType {
     movies = "movies",
     series = "series",
     anime = "anime",
+    mixed = "mixed",
 }
-registerEnumType(LibraryType, { name: "LibraryType" });
+registerEnumType(LibraryType, {
+    name: "LibraryType",
+    valuesMap: { mixed: { description: "Movies and series. Files without a clear episode number are movies." } },
+});
 
 export enum LibraryScanStatus {
     idle = "idle",

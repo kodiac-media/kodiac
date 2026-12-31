@@ -23,6 +23,10 @@ export class Library extends BaseEntity {
     @Field(() => LibraryType)
     type: LibraryType;
 
+    // Type that the files were last assigned with. If it differs from `type`, the next scan assigns all files again.
+    @Enum({ items: () => LibraryType, nullable: true })
+    scannedType?: LibraryType | null;
+
     @Property({ columnType: "text", unique: true })
     @Field({ description: "Relative to the media root" })
     folder: string;

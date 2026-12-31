@@ -14,7 +14,7 @@ import {
 } from "@dextinity/admin";
 import { Reload } from "@dextinity/admin-icons";
 import { PageHeader } from "@src/common/PageHeader";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { FormattedMessage } from "react-intl";
 import { useLocation } from "react-router-dom";
 
@@ -87,6 +87,8 @@ function LibraryOverview({ library }: { library: GQLLibraryPageItemFragment }) {
     const isSettingsTab = useLocation().pathname.endsWith(SETTINGS_PATH);
     const { scan, loading } = useScanLibrary({ id, name });
     const isScanning = scanStatus === "running";
+    // Mounts the save button again, because it would show an error when the user cancels
+    const [canceledSaves, setCanceledSaves] = useState(0);
 
     return (
         <SaveBoundary>
@@ -95,7 +97,7 @@ function LibraryOverview({ library }: { library: GQLLibraryPageItemFragment }) {
                 status={<LibraryScanStatusChip status={scanStatus} error={scanError} problemCount={problemCount} />}
                 actions={
                     isSettingsTab ? (
-                        <SaveBoundarySaveButton />
+                        <SaveBoundarySaveButton key={canceledSaves} />
                     ) : (
                         <Button startIcon={<Reload />} disabled={loading || isScanning} onClick={scan}>
                             <FormattedMessage id="library.scan" defaultMessage="Scan now" />
@@ -105,7 +107,16 @@ function LibraryOverview({ library }: { library: GQLLibraryPageItemFragment }) {
             />
             <StackMainContent>
                 <RouterTabs>
-                    <RouterTab path="" label={<LibraryType value={type} />}>
+                    <RouterTab
+                        path=""
+                        label={
+                            type === "mixed" ? (
+                                <FormattedMessage id="library.libraryPage.titles" defaultMessage="Titles" />
+                            ) : (
+                                <LibraryType value={type} />
+                            )
+                        }
+                    >
                         {problemCount > 0 && <ProblemFilesAlert libraryId={id} count={problemCount} />}
                         {/* `FullHeightContent` measures its position only once, so it has to be mounted again when the alert appears */}
                         <FullHeightContent key={problemCount > 0 ? "with-alert" : "without-alert"}>
@@ -117,7 +128,7 @@ function LibraryOverview({ library }: { library: GQLLibraryPageItemFragment }) {
                         path={SETTINGS_PATH}
                         label={<FormattedMessage id="library.libraryPage.settings" defaultMessage="Settings" />}
                     >
-                        <LibraryForm id={id} />
+                        <LibraryForm id={id} onSaveCanceled={() => setCanceledSaves((count) => count + 1)} />
                     </RouterTab>
                 </RouterTabs>
             </StackMainContent>

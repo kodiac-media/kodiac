@@ -3,7 +3,7 @@ import { EntityManager, raw, ref } from "@mikro-orm/postgresql";
 import { Args, Field, Float, ID, Int, Mutation, ObjectType, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
 import { MediaServiceClient, MediaServiceError } from "@src/media/media-service.client";
 
-import { LibraryInput, LibraryUpdateInput } from "./dto/library.input";
+import { LibraryInput } from "./dto/library.input";
 import { Library } from "./entities/library.entity";
 import { MediaFile } from "./entities/media-file.entity";
 import { Title } from "./entities/title.entity";
@@ -70,11 +70,11 @@ export class LibraryResolver {
         return { library: await this.startScan(library), errors };
     }
 
-    @Mutation(() => LibraryPayload)
+    @Mutation(() => LibraryPayload, { description: "Starts a scan if the type changes, because it decides how the files are assigned to titles" })
     @AffectedEntity(Library)
     async updateLibrary(
         @Args("id", { type: () => ID }) id: string,
-        @Args("input", { type: () => LibraryUpdateInput }) input: LibraryUpdateInput,
+        @Args("input", { type: () => LibraryInput }) input: LibraryInput,
     ): Promise<LibraryPayload> {
         const library = await this.entityManager.findOneOrFail(Library, id);
         const errors = await this.libraryService.validateFolder(input.folder, library);
@@ -82,9 +82,10 @@ export class LibraryResolver {
             return { errors };
         }
 
+        const hasNewType = input.type !== library.type;
         library.assign({ ...input, updatedAt: new Date() });
         await this.entityManager.flush();
-        return { library, errors };
+        return { library: hasNewType ? await this.startScan(library) : library, errors };
     }
 
     @Mutation(() => Boolean, { description: "Deletes the library with its titles. The files stay on the disk." })

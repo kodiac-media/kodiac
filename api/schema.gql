@@ -481,14 +481,11 @@ enum LibraryScanStatus {
 
 enum LibraryType {
   anime
+
+  """Movies and series. Files without a clear episode number are movies."""
+  mixed
   movies
   series
-}
-
-input LibraryUpdateInput {
-  """Relative to the media root"""
-  folder: String!
-  name: String!
 }
 
 input LicenseInput {
@@ -673,7 +670,11 @@ type Mutation {
   updateDamFolder(id: ID!, input: UpdateDamFolderInput!): DamFolder!
   updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
   updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput! = {}): DamSettings!
-  updateLibrary(id: ID!, input: LibraryUpdateInput!): LibraryPayload!
+
+  """
+  Starts a scan if the type changes, because it decides how the files are assigned to titles
+  """
+  updateLibrary(id: ID!, input: LibraryInput!): LibraryPayload!
 
   """Without a title, the banner follows the last added title"""
   updateLibraryBanner(id: ID!, titleId: ID): Library!

@@ -452,7 +452,8 @@
         "enum": [
           "movies",
           "series",
-          "anime"
+          "anime",
+          "mixed"
         ]
       },
       "ListedFile": {
