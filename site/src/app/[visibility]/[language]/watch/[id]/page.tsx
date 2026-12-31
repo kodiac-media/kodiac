@@ -2,9 +2,8 @@ export const dynamic = "error";
 
 import { gql } from "@dextinity/site-nextjs";
 import { getContentLanguage } from "@src/library/getContentLanguage";
-import { libraryFetchOptions, validateLibraryPageParams } from "@src/library/libraryPage";
+import { libraryFetchOptions, validateId } from "@src/library/libraryPage";
 import { PlayerLoader } from "@src/player/PlayerLoader";
-import { createSitePath } from "@src/util/createSitePath";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -16,7 +15,7 @@ type Item = NonNullable<GQLWatchPageQuery["playableItem"]>;
 
 async function fetchItem(params: Props["params"]): Promise<Item> {
     const { language, id } = await params;
-    validateLibraryPageParams({ language, id });
+    validateId(id);
 
     const { playableItem } = await createGraphQLFetch()<GQLWatchPageQuery, GQLWatchPageQueryVariables>(
         gql`
@@ -51,7 +50,7 @@ async function fetchItem(params: Props["params"]): Promise<Item> {
 }
 
 export default async function WatchPage({ params }: Props) {
-    const { language, id } = await params;
+    const { id } = await params;
     const { title, episode, nextEpisode } = await fetchItem(params);
 
     return (
@@ -62,12 +61,8 @@ export default async function WatchPage({ params }: Props) {
                 itemId={id}
                 title={title.name}
                 subtitle={episode ? getEpisodeName(episode) : undefined}
-                backHref={createSitePath({ language, path: `/title/${title.id}` })}
-                nextEpisode={
-                    nextEpisode
-                        ? { href: createSitePath({ language, path: `/watch/${nextEpisode.id}` }), name: getEpisodeName(nextEpisode) }
-                        : undefined
-                }
+                backHref={`/title/${title.id}`}
+                nextEpisode={nextEpisode ? { href: `/watch/${nextEpisode.id}`, name: getEpisodeName(nextEpisode) } : undefined}
             />
         </main>
     );

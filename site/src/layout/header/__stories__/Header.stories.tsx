@@ -8,7 +8,7 @@ const meta: Meta<typeof Header> = {
     component: Header,
     parameters: {
         layout: "fullscreen",
-        nextjs: { appDirectory: true, navigation: { pathname: "/en/products" } },
+        nextjs: { appDirectory: true, navigation: { pathname: "/products" } },
     },
     args: {
         header: navigationNodes,
@@ -43,7 +43,7 @@ export const Links: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
 
-        await expect(canvas.getAllByRole("link", { name: "About us", hidden: true })[0]).toHaveAttribute("href", "/en/about-us");
+        await expect(canvas.getAllByRole("link", { name: "About us", hidden: true })[0]).toHaveAttribute("href", "/about-us");
         await expect(canvas.getAllByRole("link", { name: "Blog", hidden: true })[0]).toHaveAttribute("href", "https://www.dextinity.com");
     },
 };

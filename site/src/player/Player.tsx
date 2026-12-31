@@ -30,11 +30,14 @@ export interface PlayerProps {
 export const Player = (props: PlayerProps) => {
     const { itemId } = props;
     const [controller, setController] = useState<PlayerController | null>(null);
+    // In development, React calls `videoRef` twice, and the first call removes the parameter
+    const startsFromBeginning = useRef(false);
 
     const videoRef = useCallback(
         (video: HTMLVideoElement) => {
             const url = new URL(window.location.href);
-            const newController = new PlayerController(video, itemId, url.searchParams.has(RESTART_PARAMETER));
+            startsFromBeginning.current ||= url.searchParams.has(RESTART_PARAMETER);
+            const newController = new PlayerController(video, itemId, startsFromBeginning.current);
             setController(newController);
             // Reloading the page continues at the last position
             url.searchParams.delete(RESTART_PARAMETER);

@@ -65,6 +65,11 @@ app.prepare().then(async () => {
                     res.setHeader("Cache-Control", "private, no-cache, no-store, max-age=0, must-revalidate");
                 }
 
+                if (!maxAge && !parsedUrl.pathname?.startsWith("/_next/")) {
+                    // The language depends on the browser. Next.js overwrites this header if the middleware sets it.
+                    res.appendHeader("Vary", "Accept-Language");
+                }
+
                 // For redirects: append _rsc query param to redirect location if set in the original request
                 const rsc = new URLSearchParams(parsedUrl.search || "").get("_rsc");
                 const location = res.getHeader("location")?.toString() || "";
