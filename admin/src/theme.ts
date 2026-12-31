@@ -3,6 +3,7 @@ import { createTheme as createMuiTheme } from "@mui/material/styles";
 import type {} from "@mui/x-data-grid/themeAugmentation";
 
 const fontFamily = "'Plus Jakarta Sans Variable', Helvetica, Arial, sans-serif";
+export const displayFontFamily = "'Outfit Variable', Helvetica, Arial, sans-serif";
 export const monospaceFontFamily = "'JetBrains Mono Variable', Menlo, Consolas, monospace";
 
 const { breakpoints } = createMuiTheme({ breakpoints: breakpointsOptions });

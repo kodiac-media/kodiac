@@ -84,7 +84,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Markenfarbe ist Grün (`#00FF66`), ohne Verläufe und Leuchteffekte. Gefüllte Buttons haben dunkle Schrift, weil Weiß darauf nicht lesbar ist.
 - Die Site ist immer dunkel, damit die Poster im Mittelpunkt stehen. Der Admin behält die Farben und Rundungen von Dextinity, nur die Primärfarbe ist das Grün des hellen Logos (`#00D956`).
 - „Erfolg“ ist in der Site Petrol, damit es sich vom Markengrün unterscheidet.
-- Schriften: Outfit für Titel in der Site, Plus Jakarta Sans für alles andere, JetBrains Mono für Codecs und Dateipfade. Sie werden mit ausgeliefert und nicht von Google geladen.
+- Schriften: Outfit für Titel in der Site und die Namen auf den Bibliothekskarten im Admin, Plus Jakarta Sans für alles andere, JetBrains Mono für Codecs und Dateipfade. Sie werden mit ausgeliefert und nicht von Google geladen.
 - Die Werte stehen in `site/src/styles/theme.scss` und `admin/src/theme.ts`.
 
 ## Site-Builder
@@ -114,6 +114,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 ## Bibliotheken
 
 - Eine Bibliothek hat einen Typ (Filme, Serien oder Anime) und einen Ordner.
+- Im Admin zeigt jede Bibliothek das Hintergrundbild ihres neuesten Titels. Man kann stattdessen einen Titel festlegen, dessen Bild bleibt.
 - Scans laufen regelmäßig und lassen sich im Admin starten.
 - Titel ohne Dateien werden beim Scan entfernt. Fehlt der Ordner oder ist er leer, bricht der Scan ab und alle Titel bleiben, weil dann vermutlich ein Laufwerk nicht eingehängt ist.
 - Verschobene Dateien behalten ihren Titel samt manuellen Änderungen und Wiedergabestand, solange Name und Jahr im Pfad gleich bleiben.

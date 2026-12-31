@@ -1,13 +1,15 @@
 import { gql, useApolloClient } from "@apollo/client";
 import { CrudContextMenu, PrettyBytes, RowActionsItem, StackLink } from "@dextinity/admin";
-import { Reload } from "@dextinity/admin-icons";
+import { Image, Reload } from "@dextinity/admin-icons";
 import { ButtonBase, Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useSuccessSnackbar } from "@src/common/feedback/useSuccessSnackbar";
 import type { GQLLibraryType } from "@src/graphql.generated";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { LibraryBanner, libraryBannerFragment } from "./LibraryBanner";
+import { LibraryBannerDialog } from "./LibraryBannerDialog";
 import type {
     GQLDeleteLibraryMutation,
     GQLDeleteLibraryMutationVariables,
@@ -15,7 +17,6 @@ import type {
     GQLScanLibraryMutation,
     GQLScanLibraryMutationVariables,
 } from "./LibraryCard.generated";
-import { LibraryImages, libraryImagesFragment } from "./LibraryImages";
 import { LibraryScanInfo } from "./LibraryScanInfo";
 
 export const libraryCardFragment = gql`
@@ -29,9 +30,9 @@ export const libraryCardFragment = gql`
         scanStatus
         scanError
         scannedAt
-        ...LibraryImages
+        ...LibraryBanner
     }
-    ${libraryImagesFragment}
+    ${libraryBannerFragment}
 `;
 
 export const scanLibraryMutation = gql`
@@ -55,16 +56,13 @@ export function LibraryCard({ library }: { library: GQLLibraryCardFragment }) {
 
     return (
         <Root variant="outlined">
-            <LibraryImages library={library} />
+            <LibraryBanner library={library} />
             <Content>
-                <div>
-                    <Typography variant="h4">{name}</Typography>
-                    <Typography color="textSecondary">
-                        {titleCounts[type](titleCount)}
-                        {" · "}
-                        <PrettyBytes value={fileSize} />
-                    </Typography>
-                </div>
+                <Typography color="textSecondary">
+                    {titleCounts[type](titleCount)}
+                    {" · "}
+                    <PrettyBytes value={fileSize} />
+                </Typography>
                 <Footer>
                     <LibraryScanInfo status={scanStatus} error={scanError} problemCount={problemCount} scannedAt={scannedAt} />
                     <Menu>
@@ -77,35 +75,42 @@ export function LibraryCard({ library }: { library: GQLLibraryCardFragment }) {
     );
 }
 
-function LibraryMenu({ library: { id, name, scanStatus } }: { library: GQLLibraryCardFragment }) {
+function LibraryMenu({ library: { id, name, scanStatus, bannerTitle } }: { library: GQLLibraryCardFragment }) {
     const client = useApolloClient();
     const showSuccess = useSuccessSnackbar();
+    const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
 
     return (
-        <CrudContextMenu
-            onDelete={async () => {
-                await client.mutate<GQLDeleteLibraryMutation, GQLDeleteLibraryMutationVariables>({
-                    mutation: deleteLibraryMutation,
-                    variables: { id },
-                });
-                showSuccess(<FormattedMessage id="library.deleted" defaultMessage="Library “{name}” deleted" values={{ name }} />);
-            }}
-            refetchQueries={["LibrariesOverview"]}
-        >
-            <RowActionsItem
-                icon={<Reload />}
-                disabled={scanStatus === "running"}
-                onClick={() =>
-                    client.mutate<GQLScanLibraryMutation, GQLScanLibraryMutationVariables>({
-                        mutation: scanLibraryMutation,
+        <>
+            <CrudContextMenu
+                onDelete={async () => {
+                    await client.mutate<GQLDeleteLibraryMutation, GQLDeleteLibraryMutationVariables>({
+                        mutation: deleteLibraryMutation,
                         variables: { id },
-                        refetchQueries: ["LibrariesOverview"],
-                    })
-                }
+                    });
+                    showSuccess(<FormattedMessage id="library.deleted" defaultMessage="Library “{name}” deleted" values={{ name }} />);
+                }}
+                refetchQueries={["LibrariesOverview"]}
             >
-                <FormattedMessage id="library.scan" defaultMessage="Scan now" />
-            </RowActionsItem>
-        </CrudContextMenu>
+                <RowActionsItem
+                    icon={<Reload />}
+                    disabled={scanStatus === "running"}
+                    onClick={() =>
+                        client.mutate<GQLScanLibraryMutation, GQLScanLibraryMutationVariables>({
+                            mutation: scanLibraryMutation,
+                            variables: { id },
+                            refetchQueries: ["LibrariesOverview"],
+                        })
+                    }
+                >
+                    <FormattedMessage id="library.scan" defaultMessage="Scan now" />
+                </RowActionsItem>
+                <RowActionsItem icon={<Image />} disabled={!bannerTitle} onClick={() => setIsBannerDialogOpen(true)}>
+                    <FormattedMessage id="library.changeBanner" defaultMessage="Change image" />
+                </RowActionsItem>
+            </CrudContextMenu>
+            <LibraryBannerDialog libraryId={id} open={isBannerDialogOpen} onClose={() => setIsBannerDialogOpen(false)} />
+        </>
     );
 }
 
@@ -134,9 +139,8 @@ const Content = styled("div")(({ theme }) => ({
     flexGrow: 1,
     flexDirection: "column",
     justifyContent: "space-between",
-    gap: theme.spacing(5),
+    gap: theme.spacing(3),
     padding: theme.spacing(4),
-    overflowWrap: "anywhere",
 }));
 
 const Footer = styled("div")(({ theme }) => ({

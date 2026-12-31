@@ -1,4 +1,5 @@
 import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/outfit";
 import "@fontsource-variable/plus-jakarta-sans";
 
 import { ApolloProvider } from "@apollo/client";
