@@ -77,7 +77,7 @@ export class LibraryResolver {
         @Args("input", { type: () => LibraryInput }) input: LibraryInput,
     ): Promise<LibraryPayload> {
         const library = await this.entityManager.findOneOrFail(Library, id);
-        const errors = await this.libraryService.validateFolders(input.folders, library);
+        const errors = await this.libraryService.validateFolders(input.folders);
         if (errors.length > 0) {
             return { errors };
         }

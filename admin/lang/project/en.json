@@ -72,7 +72,6 @@
     "library.folders.noOptions": "No folders found",
     "library.language.de": "German",
     "library.language.en": "English",
-    "library.libraryForm.error.folderInUse": "Another library already uses one of these folders or a folder above or below.",
     "library.libraryForm.error.folderNotFound": "A folder does not exist on the server.",
     "library.libraryForm.error.foldersOverlap": "One folder contains another one. The upper folder is enough.",
     "library.libraryForm.error.mediaServiceUnavailable": "The media service cannot be reached.",

@@ -72,7 +72,6 @@
     "library.folders.noOptions": "Keine Ordner gefunden",
     "library.language.de": "Deutsch",
     "library.language.en": "Englisch",
-    "library.libraryForm.error.folderInUse": "Eine andere Bibliothek verwendet bereits einen dieser Ordner oder einen Ordner darüber oder darunter.",
     "library.libraryForm.error.folderNotFound": "Ein Ordner existiert auf dem Server nicht.",
     "library.libraryForm.error.foldersOverlap": "Ein Ordner enthält einen anderen. Der obere Ordner reicht aus.",
     "library.libraryForm.error.mediaServiceUnavailable": "Der Media-Dienst ist nicht erreichbar.",

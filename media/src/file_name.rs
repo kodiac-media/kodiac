@@ -74,6 +74,7 @@ regex!(DASH_EPISODE, r" - (\d{1,4})(?:v\d)?\b");
 regex!(TRAILING_EPISODE, r"\s(\d{2,4})(?:v\d)?$");
 regex!(SEASON, r"(?i)\b(?:s|season[ .-]*|staffel[ .-]*)(\d{1,4})\b");
 regex!(SEASON_FOLDER, r"(?i)^(?:(?:s|season[ .-]*|staffel[ .-]*)\d{1,4}\b.*|specials?)$");
+regex!(CATEGORY_FOLDER, r"(?i)^(?:serien?|series|(?:tv[ .-]*)?shows?|tv(?:[ .-]*series)?|animes?)$");
 regex!(NUMBER, r"\d+");
 regex!(WHITESPACE, r"\s+");
 
@@ -83,7 +84,7 @@ pub fn detect(path: &Path, library_type: LibraryType) -> Option<Detected> {
     let folders: Vec<String> = path.parent()?.components().map(|folder| folder.as_os_str().to_string_lossy().replace('_', " ")).collect();
 
     let detected = match library_type {
-        LibraryType::Mixed if is_clearly_episode(&stem, &folders) => detect_episode(&stem, &folders, false),
+        LibraryType::Mixed if is_clearly_episode(&stem, &folders) => detect_episode(&stem, below_category(&folders), false),
         LibraryType::Movies | LibraryType::Mixed => detect_movie(&stem, &folders),
         LibraryType::Series => detect_episode(&stem, &folders, false),
         LibraryType::Anime => detect_episode(&stem, &folders, true).or_else(|| detect_movie(&stem, &folders)),
@@ -135,6 +136,12 @@ fn is_clearly_episode(stem: &str, folders: &[String]) -> bool {
         || folders.iter().any(|folder| SEASON_FOLDER.is_match(folder))
         // Excludes movies like `Star Wars Episode 4 (1977)`
         || (EPISODE.is_match(&stem) && parse_name(&stem).year.is_none())
+}
+
+/// Leaves out folders like `Serien` above the folder of the series.
+fn below_category(folders: &[String]) -> &[String] {
+    let category = folders.iter().rposition(|folder| CATEGORY_FOLDER.is_match(folder));
+    category.map_or(folders, |index| &folders[index + 1..])
 }
 
 struct EpisodePosition {
@@ -306,6 +313,8 @@ mod tests {
             ("Dark/Staffel 2/03 - Geister.mkv", "Dark", Some(2), vec![3]),
             ("Dark/Folge 4.mkv", "Dark", None, vec![4]),
             ("Friends 1x07.mkv", "Friends", Some(1), vec![7]),
+            ("Serien/Dark (2017)/Staffel 1/Dark S01E02.mkv", "Dark", Some(1), vec![2]),
+            ("disk1/TV Shows/Friends 1x07.mkv", "Friends", Some(1), vec![7]),
         ] {
             assert_eq!(episode(path, LibraryType::Mixed), (title.to_owned(), season, episodes), "{path}");
         }

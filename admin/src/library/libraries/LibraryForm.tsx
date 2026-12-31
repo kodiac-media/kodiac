@@ -80,12 +80,6 @@ const updateLibraryMutation = gql`
 type FormValues = GQLLibraryFormDetailsFragment;
 
 const submissionErrorMessages: Record<GQLLibraryMutationErrorCode, ReactNode> = {
-    folderInUse: (
-        <FormattedMessage
-            id="library.libraryForm.error.folderInUse"
-            defaultMessage="Another library already uses one of these folders or a folder above or below."
-        />
-    ),
     folderNotFound: <FormattedMessage id="library.libraryForm.error.folderNotFound" defaultMessage="A folder does not exist on the server." />,
     foldersOverlap: (
         <FormattedMessage

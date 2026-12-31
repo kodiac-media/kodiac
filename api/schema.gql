@@ -447,8 +447,6 @@ type LibraryMutationError {
 }
 
 enum LibraryMutationErrorCode {
-  """A folder, a folder above or a folder below belongs to another library"""
-  folderInUse
   folderNotFound
 
   """A folder is the same as another one or is below it"""
