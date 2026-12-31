@@ -2,6 +2,7 @@ import { Loading, StackLink } from "@dextinity/admin";
 import { StatusWarningSolid, Video } from "@dextinity/admin-icons";
 import { ButtonBase, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
+import { contextMenuArea } from "@src/common/ActionsMenu";
 import { useEffect, useRef } from "react";
 
 import { MetadataStatus } from "../enums/MetadataStatusChip";
@@ -42,7 +43,7 @@ function Tile({ title, onRefresh, onMatch }: TileProps) {
     const { id, name, year, posterUrl, metadataStatus, fileSummary } = title;
 
     return (
-        <div>
+        <div {...contextMenuArea}>
             <PosterLink component={StackLink} pageName="media" payload={id} aria-label={name}>
                 {posterUrl ? (
                     <Poster src={posterUrl} alt="" loading="lazy" />
@@ -69,7 +70,7 @@ function Tile({ title, onRefresh, onMatch }: TileProps) {
                     </Typography>
                 </Texts>
                 <Menu>
-                    <TitleActionsMenu title={title} onRefresh={onRefresh} onMatch={onMatch} />
+                    <TitleActionsMenu onCard title={title} onRefresh={onRefresh} onMatch={onMatch} />
                 </Menu>
             </Caption>
         </div>

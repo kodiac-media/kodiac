@@ -29,6 +29,8 @@ import { useScanLibrary } from "./useScanLibrary";
 
 const POLL_INTERVAL_MS = 2000;
 const SETTINGS_PATH = "/settings";
+/** Includes the paths that `StackSwitch` and `SaveBoundary` add */
+export const LIBRARY_SETTINGS_SUB_URL = `index/save${SETTINGS_PATH}`;
 
 const libraryPageQuery = gql`
     query LibraryPage($id: ID!) {
