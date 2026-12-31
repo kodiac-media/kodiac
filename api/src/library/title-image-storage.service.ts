@@ -88,8 +88,10 @@ export class TitleImageStorageService {
         if (!response.ok || !contentType.startsWith("image/")) {
             throw new Error(`The metadata provider responded with ${response.status} and the type "${contentType}"`);
         }
-        const image = Buffer.from(await response.arrayBuffer());
+        await this.save(file, Buffer.from(await response.arrayBuffer()), contentType);
+    }
 
+    async save(file: string, image: Buffer, contentType: string): Promise<void> {
         if (!(await this.blobStorage.folderExists(this.directory))) {
             await this.blobStorage.createFolder(this.directory);
         }

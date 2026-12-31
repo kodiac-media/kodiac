@@ -13,6 +13,7 @@
         "create-default-site": "npm run console create-default-site --",
         "db:migrate": "npm run console migrate --",
         "db:migrate:prod": "npm run console:prod migrate --",
+        "fixtures": "npm run console fixtures --",
         "generate": "run-p api-generator media-service-types",
         "lint": "npm run generate && run-p -l lint:{eslint,knip,prettier,tsc,api-can-start}",
         "lint:api-can-start": "MIKRO_ORM_NO_CONNECT=true dotenv -e ../.env -- ts-node --transpile-only -r tsconfig-paths/register src/console.ts --help",
