@@ -42,7 +42,9 @@ export const Timeline = ({ position, duration, bufferedUntil, onSeek }: Timeline
                     { id: "player.positionValue", defaultMessage: "{position} of {duration}" },
                     { position: formatTime(value), duration: formatTime(duration) },
                 )}
-                onPointerDown={() => {
+                onPointerDown={({ currentTarget, pointerId }) => {
+                    // The viewer can also release the slider outside of it
+                    currentTarget.setPointerCapture(pointerId);
                     isDragging.current = true;
                 }}
                 onChange={({ target }) => {

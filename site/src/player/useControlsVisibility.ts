@@ -23,6 +23,7 @@ export function useControlsVisibility(mustShow: boolean) {
             return;
         }
         // Playback has started or the menu was closed
+        clearTimeout(timer.current);
         timer.current = setTimeout(() => setIsVisible(false), HIDE_DELAY_MS);
         return () => {
             clearTimeout(timer.current);

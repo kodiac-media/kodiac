@@ -41,6 +41,7 @@ const REPORT_INTERVAL_MS = 10_000;
 const RENEW_RETRY_MS = 20_000;
 /** A second failure within this time is final. */
 const RECOVERY_INTERVAL_MS = 15_000;
+const SEEK_CHECK_INTERVAL_MS = 200;
 const VOLUME_STORAGE_KEY = "kodiac-volume";
 
 const initialState: PlayerState = {
@@ -55,6 +56,22 @@ const initialState: PlayerState = {
     isMuted: false,
 };
 
+function getHlsUrl(url: string, position: number): string {
+    return `${url}?start=${position}`;
+}
+
+/** Length of the buffered parts that do not contain the position */
+function getSecondsLoadedElsewhere({ buffered }: HTMLVideoElement, position: number): number {
+    let seconds = 0;
+    for (let index = 0; index < buffered.length; index++) {
+        const [start, end] = [buffered.start(index), buffered.end(index)];
+        if (position < start || position > end) {
+            seconds += end - start;
+        }
+    }
+    return seconds;
+}
+
 /** Plays a movie or episode in a video element. Chooses the source, keeps it valid and reports the progress. */
 export class PlayerController {
     private state = initialState;
@@ -68,6 +85,7 @@ export class PlayerController {
     private renewTimer?: ReturnType<typeof setTimeout>;
     private renewAt = 0;
     private lastRecoveryAt = -Infinity;
+    private seekTimer?: ReturnType<typeof setInterval>;
     /** Position at which the current source starts, until the browser has reached it */
     private startPosition?: number;
     private isResumePositionLoaded = false;
@@ -211,7 +229,6 @@ export class PlayerController {
 
     private async open({ method, url }: PlaybackSource, signal: AbortSignal): Promise<void> {
         const position = this.startPosition ?? 0;
-        const hlsUrl = `${url}?start=${position}`;
         if (method !== "directPlay" && this.device.hlsSupport === "mediaSource") {
             const { default: HlsPlayer } = await import("hls.js/light");
             if (signal.aborted) {
@@ -225,16 +242,46 @@ export class PlayerController {
                     void this.recover();
                 }
             });
-            hls.loadSource(hlsUrl);
+            hls.loadSource(getHlsUrl(url, position));
             hls.attachMedia(this.video);
         } else {
-            this.video.src = method === "directPlay" ? url : hlsUrl;
+            this.video.src = method === "directPlay" ? url : getHlsUrl(url, position);
             // Browsers load directly at this position, instead of the beginning first
             this.video.currentTime = position;
         }
         if (this.shouldPlay) {
             await this.play();
         }
+    }
+
+    /**
+     * After some jumps, browsers with their own HLS player load all segments up to the new position instead of only the ones
+     * they need. Opening the source again at that position is much faster.
+     */
+    private watchSeek(): void {
+        clearInterval(this.seekTimer);
+        const { video, source } = this;
+        if (!source || source.method === "directPlay" || this.hls || this.startPosition !== undefined) {
+            return;
+        }
+        const position = video.currentTime;
+        let loaded = getSecondsLoadedElsewhere(video, position);
+        let increases = 0;
+        this.seekTimer = setInterval(() => {
+            if (!video.seeking || this.source !== source) {
+                clearInterval(this.seekTimer);
+                return;
+            }
+            const loadedNow = getSecondsLoadedElsewhere(video, position);
+            increases += loadedNow > loaded ? 1 : 0;
+            loaded = loadedNow;
+            // One segment may still have been on its way before the jump
+            if (increases > 1) {
+                clearInterval(this.seekTimer);
+                this.startPosition = position;
+                void this.open(source, (this.loading ?? this.lifetime).signal);
+            }
+        }, SEEK_CHECK_INTERVAL_MS);
     }
 
     private async play(): Promise<void> {
@@ -253,6 +300,7 @@ export class PlayerController {
     private release(): void {
         this.loading?.abort();
         clearTimeout(this.renewTimer);
+        clearInterval(this.seekTimer);
         this.hls?.destroy();
         this.hls = undefined;
         if (this.source) {
@@ -399,6 +447,7 @@ export class PlayerController {
             // Browsers can have their own controls, for example in fullscreen on iPhones
             const position = this.startPosition ?? video.currentTime;
             this.update({ isWaiting: true, position });
+            this.watchSeek();
         });
         on("seeked", () => {
             this.update({ isWaiting: false, bufferedUntil: this.getBufferedUntil() });
