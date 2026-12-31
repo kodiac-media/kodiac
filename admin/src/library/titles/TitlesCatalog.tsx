@@ -68,7 +68,9 @@ function Tile({ title, onRefresh, onMatch }: TileProps) {
                         {fileSummary.quality && <VideoQuality value={fileSummary.quality} />}
                     </Typography>
                 </Texts>
-                <TitleActionsMenu title={title} onRefresh={onRefresh} onMatch={onMatch} />
+                <Menu>
+                    <TitleActionsMenu title={title} onRefresh={onRefresh} onMatch={onMatch} />
+                </Menu>
             </Caption>
         </div>
     );
@@ -96,10 +98,7 @@ const PosterLink = styled(ButtonBase)(({ theme }) => ({
     overflow: "hidden",
     backgroundColor: theme.palette.grey[100],
     color: theme.palette.text.primary,
-    outline: "2px solid transparent",
-    outlineOffset: 2,
-    "&:hover": { outlineColor: theme.palette.grey[300] },
-    "&:focus-visible": { outlineColor: theme.palette.primary.main },
+    "&:hover, &:focus-visible": { outline: `2px solid ${theme.palette.primary.main}` },
 })) as typeof ButtonBase;
 
 const Poster = styled("img")({
@@ -117,4 +116,9 @@ const Caption = styled("div")(({ theme }) => ({
 const Texts = styled("div")({
     flex: 1,
     minWidth: 0,
+});
+
+// Aligns the dots of the icon with the edge of the poster
+const Menu = styled("div")({
+    margin: "-6px -14px 0 0",
 });
