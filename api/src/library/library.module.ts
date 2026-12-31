@@ -18,7 +18,6 @@ import { MetadataSettingsResolver } from "./metadata/metadata-settings.resolver"
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TmdbProvider } from "./metadata/tmdb.provider";
 import { MetadataCandidateResolver } from "./metadata-candidate.resolver";
-import { LibraryScanScheduler } from "./scan/library-scan.scheduler";
 import { LibraryScanService } from "./scan/library-scan.service";
 import { EpisodeResolver, SeasonResolver } from "./season.resolver";
 import { TitleResolver } from "./title.resolver";
@@ -38,7 +37,6 @@ import { TitleListService } from "./title-list.service";
         { provide: MetadataProvider, useExisting: TmdbProvider },
         EpisodeResolver,
         LibraryResolver,
-        LibraryScanScheduler,
         LibraryScanService,
         LibraryService,
         MediaFileResolver,
@@ -52,5 +50,6 @@ import { TitleListService } from "./title-list.service";
         TitleService,
         TmdbProvider,
     ],
+    exports: [LibraryScanService, TitleImageStorageService],
 })
 export class LibraryModule {}

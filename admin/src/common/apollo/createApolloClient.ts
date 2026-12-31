@@ -12,7 +12,9 @@ export const createApolloClient = (apiUrl: string) => {
 
     const cache = new InMemoryCache({
         possibleTypes: fragmentTypes.possibleTypes,
-        typePolicies: {},
+        typePolicies: {
+            Task: { keyFields: ["name"] },
+        },
     });
 
     return new ApolloClient({

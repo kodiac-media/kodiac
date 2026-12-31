@@ -1,4 +1,4 @@
-import { Assets, Dashboard, PageTree, Settings, Snips, Video } from "@dextinity/admin-icons";
+import { Assets, Dashboard, PageTree, Settings, Snips, Time, Video } from "@dextinity/admin-icons";
 import {
     createRedirectsPage,
     DamPage,
@@ -13,6 +13,7 @@ import { Link } from "@src/documents/links/Link";
 import { Page } from "@src/documents/pages/Page";
 import { LibrariesPage } from "@src/library/libraries/LibrariesPage";
 import { SettingsPage } from "@src/settings/SettingsPage";
+import { TasksPage } from "@src/tasks/TasksPage";
 import { FormattedMessage } from "react-intl";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -94,6 +95,16 @@ export const masterMenuData: MasterMenuData = [
             component: UserPermissionsPage,
         },
         requiredPermission: ["userPermissions", "impersonation"],
+    },
+    {
+        type: "route",
+        primary: <FormattedMessage id="menu.tasks" defaultMessage="Tasks" />,
+        icon: <Time />,
+        route: {
+            path: "/tasks",
+            component: TasksPage,
+        },
+        requiredPermission: "settings",
     },
     {
         type: "route",

@@ -1,4 +1,5 @@
 import type { BlobStorageBackendService } from "@dextinity/cms-api";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import type { Config } from "@src/config/config";
 import type { SettingsService } from "@src/settings/settings.service";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +23,7 @@ describe("TitleImageStorageService", () => {
             folderExists: async () => true,
             fileExists: async (_folder: string, file: string) => files.has(file),
             createFile: async (_folder: string, file: string) => files.add(file),
+            listFiles: async () => [...files],
             removeFile: async (_folder: string, file: string) => files.delete(file),
             getBackendFilePathPrefix: () => "local:///",
         } as unknown as BlobStorageBackendService;
@@ -29,6 +31,7 @@ describe("TitleImageStorageService", () => {
         service = new TitleImageStorageService(
             { blob: { storageDirectoryPrefix: "test" } } as Config,
             blobStorage,
+            { fork: () => ({ findAll: async () => [{ posterPath: "/poster.jpg", backdropPath: null }] }) } as unknown as EntityManager,
             { getImageUrl: (path: string, _type: string, width: number) => `https://images.example.com/${width}${path}` } as MetadataProvider,
             { get: async () => settings } as unknown as SettingsService,
         );
@@ -59,5 +62,22 @@ describe("TitleImageStorageService", () => {
 
         expect(await service.getImageUrl("/poster.jpg", "poster", 320)).toBe("https://images.example.com/320/poster.jpg");
         expect(fetchImage).not.toHaveBeenCalled();
+    });
+
+    it("removes only images that no title uses", async () => {
+        files = new Set(["poster.jpg", "unused.jpg"]);
+
+        await service.removeUnused();
+
+        expect([...files]).toEqual(["poster.jpg"]);
+    });
+
+    it("removes all images if storing them is turned off", async () => {
+        files = new Set(["poster.jpg"]);
+        settings.storeImages = false;
+
+        await service.removeUnused();
+
+        expect(files.size).toBe(0);
     });
 });

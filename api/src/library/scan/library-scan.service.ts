@@ -68,9 +68,14 @@ export class LibraryScanService {
             );
     }
 
-    /** Waits for all scans that have been started. */
-    async waitForScans(): Promise<void> {
+    /** Scans all libraries and waits for the end. Throws if a scan failed. */
+    async scanAll(): Promise<void> {
+        await this.startAll();
         await this.queue;
+        const failedScans = await this.entityManager.fork().count(Library, { scanStatus: LibraryScanStatus.failed });
+        if (failedScans > 0) {
+            throw new Error(`${failedScans} libraries could not be scanned`);
+        }
     }
 
     private async run(libraryId: string): Promise<void> {
