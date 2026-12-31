@@ -3,7 +3,8 @@ import { DashboardHeader, useUserPermissionCheck } from "@dextinity/cms-admin";
 import { Grid } from "@mui/material";
 import { useIntl } from "react-intl";
 
-import backgroundImage from "./dashboard-image@1x.jpg";
+import backgroundImage1x from "./dashboard-image@1x.jpg";
+import backgroundImage2x from "./dashboard-image@2x.jpg";
 import { LatestContentUpdates } from "./LatestContentUpdates";
 import { MediaServiceStatus } from "./MediaServiceStatus";
 
@@ -15,8 +16,8 @@ export function DashboardPage() {
         <Stack topLevelTitle={intl.formatMessage({ id: "dashboard", defaultMessage: "Dashboard" })}>
             <DashboardHeader
                 backgroundImageUrl={{
-                    "1x": backgroundImage,
-                    "2x": backgroundImage,
+                    "1x": backgroundImage1x,
+                    "2x": backgroundImage2x,
                 }}
             />
             <Toolbar />
