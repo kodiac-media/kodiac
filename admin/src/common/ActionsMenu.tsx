@@ -14,7 +14,7 @@ interface MenuAction {
 interface ActionsMenuProps {
     actions: MenuAction[];
     /** Always the last item, in red */
-    onDelete: () => void;
+    onDelete?: () => void;
 }
 
 export function ActionsMenu({ actions, onDelete }: ActionsMenuProps) {
@@ -57,15 +57,17 @@ export function ActionsMenu({ actions, onDelete }: ActionsMenuProps) {
                         <ListItemText>{label}</ListItemText>
                     </MenuItem>
                 ))}
-                <Divider />
-                <MenuItem sx={{ "&, .MuiListItemIcon-root": { color: "error.main" } }} onClick={closeAndRun(onDelete)}>
-                    <ListItemIcon>
-                        <Delete />
-                    </ListItemIcon>
-                    <ListItemText>
-                        <FormattedMessage {...messages.delete} />
-                    </ListItemText>
-                </MenuItem>
+                {onDelete && <Divider />}
+                {onDelete && (
+                    <MenuItem sx={{ "&, .MuiListItemIcon-root": { color: "error.main" } }} onClick={closeAndRun(onDelete)}>
+                        <ListItemIcon>
+                            <Delete />
+                        </ListItemIcon>
+                        <ListItemText>
+                            <FormattedMessage {...messages.delete} />
+                        </ListItemText>
+                    </MenuItem>
+                )}
             </Menu>
         </>
     );

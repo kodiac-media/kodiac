@@ -48,6 +48,7 @@ export function FeedbackSnackbarProvider({ children }: PropsWithChildren) {
         () => ({
             showSuccess: (message: Feedback["message"]) => show({ message }),
             showError: (message: Feedback["message"], error: unknown) => show({ message, error }),
+            showFailure: (message: Feedback["message"], reason: Feedback["reason"]) => show({ message, reason }),
         }),
         [show],
     );
@@ -103,11 +104,12 @@ interface FeedbackSnackbarProps {
     onChange: (change: Partial<Pick<FeedbackItem, "showDetails" | "hasKeyboardFocus">>) => void;
 }
 
-function FeedbackSnackbar({ item: { message, error, showDetails, hasKeyboardFocus }, onHide, onChange }: FeedbackSnackbarProps) {
+function FeedbackSnackbar({ item: { message, error, reason, showDetails, hasKeyboardFocus }, onHide, onChange }: FeedbackSnackbarProps) {
     const closeLabel = useIntl().formatMessage(messages.close);
     const [isHovered, setIsHovered] = useState(false);
     const isDocumentHidden = useIsDocumentHidden();
-    const isError = error !== undefined;
+    const hasDetails = error !== undefined;
+    const isError = hasDetails || reason !== undefined;
     const severity = isError ? "error" : "success";
     const errorOptions = useMemo(() => getApiErrorDialogOptions(error), [error]);
 
@@ -131,13 +133,13 @@ function FeedbackSnackbar({ item: { message, error, showDetails, hasKeyboardFocu
                         <>
                             <strong>{message}</strong>
                             <br />
-                            <ApiErrorReason error={error} />
+                            {reason ?? <ApiErrorReason error={error} />}
                         </>
                     ) : (
                         message
                     )}
                 </Text>
-                {isError && (
+                {hasDetails && (
                     <DetailsButton variant="textDark" size="small" onClick={() => onChange({ showDetails: true })}>
                         <FormattedMessage id="common.feedbackSnackbar.details" defaultMessage="Details" />
                     </DetailsButton>

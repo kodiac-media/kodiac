@@ -6,13 +6,17 @@ export enum TitleSortField {
     sortName = "sortName",
     type = "type",
     year = "year",
+    size = "size",
     metadataStatus = "metadataStatus",
     library_name = "library_name",
     createdAt = "createdAt",
     updatedAt = "updatedAt",
     id = "id",
 }
-registerEnumType(TitleSortField, { name: "TitleSortField" });
+registerEnumType(TitleSortField, {
+    name: "TitleSortField",
+    valuesMap: { sortName: { description: "Name in the requested language" }, size: { description: "Size of all files" } },
+});
 
 @InputType()
 export class TitleSort {

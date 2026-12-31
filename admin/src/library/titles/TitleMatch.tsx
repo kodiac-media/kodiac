@@ -1,8 +1,9 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
-import { Alert, Button, Loading } from "@dextinity/admin";
+import { Alert, Button, Loading, LocalErrorScopeApolloContext } from "@dextinity/admin";
 import { Search } from "@dextinity/admin-icons";
 import { InputBase, List, ListItem, ListItemText, Paper, Stack, Typography } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
+import { ApiErrorReason } from "@src/common/feedback/apiError";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -24,6 +25,7 @@ const titleMatchQuery = gql`
             id
             detectedName
             metadataId
+            metadataStatus
         }
     }
 `;
@@ -50,7 +52,12 @@ const matchTitleMutation = gql`
     ${titleMetadataFragment}
 `;
 
-export function TitleMatch({ id }: { id: string }) {
+interface TitleMatchProps {
+    id: string;
+    onMatched?: () => void;
+}
+
+export function TitleMatch({ id, onMatched }: TitleMatchProps) {
     const { data, error } = useQuery<GQLTitleMatchQuery, GQLTitleMatchQueryVariables>(titleMatchQuery, { variables: { id } });
     if (error) {
         throw error;
@@ -62,16 +69,17 @@ export function TitleMatch({ id }: { id: string }) {
     if (!data.isMetadataSourceConfigured) {
         return <MetadataSourceMissingAlert />;
     }
-    return <CandidateSearch id={id} detectedName={data.title.detectedName} currentMetadataId={data.title.metadataId} />;
+    // If loading failed, the entry can be assigned again
+    const assignedId = data.title.metadataStatus === "matched" ? data.title.metadataId : null;
+    return <CandidateSearch id={id} detectedName={data.title.detectedName} currentMetadataId={assignedId} onMatched={onMatched} />;
 }
 
-interface CandidateSearchProps {
-    id: string;
+interface CandidateSearchProps extends TitleMatchProps {
     detectedName: string;
     currentMetadataId: string | null;
 }
 
-function CandidateSearch({ id, detectedName, currentMetadataId }: CandidateSearchProps) {
+function CandidateSearch({ id, detectedName, currentMetadataId, onMatched }: CandidateSearchProps) {
     const intl = useIntl();
     const { language } = useAdminLanguage();
     const [input, setInput] = useState(detectedName);
@@ -79,19 +87,27 @@ function CandidateSearch({ id, detectedName, currentMetadataId }: CandidateSearc
 
     const { data, loading, error } = useQuery<GQLMetadataCandidatesQuery, GQLMetadataCandidatesQueryVariables>(metadataCandidatesQuery, {
         variables: { titleId: id, search, language },
-        context: { errorScope: "local" },
+        context: LocalErrorScopeApolloContext,
     });
-    const [matchTitle, { loading: isMatching }] = useMutation<GQLMatchTitleMutation, GQLMatchTitleMutationVariables>(matchTitleMutation, {
+    const [matchTitle, { data: matchData, loading: isMatching, error: matchError }] = useMutation<
+        GQLMatchTitleMutation,
+        GQLMatchTitleMutationVariables
+    >(matchTitleMutation, {
         refetchQueries: ["TitleFiles"],
+        context: LocalErrorScopeApolloContext,
+        onCompleted: ({ matchTitle }) => {
+            if (matchTitle.metadataStatus === "matched") {
+                onMatched?.();
+            }
+        },
+        onError: () => {},
     });
+    const hasNotLoaded = matchData && matchData.matchTitle.metadataStatus !== "matched";
 
     return (
         <Stack spacing={4}>
             <Typography>
-                <FormattedMessage
-                    id="library.titleMatch.description"
-                    defaultMessage="Choose the right entry if nothing or the wrong one was assigned."
-                />
+                <FormattedMessage id="library.titleMatch.description" defaultMessage="For titles where nothing or the wrong entry was found." />
             </Typography>
             <Stack
                 component="form"
@@ -114,15 +130,20 @@ function CandidateSearch({ id, detectedName, currentMetadataId }: CandidateSearc
                 </Button>
             </Stack>
 
+            {matchError && (
+                <Alert severity="error">
+                    <ApiErrorReason error={matchError} />
+                </Alert>
+            )}
             {loading && <Loading behavior="fillParent" />}
-            {error && (
+            {(error || hasNotLoaded) && (
                 <Alert severity="error">
                     <FormattedMessage id="library.titleMatch.error" defaultMessage="TMDB cannot be reached or rejected the access token." />
                 </Alert>
             )}
             {data?.metadataCandidates.length === 0 && (
                 <Alert severity="info">
-                    <FormattedMessage id="library.titleMatch.empty" defaultMessage="Nothing found. Try a different spelling." />
+                    <FormattedMessage id="library.titleMatch.empty" defaultMessage="Nothing found. A different spelling may help." />
                 </Alert>
             )}
             {data && data.metadataCandidates.length > 0 && (

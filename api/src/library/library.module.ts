@@ -22,6 +22,7 @@ import { EpisodeResolver, SeasonResolver } from "./season.resolver";
 import { TitleResolver } from "./title.resolver";
 import { TitleService } from "./title.service";
 import { TitleImagesController } from "./title-images.controller";
+import { TitleListService } from "./title-list.service";
 
 @Module({
     imports: [
@@ -39,6 +40,7 @@ import { TitleImagesController } from "./title-images.controller";
         LibraryService,
         MetadataSettingsResolver,
         SeasonResolver,
+        TitleListService,
         TitleMetadataService,
         TitleResolver,
         TitleService,

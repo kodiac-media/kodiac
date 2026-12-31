@@ -8,9 +8,10 @@ Use these from `src/common/` on every page:
 
 - `PageHeader`: header of every page. `status` is for a badge, `actions` for buttons, `isTopLevel` for pages opened from the menu.
 - `EmptyState`: every empty list or page.
+- `QueryError`: every failed query of a page or list, instead of `throw error`.
 - `EditRowAction` and `ActionsMenu`: end of a grid row. `ActionsMenu` is also for any other menu with three dots. "Delete" always comes last, in red.
 - `DeleteDialog`: every confirmation of a deletion. `onDelete` throws to keep the dialog open with the reason. Close it and call `showSuccess` yourself.
-- `feedback/useFeedbackSnackbar`: every snackbar after an action.
+- `feedback/useFeedbackSnackbar`: every snackbar after an action. `showError` is for a caught error, `showFailure` for a request that succeeds but reports a problem.
 - `feedback/apiError`: `ApiErrorReason` shows the reason of any caught error, instead of `error.message`.
 - `RelativeTime`: times such as "2 hours ago".
 
@@ -36,6 +37,7 @@ If you add a building block, add it here.
 ## Lists
 
 - Toolbar (`DataGridToolbar`): `GridToolbarQuickFilter` and `GridFilterButton` on the left, filters in the URL. On the right, `ActionsMenu` if needed, then one `responsive` button "Add X".
+- A list with several views, such as `TitlesList`, has its own toolbar and pagination, so that search, filters and page are the same in all views.
 - Clicking a row opens the object. At the end of the row comes the pencil, then the menu with the three dots. Don't use an arrow.
 - Badges instead of checkmarks or raw values, at most 3 different values. Green is good, gray is off, orange needs attention, red is only for errors. Add a tooltip if the meaning is unclear.
 - Grids with server pagination pass `rowCount` from `useBufferedRowCount`. Otherwise the count is unknown while the next page loads, and the grid goes back to the first page.

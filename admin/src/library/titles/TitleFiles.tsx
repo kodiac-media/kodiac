@@ -6,6 +6,7 @@ import { MonospaceText } from "@src/common/MonospaceText";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
+import { dynamicRangeLabels } from "../dynamicRangeLabels";
 import type { GQLTitleFileFragment, GQLTitleFilesQuery, GQLTitleFilesQueryVariables } from "./TitleFiles.generated";
 
 const titleFilesQuery = gql`
@@ -73,8 +74,6 @@ function getRows({ type, files, seasons }: GQLTitleFilesQuery["title"]): Row[] {
         }),
     );
 }
-
-const dynamicRangeLabels = { sdr: undefined, hdr10: "HDR10", hlg: "HLG", dolbyVision: "Dolby Vision" };
 
 function getVideoLabel({ videoStreams: [video] }: GQLTitleFileFragment): string {
     if (!video) {

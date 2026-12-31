@@ -1043,7 +1043,25 @@ type Query {
   redirects(active: Boolean, query: String, scope: RedirectScopeInput!, sortColumnName: String, sortDirection: SortDirection! = ASC, type: RedirectGenerationType): [Redirect!]! @deprecated(reason: "Use paginatedRedirects instead. Will be removed in the next version.")
   sitePreviewJwt(includeInvisible: Boolean!, path: String!, scope: JSONObject!): String!
   title(id: ID!): Title!
-  titles(filter: TitleFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [TitleSort!]! = [{direction: ASC, field: sortName}]): PaginatedTitles!
+
+  """Genres of all titles in the library"""
+  titleGenres(language: Language!, libraryId: ID!): [String!]!
+  titles(
+    filter: TitleFilter
+
+    """Name of a genre in any language"""
+    genre: String
+
+    """Used to sort by name"""
+    language: Language! = en
+    limit: Int! = 25
+    offset: Int! = 0
+
+    """Quality of the best file"""
+    quality: VideoQuality
+    search: String
+    sort: [TitleSort!]! = [{direction: ASC, field: sortName}]
+  ): PaginatedTitles!
   userPermissionsAvailableContentScopeDimensions: [ContentScopeDimension!]!
   userPermissionsAvailableContentScopes: [ContentScopeWithLabel!]!
   userPermissionsAvailablePermissions: [String!]!
@@ -1223,6 +1241,10 @@ type Title {
 
   """Read from the path of the files"""
   detectedYear: Int
+
+  """Episodes with a file"""
+  episodeCount: Int!
+  fileSummary: TitleFileSummary!
   files: [MediaFile!]!
   id: ID!
   library: Library!
@@ -1249,6 +1271,24 @@ type Title {
   year: Int
 }
 
+"""What the files of a title have to offer"""
+type TitleFileSummary {
+  """
+  Language codes from the files, usually ISO 639-2. The most frequent one comes first.
+  """
+  audioLanguages: [String!]!
+  count: Int!
+
+  """Of the best file"""
+  dynamicRange: DynamicRange
+
+  """Of the best file"""
+  quality: VideoQuality
+
+  """Size of all files in bytes"""
+  size: Float!
+}
+
 input TitleFilter {
   and: [TitleFilter!]
   createdAt: DateTimeFilter
@@ -1271,6 +1311,11 @@ enum TitleSortField {
   id
   library_name
   metadataStatus
+
+  """Size of all files"""
+  size
+
+  """Name in the requested language"""
   sortName
   type
   updatedAt
@@ -1422,6 +1467,18 @@ type VideoEncoder {
   codec: VideoCodec!
   hardware: Boolean!
   name: String!
+}
+
+enum VideoQuality {
+  """1080p"""
+  fullHd
+
+  """720p"""
+  hd
+  sd
+
+  """4K"""
+  uhd
 }
 
 type VideoStream {

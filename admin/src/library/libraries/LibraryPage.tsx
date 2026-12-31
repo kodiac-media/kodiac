@@ -21,7 +21,7 @@ import { useLocation } from "react-router-dom";
 import { LibraryScanStatusChip } from "../enums/LibraryScanStatusChip";
 import { LibraryType } from "../enums/LibraryType";
 import { TitlePage } from "../titles/TitlePage";
-import { TitlesGrid } from "../titles/TitlesGrid";
+import { TitlesList } from "../titles/TitlesList";
 import { LibraryForm } from "./LibraryForm";
 import type { GQLLibraryPageItemFragment, GQLLibraryPageQuery, GQLLibraryPageQueryVariables } from "./LibraryPage.generated";
 import { ProblemFilesAlert } from "./ProblemFilesAlert";
@@ -107,7 +107,7 @@ function LibraryOverview({ library }: { library: GQLLibraryPageItemFragment }) {
                         {problemCount > 0 && <ProblemFilesAlert libraryId={id} count={problemCount} />}
                         {/* `FullHeightContent` measures its position only once, so it has to be mounted again when the alert appears */}
                         <FullHeightContent key={problemCount > 0 ? "with-alert" : "without-alert"}>
-                            <TitlesGrid libraryId={id} libraryType={type} isScanning={isScanning} />
+                            <TitlesList libraryId={id} libraryType={type} isScanning={isScanning} />
                         </FullHeightContent>
                     </RouterTab>
                     <RouterTab

@@ -1,6 +1,6 @@
 import { Field, Float, Int, ObjectType, registerEnumType } from "@nestjs/graphql";
 
-enum DynamicRange {
+export enum DynamicRange {
     sdr = "sdr",
     hdr10 = "hdr10",
     hlg = "hlg",

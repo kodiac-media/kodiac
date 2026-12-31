@@ -25,6 +25,7 @@ export const refreshTitleMutation = gql`
     mutation RefreshTitle($id: ID!, $language: Language!) {
         refreshTitle(id: $id) {
             ...TitleMetadata
+            metadataLoadedAt
         }
     }
     ${titleMetadataFragment}
