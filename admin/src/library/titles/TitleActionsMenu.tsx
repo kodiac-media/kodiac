@@ -7,13 +7,11 @@ import type { GQLTitlesListItemFragment } from "./TitlesList.generated";
 
 interface TitleActionsMenuProps extends Pick<TitlesViewProps, "onRefresh" | "onMatch"> {
     title: GQLTitlesListItemFragment;
-    onCard?: boolean;
 }
 
-export function TitleActionsMenu({ title, onRefresh, onMatch, onCard }: TitleActionsMenuProps) {
+export function TitleActionsMenu({ title, onRefresh, onMatch }: TitleActionsMenuProps) {
     return (
         <ActionsMenu
-            onCard={onCard}
             actions={[
                 {
                     label: <FormattedMessage id="library.titleActions.match" defaultMessage="Reassign" />,

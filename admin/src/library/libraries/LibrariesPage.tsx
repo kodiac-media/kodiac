@@ -81,7 +81,7 @@ function LibrariesOverview() {
                         description={
                             <FormattedMessage
                                 id="library.empty.description"
-                                defaultMessage="A library is a folder with movies, series or anime. Kodiac scans it and loads the metadata."
+                                defaultMessage="A library consists of one or more folders with movies, series or anime. Kodiac scans them and loads the metadata."
                             />
                         }
                         action={addButton}

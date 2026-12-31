@@ -1,5 +1,6 @@
 "use client";
 import { gql } from "@dextinity/site-nextjs";
+import type { GQLTitleType } from "@src/graphql.generated";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
@@ -15,12 +16,13 @@ const graphQLFetch = createGraphQLFetch();
 
 interface LibraryTitlesProps {
     libraryId: string;
+    type?: GQLTitleType;
     initialTitles: GQLTitleCardFragment[];
     totalCount: number;
 }
 
-/** Shows all titles of a library and loads more of them while scrolling. */
-export const LibraryTitles = ({ libraryId, initialTitles, totalCount }: LibraryTitlesProps) => {
+/** Shows all titles of a library, or only its movies or series, and loads more of them while scrolling. */
+export const LibraryTitles = ({ libraryId, type, initialTitles, totalCount }: LibraryTitlesProps) => {
     const { locale } = useIntl();
     const [moreTitles, setMoreTitles] = useState<GQLTitleCardFragment[]>([]);
     const endRef = useRef<HTMLDivElement>(null);
@@ -36,8 +38,8 @@ export const LibraryTitles = ({ libraryId, initialTitles, totalCount }: LibraryT
         const loadMore = async () => {
             const data = await graphQLFetch<GQLMoreTitlesQuery, GQLMoreTitlesQueryVariables>(
                 gql`
-                    query MoreTitles($libraryId: ID!, $language: Language!, $offset: Int!, $limit: Int!) {
-                        titles(filter: { library: { equal: $libraryId } }, language: $language, offset: $offset, limit: $limit) {
+                    query MoreTitles($filter: TitleFilter!, $language: Language!, $offset: Int!, $limit: Int!) {
+                        titles(filter: $filter, language: $language, offset: $offset, limit: $limit) {
                             nodes {
                                 ...TitleCard
                             }
@@ -45,7 +47,12 @@ export const LibraryTitles = ({ libraryId, initialTitles, totalCount }: LibraryT
                     }
                     ${titleCardFragment}
                 `,
-                { libraryId, language: getContentLanguage(locale), offset: loadedCount, limit: PAGE_SIZE },
+                {
+                    filter: { library: { equal: libraryId }, ...(type && { type: { equal: type } }) },
+                    language: getContentLanguage(locale),
+                    offset: loadedCount,
+                    limit: PAGE_SIZE,
+                },
             );
             if (isActive) {
                 setMoreTitles((current) => [...current, ...data.titles.nodes]);
@@ -65,7 +72,7 @@ export const LibraryTitles = ({ libraryId, initialTitles, totalCount }: LibraryT
             isActive = false;
             observer.disconnect();
         };
-    }, [libraryId, locale, loadedCount]);
+    }, [libraryId, type, locale, loadedCount]);
 
     return (
         <>

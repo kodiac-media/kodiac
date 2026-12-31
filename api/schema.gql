@@ -416,7 +416,7 @@ type Library {
   fileSize: Float!
 
   """Relative to the media root"""
-  folder: String!
+  folders: [String!]!
   hasChosenBanner: Boolean!
   id: ID!
   name: String!
@@ -436,7 +436,7 @@ type Library {
 
 input LibraryInput {
   """Relative to the media root"""
-  folder: String!
+  folders: [String!]!
   name: String!
   type: LibraryType!
 }
@@ -447,11 +447,10 @@ type LibraryMutationError {
 }
 
 enum LibraryMutationErrorCode {
-  """
-  The folder, a folder above or a folder below belongs to another library
-  """
-  folderInUse
   folderNotFound
+
+  """A folder is the same as another one or is below it"""
+  foldersOverlap
   mediaServiceUnavailable
 }
 
@@ -462,7 +461,7 @@ type LibraryPayload {
 
 enum LibraryScanError {
   """
-  The library has files, but its folder is empty now. The disk is probably not mounted.
+  The library has files in a folder that is empty now. The disk is probably not mounted.
   """
   folderEmpty
   folderNotFound
@@ -481,14 +480,11 @@ enum LibraryScanStatus {
 
 enum LibraryType {
   anime
+
+  """Movies and series. Files without a clear episode number are movies."""
+  mixed
   movies
   series
-}
-
-input LibraryUpdateInput {
-  """Relative to the media root"""
-  folder: String!
-  name: String!
 }
 
 input LicenseInput {
@@ -543,7 +539,7 @@ type MediaFile {
   durationMs: Float
   id: ID!
 
-  """Relative to the folder of the library"""
+  """Relative to the media root"""
   path: String!
   problem: MediaFileProblem
 
@@ -673,7 +669,9 @@ type Mutation {
   updateDamFolder(id: ID!, input: UpdateDamFolderInput!): DamFolder!
   updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
   updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput! = {}): DamSettings!
-  updateLibrary(id: ID!, input: LibraryUpdateInput!): LibraryPayload!
+
+  """Starts a scan if the type or folders change"""
+  updateLibrary(id: ID!, input: LibraryInput!): LibraryPayload!
 
   """Without a title, the banner follows the last added title"""
   updateLibraryBanner(id: ID!, titleId: ID): Library!

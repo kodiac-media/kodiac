@@ -9,7 +9,7 @@ import { type ReactNode, useMemo } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { libraryTypeOptions } from "../enums/LibraryType";
-import { FolderField } from "./FolderField";
+import { FoldersField } from "./FoldersField";
 import type {
     GQLCreateLibraryMutation,
     GQLCreateLibraryMutationVariables,
@@ -19,12 +19,13 @@ import type {
     GQLUpdateLibraryMutation,
     GQLUpdateLibraryMutationVariables,
 } from "./LibraryForm.generated";
+import { ChangesCanceledError, useConfirmChangesDialog } from "./useConfirmChangesDialog";
 
 const libraryFormFragment = gql`
     fragment LibraryFormDetails on Library {
         name
         type
-        folder
+        folders
     }
 `;
 
@@ -33,6 +34,7 @@ const libraryQuery = gql`
         library(id: $id) {
             id
             updatedAt
+            titleCount
             ...LibraryFormDetails
         }
     }
@@ -57,11 +59,13 @@ const createLibraryMutation = gql`
 `;
 
 const updateLibraryMutation = gql`
-    mutation UpdateLibrary($id: ID!, $input: LibraryUpdateInput!) {
+    mutation UpdateLibrary($id: ID!, $input: LibraryInput!) {
         updateLibrary(id: $id, input: $input) {
             library {
                 id
                 updatedAt
+                scanStatus
+                scanError
                 ...LibraryFormDetails
             }
             errors {
@@ -76,13 +80,13 @@ const updateLibraryMutation = gql`
 type FormValues = GQLLibraryFormDetailsFragment;
 
 const submissionErrorMessages: Record<GQLLibraryMutationErrorCode, ReactNode> = {
-    folderInUse: (
+    folderNotFound: <FormattedMessage id="library.libraryForm.error.folderNotFound" defaultMessage="A folder does not exist on the server." />,
+    foldersOverlap: (
         <FormattedMessage
-            id="library.libraryForm.error.folderInUse"
-            defaultMessage="Another library already uses this folder or a folder above or below."
+            id="library.libraryForm.error.foldersOverlap"
+            defaultMessage="One folder contains another one. The upper folder is enough."
         />
     ),
-    folderNotFound: <FormattedMessage id="library.libraryForm.error.folderNotFound" defaultMessage="This folder does not exist on the server." />,
     mediaServiceUnavailable: (
         <FormattedMessage id="library.libraryForm.error.mediaServiceUnavailable" defaultMessage="The media service cannot be reached." />
     ),
@@ -92,11 +96,17 @@ function getSubmissionErrors(errors: { code: GQLLibraryMutationErrorCode; field:
     return errors.length > 0 ? Object.fromEntries(errors.map(({ code, field }) => [field ?? FORM_ERROR, submissionErrorMessages[code]])) : undefined;
 }
 
-export function LibraryForm({ id }: { id?: string }) {
+interface LibraryFormProps {
+    id?: string;
+    onSaveCanceled?: () => void;
+}
+
+export function LibraryForm({ id, onSaveCanceled }: LibraryFormProps) {
     const client = useApolloClient();
     const mode = id ? "edit" : "add";
     const formApiRef = useFormApiRef<FormValues>();
     const { showSuccess } = useFeedbackSnackbar();
+    const { confirmChanges, confirmChangesDialog } = useConfirmChangesDialog();
 
     const { data, error, loading, refetch } = useQuery<GQLLibraryQuery, GQLLibraryQueryVariables>(
         libraryQuery,
@@ -119,28 +129,34 @@ export function LibraryForm({ id }: { id?: string }) {
         },
     });
 
-    const handleSubmit = async ({ type, ...input }: FormValues) => {
+    const handleSubmit = async (input: FormValues) => {
         if (await saveConflict.checkForConflicts()) {
             throw new Error("Conflicts detected");
         }
 
         if (id) {
-            const { data } = await client.mutate<GQLUpdateLibraryMutation, GQLUpdateLibraryMutationVariables>({
+            const library = data?.library;
+            if (library?.titleCount && !(await confirmChanges(library, input))) {
+                // After the save boundary has finished saving
+                setTimeout(() => onSaveCanceled?.());
+                throw new ChangesCanceledError();
+            }
+            const { data: updateData } = await client.mutate<GQLUpdateLibraryMutation, GQLUpdateLibraryMutationVariables>({
                 mutation: updateLibraryMutation,
                 variables: { id, input },
             });
-            return getSubmissionErrors(data?.updateLibrary.errors);
+            return getSubmissionErrors(updateData?.updateLibrary.errors);
         }
 
-        const { data } = await client.mutate<GQLCreateLibraryMutation, GQLCreateLibraryMutationVariables>({
+        const { data: createData } = await client.mutate<GQLCreateLibraryMutation, GQLCreateLibraryMutationVariables>({
             mutation: createLibraryMutation,
-            variables: { input: { ...input, type } },
+            variables: { input },
             refetchQueries: ["LibrariesOverview"],
         });
-        if (data?.createLibrary.library) {
+        if (createData?.createLibrary.library) {
             showSuccess(<FormattedMessage id="library.added" defaultMessage="Library “{name}” added" values={{ name: input.name }} />);
         }
-        return getSubmissionErrors(data?.createLibrary.errors);
+        return getSubmissionErrors(createData?.createLibrary.errors);
     };
 
     if (error) {
@@ -160,12 +176,14 @@ export function LibraryForm({ id }: { id?: string }) {
                 name="type"
                 label={<FormattedMessage id="library.type" defaultMessage="Type" />}
                 options={libraryTypeOptions}
-                disabled={mode === "edit"}
                 helperText={
-                    <FormattedMessage id="library.type.helperText" defaultMessage="Cannot be changed later. Anime can contain series and movies." />
+                    <FormattedMessage
+                        id="library.type.helperText"
+                        defaultMessage="Decides how the file names are read. “Anime” and “Mixed” can contain movies and series. In “Mixed”, files without a clear episode number are movies."
+                    />
                 }
             />
-            <FolderField />
+            <FoldersField />
         </>
     );
 
@@ -176,11 +194,14 @@ export function LibraryForm({ id }: { id?: string }) {
             mode={mode}
             initialValues={initialValues}
             initialValuesEqual={isEqual}
+            // An empty error keeps the changes in the form without a message
+            resolveSubmitErrors={(error) => ({ [FORM_ERROR]: error instanceof ChangesCanceledError ? "" : String(error) })}
             subscription={{}}
         >
             {() => (
                 <>
                     {saveConflict.dialogs}
+                    {confirmChangesDialog}
                     {mode === "add" ? (
                         fields
                     ) : (

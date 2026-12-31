@@ -78,7 +78,6 @@ function LibraryMenu({ library: { id, name, type, titleCount, scanStatus, banner
     return (
         <>
             <ActionsMenu
-                onCard
                 actions={[
                     {
                         label: <FormattedMessage {...messages.edit} />,
@@ -129,6 +128,10 @@ function LibraryMenu({ library: { id, name, type, titleCount, scanStatus, banner
     );
 }
 
+function TitleCount({ count }: { count: number }) {
+    return <FormattedMessage id="library.titleCount.titles" defaultMessage="{count, plural, one {# title} other {# titles}}" values={{ count }} />;
+}
+
 const titleCounts: Record<GQLLibraryType, (count: number) => ReactNode> = {
     movies: (count) => (
         <FormattedMessage id="library.titleCount.movies" defaultMessage="{count, plural, one {# movie} other {# movies}}" values={{ count }} />
@@ -136,9 +139,8 @@ const titleCounts: Record<GQLLibraryType, (count: number) => ReactNode> = {
     series: (count) => (
         <FormattedMessage id="library.titleCount.series" defaultMessage="{count, plural, one {# series} other {# series}}" values={{ count }} />
     ),
-    anime: (count) => (
-        <FormattedMessage id="library.titleCount.anime" defaultMessage="{count, plural, one {# title} other {# titles}}" values={{ count }} />
-    ),
+    anime: (count) => <TitleCount count={count} />,
+    mixed: (count) => <TitleCount count={count} />,
 };
 
 const Root = styled(Paper)(({ theme }) => ({

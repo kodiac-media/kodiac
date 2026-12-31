@@ -35,7 +35,7 @@ const EXTRAS_SUFFIXES: [&str; 7] = ["-behindthescenes", "-deleted", "-featurette
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ListedFile {
-    /// Relative to the folder of the library
+    /// Relative to the listed folder
     pub path: String,
     pub size: u64,
     /// Milliseconds since 1970
@@ -98,7 +98,7 @@ pub fn list_files(root: &Path, folder: &str, library_type: LibraryType) -> io::R
 
 fn report_unreadable(list: &mut FileList, folder: &Path, path: Option<&Path>, error: &dyn std::error::Error) {
     tracing::warn!(?path, %error, "Cannot read a path in the library");
-    // An empty path stands for the whole library
+    // An empty path stands for the whole folder
     let relative = path.and_then(|path| path.strip_prefix(folder).ok()).unwrap_or(Path::new(""));
     list.unreadable.push(relative.to_string_lossy().into_owned());
 }

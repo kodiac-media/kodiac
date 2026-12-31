@@ -70,7 +70,7 @@ export class PlaybackService {
                 $or: [{ title: { id: itemId, type: TitleType.movie } }, { episodes: { id: itemId } }],
                 ...(fileId ? { id: fileId } : {}),
             },
-            { populate: ["library"], orderBy: { path: "asc" } },
+            { orderBy: { path: "asc" } },
         );
         const options = files
             .map((file) => ({ file, decision: decidePlayback(file, device, audioStreamIndex) }))
@@ -90,8 +90,8 @@ export class PlaybackService {
         if (!content || content.viewerId !== viewerId) {
             return null;
         }
-        const file = await this.entityManager.findOne(MediaFile, content.fileId, { populate: ["library"] });
-        if (!file || getMediaPath(file) !== content.path) {
+        const file = await this.entityManager.findOne(MediaFile, content.fileId);
+        if (!file || file.path !== content.path) {
             return null;
         }
         return this.getUrl(this.tokenService.seal({ ...content, expiresAt: getExpiry() }), "renew");
@@ -102,7 +102,7 @@ export class PlaybackService {
         const token = this.tokenService.seal({
             session: randomUUID(),
             expiresAt: getExpiry(),
-            path: getMediaPath(file),
+            path: file.path,
             hls:
                 decision.method === PlaybackMethod.directPlay
                     ? null
@@ -131,11 +131,6 @@ export class PlaybackService {
 
 function getExpiry(): number {
     return Math.floor(Date.now() / 1000) + TOKEN_LIFETIME_SECONDS;
-}
-
-/** Relative to the media root */
-function getMediaPath(file: MediaFile): string {
-    return `${file.library.getEntity().folder}/${file.path}`;
 }
 
 /** Prefers the highest resolution that the device plays, and then the way with the least work. */

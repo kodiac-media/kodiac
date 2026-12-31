@@ -145,7 +145,7 @@ function FilterButton({ libraryId, libraryType, filter, onChange }: FilterButton
                 anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
             >
                 <Stack spacing={4} sx={{ width: 280, padding: 4 }}>
-                    {libraryType === "anime" &&
+                    {(libraryType === "anime" || libraryType === "mixed") &&
                         renderSelect(
                             "type",
                             <FormattedMessage id="library.title.type" defaultMessage="Type" />,

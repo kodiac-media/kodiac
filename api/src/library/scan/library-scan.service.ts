@@ -3,7 +3,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { MediaServiceClient, MediaServiceError } from "@src/media/media-service.client";
 import type { components } from "@src/media/media-service.generated";
 
-import { Library } from "../entities/library.entity";
+import { hasSameFiles, Library } from "../entities/library.entity";
 import { LibraryScanError, LibraryScanStatus, MediaFileProblem, MetadataStatus, TitleType } from "../entities/library.enums";
 import { MediaFile } from "../entities/media-file.entity";
 import { Title } from "../entities/title.entity";
@@ -88,7 +88,10 @@ export class LibraryScanService {
             const library = await this.entityManager.fork().findOneOrFail(Library, libraryId);
             const changedTitleIds = await this.syncFiles(library);
             await this.refreshTitles(library, changedTitleIds);
-            return null;
+
+            const currentLibrary = await this.entityManager.fork().findOneOrFail(Library, libraryId);
+            // The type or folders were changed during the scan
+            return hasSameFiles(currentLibrary, library) ? null : await this.scan(libraryId);
         } catch (error) {
             this.logger.error(`Scan of library ${libraryId} failed`, error);
             return getErrorCode(error);
@@ -107,10 +110,19 @@ export class LibraryScanService {
 
     /** Returns the IDs of the titles that got or lost files. */
     private async syncFiles(library: Library): Promise<Set<string>> {
-        const { files: listed, unreadable } = await this.mediaServiceClient.listFiles({ folder: library.folder, type: library.type });
+        const { files: listed, unreadable } = await this.listFiles(library);
         const em = this.entityManager.fork();
-        const known = await em.find(MediaFile, { library }, { fields: ["path", "size", "modifiedAtMs", "problem", "title"] });
-        if (listed.length === 0 && known.length > 0) {
+        const known = await em.find(
+            MediaFile,
+            { library },
+            {
+                fields: ["path", "size", "modifiedAtMs", "problem", "title"],
+            },
+        );
+        const isAnyFolderEmpty = library.folders.some(
+            (folder) => !listed.some(({ path }) => isBelow(path, folder)) && known.some(({ path }) => isBelow(path, folder)),
+        );
+        if (isAnyFolderEmpty) {
             throw new ScanError(LibraryScanError.folderEmpty);
         }
 
@@ -124,6 +136,15 @@ export class LibraryScanService {
             await this.analyze(library, changed.slice(start, start + FILES_PER_ANALYSIS), changedTitleIds);
         }
 
+        if (library.scannedType !== library.type) {
+            const changedPaths = new Set(changed.map(({ path }) => path));
+            await this.assignAgain(
+                library,
+                listed.filter(({ path }) => knownByPath.has(path) && !changedPaths.has(path)),
+                changedTitleIds,
+            );
+        }
+
         const listedPaths = new Set(listed.map(({ path }) => path));
         const removed = known.filter(({ path }) => !listedPaths.has(path) && !unreadable.some((parent) => isBelow(path, parent)));
         for (const file of removed) {
@@ -133,13 +154,31 @@ export class LibraryScanService {
         }
         await em.nativeDelete(MediaFile, { id: { $in: removed.map(({ id }) => id) } });
 
+        // Files that cannot be read for now are still assigned with the old type
+        if (unreadable.length === 0) {
+            await em.nativeUpdate(Library, { id: library.id }, { scannedType: library.type });
+        }
+
         const emptyTitles = await em.find(Title, { library, files: { $none: {} } }, { fields: ["id"] });
         await em.nativeDelete(Title, { id: { $in: emptyTitles.map(({ id }) => id) } });
         return changedTitleIds;
     }
 
+    /** Returns paths relative to the media root. */
+    private async listFiles({ folders, type }: Library): Promise<{ files: ListedFile[]; unreadable: string[] }> {
+        const files: ListedFile[] = [];
+        const unreadable: string[] = [];
+        for (const folder of folders) {
+            const list = await this.mediaServiceClient.listFiles({ folder, type });
+            files.push(...list.files.map((file) => ({ ...file, path: `${folder}/${file.path}` })));
+            // An empty path stands for the whole folder
+            unreadable.push(...list.unreadable.map((path) => (path ? `${folder}/${path}` : folder)));
+        }
+        return { files, unreadable };
+    }
+
     private async analyze(library: Library, files: ListedFile[], changedTitleIds: Set<string>): Promise<void> {
-        const analyzed = await this.mediaServiceClient.analyzeFiles({ folder: library.folder, paths: files.map(({ path }) => path) });
+        const analyzed = await this.mediaServiceClient.analyzeFiles({ paths: files.map(({ path }) => path) });
         const infoByPath = new Map(analyzed.map(({ path, info }) => [path, info]));
 
         const em = this.entityManager.fork();
@@ -165,6 +204,30 @@ export class LibraryScanService {
                 detectedEpisodes: detected?.episodes ?? [],
                 ...getMediaInfo(info),
                 problem: getProblem(detected, info),
+            });
+            await em.flush();
+        }
+    }
+
+    /** Files that stay the same movie or episode keep their title with all manual changes. */
+    private async assignAgain(library: Library, files: ListedFile[], changedTitleIds: Set<string>): Promise<void> {
+        const em = this.entityManager.fork();
+        const known = await em.find(MediaFile, { library, path: { $in: files.map(({ path }) => path) } });
+        const knownByPath = new Map(known.map((file) => [file.path, file]));
+        for (const { path, detected } of files) {
+            const file = knownByPath.get(path);
+            if (!file) {
+                continue;
+            }
+            const title = detected ? await this.findOrCreateTitle(em, library, detected) : null;
+            for (const { id } of [file.title, title].filter((title) => title != null)) {
+                changedTitleIds.add(id);
+            }
+            em.assign(file, {
+                title,
+                detectedSeason: detected?.season ?? null,
+                detectedEpisodes: detected?.episodes ?? [],
+                problem: detected ? null : MediaFileProblem.notRecognized,
             });
             await em.flush();
         }
@@ -220,9 +283,8 @@ export class LibraryScanService {
     }
 }
 
-/** An empty parent stands for the whole library. */
 function isBelow(path: string, parent: string): boolean {
-    return parent === "" || path === parent || path.startsWith(`${parent}/`);
+    return path === parent || path.startsWith(`${parent}/`);
 }
 
 function getProblem(detected: Detected | null | undefined, info: MediaInfo | null | undefined): MediaFileProblem | null {

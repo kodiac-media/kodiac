@@ -15,15 +15,13 @@ interface ActionsMenuProps {
     actions: MenuAction[];
     /** Always the last item, in red */
     onDelete?: () => void;
-    /** On a card, the button is aligned with the edge of the content. The usual circle on hover would stick out. */
-    onCard?: boolean;
 }
 
 /** Add this to the root of a card, so that a right-click on it opens its `ActionsMenu`. Grid rows don't need it. */
 export const contextMenuArea = { "data-context-menu-area": true };
 const CONTEXT_MENU_AREA_SELECTOR = "[data-context-menu-area], .MuiDataGrid-row";
 
-export function ActionsMenu({ actions, onDelete, onCard }: ActionsMenuProps) {
+export function ActionsMenu({ actions, onDelete }: ActionsMenuProps) {
     const menuId = useId();
     const buttonRef = useRef<HTMLButtonElement>(null);
     const [open, setOpen] = useState(false);
@@ -53,7 +51,6 @@ export function ActionsMenu({ actions, onDelete, onCard }: ActionsMenuProps) {
             <Tooltip title={label}>
                 <IconButton
                     ref={buttonRef}
-                    sx={onCard ? { "&:hover, &[aria-expanded]": { color: "primary.main", backgroundColor: "transparent" } } : undefined}
                     aria-label={label}
                     aria-haspopup="menu"
                     aria-controls={open ? menuId : undefined}

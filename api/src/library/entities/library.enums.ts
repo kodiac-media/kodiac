@@ -4,8 +4,12 @@ export enum LibraryType {
     movies = "movies",
     series = "series",
     anime = "anime",
+    mixed = "mixed",
 }
-registerEnumType(LibraryType, { name: "LibraryType" });
+registerEnumType(LibraryType, {
+    name: "LibraryType",
+    valuesMap: { mixed: { description: "Movies and series. Files without a clear episode number are movies." } },
+});
 
 export enum LibraryScanStatus {
     idle = "idle",
@@ -24,7 +28,7 @@ export enum LibraryScanError {
 registerEnumType(LibraryScanError, {
     name: "LibraryScanError",
     valuesMap: {
-        folderEmpty: { description: "The library has files, but its folder is empty now. The disk is probably not mounted." },
+        folderEmpty: { description: "The library has files in a folder that is empty now. The disk is probably not mounted." },
         interrupted: { description: "The API was stopped during the scan" },
     },
 });

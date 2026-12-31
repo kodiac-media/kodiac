@@ -1,8 +1,4 @@
-use std::{
-    io,
-    path::{Path, PathBuf},
-    sync::Arc,
-};
+use std::{io, path::PathBuf, sync::Arc};
 
 use axum::{
     Json, Router,
@@ -182,7 +178,7 @@ async fn list_folders(State(state): State<Arc<AppState>>, Query(query): Query<Li
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
 struct ListFilesQuery {
-    /// Folder of the library, relative to the media root
+    /// A folder of the library, relative to the media root
     folder: String,
     #[serde(rename = "type")]
     #[param(rename = "type")]
@@ -208,9 +204,7 @@ async fn list_files(State(state): State<Arc<AppState>>, Query(query): Query<List
 
 #[derive(Deserialize, ToSchema)]
 struct AnalyzeFilesRequest {
-    /// Folder of the library, relative to the media root
-    folder: String,
-    /// Relative to the folder of the library
+    /// Relative to the media root
     #[schema(max_items = 100)]
     paths: Vec<String>,
 }
@@ -242,12 +236,11 @@ async fn analyze_files(
         return Err(ApiError(StatusCode::BAD_REQUEST, format!("At most {MAX_FILES_PER_ANALYSIS} files can be analyzed at once")));
     }
 
-    let folder = &request.folder;
     let files = stream::iter(request.paths)
         .map(|path| async {
-            let info = analyze_file(&state, folder, &path).await;
+            let info = analyze_file(&state, &path).await;
             if let Err(error) = &info {
-                tracing::warn!(folder, path, error = format!("{error:#}"), "Cannot analyze a file");
+                tracing::warn!(path, error = format!("{error:#}"), "Cannot analyze a file");
             }
             AnalyzedFile { path, info: info.ok() }
         })
@@ -257,15 +250,15 @@ async fn analyze_files(
     Ok(Json(files))
 }
 
-async fn analyze_file(state: &AppState, folder: &str, path: &str) -> anyhow::Result<MediaInfo> {
+async fn analyze_file(state: &AppState, path: &str) -> anyhow::Result<MediaInfo> {
     let _permit = state.probes.acquire().await?;
-    let file = library::resolve(&state.media_root, Path::new(folder).join(path))?;
+    let file = library::resolve(&state.media_root, path)?;
     probe::probe(&state.ffprobe_path, &file).await
 }
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
+    use std::{fs, path::Path};
 
     use axum::{body::Body, http::Method};
     use http_body_util::BodyExt;
@@ -354,7 +347,7 @@ mod tests {
         let root = tempdir().unwrap();
         fs::write(root.path().join("broken.mkv"), "no video").unwrap();
 
-        let body = json!({ "folder": "", "paths": ["broken.mkv", "/etc/passwd"] });
+        let body = json!({ "paths": ["broken.mkv", "/etc/passwd"] });
         let (status, files) = send(root.path(), Method::POST, "/internal/analyze", Some(body)).await;
 
         assert_eq!(status, StatusCode::OK);

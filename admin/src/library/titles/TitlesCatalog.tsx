@@ -70,7 +70,7 @@ function Tile({ title, onRefresh, onMatch }: TileProps) {
                     </Typography>
                 </Texts>
                 <Menu>
-                    <TitleActionsMenu onCard title={title} onRefresh={onRefresh} onMatch={onMatch} />
+                    <TitleActionsMenu title={title} onRefresh={onRefresh} onMatch={onMatch} />
                 </Menu>
             </Caption>
         </div>
@@ -119,7 +119,7 @@ const Texts = styled("div")({
     minWidth: 0,
 });
 
-// Aligns the dots of the icon with the edge of the poster
+// Aligns the circle that the button shows on hover with the edge of the poster
 const Menu = styled("div")({
-    margin: "-6px -14px 0 0",
+    marginTop: -6,
 });

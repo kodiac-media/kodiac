@@ -23,9 +23,13 @@ export class Library extends BaseEntity {
     @Field(() => LibraryType)
     type: LibraryType;
 
-    @Property({ columnType: "text", unique: true })
-    @Field({ description: "Relative to the media root" })
-    folder: string;
+    // Type that the files were last assigned with. If it differs from `type`, the next scan assigns all files again.
+    @Enum({ items: () => LibraryType, nullable: true })
+    scannedType?: LibraryType | null;
+
+    @Property({ type: "array", columnType: "text[]" })
+    @Field(() => [String], { description: "Relative to the media root" })
+    folders: string[];
 
     @Enum({ items: () => LibraryScanStatus })
     @Field(() => LibraryScanStatus)
@@ -58,4 +62,9 @@ export class Library extends BaseEntity {
     @Property({ columnType: "timestamp with time zone" })
     @Field()
     updatedAt: Date = new Date();
+}
+
+/** If this is `false`, a scan with one of the two gives other titles than a scan with the other one. */
+export function hasSameFiles(library: Pick<Library, "type" | "folders">, otherLibrary: Pick<Library, "type" | "folders">): boolean {
+    return library.type === otherLibrary.type && [...library.folders].sort().join("\n") === [...otherLibrary.folders].sort().join("\n");
 }
