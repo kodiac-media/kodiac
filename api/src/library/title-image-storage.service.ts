@@ -1,10 +1,13 @@
 import { BlobStorageBackendService } from "@dextinity/cms-api";
+import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { Config } from "@src/config/config";
 import { CONFIG } from "@src/config/config.module";
 import { SettingsService } from "@src/settings/settings.service";
+import type { TaskRunContext } from "@src/tasks/task-log";
 import { basename } from "path";
 
+import { Title } from "./entities/title.entity";
 import { MetadataProvider } from "./metadata/metadata-provider";
 
 const TIMEOUT_MS = 30_000;
@@ -19,6 +22,7 @@ export class TitleImageStorageService {
     constructor(
         @Inject(CONFIG) config: Config,
         private readonly blobStorage: BlobStorageBackendService,
+        private readonly entityManager: EntityManager,
         private readonly metadataProvider: MetadataProvider,
         private readonly settingsService: SettingsService,
     ) {
@@ -38,6 +42,30 @@ export class TitleImageStorageService {
             }
         }
         return this.metadataProvider.getImageUrl(path, type, width);
+    }
+
+    /** Removes images that no title uses. If storing is turned off, no image is used. */
+    async removeUnused({ log, signal }: TaskRunContext): Promise<void> {
+        // Listed before the titles are loaded, so that images of titles added in the meantime are kept
+        const files = (await this.blobStorage.folderExists(this.directory)) ? await this.blobStorage.listFiles(this.directory) : [];
+        const { storeImages } = await this.settingsService.get();
+        if (!storeImages) {
+            log("storingImagesIsOff", {});
+        }
+        const usedFiles = storeImages ? await this.getUsedFiles() : new Set<string>();
+        const unusedFiles = files.filter((file) => !usedFiles.has(file));
+        for (const file of unusedFiles) {
+            signal.throwIfAborted();
+            await this.blobStorage.removeFile(this.directory, file);
+            log("imageDeleted", { file });
+        }
+        log("imagesChecked", { checked: files.length, deleted: unusedFiles.length });
+    }
+
+    private async getUsedFiles(): Promise<Set<string>> {
+        const titles = await this.entityManager.fork().findAll(Title, { fields: ["posterPath", "backdropPath"] });
+        const paths = titles.flatMap(({ posterPath, backdropPath }) => [posterPath, backdropPath]);
+        return new Set(paths.filter((path) => path != null).map((path) => basename(path)));
     }
 
     private async store(file: string, url: string): Promise<void> {

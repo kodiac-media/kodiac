@@ -12,6 +12,12 @@ type JsonResponse<Operation extends keyof operations> = operations[Operation]["r
 type ListFilesOptions = operations["listFiles"]["parameters"]["query"];
 type AnalyzeFilesOptions = operations["analyzeFiles"]["requestBody"]["content"]["application/json"];
 
+interface RequestOptions {
+    body?: object;
+    timeoutMs?: number;
+    signal?: AbortSignal;
+}
+
 /** `status` is missing if the media service cannot be reached or does not know the endpoint. */
 export class MediaServiceError extends Error {
     constructor(
@@ -35,15 +41,15 @@ export class MediaServiceClient {
         return this.request(`/internal/folders?${new URLSearchParams({ path })}`);
     }
 
-    listFiles(options: ListFilesOptions): Promise<JsonResponse<"listFiles">> {
-        return this.request(`/internal/files?${new URLSearchParams(options)}`, { timeoutMs: FILE_ACCESS_TIMEOUT_MS });
+    listFiles(options: ListFilesOptions, signal?: AbortSignal): Promise<JsonResponse<"listFiles">> {
+        return this.request(`/internal/files?${new URLSearchParams(options)}`, { timeoutMs: FILE_ACCESS_TIMEOUT_MS, signal });
     }
 
-    analyzeFiles(options: AnalyzeFilesOptions): Promise<JsonResponse<"analyzeFiles">> {
-        return this.request("/internal/analyze", { body: options, timeoutMs: FILE_ACCESS_TIMEOUT_MS });
+    analyzeFiles(options: AnalyzeFilesOptions, signal?: AbortSignal): Promise<JsonResponse<"analyzeFiles">> {
+        return this.request("/internal/analyze", { body: options, timeoutMs: FILE_ACCESS_TIMEOUT_MS, signal });
     }
 
-    private async request<Response>(path: string, { body, timeoutMs = TIMEOUT_MS }: { body?: object; timeoutMs?: number } = {}): Promise<Response> {
+    private async request<Response>(path: string, { body, timeoutMs = TIMEOUT_MS, signal }: RequestOptions = {}): Promise<Response> {
         const { url, token } = this.config.mediaService;
         const headers = { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) };
 
@@ -51,7 +57,7 @@ export class MediaServiceClient {
             method: body ? "POST" : "GET",
             headers,
             body: body && JSON.stringify(body),
-            signal: AbortSignal.timeout(timeoutMs),
+            signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(signal ? [signal] : [])]),
         }).catch((error: unknown) => {
             throw new MediaServiceError("Cannot reach the media service", undefined, { cause: error });
         });

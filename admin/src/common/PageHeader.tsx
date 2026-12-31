@@ -12,7 +12,8 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, status, actions, isTopLevel = false }: PageHeaderProps) {
     return (
-        <StackToolbar>
+        // The breadcrumbs would only repeat the title
+        <StackToolbar hideTopBar={isTopLevel}>
             {!isTopLevel && <ToolbarBackButton />}
             <ToolbarItem>
                 <Typography variant="h4">{title}</Typography>

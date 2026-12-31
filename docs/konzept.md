@@ -112,6 +112,15 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Was sich im Betrieb ändern lässt, z. B. das Zugriffstoken für TMDB, steht in der Datenbank und wird im Admin unter „Einstellungen“ gepflegt. In der `.env` steht nur, was Kodiac zum Starten braucht, z. B. ob der Blob Storage ein Ordner oder S3 ist.
 - Zugangsdaten lassen sich im Admin setzen und entfernen, aber nicht auslesen. In der Datenbank und ihren Backups stehen sie im Klartext.
 
+## Aufgaben
+
+- Was regelmäßig im Hintergrund läuft, ist eine Aufgabe: Bibliotheken scannen und ungenutzte Bilder löschen. Zeitplan, letzter Lauf und Status stehen in der Datenbank, im Admin lassen sich Aufgaben starten und einstellen.
+- Jeder Lauf hat ein Protokoll, das der Admin anzeigt. Gespeichert werden je Aufgabe die letzten 100 Läufe mit bis zu 1000 Einträgen.
+- Beim Stoppen bricht eine Aufgabe nach dem aktuellen Schritt ab. Es gibt keine Transaktion: Erledigtes bleibt, den Rest macht der nächste Lauf.
+- Zeitpläne gelten in der Zeitzone aus den Einstellungen, voreingestellt ist `Europe/Vienna`.
+- War Kodiac zur geplanten Zeit aus, läuft die Aufgabe einmal beim nächsten Start.
+- Neue regelmäßige Arbeiten werden als Aufgabe ergänzt, nicht mit eigenem Timer.
+
 ## Bibliotheken
 
 - Eine Bibliothek hat einen Typ (Filme, Serien, Anime oder Gemischt) und einen oder mehrere Ordner. Der Typ bestimmt, wie die Dateinamen gelesen werden.
@@ -122,7 +131,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Die Titel einer Bibliothek gibt es als Tabelle und als Katalog mit derselben Suche und denselben Filtern. Sortiert wird nach dem Namen in der Sprache, die angezeigt wird.
 - Die Suche findet Titel über den deutschen, englischen und originalen Namen und den Namen aus dem Pfad. Akzente, Satzzeichen sowie Groß- und Kleinschreibung sind egal.
 - Die Seite eines Titels ist für Filme und Serien gleich aufgebaut: Banner mit Poster und Eckdaten, darunter Tabs für Dateien oder Folgen und für Details. Die Laufzeit im Kopf kommt von TMDB, die genaue steht bei jeder Datei.
-- Scans laufen regelmäßig und lassen sich im Admin starten.
+- Scans laufen als Aufgabe regelmäßig und lassen sich im Admin starten.
 - Titel ohne Dateien werden beim Scan entfernt. Fehlt einer der Ordner oder ist er leer, bricht der Scan ab und alle Titel bleiben, weil dann vermutlich ein Laufwerk nicht eingehängt ist.
 - Verschobene Dateien behalten ihren Titel samt manuellen Änderungen und Wiedergabestand, solange Name und Jahr im Pfad gleich bleiben.
 
@@ -130,8 +139,9 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 - Quelle zum Start ist TMDB. Die Anbindung ist austauschbar, damit z. B. AniList für Anime dazukommen kann. Ohne Zugriffstoken verwendet Kodiac die Namen aus den Dateipfaden.
 - Anime ist eine eigene Bibliothek, technisch aber wie Filme und Serien aufgebaut.
-- Poster und Hintergrundbilder werden beim ersten Anzeigen von TMDB geladen und im Original im Blob Storage gespeichert, getrennt vom DAM. Das lässt sich im Admin ausschalten. imgproxy skaliert sie, Browser laden sie nur von Kodiac.
+- Poster und Hintergrundbilder werden beim ersten Anzeigen von TMDB geladen und im Original im Blob Storage gespeichert, getrennt vom DAM. Das lässt sich im Admin ausschalten. Bilder, die kein Titel mehr verwendet, löscht eine Aufgabe, bei ausgeschaltetem Speichern alle. Jede neue Verwendung eines gespeicherten Bildes muss sie berücksichtigen. imgproxy skaliert sie, Browser laden sie nur von Kodiac.
 - Manuell geänderte Felder werden von späteren Scans nicht überschrieben.
+- Offen: TMDB erlaubt, Daten und Bilder höchstens 6 Monate zwischenzuspeichern. Gespeicherte Bilder werden noch nicht erneuert.
 
 ## Login
 

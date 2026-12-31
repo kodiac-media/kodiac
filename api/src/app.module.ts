@@ -40,6 +40,7 @@ import { LibraryModule } from "./library/library.module";
 import { MediaModule } from "./media/media.module";
 import { MenusModule } from "./menus/menus.module";
 import { PlaybackModule } from "./playback/playback.module";
+import { TasksModule } from "./tasks/tasks.module";
 
 @Module({})
 export class AppModule {
@@ -132,6 +133,7 @@ export class AppModule {
                 MediaModule,
                 MenusModule,
                 PlaybackModule,
+                TasksModule,
                 DependenciesModule,
                 ...(!config.debug
                     ? [

@@ -370,6 +370,15 @@ input FolderFilterInput {
   searchText: String
 }
 
+type GeneralSettings {
+  """Time zone of the schedules of tasks, for example Europe/Vienna"""
+  timeZone: String!
+}
+
+input GeneralSettingsInput {
+  timeZone: String!
+}
+
 input IdFilter {
   equal: ID
   isAnyOf: [ID!]
@@ -671,10 +680,21 @@ type Mutation {
 
   """Decides how the device plays the movie or episode"""
   startPlayback(input: StartPlaybackInput!): Playback!
+
+  """
+  Runs the task in the background. Does nothing if it is already running.
+  """
+  startTask(name: TaskName!): Task!
+
+  """
+  Keeps what the task has done so far. Does nothing if it is not running.
+  """
+  stopTask(name: TaskName!): Task!
   updateDamFile(id: ID!, input: UpdateDamFileInput!): DamFile!
   updateDamFolder(id: ID!, input: UpdateDamFolderInput!): DamFolder!
   updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
   updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput! = {}): DamSettings!
+  updateGeneralSettings(input: GeneralSettingsInput!): GeneralSettings!
 
   """Starts a scan if the type or folders change"""
   updateLibrary(id: ID!, input: LibraryInput!): LibraryPayload!
@@ -688,6 +708,7 @@ type Mutation {
   updatePageTreeNodeVisibility(id: ID!, input: PageTreeNodeUpdateVisibilityInput!): PageTreeNode!
   updateRedirect(id: ID!, input: RedirectInput!, lastUpdatedAt: DateTime): Redirect!
   updateRedirectActiveness(id: ID!, input: RedirectUpdateActivenessInput!): Redirect!
+  updateTaskSchedule(input: TaskScheduleInput!, name: TaskName!): Task!
   updateTitle(id: ID!, input: TitleUpdateInput!): Title!
   userPermissionsCreatePermission(input: UserPermissionInput!, userId: String!): UserPermission!
   userPermissionsDeletePermission(id: ID!): Boolean!
@@ -1007,6 +1028,7 @@ type Query {
   """Episode with which the current user continues the series"""
   episodeToWatch(titleId: ID!): Episode
   findCopiesOfFileInScope(id: ID!, imageCropArea: ImageCropAreaInput, scope: DamScopeInput! = {}): [DamFile!]!
+  generalSettings: GeneralSettings!
 
   """Whether titles, descriptions and images can be loaded"""
   isMetadataSourceConfigured: Boolean!
@@ -1047,6 +1069,9 @@ type Query {
   redirectSourceAvailable(scope: RedirectScopeInput!, source: String!): Boolean!
   redirects(active: Boolean, query: String, scope: RedirectScopeInput!, sortColumnName: String, sortDirection: SortDirection! = ASC, type: RedirectGenerationType): [Redirect!]! @deprecated(reason: "Use paginatedRedirects instead. Will be removed in the next version.")
   sitePreviewJwt(includeInvisible: Boolean!, path: String!, scope: JSONObject!): String!
+  task(name: TaskName!): Task!
+  taskRun(id: ID!): TaskRun!
+  tasks: [Task!]!
   title(id: ID!): Title!
 
   """Genres of all titles in the library"""
@@ -1235,6 +1260,123 @@ type SubtitleStream {
   """Language code from the file, usually ISO 639-2"""
   language: String
   title: String
+}
+
+type Task {
+  frequency: TaskFrequency!
+
+  """For `interval`"""
+  intervalMinutes: Int!
+
+  """The task was stopped, but still finishes its current step"""
+  isStopping: Boolean!
+  name: TaskName!
+
+  """`null` if the task is off"""
+  nextRunAt: DateTime
+
+  """
+  The latest runs first. Their `entries` are only available in `taskRun`.
+  """
+  runs: [TaskRun!]!
+
+  """Start of the current or last run"""
+  startedAt: DateTime
+  status: TaskStatus!
+
+  """For `daily` and `weekly`, for example 04:00"""
+  time: String!
+
+  """Time zone of `time` and `weekday`, for example Europe/Vienna"""
+  timeZone: String!
+
+  """For `weekly`, from 1 for Monday to 7 for Sunday"""
+  weekday: Int!
+}
+
+enum TaskFrequency {
+  daily
+  interval
+  off
+  weekly
+}
+
+enum TaskLogCode {
+  fileAdded
+  fileChanged
+  fileNotProcessed
+  fileRemoved
+  imageDeleted
+  imagesChecked
+  libraryAlreadyScanning
+  libraryScanFailed
+  libraryScanned
+  metadataFailed
+  metadataLoaded
+  metadataNotFound
+  stopped
+  storingImagesIsOff
+  unexpectedError
+}
+
+type TaskLogEntry {
+  code: TaskLogCode!
+  createdAt: String!
+  level: TaskLogLevel!
+
+  """Values for the text of the code"""
+  values: JSONObject!
+}
+
+enum TaskLogLevel {
+  error
+  info
+  warning
+}
+
+enum TaskName {
+  deleteUnusedImages
+  scanLibraries
+}
+
+type TaskRun {
+  entries: [TaskLogEntry!]!
+  finishedAt: DateTime
+  id: ID!
+
+  """Started by a user instead of the schedule"""
+  isManual: Boolean!
+
+  """Number of entries that were not saved, because there were too many"""
+  omittedEntryCount: Int!
+
+  """Number of warnings and errors"""
+  problemCount: Int!
+  startedAt: DateTime!
+  status: TaskStatus!
+  task: TaskName!
+}
+
+input TaskScheduleInput {
+  frequency: TaskFrequency!
+
+  """15, 30, 60, 120, 180, 360 or 720"""
+  intervalMinutes: Int!
+  time: String!
+  weekday: Int!
+}
+
+enum TaskStatus {
+  failed
+
+  """The API was stopped during the last run"""
+  interrupted
+  neverRun
+  running
+
+  """A user stopped the last run"""
+  stopped
+  succeeded
 }
 
 type Title {

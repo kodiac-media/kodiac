@@ -1,5 +1,6 @@
 import { EntityManager, ref } from "@mikro-orm/postgresql";
 import { Injectable, Logger } from "@nestjs/common";
+import type { WriteTaskLog } from "@src/tasks/task-log";
 
 import { Episode } from "../entities/episode.entity";
 import { EpisodeTranslation } from "../entities/episode-translation.entity";
@@ -21,7 +22,7 @@ export class TitleMetadataService {
     ) {}
 
     /** Assigns the files of the title to episodes and optionally loads its metadata. Errors of the metadata source are only logged. */
-    async refresh(titleId: string, { loadMetadata }: { loadMetadata: boolean }): Promise<void> {
+    async refresh(titleId: string, { loadMetadata, log }: { loadMetadata: boolean; log?: WriteTaskLog }): Promise<void> {
         const em = this.entityManager.fork();
         const title = await em.findOne(Title, titleId, {
             populate: ["translations", "seasons.episodes.translations", "seasons.episodes.files", "files.episodes"],
@@ -31,15 +32,20 @@ export class TitleMetadataService {
         }
 
         const shouldLoad = loadMetadata && (await this.metadataProvider.isConfigured());
-        const hasLoaded = shouldLoad && (await this.logErrors(title, () => this.loadTitle(em, title)));
+        const hasLoaded = shouldLoad && (await this.logErrors(title, () => this.loadTitle(em, title), log));
         this.placeFiles(em, title);
         await em.flush();
 
         if (hasLoaded && title.metadataStatus === MetadataStatus.matched) {
-            const hasLoadedSeasons = await this.logErrors(title, () => this.loadSeasons(em, title));
+            const hasLoadedSeasons = await this.logErrors(title, () => this.loadSeasons(em, title), log);
             // Without a date, the next scan loads the metadata again
             title.metadataLoadedAt = hasLoadedSeasons ? new Date() : null;
             await em.flush();
+            if (hasLoadedSeasons) {
+                log?.("metadataLoaded", { title: getLogName(title) });
+            }
+        } else if (hasLoaded) {
+            log?.("metadataNotFound", { title: getLogName(title) });
         }
     }
 
@@ -56,12 +62,13 @@ export class TitleMetadataService {
             : this.metadataProvider.searchSeries({ name, year, language });
     }
 
-    private async logErrors(title: Title, load: () => Promise<void>): Promise<boolean> {
+    private async logErrors(title: Title, load: () => Promise<void>, log?: WriteTaskLog): Promise<boolean> {
         try {
             await load();
             return true;
         } catch (error) {
             this.logger.error(`Cannot load the metadata of title ${title.id}`, error);
+            log?.("metadataFailed", { title: getLogName(title), error: error instanceof Error ? error.message : String(error) });
             if (title.metadataStatus !== MetadataStatus.matched) {
                 title.metadataStatus = MetadataStatus.failed;
             }
@@ -197,4 +204,8 @@ function applySeasonMetadata(em: EntityManager, season: Season, metadata: Season
             em.assign(translation, episodeMetadata.translations[language]);
         }
     }
+}
+
+function getLogName({ detectedName, detectedYear }: Title): string {
+    return detectedYear ? `${detectedName} (${detectedYear})` : detectedName;
 }

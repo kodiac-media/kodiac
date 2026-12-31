@@ -6,10 +6,11 @@ Read the section for the part you build. Labels in this file are the English `de
 
 Use these from `src/common/` on every page:
 
-- `PageHeader`: header of every page. `status` is for a badge, `actions` for buttons, `isTopLevel` for pages opened from the menu.
+- `PageHeader`: header of every page. `status` is for a badge, `actions` for buttons, `isTopLevel` for pages opened from the menu. They have no breadcrumbs, because these would only repeat the title.
 - `EmptyState`: every empty list or page.
 - `QueryError`: every failed query of a page or list, instead of `throw error`.
 - `EditRowAction` and `ActionsMenu`: end of a grid row. `ActionsMenu` is also for any other menu with three dots. "Delete" always comes last, in red.
+- `OpenRowAction`: arrow at the end of a grid row, instead of the pencil, if the row opens a page that is mainly for reading.
 - `DeleteDialog`: every confirmation of a deletion. `onDelete` throws to keep the dialog open with the reason. Close it and call `showSuccess` yourself.
 - `feedback/useFeedbackSnackbar`: every snackbar after an action. `showError` is for a caught error, `showFailure` for a request that succeeds but reports a problem.
 - `feedback/apiError`: `ApiErrorReason` shows the reason of any caught error, instead of `error.message`.
@@ -42,7 +43,7 @@ If you add a building block, add it here.
 
 - Toolbar (`DataGridToolbar`): `GridToolbarQuickFilter` and `GridFilterButton` on the left, filters in the URL. On the right, `ActionsMenu` if needed, then one `responsive` button "Add X".
 - A list with several views, such as `TitlesList`, has its own toolbar and pagination, so that search, filters and page are the same in all views.
-- Clicking a row opens the object. At the end of the row comes the pencil, then the menu with the three dots. Don't use an arrow.
+- Clicking a row opens the object. At the end of the row comes the pencil, then the menu with the three dots. If the page is mainly for reading, such as the runs of a task, an arrow (`OpenRowAction`) replaces the pencil. Never use both. All other actions are in the menu, also if there is only one.
 - Cards, such as `LibraryCard`, have no pencil. If the object has a settings tab, their menu starts with "Edit", which opens it.
 - A right-click on a row or card opens the same menu. Grid rows do this on their own, cards need `contextMenuArea`. The circle that the button shows on hover stays inside the card.
 - Badges instead of checkmarks or raw values, at most 3 different values. Green is good, gray is off, orange needs attention, red is only for errors. Add a tooltip if the meaning is unclear.
@@ -58,13 +59,14 @@ If you add a building block, add it here.
 
 - Edit an object on its page, never in a dialog. A dialog is fine for a single choice, such as an image.
 - On the right of the header: `ActionsMenu hasLabel` ("More actions" next to the three dots) with the same actions as the row, then `SaveBoundarySaveButton` inside `SaveBoundary`. The save button is only on tabs with a form, and there is only one.
+- Buttons in the header have the primary color, never `variant="secondary"`. Only `ActionsMenu` has no color. If a tab has a save button, other buttons such as "Scan now" are only on the other tabs.
 - Tabs are `RouterTabs`: content first, settings last. Never tabs inside tabs. Local tabs are only allowed inside forms, for example for languages.
 - One tab with settings is called "Settings". If there are several, name them after their content.
 - No tab bar if there is only one tab. A tab doesn't have the same name as a section inside it.
 
 ## Forms
 
-- Group the fields in `FieldSet`s with a title.
+- Group the fields in `FieldSet`s with a title. Leave a gap of `theme.spacing(4)` between them, they have none on their own.
 - Only Dextinity fields with `variant="horizontal" fullWidth`, also in dialogs. No `Box` for margins and no widths in pixels.
 - `helperText` explains a field. Warnings are an `Alert` at the top of the section. `placeholder` is only for examples.
 - Labels have no colon, no "(optional)" and no "Is …". Labels of switches are statements ("Allow transcoding"), not "Enabled" or "Disabled".
