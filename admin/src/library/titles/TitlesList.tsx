@@ -169,7 +169,7 @@ function NoTitles() {
             description={
                 <FormattedMessage
                     id="library.titlesList.empty.description"
-                    defaultMessage="Videos appear here after they are copied into the folder of the library and scanned."
+                    defaultMessage="Videos appear here after they are copied into a folder of the library and scanned."
                 />
             }
         />

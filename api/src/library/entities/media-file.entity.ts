@@ -39,7 +39,7 @@ export class MediaFile extends BaseEntity {
     library: Ref<Library>;
 
     @Property({ columnType: "text" })
-    @Field({ description: "Relative to the folder of the library" })
+    @Field({ description: "Relative to the media root" })
     path: string;
 
     @Property({ type: new BigIntType("number") })

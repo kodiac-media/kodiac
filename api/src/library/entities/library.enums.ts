@@ -28,7 +28,7 @@ export enum LibraryScanError {
 registerEnumType(LibraryScanError, {
     name: "LibraryScanError",
     valuesMap: {
-        folderEmpty: { description: "The library has files, but its folder is empty now. The disk is probably not mounted." },
+        folderEmpty: { description: "The library has files in a folder that is empty now. The disk is probably not mounted." },
         interrupted: { description: "The API was stopped during the scan" },
     },
 });

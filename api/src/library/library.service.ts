@@ -9,11 +9,15 @@ import { Library } from "./entities/library.entity";
 enum LibraryMutationErrorCode {
     folderInUse = "folderInUse",
     folderNotFound = "folderNotFound",
+    foldersOverlap = "foldersOverlap",
     mediaServiceUnavailable = "mediaServiceUnavailable",
 }
 registerEnumType(LibraryMutationErrorCode, {
     name: "LibraryMutationErrorCode",
-    valuesMap: { folderInUse: { description: "The folder, a folder above or a folder below belongs to another library" } },
+    valuesMap: {
+        folderInUse: { description: "A folder, a folder above or a folder below belongs to another library" },
+        foldersOverlap: { description: "A folder is the same as another one or is below it" },
+    },
 });
 
 @ObjectType()
@@ -32,22 +36,26 @@ export class LibraryService {
         private readonly mediaServiceClient: MediaServiceClient,
     ) {}
 
-    async validateFolder(folder: string, currentLibrary?: Library): Promise<LibraryMutationError[]> {
+    async validateFolders(folders: string[], currentLibrary?: Library): Promise<LibraryMutationError[]> {
+        if (folders.some((folder, index) => folders.slice(index + 1).some((otherFolder) => areNested(folder, otherFolder)))) {
+            return [{ field: "folders", code: LibraryMutationErrorCode.foldersOverlap }];
+        }
+
         const libraries = await this.entityManager.findAll(Library);
-        const isInUse = libraries.some((library) => library.id !== currentLibrary?.id && areNested(library.folder, folder));
-        if (isInUse) {
-            return [{ field: "folder", code: LibraryMutationErrorCode.folderInUse }];
+        const usedFolders = libraries.filter(({ id }) => id !== currentLibrary?.id).flatMap((library) => library.folders);
+        if (folders.some((folder) => usedFolders.some((usedFolder) => areNested(usedFolder, folder)))) {
+            return [{ field: "folders", code: LibraryMutationErrorCode.folderInUse }];
         }
 
         try {
-            await this.mediaServiceClient.listFolders(folder);
+            await Promise.all(folders.map((folder) => this.mediaServiceClient.listFolders(folder)));
         } catch (error) {
             if (!(error instanceof MediaServiceError)) {
                 throw error;
             }
             const isWrongFolder = error.status === 400 || error.status === 404;
             return isWrongFolder
-                ? [{ field: "folder", code: LibraryMutationErrorCode.folderNotFound }]
+                ? [{ field: "folders", code: LibraryMutationErrorCode.folderNotFound }]
                 : [{ code: LibraryMutationErrorCode.mediaServiceUnavailable }];
         }
         return [];

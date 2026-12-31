@@ -4,7 +4,7 @@ import { Args, Field, Float, ID, Int, Mutation, ObjectType, Parent, Query, Resol
 import { MediaServiceClient, MediaServiceError } from "@src/media/media-service.client";
 
 import { LibraryInput } from "./dto/library.input";
-import { Library } from "./entities/library.entity";
+import { hasSameFiles, Library } from "./entities/library.entity";
 import { MediaFile } from "./entities/media-file.entity";
 import { Title } from "./entities/title.entity";
 import { LibraryMutationError, LibraryService } from "./library.service";
@@ -60,7 +60,7 @@ export class LibraryResolver {
 
     @Mutation(() => LibraryPayload, { description: "Creates a library and starts its first scan" })
     async createLibrary(@Args("input", { type: () => LibraryInput }) input: LibraryInput): Promise<LibraryPayload> {
-        const errors = await this.libraryService.validateFolder(input.folder);
+        const errors = await this.libraryService.validateFolders(input.folders);
         if (errors.length > 0) {
             return { errors };
         }
@@ -70,22 +70,22 @@ export class LibraryResolver {
         return { library: await this.startScan(library), errors };
     }
 
-    @Mutation(() => LibraryPayload, { description: "Starts a scan if the type changes, because it decides how the files are assigned to titles" })
+    @Mutation(() => LibraryPayload, { description: "Starts a scan if the type or folders change" })
     @AffectedEntity(Library)
     async updateLibrary(
         @Args("id", { type: () => ID }) id: string,
         @Args("input", { type: () => LibraryInput }) input: LibraryInput,
     ): Promise<LibraryPayload> {
         const library = await this.entityManager.findOneOrFail(Library, id);
-        const errors = await this.libraryService.validateFolder(input.folder, library);
+        const errors = await this.libraryService.validateFolders(input.folders, library);
         if (errors.length > 0) {
             return { errors };
         }
 
-        const hasNewType = input.type !== library.type;
+        const needsScan = !hasSameFiles(input, library);
         library.assign({ ...input, updatedAt: new Date() });
         await this.entityManager.flush();
-        return { library: hasNewType ? await this.startScan(library) : library, errors };
+        return { library: needsScan ? await this.startScan(library) : library, errors };
     }
 
     @Mutation(() => Boolean, { description: "Deletes the library with its titles. The files stay on the disk." })

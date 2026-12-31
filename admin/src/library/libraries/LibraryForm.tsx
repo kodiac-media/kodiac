@@ -9,7 +9,7 @@ import { type ReactNode, useMemo } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { libraryTypeOptions } from "../enums/LibraryType";
-import { FolderField } from "./FolderField";
+import { FoldersField } from "./FoldersField";
 import type {
     GQLCreateLibraryMutation,
     GQLCreateLibraryMutationVariables,
@@ -19,13 +19,13 @@ import type {
     GQLUpdateLibraryMutation,
     GQLUpdateLibraryMutationVariables,
 } from "./LibraryForm.generated";
-import { TypeChangeCanceledError, useTypeChangeDialog } from "./useTypeChangeDialog";
+import { ChangesCanceledError, useConfirmChangesDialog } from "./useConfirmChangesDialog";
 
 const libraryFormFragment = gql`
     fragment LibraryFormDetails on Library {
         name
         type
-        folder
+        folders
     }
 `;
 
@@ -83,10 +83,16 @@ const submissionErrorMessages: Record<GQLLibraryMutationErrorCode, ReactNode> = 
     folderInUse: (
         <FormattedMessage
             id="library.libraryForm.error.folderInUse"
-            defaultMessage="Another library already uses this folder or a folder above or below."
+            defaultMessage="Another library already uses one of these folders or a folder above or below."
         />
     ),
-    folderNotFound: <FormattedMessage id="library.libraryForm.error.folderNotFound" defaultMessage="This folder does not exist on the server." />,
+    folderNotFound: <FormattedMessage id="library.libraryForm.error.folderNotFound" defaultMessage="A folder does not exist on the server." />,
+    foldersOverlap: (
+        <FormattedMessage
+            id="library.libraryForm.error.foldersOverlap"
+            defaultMessage="One folder contains another one. The upper folder is enough."
+        />
+    ),
     mediaServiceUnavailable: (
         <FormattedMessage id="library.libraryForm.error.mediaServiceUnavailable" defaultMessage="The media service cannot be reached." />
     ),
@@ -106,7 +112,7 @@ export function LibraryForm({ id, onSaveCanceled }: LibraryFormProps) {
     const mode = id ? "edit" : "add";
     const formApiRef = useFormApiRef<FormValues>();
     const { showSuccess } = useFeedbackSnackbar();
-    const { confirmTypeChange, typeChangeDialog } = useTypeChangeDialog();
+    const { confirmChanges, confirmChangesDialog } = useConfirmChangesDialog();
 
     const { data, error, loading, refetch } = useQuery<GQLLibraryQuery, GQLLibraryQueryVariables>(
         libraryQuery,
@@ -135,11 +141,11 @@ export function LibraryForm({ id, onSaveCanceled }: LibraryFormProps) {
         }
 
         if (id) {
-            const hasNewType = input.type !== data?.library.type;
-            if (hasNewType && data?.library.titleCount && !(await confirmTypeChange(data.library.name))) {
+            const library = data?.library;
+            if (library?.titleCount && !(await confirmChanges(library, input))) {
                 // After the save boundary has finished saving
                 setTimeout(() => onSaveCanceled?.());
-                throw new TypeChangeCanceledError();
+                throw new ChangesCanceledError();
             }
             const { data: updateData } = await client.mutate<GQLUpdateLibraryMutation, GQLUpdateLibraryMutationVariables>({
                 mutation: updateLibraryMutation,
@@ -183,7 +189,7 @@ export function LibraryForm({ id, onSaveCanceled }: LibraryFormProps) {
                     />
                 }
             />
-            <FolderField />
+            <FoldersField />
         </>
     );
 
@@ -195,13 +201,13 @@ export function LibraryForm({ id, onSaveCanceled }: LibraryFormProps) {
             initialValues={initialValues}
             initialValuesEqual={isEqual}
             // An empty error keeps the changes in the form without a message
-            resolveSubmitErrors={(error) => ({ [FORM_ERROR]: error instanceof TypeChangeCanceledError ? "" : String(error) })}
+            resolveSubmitErrors={(error) => ({ [FORM_ERROR]: error instanceof ChangesCanceledError ? "" : String(error) })}
             subscription={{}}
         >
             {() => (
                 <>
                     {saveConflict.dialogs}
-                    {typeChangeDialog}
+                    {confirmChangesDialog}
                     {mode === "add" ? (
                         fields
                     ) : (

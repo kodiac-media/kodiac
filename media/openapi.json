@@ -64,7 +64,7 @@
           {
             "name": "folder",
             "in": "query",
-            "description": "Folder of the library, relative to the media root",
+            "description": "A folder of the library, relative to the media root",
             "required": true,
             "schema": {
               "type": "string"
@@ -211,20 +211,15 @@
       "AnalyzeFilesRequest": {
         "type": "object",
         "required": [
-          "folder",
           "paths"
         ],
         "properties": {
-          "folder": {
-            "type": "string",
-            "description": "Folder of the library, relative to the media root"
-          },
           "paths": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Relative to the folder of the library",
+            "description": "Relative to the media root",
             "maxItems": 100
           }
         }
@@ -483,7 +478,7 @@
           },
           "path": {
             "type": "string",
-            "description": "Relative to the folder of the library"
+            "description": "Relative to the listed folder"
           },
           "size": {
             "type": "integer",

@@ -15,10 +15,10 @@ export const { Component: LibraryScanError } = createTranslatableEnum<GQLLibrary
         id: "library.libraryScanError.mediaServiceUnavailable",
         defaultMessage: "The media service did not respond.",
     }),
-    folderNotFound: defineMessage({ id: "library.libraryScanError.folderNotFound", defaultMessage: "The folder does not exist." }),
+    folderNotFound: defineMessage({ id: "library.libraryScanError.folderNotFound", defaultMessage: "A folder does not exist." }),
     folderEmpty: defineMessage({
         id: "library.libraryScanError.folderEmpty",
-        defaultMessage: "The folder is empty. Check that the disk is mounted. All media have been kept.",
+        defaultMessage: "A folder is empty, possibly because the disk is not mounted. All media have been kept.",
     }),
     interrupted: defineMessage({ id: "library.libraryScanError.interrupted", defaultMessage: "Kodiac was restarted during the scan." }),
     unknown: defineMessage({ id: "library.libraryScanError.unknown", defaultMessage: "Unknown error. The log of the API contains details." }),
