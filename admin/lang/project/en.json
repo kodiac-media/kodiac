@@ -20,6 +20,7 @@
     "common.feedbackSnackbar.details": "Details",
     "common.feedbackSnackbar.region": "Notifications ({focusKey})",
     "common.infoTooltip.label": "Information",
+    "common.openRowAction.open": "Open",
     "common.queryError.details": "Details",
     "common.queryError.retry": "Retry",
     "common.queryError.title": "Loading failed",

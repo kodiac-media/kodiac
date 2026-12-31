@@ -13,7 +13,7 @@ import { Play } from "@dextinity/admin-icons";
 import { IconButton } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { DataGrid } from "@mui/x-data-grid";
-import { EditRowAction } from "@src/common/EditRowAction";
+import { OpenRowAction } from "@src/common/OpenRowAction";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
 import { RelativeTime } from "@src/common/RelativeTime";
@@ -120,7 +120,7 @@ function TasksGrid() {
                 renderCell: ({ row }) => (
                     <>
                         <StartRowAction task={row} />
-                        <EditRowAction pageName="edit" id={row.name} />
+                        <OpenRowAction pageName="edit" id={row.name} />
                     </>
                 ),
             },

@@ -20,6 +20,7 @@
     "common.feedbackSnackbar.details": "Details",
     "common.feedbackSnackbar.region": "Benachrichtigungen ({focusKey})",
     "common.infoTooltip.label": "Information",
+    "common.openRowAction.open": "Öffnen",
     "common.queryError.details": "Details",
     "common.queryError.retry": "Erneut versuchen",
     "common.queryError.title": "Laden fehlgeschlagen",

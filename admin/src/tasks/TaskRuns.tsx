@@ -1,10 +1,10 @@
 import { gql, useQuery } from "@apollo/client";
-import { type GridColDef, LocalErrorScopeApolloContext, StackLink, useStackSwitchApi } from "@dextinity/admin";
+import { type GridColDef, LocalErrorScopeApolloContext, useStackSwitchApi } from "@dextinity/admin";
 import { Time } from "@dextinity/admin-icons";
-import { Link } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { DataGrid } from "@mui/x-data-grid";
 import { EmptyState } from "@src/common/EmptyState";
+import { OpenRowAction } from "@src/common/OpenRowAction";
 import { QueryError } from "@src/common/QueryError";
 import type { GQLTaskName } from "@src/graphql.generated";
 import { useMemo } from "react";
@@ -51,11 +51,7 @@ export function TaskRuns({ name }: { name: GQLTaskName }) {
                 headerName: intl.formatMessage({ id: "tasks.taskRuns.startedAt", defaultMessage: "Start" }),
                 flex: 1,
                 minWidth: 190,
-                renderCell: ({ row }) => (
-                    <Link component={StackLink} pageName="run" payload={row.id} color="inherit" underline="none">
-                        {intl.formatDate(row.startedAt, { dateStyle: "medium", timeStyle: "medium" })}
-                    </Link>
-                ),
+                renderCell: ({ row }) => intl.formatDate(row.startedAt, { dateStyle: "medium", timeStyle: "medium" }),
             },
             {
                 field: "isManual",
@@ -80,6 +76,14 @@ export function TaskRuns({ name }: { name: GQLTaskName }) {
                 headerName: intl.formatMessage({ id: "tasks.status", defaultMessage: "Status" }),
                 width: 180,
                 renderCell: ({ row }) => <TaskStatusChip name={name} status={row.status} problemCount={row.problemCount} />,
+            },
+            {
+                field: "actions",
+                headerName: "",
+                type: "actions",
+                align: "right",
+                width: 60,
+                renderCell: ({ row }) => <OpenRowAction pageName="run" id={row.id} />,
             },
         ],
         [intl, name],
