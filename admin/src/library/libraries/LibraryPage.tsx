@@ -66,16 +66,13 @@ export function LibraryPage({ id }: { id: string }) {
     if (error) {
         throw error;
     }
-    if (!library) {
-        return <Loading behavior="fillPageHeight" />;
-    }
 
+    // `StackSwitch` is also rendered while loading. Otherwise the stack saves the URL of the subpage for this
+    // breadcrumb when a title is opened directly, and the way back leads to the same title.
     return (
-        <StackPageTitle title={library.name}>
+        <StackPageTitle title={library?.name}>
             <StackSwitch>
-                <StackPage name="overview">
-                    <LibraryOverview library={library} />
-                </StackPage>
+                <StackPage name="overview">{library ? <LibraryOverview library={library} /> : <Loading behavior="fillPageHeight" />}</StackPage>
                 <StackPage name="media">{(titleId) => <TitlePage id={titleId} />}</StackPage>
             </StackSwitch>
         </StackPageTitle>

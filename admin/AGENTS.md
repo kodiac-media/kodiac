@@ -25,6 +25,7 @@ If you add a building block, add it here.
 ## Structure
 
 - Levels as `StackPage`: list → object page → sub-object. The model is `src/library/libraries/LibrariesPage.tsx`.
+- Render a nested `StackSwitch` also while its page is loading. Otherwise the back button and breadcrumbs don't work after a reload of a sub-object.
 - Menu entries are in `src/common/MasterMenu.tsx`: related ones in `type: "collapsible"`, icons only on the top level, `requiredPermission` on the entry or group, paths in kebab-case.
 - Forms are in `StackMainContent`, a grid in a tab is in `FullHeightContent`, a grid that fills the page is in `StackMainContent fullHeight`.
 - "Add/Edit/Delete X" for objects, "Settings" for configuration without an object. Never "New", "Create" or "Configuration".
