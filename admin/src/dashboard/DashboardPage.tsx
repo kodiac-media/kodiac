@@ -21,13 +21,7 @@ export function DashboardPage() {
             />
             <Toolbar />
             <MainContent>
-                <Grid
-                    container
-                    direction="row"
-                    spacing={4}
-                    // The header of the widgets has smaller corners than the widget
-                    sx={{ "& > * > .MuiPaper-root": { overflow: "hidden" } }}
-                >
+                <Grid container direction="row" spacing={4}>
                     {isAllowed("pageTree") && (
                         <Grid
                             size={{
