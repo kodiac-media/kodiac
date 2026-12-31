@@ -135,7 +135,7 @@ export function LibraryForm({ id }: { id?: string }) {
         const { data } = await client.mutate<GQLCreateLibraryMutation, GQLCreateLibraryMutationVariables>({
             mutation: createLibraryMutation,
             variables: { input: { ...input, type } },
-            refetchQueries: ["LibrariesGrid"],
+            refetchQueries: ["LibrariesOverview"],
         });
         if (data?.createLibrary.library) {
             showSuccess(<FormattedMessage id="library.added" defaultMessage="Library “{name}” added" values={{ name: input.name }} />);

@@ -10,7 +10,7 @@ const { Component: LibraryScanStatus } = createTranslatableEnum<GQLLibraryScanSt
     failed: defineMessage({ id: "library.libraryScanStatus.failed", defaultMessage: "Failed" }),
 });
 
-const { Component: LibraryScanError } = createTranslatableEnum<GQLLibraryScanError>({
+export const { Component: LibraryScanError } = createTranslatableEnum<GQLLibraryScanError>({
     mediaServiceUnavailable: defineMessage({
         id: "library.libraryScanError.mediaServiceUnavailable",
         defaultMessage: "The media service did not respond.",
@@ -38,20 +38,19 @@ interface LibraryScanStatusChipProps {
 
 export function LibraryScanStatusChip({ status, error, problemCount }: LibraryScanStatusChipProps) {
     if (status === "idle" && problemCount > 0) {
-        return (
-            <Chip
-                color="warning"
-                label={
-                    <FormattedMessage
-                        id="library.libraryScanStatus.problemFiles"
-                        defaultMessage="{count, plural, one {# file not processed} other {# files not processed}}"
-                        values={{ count: problemCount }}
-                    />
-                }
-            />
-        );
+        return <Chip color="warning" label={<LibraryProblemCount count={problemCount} />} />;
     }
 
     const chip = <Chip color={colors[status]} label={<LibraryScanStatus value={status} />} />;
     return error ? <Tooltip title={<LibraryScanError value={error} />}>{chip}</Tooltip> : chip;
+}
+
+export function LibraryProblemCount({ count }: { count: number }) {
+    return (
+        <FormattedMessage
+            id="library.libraryScanStatus.problemFiles"
+            defaultMessage="{count, plural, one {# file not processed} other {# files not processed}}"
+            values={{ count }}
+        />
+    );
 }

@@ -1,15 +1,17 @@
 import { AffectedEntity, RequiredPermission } from "@dextinity/cms-api";
-import { EntityManager } from "@mikro-orm/postgresql";
-import { Args, Field, ID, Int, Mutation, ObjectType, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
+import { EntityManager, raw } from "@mikro-orm/postgresql";
+import { Args, Field, Float, ID, Int, Mutation, ObjectType, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
 import { MediaServiceClient, MediaServiceError } from "@src/media/media-service.client";
 
 import { LibraryInput, LibraryUpdateInput } from "./dto/library.input";
 import { Library } from "./entities/library.entity";
 import { MediaFile } from "./entities/media-file.entity";
+import { Title } from "./entities/title.entity";
 import { LibraryMutationError, LibraryService } from "./library.service";
 import { LibraryScanService } from "./scan/library-scan.service";
 
 const MAX_PROBLEM_FILES = 500;
+const MAX_RECENT_TITLES = 20;
 
 @ObjectType()
 class LibraryPayload {
@@ -101,6 +103,25 @@ export class LibraryResolver {
     @ResolveField(() => Int)
     async titleCount(@Parent() library: Library): Promise<number> {
         return library.titles.loadCount();
+    }
+
+    @ResolveField(() => Float, { description: "Size of all files in bytes" })
+    async fileSize(@Parent() library: Library): Promise<number> {
+        const [{ size }] = await this.entityManager
+            .createQueryBuilder(MediaFile)
+            .select(raw("coalesce(sum(size), 0) as size"))
+            .where({ library })
+            .execute<[{ size: string }]>("all");
+        return Number(size);
+    }
+
+    @ResolveField(() => [Title], { description: `Titles with a poster, the last added first. At most ${MAX_RECENT_TITLES}.` })
+    async recentTitles(@Parent() library: Library, @Args("limit", { type: () => Int }) limit: number): Promise<Title[]> {
+        return this.entityManager.find(
+            Title,
+            { library, posterPath: { $ne: null } },
+            { orderBy: { createdAt: "desc", id: "asc" }, limit: Math.min(Math.max(limit, 0), MAX_RECENT_TITLES) },
+        );
     }
 
     @ResolveField(() => Int)

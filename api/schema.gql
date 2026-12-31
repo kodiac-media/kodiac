@@ -405,6 +405,9 @@ enum Language {
 type Library {
   createdAt: DateTime!
 
+  """Size of all files in bytes"""
+  fileSize: Float!
+
   """Relative to the media root"""
   folder: String!
   id: ID!
@@ -413,6 +416,9 @@ type Library {
 
   """At most 500 files that could not be added"""
   problemFiles: [MediaFile!]!
+
+  """Titles with a poster, the last added first. At most 20."""
+  recentTitles(limit: Int!): [Title!]!
   scanError: LibraryScanError
   scanStatus: LibraryScanStatus!
 
