@@ -22,13 +22,13 @@ npm run dev
 
 Testvideos gehören in den Ordner `media-library/`. Einen anderen Ordner legst du mit `MEDIA_ROOT` in `.env.local` fest. Lege darin je Bibliothek einen Unterordner an und füge die Bibliotheken im Admin unter „Mediathek“ hinzu. Regelmäßige Scans sind in der Entwicklung ausgeschaltet, dort startest du sie im Admin.
 
-Testdaten legst du an, während `npm run dev` läuft:
+So setzt du alles zurück, während `npm run dev` läuft:
 
 ```bash
 npm --prefix api run fixtures
 ```
 
-**Der Befehl löscht vorher die ganze Datenbank**, auch eigene Bibliotheken, Seiten und Wiedergabestände. Nur das Token für TMDB bleibt erhalten. Deine Videos rührt er nicht an, seine eigenen legt er im Medienordner unter `kodiac-fixtures/` ab.
+**Der Befehl löscht die ganze Datenbank**, auch Seiten, eigene Texte und Wiedergabestände. Nur das Token für TMDB bleibt erhalten, Videos ändert er nicht. Danach legt er die Bibliotheken „Filme“, „Serien“, „Anime“ und „Gemischt“ neu an und scannt sie. Die Ordner dafür sucht er direkt in `MEDIA_ROOT` nach ihrem Namen, z. B. `filme` oder `Movies`. Alle Namen stehen in `api/src/db/fixtures/find-libraries.ts`.
 
 Für Titel, Beschreibungen und Poster trägst du im Admin unter „Einstellungen“ das „API Read Access Token“ aus deinem [TMDB-Konto](https://www.themoviedb.org/settings/api) ein.
 

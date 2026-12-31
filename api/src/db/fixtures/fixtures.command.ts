@@ -10,7 +10,7 @@ import { Command, CommandRunner } from "nest-commander";
 
 import { LibraryFixtureService } from "./library-fixture.service";
 
-@Command({ name: "fixtures", description: "Deletes all data and creates test data. Only for development." })
+@Command({ name: "fixtures", description: "Deletes all data and creates libraries for the folders in the media root. Only for development." })
 export class FixturesCommand extends CommandRunner {
     private readonly logger = new Logger(FixturesCommand.name);
 
@@ -32,18 +32,19 @@ export class FixturesCommand extends CommandRunner {
             throw new Error("Fixtures delete all data, so they cannot be used in production");
         }
 
-        // First, so that nothing is deleted if ffmpeg or the media folder is missing
-        this.logger.log("Creating videos...");
-        await this.libraryFixtureService.createVideos();
+        // First, so that nothing is deleted if the media service is not running
+        const libraries = await this.libraryFixtureService.find();
 
         this.logger.log("Resetting the database...");
         await this.resetDatabase();
 
-        this.logger.log("Creating data...");
+        this.logger.log("Creating pages and tasks...");
         await this.dependenciesService.createViews();
         await this.defaultSiteService.createMissing();
         await this.taskService.addMissingTasks();
-        await this.libraryFixtureService.createLibraries();
+
+        this.logger.log("Creating and scanning libraries...");
+        await this.libraryFixtureService.create(libraries);
     }
 
     /** Keeps the TMDB token, because it cannot be created again and has to be copied from the TMDB account. */

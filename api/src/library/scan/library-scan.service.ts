@@ -291,7 +291,7 @@ export class LibraryScanService {
 
     private async findOrCreateTitle(em: EntityManager, library: Library, detected: Detected): Promise<Title> {
         const type = TitleType[detected.type];
-        const detectedKey = getDetectedKey(detected.title, detected.year);
+        const detectedKey = [normalizeName(detected.title) || detected.title, detected.year].filter(Boolean).join("|");
         const metadataId = detected.tmdbId ? String(detected.tmdbId) : undefined;
 
         const existing = await em.findOne(Title, { library, type, detectedKey });
@@ -340,11 +340,6 @@ export class LibraryScanService {
         // Not earlier, so that no title is still being refreshed
         task?.signal.throwIfAborted();
     }
-}
-
-/** Files with the same key belong to the same title. */
-export function getDetectedKey(name: string, year?: number | null): string {
-    return [normalizeName(name) || name, year].filter(Boolean).join("|");
 }
 
 function isBelow(path: string, parent: string): boolean {
