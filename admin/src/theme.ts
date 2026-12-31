@@ -35,7 +35,16 @@ export const createTheme = (muiLocale: object[]) =>
                 listItem: { fontFamily, fontSize: 15, lineHeight: 1.55, fontWeight: 400 },
             },
             components: {
-                MuiButton: { styleOverrides: { root: { fontSize: 14, fontWeight: 600 } } },
+                MuiButton: {
+                    styleOverrides: {
+                        root: {
+                            fontSize: 14,
+                            fontWeight: 600,
+                            // The theme of Dextinity also shows the outline after a click, but only the keyboard needs it
+                            "&:focus:not(:focus-visible)": { outline: "none" },
+                        },
+                    },
+                },
                 // Browsers don't inherit the font in buttons, for example in the title of a field set
                 MuiButtonBase: { styleOverrides: { root: { fontFamily } } },
                 MuiChip: { styleOverrides: { root: { borderRadius: 12 }, label: { fontWeight: 600 } } },

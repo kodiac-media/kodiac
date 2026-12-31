@@ -10,9 +10,10 @@ import { TitlePoster } from "./TitlePoster";
 
 export const titleBackdropFragment = gql`
     fragment TitleBackdrop on Title {
-        smallBackdropUrl: backdropUrl(width: 1080)
-        backdropUrl(width: 2048)
-        largeBackdropUrl: backdropUrl(width: 3840)
+        backdropUrl(width: 1200)
+        backdropUrl2048: backdropUrl(width: 2048)
+        backdropUrl2560: backdropUrl(width: 2560)
+        backdropUrl3840: backdropUrl(width: 3840)
     }
 `;
 
@@ -43,19 +44,7 @@ interface TitleHeadProps {
 }
 
 export function TitleHead({ title, language }: TitleHeadProps) {
-    const {
-        type,
-        originalName,
-        overview,
-        runtimeMinutes,
-        posterUrl,
-        smallBackdropUrl,
-        backdropUrl,
-        largeBackdropUrl,
-        translations,
-        episodeCount,
-        files,
-    } = title;
+    const { type, originalName, overview, runtimeMinutes, posterUrl, backdropUrl, translations, episodeCount, files } = title;
     const isMovie = type === "movie";
     const getGenres = (wanted: string) => translations.find((translation) => translation.language === wanted)?.genres ?? [];
     const genres = getGenres(language).length > 0 ? getGenres(language) : getGenres("en");
@@ -65,7 +54,7 @@ export function TitleHead({ title, language }: TitleHeadProps) {
             {backdropUrl && (
                 <Banner
                     src={backdropUrl}
-                    srcSet={`${smallBackdropUrl} 1080w, ${backdropUrl} 2048w, ${largeBackdropUrl} 3840w`}
+                    srcSet={`${backdropUrl} 1200w, ${title.backdropUrl2048} 2048w, ${title.backdropUrl2560} 2560w, ${title.backdropUrl3840} 3840w`}
                     sizes="100vw"
                     alt=""
                 />

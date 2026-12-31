@@ -22,6 +22,9 @@ import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TitleService } from "./title.service";
 import { TitleListService } from "./title-list.service";
 
+// Increase it when `TitleImagesController` returns the same images in a different size or quality
+const IMAGE_FORMAT_VERSION = 2;
+
 @Resolver(() => Title)
 @RequiredPermission(["library"], { skipScopeCheck: true })
 export class TitleResolver {
@@ -154,9 +157,11 @@ export class TitleResolver {
         return this.getImageUrl(title, "backdrop", title.backdropPath, width);
     }
 
-    /** The version changes with the image, so that browsers can cache the response for a long time. */
+    /** The version changes with the image and `IMAGE_FORMAT_VERSION`, so that browsers can cache the response for a long time. */
     private getImageUrl({ id }: Title, type: string, path: string | null | undefined, width: number): string | null {
-        return path ? `${this.config.apiUrl}/title-images/${id}/${type}/${width}?version=${encodeURIComponent(basename(path))}` : null;
+        return path
+            ? `${this.config.apiUrl}/title-images/${id}/${type}/${width}?version=${IMAGE_FORMAT_VERSION}-${encodeURIComponent(basename(path))}`
+            : null;
     }
 
     private async refresh(title: Title): Promise<Title> {
