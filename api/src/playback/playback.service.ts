@@ -12,6 +12,7 @@ import { randomUUID } from "crypto";
 import { decidePlayback, type PlaybackDecision, type PlaybackDevice, PlaybackMethod, PlaybackProblem } from "./decide-playback";
 import type { PlayableItem, Playback, PlaybackSource } from "./dto/playback.object";
 import { PlaybackTokenService } from "./playback-token.service";
+import { getPlayableDefaultSubtitleIndex, getPlayableSubtitles } from "./subtitles";
 
 const TOKEN_LIFETIME_SECONDS = 10 * 60;
 // Several attempts fit into the lifetime of a token
@@ -122,6 +123,14 @@ export class PlaybackService {
             token,
             renewIntervalSeconds: RENEW_INTERVAL_SECONDS,
             audioStreamIndex: audio?.index,
+            subtitles: getPlayableSubtitles(file).map(({ index, language, title, isForced }) => ({
+                index,
+                language: language ?? undefined,
+                title: title ?? undefined,
+                isForced,
+                url: this.getUrl(token, `subtitles/${index}`),
+            })),
+            defaultSubtitleIndex: getPlayableDefaultSubtitleIndex(file),
         };
     }
 

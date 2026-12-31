@@ -29,6 +29,17 @@
     touch-action: manipulation;
 }
 
+/* stylelint-disable-next-line selector-pseudo-element-no-unknown -- Safari shows a dark box without it */
+.video::cue {
+    background-color: transparent;
+    color: #fff;
+    text-shadow:
+        0 0 3px #000,
+        0 0 3px #000,
+        0 1px 4px #000,
+        0 2px 6px #000;
+}
+
 .isHidden {
     visibility: hidden;
 }

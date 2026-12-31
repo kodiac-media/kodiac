@@ -5,7 +5,7 @@
 
 use std::{
     fs::File,
-    io::{self, BufReader, Read, Seek, SeekFrom},
+    io::{BufReader, Read, Seek, SeekFrom},
     path::Path,
     process::Stdio,
     time::Duration,
@@ -20,13 +20,11 @@ use tokio::{
 };
 
 use crate::playback::{
-    mp4,
+    matroska, mp4,
     plan::{TICKS_PER_SECOND, from_seconds},
 };
 
 const SCAN_TIMEOUT: Duration = Duration::from_mins(10);
-/// Protects against damaged files. The index of a long movie has a few megabytes.
-const MAX_INDEX_SIZE: u64 = 256 * 1024 * 1024;
 /// An index with larger gaps is incomplete. Segments would be too long to start quickly.
 const MAX_GAP: i64 = 30 * TICKS_PER_SECOND;
 
@@ -70,7 +68,7 @@ fn read_index(path: &Path, video_index: u32) -> anyhow::Result<KeyframeIndex> {
     file.read_exact(&mut start)?;
     file.rewind()?;
     if start.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
-        matroska::read(&mut file, video_index)
+        read_matroska(&mut file, video_index)
     } else if &start[4..] == b"ftyp" {
         read_mp4(&mut file, video_index)
     } else {
@@ -106,17 +104,26 @@ async fn scan(ffprobe_path: &Path, file: &Path, video_index: u32) -> anyhow::Res
     Ok(KeyframeIndex { origin, keyframes, duration: end - origin })
 }
 
-fn read_limited(file: &mut impl Read, size: u64) -> anyhow::Result<Vec<u8>> {
-    ensure!(size <= MAX_INDEX_SIZE, "The index is too large");
-    let mut data = Vec::new();
-    file.take(size).read_to_end(&mut data)?;
-    ensure!(data.len() as u64 == size, "The file is incomplete");
-    Ok(data)
-}
-
 fn rescale(value: i128, multiplier: i128, divisor: i128) -> anyhow::Result<i64> {
     ensure!(divisor > 0, "Invalid time scale");
     Ok(i64::try_from((value * multiplier + divisor / 2).div_euclid(divisor))?)
+}
+
+fn read_matroska(file: &mut BufReader<impl Read + Seek>, video_index: u32) -> anyhow::Result<KeyframeIndex> {
+    let index = matroska::Index::read(file)?;
+    let track = index.track(video_index)?;
+    ensure!(matroska::find_number(track, matroska::TRACK_TYPE) == Some(matroska::TRACK_TYPE_VIDEO), "The track contains no video");
+    let track_number = matroska::find_number(track, matroska::TRACK_NUMBER).context("No track number")?;
+
+    let scale = i128::from(index.timestamp_scale());
+    let to_ticks = |time: u64| rescale(i128::from(time) * scale, i128::from(TICKS_PER_SECOND), 1_000_000_000);
+    let keyframes = index
+        .cues()
+        .filter(|(_, positions)| matroska::find_number(positions, matroska::CUE_TRACK) == Some(track_number))
+        .map(|(time, _)| to_ticks(time))
+        .collect::<Result<_, _>>()?;
+    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "The result is checked")]
+    KeyframeIndex::new(keyframes, to_ticks(index.duration()?.max(0.0) as u64)?)
 }
 
 fn read_mp4(file: &mut (impl Read + Seek), video_index: u32) -> anyhow::Result<KeyframeIndex> {
@@ -132,7 +139,7 @@ fn read_mp4(file: &mut (impl Read + Seek), video_index: u32) -> anyhow::Result<K
         }
         let body_size = size.checked_sub(header_size).context("Unexpected size of a box")?;
         if &header[4..8] == b"moov" {
-            break read_limited(file, body_size)?;
+            break matroska::read_limited(file, body_size)?;
         }
         file.seek(SeekFrom::Current(i64::try_from(body_size)?))?;
     };
@@ -219,156 +226,6 @@ fn read_edit_offset(edit_list: Option<&[u8]>, movie_timescale: i128, timescale: 
         offset += duration * timescale / movie_timescale;
     }
     Ok(offset)
-}
-
-mod matroska {
-    use super::{BufReader, Context, KeyframeIndex, Read, Seek, SeekFrom, TICKS_PER_SECOND, ensure, io, read_limited, rescale};
-
-    const SEGMENT: u32 = 0x1853_8067;
-    const SEEK_HEAD: u32 = 0x114D_9B74;
-    const SEEK: u32 = 0x4DBB;
-    const SEEK_ID: u32 = 0x53AB;
-    const SEEK_POSITION: u32 = 0x53AC;
-    const INFO: u32 = 0x1549_A966;
-    const TIMESTAMP_SCALE: u32 = 0x2A_D7B1;
-    const DURATION: u32 = 0x4489;
-    const TRACKS: u32 = 0x1654_AE6B;
-    const TRACK_ENTRY: u32 = 0xAE;
-    const TRACK_NUMBER: u32 = 0xD7;
-    const TRACK_TYPE: u32 = 0x83;
-    const TRACK_TYPE_VIDEO: u64 = 1;
-    const CUES: u32 = 0x1C53_BB6B;
-    const CUE_POINT: u32 = 0xBB;
-    const CUE_TIME: u32 = 0xB3;
-    const CUE_TRACK_POSITIONS: u32 = 0xB7;
-    const CUE_TRACK: u32 = 0xF7;
-    const CLUSTER: u32 = 0x1F43_B675;
-
-    const DEFAULT_TIMESTAMP_SCALE: u64 = 1_000_000;
-
-    #[derive(Default)]
-    struct Parts {
-        info: Option<Vec<u8>>,
-        tracks: Option<Vec<u8>>,
-        cues: Option<Vec<u8>>,
-        cues_position: Option<u64>,
-    }
-
-    pub fn read<R: Read + Seek>(file: &mut BufReader<R>, video_index: u32) -> anyhow::Result<KeyframeIndex> {
-        let (_, size) = read_header(file)?.context("The file is empty")?;
-        file.seek_relative(i64::try_from(size.context("Unexpected header")?)?)?;
-        let (id, _) = read_header(file)?.context("No segment")?;
-        ensure!(id == SEGMENT, "No segment");
-        let segment_start = file.stream_position()?;
-
-        let mut parts = Parts::default();
-        read_parts(file, &mut parts)?;
-        if parts.cues.is_none() {
-            let position = parts.cues_position.context("The file has no index")?;
-            file.seek(SeekFrom::Start(segment_start + position))?;
-            read_parts(file, &mut parts)?;
-        }
-
-        let info = parts.info.context("No information about the segment")?;
-        let scale = find_number(&info, TIMESTAMP_SCALE).unwrap_or(DEFAULT_TIMESTAMP_SCALE);
-        let duration = elements(&info).find(|(id, _)| *id == DURATION).and_then(|(_, data)| read_float(data)).context("No duration")?;
-
-        let tracks = parts.tracks.context("No tracks")?;
-        let track = elements(&tracks).filter(|(id, _)| *id == TRACK_ENTRY).nth(video_index as usize).context("No such track")?.1;
-        ensure!(find_number(track, TRACK_TYPE) == Some(TRACK_TYPE_VIDEO), "The track contains no video");
-        let track_number = find_number(track, TRACK_NUMBER).context("No track number")?;
-
-        let to_ticks = |time: u64| rescale(i128::from(time) * i128::from(scale), i128::from(TICKS_PER_SECOND), 1_000_000_000);
-        let cues = parts.cues.context("The file has no index")?;
-        let keyframes = elements(&cues)
-            .filter(|(id, _)| *id == CUE_POINT)
-            .filter(|(_, point)| {
-                elements(point).any(|(id, positions)| id == CUE_TRACK_POSITIONS && find_number(positions, CUE_TRACK) == Some(track_number))
-            })
-            .filter_map(|(_, point)| find_number(point, CUE_TIME))
-            .map(to_ticks)
-            .collect::<Result<_, _>>()?;
-        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "The result is checked")]
-        KeyframeIndex::new(keyframes, to_ticks(duration.max(0.0) as u64)?)
-    }
-
-    /// Reads all parts up to the first cluster, which contains the video itself.
-    fn read_parts<R: Read + Seek>(file: &mut BufReader<R>, parts: &mut Parts) -> anyhow::Result<()> {
-        while let Some((id, size)) = read_header(file)? {
-            if id == CLUSTER {
-                break;
-            }
-            let Some(size) = size else { break };
-            match id {
-                SEEK_HEAD => {
-                    let seek_head = read_limited(file, size)?;
-                    let position = elements(&seek_head)
-                        .filter(|(id, _)| *id == SEEK)
-                        .find(|(_, seek)| find_number(seek, SEEK_ID) == Some(CUES.into()))
-                        .and_then(|(_, seek)| find_number(seek, SEEK_POSITION));
-                    parts.cues_position = parts.cues_position.or(position);
-                }
-                INFO => parts.info = Some(read_limited(file, size)?),
-                TRACKS => parts.tracks = Some(read_limited(file, size)?),
-                CUES => {
-                    parts.cues = Some(read_limited(file, size)?);
-                    if parts.info.is_some() && parts.tracks.is_some() {
-                        break;
-                    }
-                }
-                _ => file.seek_relative(i64::try_from(size)?)?,
-            }
-        }
-        Ok(())
-    }
-
-    /// Reads ID and size of an element. The size is missing if the file does not contain it, as in live recordings.
-    fn read_header(reader: &mut impl Read) -> anyhow::Result<Option<(u32, Option<u64>)>> {
-        let Some((id, _)) = read_variable(reader, false)? else { return Ok(None) };
-        let (size, is_unknown) = read_variable(reader, true)?.context("The file is incomplete")?;
-        Ok(Some((u32::try_from(id)?, (!is_unknown).then_some(size))))
-    }
-
-    /// Reads a number whose first byte contains its length. Also returns whether all bits are set, which means unknown.
-    fn read_variable(reader: &mut impl Read, remove_marker: bool) -> anyhow::Result<Option<(u64, bool)>> {
-        let mut first = [0];
-        if let Err(error) = reader.read_exact(&mut first) {
-            return if error.kind() == io::ErrorKind::UnexpectedEof { Ok(None) } else { Err(error.into()) };
-        }
-        let length = first[0].leading_zeros() + 1;
-        ensure!(length <= 8, "Invalid number");
-        let mask = u8::try_from(0xFF_u32 >> length)?;
-        let mut value = u64::from(if remove_marker { first[0] & mask } else { first[0] });
-        for _ in 1..length {
-            let mut byte = [0];
-            reader.read_exact(&mut byte)?;
-            value = value << 8 | u64::from(byte[0]);
-        }
-        Ok(Some((value, value == (1 << (7 * length)) - 1)))
-    }
-
-    /// Iterates over the elements in `data`. Stops at the first damaged one.
-    fn elements(mut data: &[u8]) -> impl Iterator<Item = (u32, &[u8])> {
-        std::iter::from_fn(move || {
-            let (id, size) = read_header(&mut data).ok()??;
-            let (element, rest) = data.split_at_checked(usize::try_from(size?).ok()?)?;
-            data = rest;
-            Some((id, element))
-        })
-    }
-
-    fn find_number(data: &[u8], wanted: u32) -> Option<u64> {
-        let (_, number) = elements(data).find(|(id, _)| *id == wanted)?;
-        (number.len() <= 8).then(|| number.iter().fold(0, |value, byte| value << 8 | u64::from(*byte)))
-    }
-
-    fn read_float(data: &[u8]) -> Option<f64> {
-        match data.len() {
-            4 => Some(f32::from_be_bytes(data.try_into().ok()?).into()),
-            8 => Some(f64::from_be_bytes(data.try_into().ok()?)),
-            _ => None,
-        }
-    }
 }
 
 #[cfg(test)]

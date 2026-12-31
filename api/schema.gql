@@ -982,6 +982,9 @@ input PlaybackProgressInput {
 type PlaybackSource {
   """Index of the selected audio stream in the file"""
   audioStreamIndex: Int
+
+  """Index of the subtitles that are shown if users choose no other ones"""
+  defaultSubtitleIndex: Int
   method: PlaybackMethod!
 
   """Clients renew the playback in this interval, also while it is paused"""
@@ -991,6 +994,9 @@ type PlaybackSource {
   Clients send a POST request to this address when they stop. Without it, resources are freed later.
   """
   stopUrl: String!
+
+  """Only subtitles that clients can show"""
+  subtitles: [PlaybackSubtitle!]!
 
   """For `renewPlayback`"""
   token: String!
@@ -1014,6 +1020,21 @@ type PlaybackState {
 
   """Position at which playback continues. 0 if the end was reached."""
   resumePositionMs: Float!
+}
+
+type PlaybackSubtitle {
+  """Index of the stream in the file"""
+  index: Int!
+  isForced: Boolean!
+
+  """Code from ISO 639"""
+  language: String
+  title: String
+
+  """
+  Returns WebVTT for one part of the video. Clients add the parameters `from` and `to` in milliseconds, which are at most 10 minutes apart.
+  """
+  url: String!
 }
 
 type Query {

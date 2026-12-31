@@ -9,7 +9,7 @@ import { LoadingIndicator } from "./LoadingIndicator";
 import { NextEpisode } from "./NextEpisode";
 import styles from "./Player.module.scss";
 import { PlayerController, type PlayerState } from "./PlayerController";
-import { PlayerControls } from "./PlayerControls";
+import { PlayerControls, type PlayerMenu } from "./PlayerControls";
 import { PlayerErrorMessage } from "./PlayerErrorMessage";
 import { SoundNotice } from "./SoundNotice";
 import { useControlsVisibility } from "./useControlsVisibility";
@@ -63,12 +63,14 @@ const PlayerView = ({ controller, videoRef, title, subtitle, backHref, nextEpiso
     const rootRef = useRef<HTMLDivElement>(null);
     const state = useSyncExternalStore<PlayerState | null>(controller?.subscribe ?? subscribeToNothing, controller?.getState ?? getNothing);
     const { isFullscreen, toggleFullscreen } = useFullscreen(rootRef);
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [openMenu, setOpenMenu] = useState<PlayerMenu | null>(null);
 
     const isFailed = state?.status === "failed";
-    const mustShowControls = !state?.isPlaying || isMenuOpen;
+    const mustShowControls = !state?.isPlaying || openMenu !== null;
     const { areControlsVisible, showControls, hideControls } = useControlsVisibility(mustShowControls);
     usePlayerShortcuts({ controller: isFailed ? null : controller, toggleFullscreen, onKeyDown: showControls });
+
+    useEffect(() => controller?.setSubtitlesRaised(areControlsVisible), [controller, areControlsVisible]);
 
     // The page behind the player must not scroll
     useEffect(() => {
@@ -131,8 +133,8 @@ const PlayerView = ({ controller, videoRef, title, subtitle, backHref, nextEpiso
                                 state={state}
                                 isFullscreen={isFullscreen}
                                 onToggleFullscreen={toggleFullscreen}
-                                isMenuOpen={isMenuOpen}
-                                onMenuOpenChange={setIsMenuOpen}
+                                openMenu={openMenu}
+                                onOpenMenuChange={setOpenMenu}
                             />
                         </div>
                     )}

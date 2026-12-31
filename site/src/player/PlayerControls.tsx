@@ -3,26 +3,33 @@ import { formatTime } from "@src/util/formatTime";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
-import { AudioTrackMenu } from "./AudioTrackMenu";
+import { getChannelName, getCodecName, getLanguageName } from "./formatNames";
 import type { PlayerController, PlayerState } from "./PlayerController";
 import styles from "./PlayerControls.module.scss";
 import { Timeline } from "./Timeline";
+import { TrackMenu } from "./TrackMenu";
 import { SKIP_SECONDS } from "./usePlayerShortcuts";
+
+export type PlayerMenu = "audio" | "subtitles";
 
 interface PlayerControlsProps {
     controller: PlayerController;
     state: PlayerState;
     isFullscreen: boolean;
     onToggleFullscreen: () => void;
-    isMenuOpen: boolean;
-    onMenuOpenChange: (isOpen: boolean) => void;
+    openMenu: PlayerMenu | null;
+    onOpenMenuChange: (menu: PlayerMenu | null) => void;
 }
 
-export const PlayerControls = ({ controller, state, isFullscreen, onToggleFullscreen, isMenuOpen, onMenuOpenChange }: PlayerControlsProps) => {
+export const PlayerControls = ({ controller, state, isFullscreen, onToggleFullscreen, openMenu, onOpenMenuChange }: PlayerControlsProps) => {
     const intl = useIntl();
-    const { isPlaying, isMuted, position, duration, file, audioStreamIndex } = state;
+    const { isPlaying, isMuted, position, duration, file, audioStreamIndex, subtitles = [], subtitleIndex } = state;
     const volume = isMuted ? 0 : state.volume;
     const audioStreams = file?.audioStreams.filter(({ isHidden }) => !isHidden) ?? [];
+
+    const getTrackName = (language: string | null, position: number) =>
+        getLanguageName(language, intl.locale) ??
+        intl.formatMessage({ id: "player.trackNumber", defaultMessage: "Track {number}" }, { number: position + 1 });
 
     return (
         <div className={styles.root}>
@@ -78,12 +85,39 @@ export const PlayerControls = ({ controller, state, isFullscreen, onToggleFullsc
                 </span>
                 <div className={styles.end}>
                     {audioStreams.length > 1 && (
-                        <AudioTrackMenu
-                            streams={audioStreams}
-                            selectedIndex={audioStreamIndex}
-                            isOpen={isMenuOpen}
-                            onOpenChange={onMenuOpenChange}
-                            onSelect={controller.selectAudioTrack}
+                        <TrackMenu
+                            icon="audio-track"
+                            label={intl.formatMessage({ id: "player.audioTrack", defaultMessage: "Audio track" })}
+                            tracks={audioStreams.map(({ index, title, language, codec, channels }, position) => ({
+                                index,
+                                name: getTrackName(language, position),
+                                details: [title, getCodecName(codec), getChannelName(channels)],
+                            }))}
+                            selectedIndex={audioStreamIndex ?? null}
+                            isOpen={openMenu === "audio"}
+                            onOpenChange={(isOpen) => onOpenMenuChange(isOpen ? "audio" : null)}
+                            onSelect={(index) => index !== null && controller.selectAudioTrack(index)}
+                        />
+                    )}
+                    {subtitles.length > 0 && (
+                        <TrackMenu
+                            icon="subtitles"
+                            label={intl.formatMessage({ id: "player.subtitles", defaultMessage: "Subtitles" })}
+                            tracks={[
+                                { index: null, name: intl.formatMessage({ id: "player.subtitlesOff", defaultMessage: "Off" }) },
+                                ...subtitles.map(({ index, title, language, isForced }, position) => ({
+                                    index,
+                                    name: getTrackName(language, position),
+                                    details: [
+                                        title,
+                                        isForced && intl.formatMessage({ id: "player.forcedSubtitles", defaultMessage: "Only foreign languages" }),
+                                    ],
+                                })),
+                            ]}
+                            selectedIndex={subtitleIndex ?? null}
+                            isOpen={openMenu === "subtitles"}
+                            onOpenChange={(isOpen) => onOpenMenuChange(isOpen ? "subtitles" : null)}
+                            onSelect={controller.selectSubtitle}
                         />
                     )}
                     <ControlButton

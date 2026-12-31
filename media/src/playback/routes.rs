@@ -15,7 +15,7 @@ use axum::{
     routing::{get, post},
 };
 use serde::Deserialize;
-use tokio::fs::File;
+use tokio::{fs::File, sync::Semaphore};
 use tower::ServiceExt;
 use tower_http::{cors::CorsLayer, services::ServeFile, set_header::SetResponseHeaderLayer};
 
@@ -23,6 +23,7 @@ use crate::{
     library,
     playback::{
         session::{Session, SessionError, Sessions},
+        subtitles,
         token::{self, HlsSelection, PlaybackClaims, TokenKey},
     },
 };
@@ -30,6 +31,10 @@ use crate::{
 const FILE_BUFFER_SIZE: usize = 256 * 1024;
 /// Only the browser may keep video data, but no proxy.
 const CACHE_PRIVATE: HeaderValue = HeaderValue::from_static("private, max-age=3600");
+/// Clients load subtitles in parts, so that only a small part of the file is read.
+const MAX_SUBTITLE_DURATION_MS: u64 = 10 * 60 * 1000;
+/// More slow down the video on hard disks.
+const MAX_PARALLEL_SUBTITLES: usize = 4;
 const NO_STORE: HeaderValue = HeaderValue::from_static("no-store");
 
 pub struct Playback {
@@ -37,11 +42,18 @@ pub struct Playback {
     media_root: PathBuf,
     pub sessions: Arc<Sessions>,
     renewals: Renewals,
+    subtitles: Semaphore,
 }
 
 impl Playback {
     pub fn new(service_token: &str, media_root: PathBuf, sessions: Arc<Sessions>) -> anyhow::Result<Self> {
-        Ok(Self { key: TokenKey::derive(service_token)?, media_root, sessions, renewals: Renewals::default() })
+        Ok(Self {
+            key: TokenKey::derive(service_token)?,
+            media_root,
+            sessions,
+            renewals: Renewals::default(),
+            subtitles: Semaphore::new(MAX_PARALLEL_SUBTITLES),
+        })
     }
 
     /// Checks the token and returns the file it belongs to.
@@ -144,6 +156,7 @@ pub fn router(playback: Arc<Playback>) -> Router {
         .route("/media/{token}/file", get(file))
         .route("/media/{token}/index.m3u8", get(playlist))
         .route("/media/{token}/init.mp4", get(init))
+        .route("/media/{token}/subtitles/{index}", get(subtitles))
         .route("/media/{token}/{segment}", get(segment))
         .route("/media/{token}/renew", post(renew))
         .route("/media/{token}/stop", post(stop))
@@ -201,6 +214,29 @@ async fn stream(file: File) -> Result<Response, PlaybackError> {
         (header::CACHE_CONTROL, CACHE_PRIVATE),
     ];
     Ok((headers, Body::from_stream(tokio_util::io::ReaderStream::with_capacity(file, FILE_BUFFER_SIZE))).into_response())
+}
+
+#[derive(Deserialize)]
+struct SubtitlesQuery {
+    /// In milliseconds, like `to`
+    from: u64,
+    to: u64,
+}
+
+/// Returns the subtitles of one part of the video as `WebVTT`. `index` is the index of the stream in the file.
+async fn subtitles(
+    State(playback): State<Arc<Playback>>,
+    Path((token, index)): Path<(String, u32)>,
+    Query(SubtitlesQuery { from, to }): Query<SubtitlesQuery>,
+) -> Result<Response, PlaybackError> {
+    let (_, file) = playback.authorize(&token).await?;
+    if to.checked_sub(from).is_none_or(|duration| duration > MAX_SUBTITLE_DURATION_MS) {
+        return Err(PlaybackError::NotFound);
+    }
+    let _permit = playback.subtitles.acquire().await.map_err(anyhow::Error::from)?;
+    let subtitles = subtitles::read(playback.sessions.ffmpeg_path(), &file, index, from, to).await?;
+    let headers = [(header::CONTENT_TYPE, HeaderValue::from_static("text/vtt; charset=utf-8")), (header::CACHE_CONTROL, CACHE_PRIVATE)];
+    Ok((headers, subtitles).into_response())
 }
 
 /// Accepts older tokens of the same session as long as this one is valid.

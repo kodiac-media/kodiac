@@ -54,7 +54,10 @@ Weitere Regeln:
 - Kann das Gerät keinen Mehrkanalton, wird auf Stereo gemischt. Der Center-Kanal ist dabei lauter, damit Dialoge verständlich bleiben.
 - ffmpeg läuft als eigener Prozess und wird beendet, sobald niemand mehr zuschaut.
 - ffmpeg pausiert, wenn genug Puffer vorhanden ist. Anzahl der Prozesse und Größe des Caches sind begrenzt.
-- ASS-Untertitel, wie bei Anime üblich, rendert der Client. So erzwingen sie kein Transcoding.
+- Textuntertitel (SRT, ASS, MP4) liefert der Media-Dienst als WebVTT, und der Browser zeigt sie selbst an. So erzwingen sie kein Transcoding. Er lädt sie in Teilen von 5 Minuten. In MKV-Dateien sucht der Media-Dienst sie selbst, weil ffmpeg dafür fast die ganze Datei lesen würde.
+- Offen: Bei ASS bleiben nur kursiv, fett, unterstrichen und die Position oben erhalten. Farben, Schriften und Schilder, wie bei Anime üblich, soll später der Client rendern.
+- Offen: Untertitel aus Bildern (PGS von Blu-rays, VobSub von DVDs) zeigt der Player noch nicht. Ist eine solche Spur der Standard, nimmt die API einen Text in derselben Sprache.
+- Offen: Untertitel in eigenen Dateien neben dem Film werden noch nicht erkannt.
 - HDR wird für SDR-Geräte per Tone Mapping umgerechnet.
 
 ## Client

@@ -2,7 +2,8 @@ import { fetchPlaybackStates, reportPlaybackProgress } from "@src/playback/playb
 import type Hls from "hls.js/light";
 
 import { detectDevice, type Device } from "./detectDevice";
-import { type Playback, type PlaybackFile, type PlaybackSource, renewPlayback, startPlayback } from "./playbackApi";
+import { type Playback, type PlaybackFile, type PlaybackSource, renewPlayback, startPlayback, type Subtitle } from "./playbackApi";
+import { SubtitleTrack } from "./SubtitleTrack";
 
 export type PlayerError =
     | { type: "format"; problem: NonNullable<Playback["problem"]>; file?: PlaybackFile | null }
@@ -14,6 +15,9 @@ export interface PlayerState {
     file?: PlaybackFile | null;
     method?: PlaybackSource["method"];
     audioStreamIndex?: number | null;
+    subtitles?: Subtitle[];
+    /** `null` without subtitles, `undefined` as long as neither the viewer nor the API has chosen */
+    subtitleIndex?: number | null;
     isPlaying: boolean;
     isWaiting: boolean;
     hasEnded: boolean;
@@ -78,6 +82,7 @@ export class PlayerController {
     private readonly subscribers = new Set<() => void>();
     private readonly lifetime = new AbortController();
     private readonly device: Device;
+    private readonly subtitleTrack: SubtitleTrack;
 
     private loading?: AbortController;
     private hls?: Hls;
@@ -99,6 +104,7 @@ export class PlayerController {
         startsFromBeginning: boolean,
     ) {
         this.device = detectDevice();
+        this.subtitleTrack = new SubtitleTrack(video);
         this.restoreVolume();
         this.addListeners();
         void this.load({ position: startsFromBeginning ? 0 : undefined });
@@ -161,6 +167,19 @@ export class PlayerController {
         void this.load({ position: this.state.position, audioStreamIndex: index, fileId: this.state.file?.id });
     };
 
+    /** `null` hides the subtitles. */
+    selectSubtitle = (index: number | null): void => {
+        const subtitle = this.source?.subtitles.find((candidate) => candidate.index === index) ?? null;
+        this.subtitleTrack.select(subtitle);
+        this.subtitleTrack.update(this.state.position);
+        this.update({ subtitleIndex: subtitle?.index ?? null });
+    };
+
+    /** Makes room for the controls. */
+    setSubtitlesRaised = (isRaised: boolean): void => {
+        this.subtitleTrack.setRaised(isRaised);
+    };
+
     retry = (): void => {
         this.lastRecoveryAt = -Infinity;
         void this.reload();
@@ -170,6 +189,7 @@ export class PlayerController {
         this.report();
         this.lifetime.abort();
         this.release();
+        this.subtitleTrack.destroy();
         this.subscribers.clear();
     }
 
@@ -211,7 +231,8 @@ export class PlayerController {
                 return;
             }
             this.source = source;
-            this.update({ method: source.method, audioStreamIndex: source.audioStreamIndex });
+            this.update({ method: source.method, audioStreamIndex: source.audioStreamIndex, subtitles: source.subtitles });
+            this.selectSubtitle(this.state.subtitleIndex === undefined ? (source.defaultSubtitleIndex ?? null) : this.state.subtitleIndex);
             this.scheduleRenewal(source.renewIntervalSeconds * 1000);
             await this.open(source, signal);
         } catch (error) {
@@ -303,6 +324,7 @@ export class PlayerController {
         clearInterval(this.seekTimer);
         this.hls?.destroy();
         this.hls = undefined;
+        this.subtitleTrack.pause();
         if (this.source) {
             navigator.sendBeacon(this.source.stopUrl);
             this.source = undefined;
@@ -430,6 +452,7 @@ export class PlayerController {
         on("timeupdate", () => {
             if (this.startPosition === undefined && !video.seeking) {
                 this.update({ position: video.currentTime });
+                this.subtitleTrack.update(video.currentTime);
             }
         });
         on("progress", () => this.update({ bufferedUntil: this.getBufferedUntil() }));
@@ -447,6 +470,7 @@ export class PlayerController {
             // Browsers can have their own controls, for example in fullscreen on iPhones
             const position = this.startPosition ?? video.currentTime;
             this.update({ isWaiting: true, position });
+            this.subtitleTrack.update(position);
             this.watchSeek();
         });
         on("seeked", () => {
