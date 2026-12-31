@@ -12,5 +12,6 @@ import { TaskService } from "./task.service";
 @Module({
     imports: [LibraryModule, SettingsModule, MikroOrmModule.forFeature([Task, TaskRun])],
     providers: [GeneralSettingsResolver, TaskResolver, TaskService],
+    exports: [TaskService],
 })
 export class TasksModule {}

@@ -124,7 +124,7 @@ export class TaskService implements OnApplicationShutdown {
         await em.flush();
     }
 
-    private async addMissingTasks(): Promise<void> {
+    async addMissingTasks(): Promise<void> {
         const em = this.entityManager.fork();
         const { timeZone } = await this.settingsService.get();
         const existing = new Set((await em.findAll(Task)).map(({ name }) => name));

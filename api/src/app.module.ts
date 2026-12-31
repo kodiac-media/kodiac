@@ -16,6 +16,7 @@ import { ModuleRef } from "@nestjs/core";
 import { Enhancer, GraphQLModule } from "@nestjs/graphql";
 import { AppPermission } from "@src/auth/app-permission.enum";
 import { DbModule } from "@src/db/db.module";
+import { FixturesModule } from "@src/db/fixtures/fixtures.module";
 import { DefaultSiteModule } from "@src/default-site/default-site.module";
 import { Link } from "@src/documents/links/entities/link.entity";
 import { LinksModule } from "@src/documents/links/links.module";
@@ -128,6 +129,7 @@ export class AppModule {
                     },
                 }),
                 DefaultSiteModule,
+                FixturesModule,
                 HealthcheckModule,
                 LibraryModule,
                 MediaModule,

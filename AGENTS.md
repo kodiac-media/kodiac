@@ -32,6 +32,7 @@ Read `admin/AGENTS.md` before you add or change a page, list, form or dialog in 
 
 - `npm run dev` starts everything, `npm run lint` checks everything, `npm run test:ci` runs all tests.
 - Run a script of a single package with `npm --prefix <package> run <script>`.
+- `npm --prefix api run fixtures` deletes the whole database, then creates and scans libraries for the folders in `MEDIA_ROOT`. Never run it without being asked.
 - After a change to the endpoints of the media service, run `npm run media:openapi` and commit `media/openapi.json`. The API generates its types from this file.
 - `api/schema.gql` and `api/block-meta.json` are generated and committed.
 
