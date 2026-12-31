@@ -1,9 +1,10 @@
 import { RequiredPermission } from "@dextinity/cms-api";
-import { Args, Mutation, Query, Resolver } from "@nestjs/graphql";
+import { Args, ID, Mutation, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
 
 import { TaskScheduleInput } from "./dto/task-schedule.input";
 import { Task } from "./entities/task.entity";
 import { TaskName } from "./entities/task.enums";
+import { TaskRun } from "./entities/task-run.entity";
 import { TaskService } from "./task.service";
 
 @Resolver(() => Task)
@@ -21,9 +22,19 @@ export class TaskResolver {
         return this.taskService.get(name);
     }
 
+    @Query(() => TaskRun)
+    taskRun(@Args("id", { type: () => ID }) id: string): Promise<TaskRun> {
+        return this.taskService.getRun(id);
+    }
+
+    @ResolveField(() => [TaskRun], { description: "The latest runs first. Their `entries` are only available in `taskRun`." })
+    runs(@Parent() { name }: Task): Promise<TaskRun[]> {
+        return this.taskService.getRuns(name);
+    }
+
     @Mutation(() => Task, { description: "Runs the task in the background. Does nothing if it is already running." })
     async startTask(@Args("name", { type: () => TaskName }) name: TaskName): Promise<Task> {
-        await this.taskService.start(name);
+        await this.taskService.start(name, { isManual: true });
         return this.taskService.get(name);
     }
 

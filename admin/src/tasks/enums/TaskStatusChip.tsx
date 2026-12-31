@@ -23,7 +23,28 @@ const colors: Record<GQLTaskStatus, ChipProps["color"]> = {
     interrupted: "warning",
 };
 
-export function TaskStatusChip({ name, status }: { name: GQLTaskName; status: GQLTaskStatus }) {
+interface TaskStatusChipProps {
+    name: GQLTaskName;
+    status: GQLTaskStatus;
+    problemCount?: number;
+}
+
+export function TaskStatusChip({ name, status, problemCount = 0 }: TaskStatusChipProps) {
+    if (status === "succeeded" && problemCount > 0) {
+        return (
+            <Chip
+                color="warning"
+                label={
+                    <FormattedMessage
+                        id="tasks.taskStatus.problems"
+                        defaultMessage="{count, plural, one {# problem} other {# problems}}"
+                        values={{ count: problemCount }}
+                    />
+                }
+            />
+        );
+    }
+
     const chip = <Chip color={colors[status]} label={<TaskStatus value={status} />} />;
     const reason = getReason(name, status);
     return reason ? <Tooltip title={reason}>{chip}</Tooltip> : chip;

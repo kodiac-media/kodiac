@@ -1,0 +1,52 @@
+import type { GQLLibraryScanError, GQLMediaFileProblem, GQLTaskLogCode } from "@src/graphql.generated";
+import { libraryScanErrorMessages } from "@src/library/enums/LibraryScanStatusChip";
+import { mediaFileProblemMessages } from "@src/library/enums/MediaFileProblem";
+import { defineMessages, type IntlShape, type MessageDescriptor } from "react-intl";
+
+const codeMessages: Record<GQLTaskLogCode, MessageDescriptor> = defineMessages({
+    libraryScanned: {
+        id: "tasks.taskLog.libraryScanned",
+        defaultMessage: "Library “{library}” read: {files, plural, one {# file} other {# files}}, {added} new, {changed} changed, {removed} removed",
+    },
+    libraryScanFailed: { id: "tasks.taskLog.libraryScanFailed", defaultMessage: "Library “{library}” could not be scanned: {error}" },
+    libraryAlreadyScanning: {
+        id: "tasks.taskLog.libraryAlreadyScanning",
+        defaultMessage: "Library “{library}” skipped, because another scan was already running",
+    },
+    fileAdded: { id: "tasks.taskLog.fileAdded", defaultMessage: "New file: {path}" },
+    fileChanged: { id: "tasks.taskLog.fileChanged", defaultMessage: "Changed file: {path}" },
+    fileRemoved: { id: "tasks.taskLog.fileRemoved", defaultMessage: "Removed file: {path}" },
+    fileNotProcessed: { id: "tasks.taskLog.fileNotProcessed", defaultMessage: "File not processed: {path} ({problem})" },
+    metadataLoaded: { id: "tasks.taskLog.metadataLoaded", defaultMessage: "Metadata loaded: {title}" },
+    metadataNotFound: { id: "tasks.taskLog.metadataNotFound", defaultMessage: "No metadata found: {title}" },
+    metadataFailed: { id: "tasks.taskLog.metadataFailed", defaultMessage: "Metadata could not be loaded: {title} ({error})" },
+    storingImagesIsOff: {
+        id: "tasks.taskLog.storingImagesIsOff",
+        defaultMessage: "Storing images is turned off, so all stored images are deleted",
+    },
+    imageDeleted: { id: "tasks.taskLog.imageDeleted", defaultMessage: "Image deleted: {file}" },
+    imagesChecked: {
+        id: "tasks.taskLog.imagesChecked",
+        defaultMessage: "{checked, plural, one {# stored image} other {# stored images}} checked, {deleted} deleted",
+    },
+    unexpectedError: { id: "tasks.taskLog.unexpectedError", defaultMessage: "Unexpected error: {error}" },
+});
+
+export function getTaskLogText(intl: IntlShape, entry: { code: GQLTaskLogCode; values: unknown }): string {
+    const { code } = entry;
+    const values = entry.values as Record<string, string | number>;
+    switch (code) {
+        case "libraryScanFailed":
+            return intl.formatMessage(codeMessages[code], {
+                ...values,
+                error: intl.formatMessage(libraryScanErrorMessages[values.error as GQLLibraryScanError]),
+            });
+        case "fileNotProcessed":
+            return intl.formatMessage(codeMessages[code], {
+                ...values,
+                problem: intl.formatMessage(mediaFileProblemMessages[values.problem as GQLMediaFileProblem]),
+            });
+        default:
+            return intl.formatMessage(codeMessages[code], values);
+    }
+}

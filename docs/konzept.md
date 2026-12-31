@@ -115,6 +115,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 ## Aufgaben
 
 - Was regelmäßig im Hintergrund läuft, ist eine Aufgabe: Bibliotheken scannen und ungenutzte Bilder löschen. Zeitplan, letzter Lauf und Status stehen in der Datenbank, im Admin lassen sich Aufgaben starten und einstellen.
+- Jeder Lauf hat ein Protokoll, das der Admin anzeigt. Gespeichert werden je Aufgabe die letzten 100 Läufe mit bis zu 1000 Einträgen.
 - War Kodiac zur geplanten Zeit aus, läuft die Aufgabe einmal beim nächsten Start.
 - Neue regelmäßige Arbeiten werden als Aufgabe ergänzt, nicht mit eigenem Timer.
 

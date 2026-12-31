@@ -1054,6 +1054,7 @@ type Query {
   redirects(active: Boolean, query: String, scope: RedirectScopeInput!, sortColumnName: String, sortDirection: SortDirection! = ASC, type: RedirectGenerationType): [Redirect!]! @deprecated(reason: "Use paginatedRedirects instead. Will be removed in the next version.")
   sitePreviewJwt(includeInvisible: Boolean!, path: String!, scope: JSONObject!): String!
   task(name: TaskName!): Task!
+  taskRun(id: ID!): TaskRun!
   tasks: [Task!]!
   title(id: ID!): Title!
 
@@ -1255,6 +1256,11 @@ type Task {
   """`null` if the task is off"""
   nextRunAt: DateTime
 
+  """
+  The latest runs first. Their `entries` are only available in `taskRun`.
+  """
+  runs: [TaskRun!]!
+
   """Start of the current or last run"""
   startedAt: DateTime
   status: TaskStatus!
@@ -1276,9 +1282,59 @@ enum TaskFrequency {
   weekly
 }
 
+enum TaskLogCode {
+  fileAdded
+  fileChanged
+  fileNotProcessed
+  fileRemoved
+  imageDeleted
+  imagesChecked
+  libraryAlreadyScanning
+  libraryScanFailed
+  libraryScanned
+  metadataFailed
+  metadataLoaded
+  metadataNotFound
+  storingImagesIsOff
+  unexpectedError
+}
+
+type TaskLogEntry {
+  code: TaskLogCode!
+  createdAt: String!
+  level: TaskLogLevel!
+
+  """Values for the text of the code"""
+  values: JSONObject!
+}
+
+enum TaskLogLevel {
+  error
+  info
+  warning
+}
+
 enum TaskName {
   deleteUnusedImages
   scanLibraries
+}
+
+type TaskRun {
+  entries: [TaskLogEntry!]!
+  finishedAt: DateTime
+  id: ID!
+
+  """Started by a user instead of the schedule"""
+  isManual: Boolean!
+
+  """Number of entries that were not saved, because there were too many"""
+  omittedEntryCount: Int!
+
+  """Number of warnings and errors"""
+  problemCount: Int!
+  startedAt: DateTime!
+  status: TaskStatus!
+  task: TaskName!
 }
 
 input TaskScheduleInput {

@@ -21,10 +21,10 @@ export const { Component: TaskDescription } = createTranslatableEnum<GQLTaskName
 export const { Component: TaskFailureReason } = createTranslatableEnum<GQLTaskName>({
     scanLibraries: defineMessage({
         id: "tasks.taskFailureReason.scanLibraries",
-        defaultMessage: "At least one library could not be scanned. The reason is shown at the library.",
+        defaultMessage: "At least one library could not be scanned. The log of the run contains the reason.",
     }),
     deleteUnusedImages: defineMessage({
         id: "tasks.taskFailureReason.deleteUnusedImages",
-        defaultMessage: "The log of the API contains details.",
+        defaultMessage: "The log of the run contains the reason.",
     }),
 });

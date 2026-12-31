@@ -5,9 +5,13 @@ import { TitleImageStorageService } from "@src/library/title-image-storage.servi
 
 import { Task } from "./entities/task.entity";
 import { TaskFrequency, TaskName, TaskStatus } from "./entities/task.enums";
+import { TaskRun } from "./entities/task-run.entity";
+import { TaskLog, type WriteTaskLog } from "./task-log";
 import { getNextRun, type TaskSchedule } from "./task-schedule";
 
 const CHECK_INTERVAL_MS = 15_000;
+const SAVE_LOG_INTERVAL_MS = 2_000;
+const SAVED_RUNS_PER_TASK = 100;
 
 const defaultSchedule: TaskSchedule = {
     frequency: TaskFrequency.daily,
@@ -20,7 +24,7 @@ const defaultSchedule: TaskSchedule = {
 interface TaskDefinition {
     defaultFrequency: TaskFrequency;
     /** Throws if the task fails */
-    run: () => Promise<void>;
+    run: (log: WriteTaskLog) => Promise<void>;
 }
 
 @Injectable()
@@ -35,8 +39,8 @@ export class TaskService implements OnApplicationShutdown {
         titleImageStorageService: TitleImageStorageService,
     ) {
         this.definitions = {
-            [TaskName.scanLibraries]: { defaultFrequency: TaskFrequency.interval, run: () => libraryScanService.scanAll() },
-            [TaskName.deleteUnusedImages]: { defaultFrequency: TaskFrequency.daily, run: () => titleImageStorageService.removeUnused() },
+            [TaskName.scanLibraries]: { defaultFrequency: TaskFrequency.interval, run: (log) => libraryScanService.scanAll(log) },
+            [TaskName.deleteUnusedImages]: { defaultFrequency: TaskFrequency.daily, run: (log) => titleImageStorageService.removeUnused(log) },
         };
     }
 
@@ -45,6 +49,7 @@ export class TaskService implements OnApplicationShutdown {
         await this.libraryScanService.markInterruptedScans();
         const em = this.entityManager.fork();
         await em.nativeUpdate(Task, { status: TaskStatus.running }, { status: TaskStatus.interrupted });
+        await em.nativeUpdate(TaskRun, { status: TaskStatus.running }, { status: TaskStatus.interrupted });
         await this.addMissingTasks();
 
         // Tasks that were due while the server was off run once
@@ -68,13 +73,23 @@ export class TaskService implements OnApplicationShutdown {
         return this.entityManager.fork().findOneOrFail(Task, { name });
     }
 
+    /** The latest runs first, without their entries */
+    async getRuns(name: TaskName): Promise<TaskRun[]> {
+        return this.entityManager.fork().find(TaskRun, { task: name }, { orderBy: { startedAt: "desc" }, limit: SAVED_RUNS_PER_TASK });
+    }
+
+    async getRun(id: string): Promise<TaskRun> {
+        return this.entityManager.fork().findOneOrFail(TaskRun, id, { populate: ["entries"] });
+    }
+
     /** Runs the task in the background. Does nothing if it is already running. */
-    async start(name: TaskName): Promise<void> {
+    async start(name: TaskName, { isManual }: { isManual: boolean }): Promise<void> {
+        const startedAt = new Date();
         const startedTasks = await this.entityManager
             .fork()
-            .nativeUpdate(Task, { name, status: { $ne: TaskStatus.running } }, { status: TaskStatus.running, startedAt: new Date() });
+            .nativeUpdate(Task, { name, status: { $ne: TaskStatus.running } }, { status: TaskStatus.running, startedAt });
         if (startedTasks > 0) {
-            this.run(name).catch((error) => this.logger.error(`Cannot save the result of the task ${name}`, error));
+            this.run(name, isManual, startedAt).catch((error) => this.logger.error(`Cannot save the result of the task ${name}`, error));
         }
     }
 
@@ -99,19 +114,63 @@ export class TaskService implements OnApplicationShutdown {
             // Checks the time again, because the schedule can be changed in the meantime
             const isStillDue = { name: task.name, nextRunAt: { $lte: now } };
             if ((await em.nativeUpdate(Task, isStillDue, { nextRunAt: getNextRun(task, now) })) > 0) {
-                await this.start(task.name);
+                await this.start(task.name, { isManual: false });
             }
         }
     }
 
-    private async run(name: TaskName): Promise<void> {
+    private async run(name: TaskName, isManual: boolean, startedAt: Date): Promise<void> {
+        const em = this.entityManager.fork();
+        const log = new TaskLog();
         let status = TaskStatus.succeeded;
+        let saveTimer: NodeJS.Timeout | undefined;
         try {
-            await this.definitions[name].run();
+            const { id } = await this.addRun(name, isManual, startedAt);
+            const saveLog = (changes: { status?: TaskStatus; finishedAt?: Date } = {}) => {
+                const { entries, omittedEntryCount, problemCount } = log;
+                return em.nativeUpdate(TaskRun, { id }, { entries, omittedEntryCount, problemCount, ...changes });
+            };
+            saveTimer = setInterval(() => {
+                saveLog().catch((error) => this.logger.error(`Cannot save the log of the task ${name}`, error));
+            }, SAVE_LOG_INTERVAL_MS);
+
+            try {
+                await this.definitions[name].run(log.write);
+            } catch (error) {
+                this.logger.error(`The task ${name} failed`, error);
+                status = TaskStatus.failed;
+                // The log already contains the reason if the task knows it
+                if (log.problemCount === 0) {
+                    log.write("unexpectedError", { error: error instanceof Error ? error.message : String(error) });
+                }
+            }
+            clearInterval(saveTimer);
+            await saveLog({ status, finishedAt: new Date() });
         } catch (error) {
-            this.logger.error(`The task ${name} failed`, error);
             status = TaskStatus.failed;
+            throw error;
+        } finally {
+            clearInterval(saveTimer);
+            // Must always happen, because the task could not be started again
+            await em.nativeUpdate(Task, { name }, { status });
         }
-        await this.entityManager.fork().nativeUpdate(Task, { name }, { status });
+    }
+
+    private async addRun(name: TaskName, isManual: boolean, startedAt: Date): Promise<TaskRun> {
+        const em = this.entityManager.fork();
+        const run = em.create(TaskRun, {
+            task: name,
+            isManual,
+            startedAt,
+            status: TaskStatus.running,
+            entries: [],
+            omittedEntryCount: 0,
+            problemCount: 0,
+        });
+        await em.flush();
+
+        const oldRuns = await em.find(TaskRun, { task: name }, { fields: ["id"], orderBy: { startedAt: "desc" }, offset: SAVED_RUNS_PER_TASK });
+        await em.nativeDelete(TaskRun, { id: { $in: oldRuns.map(({ id }) => id) } });
+        return run;
     }
 }

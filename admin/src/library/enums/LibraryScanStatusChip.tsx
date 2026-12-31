@@ -10,7 +10,7 @@ const { Component: LibraryScanStatus } = createTranslatableEnum<GQLLibraryScanSt
     failed: defineMessage({ id: "library.libraryScanStatus.failed", defaultMessage: "Failed" }),
 });
 
-export const { Component: LibraryScanError } = createTranslatableEnum<GQLLibraryScanError>({
+export const { Component: LibraryScanError, messageDescriptorMap: libraryScanErrorMessages } = createTranslatableEnum<GQLLibraryScanError>({
     mediaServiceUnavailable: defineMessage({
         id: "library.libraryScanError.mediaServiceUnavailable",
         defaultMessage: "The media service did not respond.",

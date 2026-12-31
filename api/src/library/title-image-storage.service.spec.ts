@@ -67,7 +67,7 @@ describe("TitleImageStorageService", () => {
     it("removes only images that no title uses", async () => {
         files = new Set(["poster.jpg", "unused.jpg"]);
 
-        await service.removeUnused();
+        await service.removeUnused(() => undefined);
 
         expect([...files]).toEqual(["poster.jpg"]);
     });
@@ -76,7 +76,7 @@ describe("TitleImageStorageService", () => {
         files = new Set(["poster.jpg"]);
         settings.storeImages = false;
 
-        await service.removeUnused();
+        await service.removeUnused(() => undefined);
 
         expect(files.size).toBe(0);
     });
