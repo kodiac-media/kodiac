@@ -8,8 +8,11 @@ export const titleMetadataFragment = gql`
         name(language: $language)
         year
         originalName
+        overview(language: $language)
+        runtimeMinutes
         metadataStatus
         posterUrl(width: 320)
+        backdropUrl(width: 1920)
         translations {
             id
             language

@@ -542,6 +542,7 @@ type MediaFile {
   """Relative to the media root"""
   path: String!
   problem: MediaFileProblem
+  quality: VideoQuality
 
   """In bytes"""
   size: Float!

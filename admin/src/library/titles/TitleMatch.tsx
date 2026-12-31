@@ -57,7 +57,7 @@ const matchTitleMutation = gql`
 
 interface TitleMatchProps {
     id: string;
-    onMatched?: () => void;
+    onMatched: () => void;
 }
 
 export function TitleMatch({ id, onMatched }: TitleMatchProps) {
@@ -100,11 +100,10 @@ function CandidateSearch({ id, detectedName, currentMetadataId, onMatched }: Can
         GQLMatchTitleMutation,
         GQLMatchTitleMutationVariables
     >(matchTitleMutation, {
-        refetchQueries: ["TitleFiles"],
         context: LocalErrorScopeApolloContext,
         onCompleted: ({ matchTitle }) => {
             if (matchTitle.metadataStatus === "matched") {
-                onMatched?.();
+                onMatched();
             }
         },
         onError: () => {},
@@ -160,6 +159,9 @@ function CandidateSearch({ id, detectedName, currentMetadataId, onMatched }: Can
                     ))}
                 </Candidates>
             )}
+            <Typography variant="body2" color="textSecondary">
+                <FormattedMessage id="library.tmdbNotice" defaultMessage="This product uses the TMDB API but is not endorsed or certified by TMDB." />
+            </Typography>
         </Stack>
     );
 }

@@ -2,7 +2,7 @@ import { StatusWarningSolid } from "@dextinity/admin-icons";
 import { styled } from "@mui/material/styles";
 import type { GQLMetadataStatus } from "@src/graphql.generated";
 
-import { MetadataStatus } from "../enums/MetadataStatusChip";
+import { MetadataStatus } from "../enums/MetadataStatus";
 
 export function hasMetadataProblem(status: GQLMetadataStatus): boolean {
     return status === "notFound" || status === "failed";

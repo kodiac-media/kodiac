@@ -4,23 +4,13 @@ import { Injectable } from "@nestjs/common";
 import DataLoader from "dataloader";
 
 import { type TitleSort, TitleSortField } from "./dto/title.sort";
-import { type TitleFileSummary, VideoQuality } from "./dto/title-file-summary.object";
+import type { TitleFileSummary } from "./dto/title-file-summary.object";
 import type { TitlesArgs } from "./dto/titles.args";
 import type { Language } from "./entities/library.enums";
 import { DynamicRange } from "./entities/media-streams.object";
 import { Title } from "./entities/title.entity";
 import { TitleService } from "./title.service";
-
-const qualities = Object.values(VideoQuality);
-
-// Movies are often cropped to a wider format, so either the width or the height has to fit
-const qualityRank = `case
-    when "videoStreams"->0 is null then null
-    when ("videoStreams"->0->>'width')::int >= 3200 or ("videoStreams"->0->>'height')::int >= 1800 then ${qualities.indexOf(VideoQuality.uhd)}
-    when ("videoStreams"->0->>'width')::int >= 1800 or ("videoStreams"->0->>'height')::int >= 1000 then ${qualities.indexOf(VideoQuality.fullHd)}
-    when ("videoStreams"->0->>'width')::int >= 1200 or ("videoStreams"->0->>'height')::int >= 700 then ${qualities.indexOf(VideoQuality.hd)}
-    else ${qualities.indexOf(VideoQuality.sd)}
-end`;
+import { videoQualities, videoQualityRankSql } from "./video-quality";
 
 const dynamicRange = `"videoStreams"->0->>'dynamicRange'`;
 
@@ -58,8 +48,8 @@ export class TitleListService {
             conditions.push(this.titleService.getSearchQuery(search));
         }
         if (wantedQualities) {
-            const bestQuality = raw((alias) => `(select max(${qualityRank}) from "MediaFile" where "title" = ${alias}."id")`);
-            conditions.push({ [bestQuality]: { $in: wantedQualities.map((quality) => qualities.indexOf(quality)) } });
+            const bestQuality = raw((alias) => `(select max(${videoQualityRankSql}) from "MediaFile" where "title" = ${alias}."id")`);
+            conditions.push({ [bestQuality]: { $in: wantedQualities.map((quality) => videoQualities.indexOf(quality)) } });
         }
         if (genres) {
             conditions.push({ translations: { $some: { genres: { $overlap: genres } } } });
@@ -92,8 +82,8 @@ export class TitleListService {
     private async loadFileSummaries(titleIds: string[]): Promise<TitleFileSummary[]> {
         const em = this.entityManager.fork();
         const summaries = await em.execute<FileSummaryRow[]>(
-            `select "title", count(*)::int as "count", sum("size") as "size", max(${qualityRank}) as "qualityRank",
-                (array_agg(${dynamicRange} order by ${qualityRank} desc nulls last, ${dynamicRange} = 'sdr'))[1] as "dynamicRange"
+            `select "title", count(*)::int as "count", sum("size") as "size", max(${videoQualityRankSql}) as "qualityRank",
+                (array_agg(${dynamicRange} order by ${videoQualityRankSql} desc nulls last, ${dynamicRange} = 'sdr'))[1] as "dynamicRange"
             from "MediaFile" where "title" in (?) group by "title"`,
             [titleIds],
         );
@@ -108,7 +98,7 @@ export class TitleListService {
             return {
                 count: summary?.count ?? 0,
                 size: Number(summary?.size ?? 0),
-                quality: typeof summary?.qualityRank === "number" ? qualities[summary.qualityRank] : null,
+                quality: typeof summary?.qualityRank === "number" ? videoQualities[summary.qualityRank] : null,
                 dynamicRange: summary?.dynamicRange ?? null,
                 audioLanguages: languages.filter(({ title }) => title === id).map(({ language }) => language),
             };

@@ -2,26 +2,25 @@ import { Link, Reload } from "@dextinity/admin-icons";
 import { ActionsMenu } from "@src/common/ActionsMenu";
 import { FormattedMessage } from "react-intl";
 
-import type { TitlesViewProps } from "./TitlesList";
-import type { GQLTitlesListItemFragment } from "./TitlesList.generated";
-
-interface TitleActionsMenuProps extends Pick<TitlesViewProps, "onRefresh" | "onMatch"> {
-    title: GQLTitlesListItemFragment;
+interface TitleActionsMenuProps {
+    onMatch: () => void;
+    /** Without it, the metadata cannot be reloaded because its source is not set up */
+    onRefresh?: () => void;
 }
 
-export function TitleActionsMenu({ title, onRefresh, onMatch }: TitleActionsMenuProps) {
+export function TitleActionsMenu({ onMatch, onRefresh }: TitleActionsMenuProps) {
     return (
         <ActionsMenu
             actions={[
                 {
                     label: <FormattedMessage id="library.titleActions.match" defaultMessage="Reassign" />,
                     icon: <Link />,
-                    onClick: () => onMatch(title),
+                    onClick: onMatch,
                 },
                 {
-                    label: <FormattedMessage id="library.titleToolbar.refresh" defaultMessage="Reload metadata" />,
+                    label: <FormattedMessage id="library.titleActions.refresh" defaultMessage="Reload metadata" />,
                     icon: <Reload />,
-                    onClick: () => onRefresh?.(title),
+                    onClick: () => onRefresh?.(),
                     disabled: !onRefresh,
                 },
             ]}

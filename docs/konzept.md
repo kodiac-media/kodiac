@@ -50,6 +50,7 @@ Weitere Regeln:
 
 - Auslieferung als HLS mit fMP4-Segmenten. Beim Springen startet ffmpeg an der neuen Stelle neu.
 - Ohne Transcoding des Bildes lässt sich nur an Keyframes schneiden. Der Media-Dienst liest deshalb zuerst die Keyframes und legt daraus alle Segmentgrenzen fest. So passen Playlist und Zeitstempel auch nach mehrfachem Springen zusammen.
+- H.264-Videos mit Open GOP können nach dem Springen abbrechen, wenn der Browser per Software dekodiert. Dort verweisen Bilder auf frühere Bilder, die nach dem Sprung fehlen. Hardware-Decoder wie D3D11 stört das nicht. Falls es nötig wird, entfernt der Media-Dienst diese Verweise im ersten Segment nach einem Sprung.
 - Kann das Gerät keinen Mehrkanalton, wird auf Stereo gemischt. Der Center-Kanal ist dabei lauter, damit Dialoge verständlich bleiben.
 - ffmpeg läuft als eigener Prozess und wird beendet, sobald niemand mehr zuschaut.
 - ffmpeg pausiert, wenn genug Puffer vorhanden ist. Anzahl der Prozesse und Größe des Caches sind begrenzt.
@@ -120,6 +121,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Im Admin zeigt jede Bibliothek das Hintergrundbild ihres neuesten Titels. Man kann stattdessen einen Titel festlegen, dessen Bild bleibt.
 - Die Titel einer Bibliothek gibt es als Tabelle und als Katalog mit derselben Suche und denselben Filtern. Sortiert wird nach dem Namen in der Sprache, die angezeigt wird.
 - Die Suche findet Titel über den deutschen, englischen und originalen Namen und den Namen aus dem Pfad. Akzente, Satzzeichen sowie Groß- und Kleinschreibung sind egal.
+- Die Seite eines Titels ist für Filme und Serien gleich aufgebaut: Banner mit Poster und Eckdaten, darunter Tabs für Dateien oder Folgen und für Details. Die Laufzeit im Kopf kommt von TMDB, die genaue steht bei jeder Datei.
 - Scans laufen regelmäßig und lassen sich im Admin starten.
 - Titel ohne Dateien werden beim Scan entfernt. Fehlt einer der Ordner oder ist er leer, bricht der Scan ab und alle Titel bleiben, weil dann vermutlich ein Laufwerk nicht eingehängt ist.
 - Verschobene Dateien behalten ihren Titel samt manuellen Änderungen und Wiedergabestand, solange Name und Jahr im Pfad gleich bleiben.

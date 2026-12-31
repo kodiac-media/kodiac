@@ -128,7 +128,7 @@ export function TitlesTable({ libraryType, titles, loading, state, onChange, emp
                 renderCell: ({ row }) => (
                     <>
                         <EditRowAction pageName="media" id={row.id} />
-                        <TitleActionsMenu title={row} onRefresh={onRefresh} onMatch={onMatch} />
+                        <TitleActionsMenu onRefresh={onRefresh && (() => onRefresh(row))} onMatch={() => onMatch(row)} />
                     </>
                 ),
             },
