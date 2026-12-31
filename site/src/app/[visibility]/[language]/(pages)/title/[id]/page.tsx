@@ -2,7 +2,7 @@ export const dynamic = "error";
 
 import { gql } from "@dextinity/site-nextjs";
 import { getContentLanguage } from "@src/library/getContentLanguage";
-import { libraryFetchOptions, validateId } from "@src/library/libraryPage";
+import { libraryFetchOptions, validateLibraryPageParams } from "@src/library/libraryPage";
 import { TitleDetail } from "@src/title/TitleDetail";
 import { titleDetailFragment } from "@src/title/TitleDetail.fragment";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
@@ -15,7 +15,7 @@ type Props = PageProps<"/[visibility]/[language]/title/[id]">;
 
 async function fetchTitle(params: Props["params"]) {
     const { language, id } = await params;
-    validateId(id);
+    validateLibraryPageParams({ language, id });
 
     const { titles } = await createGraphQLFetch()<GQLTitlePageQuery, GQLTitlePageQueryVariables>(
         gql`

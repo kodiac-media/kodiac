@@ -3,13 +3,12 @@ import { chain } from "./middleware/chain";
 import { withContentSecurityPolicyHeadersMiddleware } from "./middleware/contentSecurityPolicyHeaders";
 import { withDamRewriteMiddleware } from "./middleware/damRewrite";
 import { withHealthcheckMiddleware } from "./middleware/healthcheck";
-import { withLanguagePrefixRedirectMiddleware } from "./middleware/languagePrefixRedirect";
-import { withPageRewriteMiddleware } from "./middleware/pageRewrite";
 import { withPreviewMiddleware } from "./middleware/preview";
 import { withRedirectToMainHostMiddleware } from "./middleware/redirectToMainHost";
 import { withRobotsMiddleware } from "./middleware/robots";
 import { withSkipRewriteMiddleware } from "./middleware/skipRewrite";
 import { withTitleImagesRewriteMiddleware } from "./middleware/titleImagesRewrite";
+import { withVisibilityRewriteMiddleware } from "./middleware/visibilityRewrite";
 
 export default chain([
     withHealthcheckMiddleware,
@@ -21,8 +20,7 @@ export default chain([
     withPreviewMiddleware,
     withRedirectToMainHostMiddleware,
     withRobotsMiddleware, // for robots.txt, the middleware may only be skipped after the main host redirect
-    withLanguagePrefixRedirectMiddleware,
-    withPageRewriteMiddleware, // must be last (rewrites all urls)
+    withVisibilityRewriteMiddleware, // must be last (rewrites all urls)
 ]);
 
 export const config = {

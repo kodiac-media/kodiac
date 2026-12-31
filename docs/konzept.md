@@ -99,7 +99,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 ## Sprachen
 
-- Unterstützt werden Deutsch und Englisch. Site und Admin richten sich nach der Sprache des Browsers, im Admin lässt sie sich umstellen. In den URLs der Site steht keine Sprache.
+- Unterstützt werden Deutsch und Englisch.
 - Texte der Oberfläche liegen als `de.json` und `en.json` im Projekt, auch die der Dextinity-Pakete. Externe Sprach-Repos werden nicht verwendet.
 - Neue Texte werden in derselben Änderung übersetzt. Die CI meldet fehlende Einträge.
 - Eigene Texte in Blöcken haben je ein Feld für Deutsch und Englisch.

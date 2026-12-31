@@ -3,8 +3,9 @@ import { Typography } from "@src/common/components/Typography";
 import { PageLayout } from "@src/layout/PageLayout";
 import { TitlePoster } from "@src/library/TitlePoster";
 import { usePlaybackStates } from "@src/playback/usePlaybackStates";
+import { createSitePath } from "@src/util/createSitePath";
 import Link from "next/link";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { MovieActions } from "./MovieActions";
 import { SeasonList } from "./SeasonList";
@@ -13,6 +14,7 @@ import type { GQLTitleDetailFragment } from "./TitleDetail.fragment.generated";
 import styles from "./TitleDetail.module.scss";
 
 export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
+    const { locale } = useIntl();
     const { id, type, name, overview, year, runtimeMinutes, posterSmall, posterLarge, library, seasons } = title;
     const isMovie = type === "movie";
     const states = usePlaybackStates(isMovie ? [id] : seasons.flatMap(({ episodes }) => episodes.map((episode) => episode.id)));
@@ -29,7 +31,7 @@ export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
                     isPriority
                 />
                 <div className={styles.content}>
-                    <Link className={styles.library} href={`/library/${library.id}`}>
+                    <Link className={styles.library} href={createSitePath({ language: locale, path: `/library/${library.id}` })}>
                         {library.name}
                     </Link>
                     <Typography variant="headline600">{name}</Typography>

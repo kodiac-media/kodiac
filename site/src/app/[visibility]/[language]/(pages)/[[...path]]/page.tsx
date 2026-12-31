@@ -4,17 +4,25 @@ import { gql } from "@dextinity/site-nextjs";
 import type { ExternalLinkBlockData, InternalLinkBlockData, RedirectsLinkBlockData } from "@src/blocks.generated";
 import dextinityConfig from "@src/dextinity-config.json";
 import { documentTypes } from "@src/documents";
-import type { VisibilityParam } from "@src/middleware/pageRewrite";
+import type { VisibilityParam } from "@src/middleware/visibilityRewrite";
+import { createSitePath } from "@src/util/createSitePath";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { setVisibilityParam } from "@src/util/ServerContext";
+import { getSiteConfig } from "@src/util/siteConfig";
 import type { Metadata, ResolvingMetadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import type { GQLDocumentTypeQuery, GQLDocumentTypeQueryVariables } from "./page.generated";
 
 const documentTypeQuery = gql`
-    query DocumentType($path: String!, $redirectSource: String!, $pageTreeScope: PageTreeNodeScopeInput!, $redirectScope: RedirectScopeInput!) {
-        pageTreeNodeByPath(path: $path, scope: $pageTreeScope) {
+    query DocumentType(
+        $skipPage: Boolean!
+        $path: String!
+        $redirectSource: String!
+        $pageTreeScope: PageTreeNodeScopeInput!
+        $redirectScope: RedirectScopeInput!
+    ) {
+        pageTreeNodeByPath(path: $path, scope: $pageTreeScope) @skip(if: $skipPage) {
             id
             documentType
         }
@@ -25,15 +33,22 @@ const documentTypeQuery = gql`
 `;
 
 async function fetchPageTreeNode(params: PageProps<"/[visibility]/[language]/[[...path]]">["params"]) {
-    const { path: pathParam } = await params;
+    const { language, path: pathParam } = await params;
+
+    // Redirects apply to all languages.
+    // If the language param isn't a valid language, it may still be the first segment of a redirect source.
+    // In that case we skip resolving page and only check if the path is a redirect source.
+    const skipPage = !getSiteConfig().languages.includes(language);
+
     const path = `/${(pathParam ?? []).join("/")}`;
     const graphQLFetch = createGraphQLFetch();
 
     return graphQLFetch<GQLDocumentTypeQuery, GQLDocumentTypeQueryVariables>(
         documentTypeQuery,
         {
+            skipPage,
             path,
-            redirectSource: path,
+            redirectSource: `/${language}${path !== "/" ? path : ""}`,
             pageTreeScope: dextinityConfig.contentScope,
             redirectScope: dextinityConfig.contentScope,
         },
@@ -56,7 +71,7 @@ export default async function Page({ params }: PageProps<"/[visibility]/[languag
                     case "internal": {
                         const internalLink = target.block.props as InternalLinkBlockData;
                         if (internalLink.targetPage) {
-                            destination = internalLink.targetPage.path;
+                            destination = createSitePath({ language, path: internalLink.targetPage.path });
                         }
                         break;
                     }

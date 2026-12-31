@@ -61,7 +61,7 @@ async function fetchData(pageTreeNodeId: string) {
     };
 }
 
-export async function generateMetadata({ pageTreeNodeId }: DocumentProps, parent: ResolvingMetadata): Promise<Metadata> {
+export async function generateMetadata({ pageTreeNodeId, language }: DocumentProps, parent: ResolvingMetadata): Promise<Metadata> {
     const data = await fetchData(pageTreeNodeId);
     const siteConfig = getSiteConfig();
 
@@ -71,7 +71,7 @@ export async function generateMetadata({ pageTreeNodeId }: DocumentProps, parent
     }
 
     const siteUrl = siteConfig.url;
-    const canonicalUrl = (document.seo.canonicalUrl || `${siteUrl}${data.pageContent.path}`).replace(/\/$/, ""); // Remove trailing slash for "home"
+    const canonicalUrl = (document.seo.canonicalUrl || `${siteUrl}/${language}${data.pageContent.path}`).replace(/\/$/, ""); // Remove trailing slash for "home"
 
     // TODO move into library
     return {
@@ -98,7 +98,7 @@ export async function generateMetadata({ pageTreeNodeId }: DocumentProps, parent
                     }
                     return acc;
                 },
-                {} as Record<string, string>,
+                { [language]: canonicalUrl } as Record<string, string>,
             ),
         },
     };

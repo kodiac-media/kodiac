@@ -1,6 +1,7 @@
 import { gql } from "@dextinity/site-nextjs";
 import type { DamFileDownloadLinkBlockData, ExternalLinkBlockData, InternalLinkBlockData } from "@src/blocks.generated";
 import type { DocumentProps } from "@src/documents";
+import { createSitePath } from "@src/util/createSitePath";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { notFound, redirect } from "next/navigation";
 import type { JSX } from "react";
@@ -33,7 +34,7 @@ export async function Link({ pageTreeNodeId, language }: DocumentProps): Promise
         if (content.block?.type === "internal") {
             const path = (content.block.props as InternalLinkBlockData).targetPage?.path;
             if (path) {
-                redirect(path);
+                redirect(createSitePath({ language, path }));
             }
         }
 

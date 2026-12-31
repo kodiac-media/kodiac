@@ -5,7 +5,14 @@ import { getSiteConfig } from "@src/util/siteConfig";
 import type { Metadata } from "next";
 
 export default async function Layout({ children, params }: LayoutProps<"/[visibility]/[language]">) {
-    const { language } = await params;
+    const { language: languageParam } = await params;
+
+    let language = languageParam;
+
+    if (!getSiteConfig().languages.includes(language)) {
+        language = "en";
+    }
+
     const messages = await loadMessages(language);
     return (
         <html lang={language}>

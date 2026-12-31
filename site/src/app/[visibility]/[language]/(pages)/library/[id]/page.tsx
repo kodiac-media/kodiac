@@ -5,7 +5,7 @@ import { Typography } from "@src/common/components/Typography";
 import { PageLayout } from "@src/layout/PageLayout";
 import { getContentLanguage } from "@src/library/getContentLanguage";
 import styles from "@src/library/LibraryOverview.module.scss";
-import { libraryFetchOptions, validateId } from "@src/library/libraryPage";
+import { libraryFetchOptions, validateLibraryPageParams } from "@src/library/libraryPage";
 import { LibraryTitles } from "@src/library/LibraryTitles";
 import { titleCardFragment } from "@src/library/TitleCard.fragment";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
@@ -18,7 +18,7 @@ type Props = PageProps<"/[visibility]/[language]/library/[id]">;
 
 async function fetchLibrary(params: Props["params"]) {
     const { language, id } = await params;
-    validateId(id);
+    validateLibraryPageParams({ language, id });
 
     const { libraries, titles } = await createGraphQLFetch()<GQLLibraryPageQuery, GQLLibraryPageQueryVariables>(
         gql`

@@ -1,4 +1,4 @@
-import type { VisibilityParam } from "@src/middleware/pageRewrite";
+import type { VisibilityParam } from "@src/middleware/visibilityRewrite";
 import { cache } from "react";
 
 // https://github.com/vercel/next.js/discussions/43179#discussioncomment-11192893

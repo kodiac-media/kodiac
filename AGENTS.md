@@ -15,7 +15,7 @@ Self-hosted media server for movies, series and anime. Decisions and the order o
 - Video data never passes through the API or the site.
 - Clients get IDs, never file paths.
 - There is only one site. Dextinity needs a content scope, so `api/src/dextinity-config.json` defines a fixed one that is only technical. Never use it to separate content or permissions, and don't show it in the admin.
-- The site takes the language from the browser. URLs never contain the language. `site/src/middleware/pageRewrite.ts` adds it to the internal route.
+- The site takes the language from the URL.
 
 ## Settings
 

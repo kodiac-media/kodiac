@@ -111,7 +111,17 @@ export function App() {
                                                 <ContentScopeProvider>
                                                     {({ match }) => (
                                                         <Switch>
-                                                            <Route path={`${match.path}/preview`} render={(props) => <SitePreview {...props} />} />
+                                                            <Route
+                                                                path={`${match.path}/preview`}
+                                                                render={(props) => (
+                                                                    <SitePreview
+                                                                        resolvePath={(path: string) => {
+                                                                            return `/${language}${path}`;
+                                                                        }}
+                                                                        {...props}
+                                                                    />
+                                                                )}
+                                                            />
                                                             <Route
                                                                 render={() => (
                                                                     <MasterLayout headerComponent={MasterHeader} menuComponent={AppMasterMenu}>

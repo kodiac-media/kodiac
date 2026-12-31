@@ -1,6 +1,7 @@
 import { gql } from "@dextinity/site-nextjs";
 import type { ExternalLinkBlockData, InternalLinkBlockData, RedirectsLinkBlockData } from "@src/blocks.generated";
 import dextinityConfig from "@src/dextinity-config.json";
+import { createSitePath } from "@src/util/createSitePath";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { getHostByHeaders, getSiteConfig, isSiteHost } from "@src/util/siteConfig";
 import { type NextRequest, NextResponse } from "next/server";
@@ -68,12 +69,16 @@ function getRedirectTargetUrl(block: RedirectsLinkBlockData["block"]): string | 
     if (!block) {
         return undefined;
     }
-    const targetBaseUrl = `https://${getSiteConfig().domains.main}`;
+    const siteConfig = getSiteConfig();
+    const targetBaseUrl = `https://${siteConfig.domains.main}`;
     switch (block.type) {
         case "internal": {
             const internalLink = block.props as InternalLinkBlockData;
             if (internalLink.targetPage) {
-                return `${targetBaseUrl}${internalLink.targetPage.path}`;
+                return `${targetBaseUrl}${createSitePath({
+                    path: internalLink.targetPage.path,
+                    language: siteConfig.languages[0],
+                })}`;
             }
             break;
         }

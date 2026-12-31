@@ -18,14 +18,14 @@ type Story = StoryObj<typeof InternalLinkBlock>;
 
 export const Default: Story = {
     play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).getByRole("link", { name: "Link to a page" })).toHaveAttribute("href", "/about-us");
+        await expect(within(canvasElement).getByRole("link", { name: "Link to a page" })).toHaveAttribute("href", "/en/about-us");
     },
 };
 
 export const WithAnchor: Story = {
     args: { data: { targetPage, targetPageAnchor: "contact" } },
     play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).getByRole("link", { name: "Link to a page" })).toHaveAttribute("href", "/about-us#contact");
+        await expect(within(canvasElement).getByRole("link", { name: "Link to a page" })).toHaveAttribute("href", "/en/about-us#contact");
     },
 };
 
