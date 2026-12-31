@@ -251,6 +251,32 @@
           }
         }
       },
+      "AudioMode": {
+        "type": "string",
+        "enum": [
+          "copy",
+          "stereo",
+          "surround"
+        ]
+      },
+      "AudioSelection": {
+        "type": "object",
+        "required": [
+          "index",
+          "mode"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Index of the stream in the file",
+            "minimum": 0
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AudioMode"
+          }
+        }
+      },
       "AudioStream": {
         "type": "object",
         "required": [
@@ -391,6 +417,36 @@
           }
         }
       },
+      "HlsSelection": {
+        "type": "object",
+        "description": "Streams for the delivery with HLS. The video is always copied.",
+        "required": [
+          "videoIndex",
+          "videoCodec"
+        ],
+        "properties": {
+          "audio": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AudioSelection"
+              }
+            ]
+          },
+          "videoCodec": {
+            "type": "string",
+            "description": "Name of the codec in ffmpeg"
+          },
+          "videoIndex": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Index of the video stream in the file",
+            "minimum": 0
+          }
+        }
+      },
       "LibraryType": {
         "type": "string",
         "enum": [
@@ -479,6 +535,42 @@
             "items": {
               "$ref": "#/components/schemas/VideoStream"
             }
+          }
+        }
+      },
+      "PlaybackClaims": {
+        "type": "object",
+        "description": "Content of a playback token",
+        "required": [
+          "session",
+          "expiresAt",
+          "path"
+        ],
+        "properties": {
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Seconds since 1970",
+            "minimum": 0
+          },
+          "hls": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HlsSelection",
+                "description": "Missing if the file is delivered unchanged"
+              }
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "Relative to the media root"
+          },
+          "session": {
+            "type": "string",
+            "description": "Identifies one playback. Renewed tokens keep it."
           }
         }
       },

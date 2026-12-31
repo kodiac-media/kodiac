@@ -9,6 +9,7 @@ node_modules
 .env.site-configs
 coverage
 /media-library
+/.media-cache
 
 .agents/rules
 .agents/skills

@@ -9,5 +9,8 @@ RUN touch src/main.rs && cargo build --release --locked
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install --yes --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/target/release/kodiac-media /usr/local/bin/
+# A new volume takes over the owner of this folder
+RUN install --directory --owner=nobody --group=nogroup /cache
+ENV MEDIA_CACHE_PATH=/cache
 USER nobody
 CMD ["kodiac-media"]

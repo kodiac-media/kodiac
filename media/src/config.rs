@@ -1,8 +1,10 @@
-use std::{env, path::PathBuf};
+use std::{env, path::PathBuf, str::FromStr};
 
-use anyhow::{Context, bail};
+use anyhow::{Context, anyhow, bail};
 
 const MIN_TOKEN_LENGTH: usize = 16;
+const DEFAULT_CACHE_MAX_GB: u64 = 10;
+const DEFAULT_MAX_STREAMS: usize = 8;
 
 pub struct Config {
     pub host: String,
@@ -11,6 +13,11 @@ pub struct Config {
     pub ffmpeg_path: PathBuf,
     pub ffprobe_path: PathBuf,
     pub media_root: PathBuf,
+    pub cache_path: PathBuf,
+    /// In bytes
+    pub max_cache_size: u64,
+    /// Number of ffmpeg processes for playback
+    pub max_streams: usize,
 }
 
 impl Config {
@@ -20,6 +27,11 @@ impl Config {
             bail!("MEDIA_SERVICE_TOKEN must have at least {MIN_TOKEN_LENGTH} characters");
         }
 
+        let max_streams = number_from_env("MEDIA_MAX_STREAMS", DEFAULT_MAX_STREAMS)?;
+        if max_streams == 0 {
+            bail!("MEDIA_MAX_STREAMS must be at least 1");
+        }
+
         Ok(Self {
             host: env::var("SERVER_HOST").unwrap_or_else(|_| "localhost".into()),
             port: port_from_env()?,
@@ -27,7 +39,17 @@ impl Config {
             ffmpeg_path: env::var_os("FFMPEG_PATH").map_or_else(|| "ffmpeg".into(), PathBuf::from),
             ffprobe_path: env::var_os("FFPROBE_PATH").map_or_else(|| "ffprobe".into(), PathBuf::from),
             media_root: env::var_os("MEDIA_ROOT").map(PathBuf::from).context("MEDIA_ROOT must be set")?,
+            cache_path: env::var_os("MEDIA_CACHE_PATH").map_or_else(env::temp_dir, PathBuf::from),
+            max_cache_size: number_from_env("MEDIA_CACHE_MAX_GB", DEFAULT_CACHE_MAX_GB)?.saturating_mul(1_000_000_000),
+            max_streams,
         })
+    }
+}
+
+fn number_from_env<T: FromStr>(name: &str, default: T) -> anyhow::Result<T> {
+    match env::var(name) {
+        Ok(value) => value.parse().map_err(|_| anyhow!("{name} must be a whole number")),
+        Err(_) => Ok(default),
     }
 }
 

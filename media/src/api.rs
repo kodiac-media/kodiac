@@ -27,6 +27,10 @@ use crate::{
     ffmpeg::{Ffmpeg, VideoEncoder},
     file_name::LibraryType,
     library::{self, FileList},
+    playback::{
+        routes::{self, Playback},
+        token::PlaybackClaims,
+    },
     probe::{self, MediaInfo},
 };
 
@@ -49,7 +53,7 @@ impl AppState {
 }
 
 #[derive(OpenApi)]
-#[openapi(info(title = "Kodiac Media Service"), components(schemas(LibraryType)), modifiers(&SecurityAddon))]
+#[openapi(info(title = "Kodiac Media Service"), components(schemas(LibraryType, PlaybackClaims)), modifiers(&SecurityAddon))]
 struct ApiDoc;
 
 struct SecurityAddon;
@@ -74,14 +78,17 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
     internal_routes().into_openapi()
 }
 
-pub fn router(state: Arc<AppState>) -> Router {
+pub fn router(state: Arc<AppState>, playback: Arc<Playback>) -> Router {
     let (internal, _) = internal_routes().split_for_parts();
+    // The path contains the playback token, so it must not get into the log
+    let playback_trace = TraceLayer::new_for_http().make_span_with(|_: &Request| tracing::debug_span!("playback request"));
 
     Router::new()
         .merge(internal.route_layer(middleware::from_fn_with_state(state.clone(), require_service_token)))
         .route("/healthcheck/live", get(|| async { "OK" }))
         .layer(TraceLayer::new_for_http())
         .with_state(state)
+        .merge(routes::router(playback).layer(playback_trace))
 }
 
 async fn require_service_token(State(state): State<Arc<AppState>>, request: Request, next: Next) -> Result<Response, StatusCode> {
@@ -267,14 +274,26 @@ mod tests {
     use tower::ServiceExt;
 
     use super::*;
-    use crate::ffmpeg::VideoCodec;
+    use crate::{
+        ffmpeg::VideoCodec,
+        playback::session::{Sessions, Settings},
+    };
 
     const TOKEN: &str = "test-token-with-enough-characters";
 
     fn router_with_media(media_root: &Path) -> Router {
+        let cache = tempdir().unwrap();
+        let settings = Settings {
+            ffmpeg_path: "ffmpeg".into(),
+            ffprobe_path: "ffprobe".into(),
+            cache_path: cache.path().into(),
+            max_cache_size: 0,
+            max_processes: 1,
+        };
+        let playback = Playback::new(TOKEN, media_root.into(), Sessions::new(settings).unwrap()).unwrap();
         let encoder = VideoEncoder { name: "h264_nvenc".into(), codec: VideoCodec::H264, hardware: true };
         let ffmpeg = Ffmpeg { version: "7.1".into(), encoders: vec![encoder] };
-        router(Arc::new(AppState::new(TOKEN.into(), ffmpeg, "ffprobe".into(), media_root.into())))
+        router(Arc::new(AppState::new(TOKEN.into(), ffmpeg, "ffprobe".into(), media_root.into())), Arc::new(playback))
     }
 
     fn test_router() -> Router {
