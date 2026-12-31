@@ -1,6 +1,7 @@
 import { gql, useApolloClient, useMutation, useQuery } from "@apollo/client";
-import { FieldSet, FinalForm, Loading, useFormApiRef } from "@dextinity/admin";
+import { CheckboxField, FieldSet, FinalForm, Loading, useFormApiRef } from "@dextinity/admin";
 import { Link } from "@mui/material";
+import { InfoTooltip } from "@src/common/InfoTooltip";
 import type { GQLMetadataSettingsMutationErrorCode } from "@src/graphql.generated";
 import { FORM_ERROR, type FormApi } from "final-form";
 import isEqual from "lodash.isequal";
@@ -21,6 +22,7 @@ const metadataSettingsQuery = gql`
     query MetadataSettings {
         metadataSettings {
             hasTmdbAccessToken
+            storeImages
         }
     }
 `;
@@ -53,10 +55,11 @@ const submissionErrorMessages: Record<GQLMetadataSettingsMutationErrorCode, Reac
 
 interface FormValues {
     tmdbAccessToken?: string;
+    storeImages: boolean;
 }
 
-function getFormValues(hasTmdbAccessToken = false): FormValues {
-    return hasTmdbAccessToken ? { tmdbAccessToken: SAVED_SECRET } : {};
+function getFormValues({ hasTmdbAccessToken, storeImages }: GQLMetadataSettingsQuery["metadataSettings"]): FormValues {
+    return { storeImages, ...(hasTmdbAccessToken ? { tmdbAccessToken: SAVED_SECRET } : {}) };
 }
 
 export function MetadataSettingsForm() {
@@ -68,17 +71,21 @@ export function MetadataSettingsForm() {
         { refetchQueries: [metadataSettingsQuery], awaitRefetchQueries: true },
     );
 
-    const initialValues = useMemo<FormValues>(() => getFormValues(data?.metadataSettings.hasTmdbAccessToken), [data]);
+    const initialValues = useMemo<FormValues | undefined>(() => (data ? getFormValues(data.metadataSettings) : undefined), [data]);
 
-    const handleSubmit = async ({ tmdbAccessToken }: FormValues, form: FormApi<FormValues>) => {
-        const { data } = await updateSettings({ variables: { input: { tmdbAccessToken: tmdbAccessToken ?? null } } });
+    const handleSubmit = async ({ tmdbAccessToken, storeImages }: FormValues, form: FormApi<FormValues>) => {
+        const { data } = await updateSettings({
+            variables: {
+                input: { storeImages, ...(tmdbAccessToken === SAVED_SECRET ? {} : { tmdbAccessToken: tmdbAccessToken ?? null }) },
+            },
+        });
         client.cache.evict({ id: "ROOT_QUERY", fieldName: "isMetadataSourceConfigured" });
         const errors = data?.updateMetadataSettings.errors ?? [];
         if (errors.length > 0) {
             return Object.fromEntries(errors.map(({ code, field }) => [field ?? FORM_ERROR, submissionErrorMessages[code]]));
         }
         // Hides the new token. `FinalForm` resets to the submitted values first.
-        setTimeout(() => form.initialize(getFormValues(Boolean(tmdbAccessToken))));
+        setTimeout(() => form.initialize(getFormValues({ hasTmdbAccessToken: Boolean(tmdbAccessToken), storeImages })));
     };
 
     if (error) {
@@ -100,8 +107,17 @@ export function MetadataSettingsForm() {
             {() => (
                 <FieldSet
                     initiallyExpanded
-                    title={<FormattedMessage id="settings.metadata.title" defaultMessage="Metadata" />}
-                    supportText={<FormattedMessage id="settings.metadata.description" defaultMessage="Source of names, descriptions and posters" />}
+                    title={
+                        <>
+                            <FormattedMessage id="settings.metadata.title" defaultMessage="Metadata" />
+                            <InfoTooltip>
+                                <FormattedMessage
+                                    id="settings.metadata.info"
+                                    defaultMessage="Names, descriptions and images of titles come from TMDB."
+                                />
+                            </InfoTooltip>
+                        </>
+                    }
                 >
                     <SecretField
                         name="tmdbAccessToken"
@@ -109,7 +125,7 @@ export function MetadataSettingsForm() {
                         helperText={
                             <FormattedMessage
                                 id="settings.metadata.tmdbAccessToken.helperText"
-                                defaultMessage="The “API Read Access Token” from your <link>TMDB account</link>. Without it, only the names from the file paths are shown. Saving starts a scan of all libraries."
+                                defaultMessage="The “API Read Access Token” from the <link>TMDB account</link>. Without it, only the names from the file paths are shown. A new token starts a scan of all libraries."
                                 values={{
                                     link: (chunks) => (
                                         <Link key="link" sx={{ fontSize: "inherit" }} href={TMDB_API_SETTINGS_URL} target="_blank" rel="noreferrer">
@@ -117,6 +133,19 @@ export function MetadataSettingsForm() {
                                         </Link>
                                     ),
                                 }}
+                            />
+                        }
+                    />
+                    <CheckboxField
+                        name="storeImages"
+                        variant="horizontal"
+                        fullWidth
+                        fieldLabel={<FormattedMessage id="settings.metadata.images" defaultMessage="Images" />}
+                        label={<FormattedMessage id="settings.metadata.storeImages" defaultMessage="Store images in Kodiac" />}
+                        helperText={
+                            <FormattedMessage
+                                id="settings.metadata.storeImages.helperText"
+                                defaultMessage="Posters and backgrounds are stored when they are first shown. They stay available when TMDB cannot be reached. If this is off, they are loaded from TMDB each time."
                             />
                         }
                     />

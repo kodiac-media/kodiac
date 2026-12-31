@@ -39,8 +39,8 @@ export class MetadataSettingsResolver {
 
     @Query(() => MetadataSettings)
     async metadataSettings(): Promise<MetadataSettings> {
-        const { tmdbAccessToken } = await this.settingsService.get();
-        return { hasTmdbAccessToken: Boolean(tmdbAccessToken) };
+        const { tmdbAccessToken, storeImages } = await this.settingsService.get();
+        return { hasTmdbAccessToken: Boolean(tmdbAccessToken), storeImages };
     }
 
     // The access log leaves out arguments named `input`, so the token is not logged
@@ -48,7 +48,7 @@ export class MetadataSettingsResolver {
     async updateMetadataSettings(
         @Args("input", { type: () => MetadataSettingsInput }) input: MetadataSettingsInput,
     ): Promise<UpdateMetadataSettingsPayload> {
-        const tmdbAccessToken = input.tmdbAccessToken?.trim() || null;
+        const tmdbAccessToken = input.tmdbAccessToken === undefined ? undefined : input.tmdbAccessToken?.trim() || null;
         if (tmdbAccessToken) {
             const error = await this.checkToken(tmdbAccessToken);
             if (error) {
@@ -56,7 +56,7 @@ export class MetadataSettingsResolver {
             }
         }
 
-        await this.settingsService.update({ tmdbAccessToken });
+        await this.settingsService.update({ storeImages: input.storeImages, ...(tmdbAccessToken === undefined ? {} : { tmdbAccessToken }) });
         if (tmdbAccessToken) {
             // Loads the metadata of titles that were found without a token
             await this.libraryScanService.startAll();

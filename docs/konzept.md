@@ -109,7 +109,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 ## Einstellungen
 
-- Was sich im Betrieb ändern lässt, z. B. das Zugriffstoken für TMDB, steht in der Datenbank und wird im Admin unter „Einstellungen“ gepflegt. In der `.env` steht nur, was Kodiac zum Starten braucht.
+- Was sich im Betrieb ändern lässt, z. B. das Zugriffstoken für TMDB, steht in der Datenbank und wird im Admin unter „Einstellungen“ gepflegt. In der `.env` steht nur, was Kodiac zum Starten braucht, z. B. ob der Blob Storage ein Ordner oder S3 ist.
 - Zugangsdaten lassen sich im Admin setzen und entfernen, aber nicht auslesen. In der Datenbank und ihren Backups stehen sie im Klartext.
 
 ## Bibliotheken
@@ -130,7 +130,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 - Quelle zum Start ist TMDB. Die Anbindung ist austauschbar, damit z. B. AniList für Anime dazukommen kann. Ohne Zugriffstoken verwendet Kodiac die Namen aus den Dateipfaden.
 - Anime ist eine eigene Bibliothek, technisch aber wie Filme und Serien aufgebaut.
-- Poster bleiben bei TMDB und werden über imgproxy skaliert. Browser laden sie nur von Kodiac.
+- Poster und Hintergrundbilder werden beim ersten Anzeigen von TMDB geladen und im Original im Blob Storage gespeichert, getrennt vom DAM. Das lässt sich im Admin ausschalten. imgproxy skaliert sie, Browser laden sie nur von Kodiac.
 - Manuell geänderte Felder werden von späteren Scans nicht überschrieben.
 
 ## Login
