@@ -6,6 +6,7 @@ import { Episode } from "@src/library/entities/episode.entity";
 import { TitleType } from "@src/library/entities/library.enums";
 import { MediaFile } from "@src/library/entities/media-file.entity";
 import { Title } from "@src/library/entities/title.entity";
+import { getDefaultAudioIndex, isTrackHidden } from "@src/library/media-file-tracks";
 import { randomUUID } from "crypto";
 
 import { decidePlayback, type PlaybackDecision, type PlaybackDevice, PlaybackMethod, PlaybackProblem } from "./decide-playback";
@@ -73,7 +74,7 @@ export class PlaybackService {
             { orderBy: { path: "asc" } },
         );
         const options = files
-            .map((file) => ({ file, decision: decidePlayback(file, device, audioStreamIndex) }))
+            .map((file) => ({ file, decision: decidePlayback(file, device, getAudioIndex(file, audioStreamIndex)) }))
             .sort((a, b) => getPriority(b) - getPriority(a));
         const [best] = options;
         if (!best) {
@@ -131,6 +132,11 @@ export class PlaybackService {
 
 function getExpiry(): number {
     return Math.floor(Date.now() / 1000) + TOKEN_LIFETIME_SECONDS;
+}
+
+function getAudioIndex(file: MediaFile, selectedIndex?: number): number | undefined {
+    const isAvailable = file.audioStreams.some(({ index }) => index === selectedIndex && !isTrackHidden(file, index));
+    return isAvailable ? selectedIndex : getDefaultAudioIndex(file);
 }
 
 /** Prefers the highest resolution that the device plays, and then the way with the least work. */

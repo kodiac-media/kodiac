@@ -8,6 +8,7 @@ import { hasSameFiles, Library } from "../entities/library.entity";
 import { LibraryScanError, LibraryScanStatus, MediaFileProblem, MetadataStatus, TitleType } from "../entities/library.enums";
 import { MediaFile } from "../entities/media-file.entity";
 import { Title } from "../entities/title.entity";
+import { hasSameTracks } from "../media-file-tracks";
 import { normalizeName } from "../metadata/pick-best-match";
 import { TitleMetadataService } from "../metadata/title-metadata.service";
 
@@ -154,7 +155,7 @@ export class LibraryScanService {
             MediaFile,
             { library },
             {
-                fields: ["path", "size", "modifiedAtMs", "problem", "title"],
+                fields: ["path", "size", "modifiedAtMs", "problem", "title", "trackSettings"],
             },
         );
         const isAnyFolderEmpty = library.folders.some(
@@ -196,6 +197,11 @@ export class LibraryScanService {
             task?.log("fileRemoved", { path: file.path });
             if (file.title) {
                 changedTitleIds.add(file.title.id);
+            }
+            // Moving or renaming a file keeps its size and date
+            const moved = added.find(({ size, modifiedAt }) => size === file.size && modifiedAt === file.modifiedAtMs);
+            if (moved) {
+                await em.nativeUpdate(MediaFile, { library, path: moved.path }, { trackSettings: file.trackSettings });
             }
         }
         await em.nativeDelete(MediaFile, { id: { $in: removed.map(({ id }) => id) } });
@@ -243,6 +249,11 @@ export class LibraryScanService {
             }
 
             const info = infoByPath.get(path);
+            // Without tracks, the file could not be read last time and may be the same as before
+            const hadTracks = file.audioStreams.length > 0 || file.subtitleStreams.length > 0;
+            if (info && hadTracks && !hasSameTracks(file, getMediaInfo(info))) {
+                file.trackSettings = {};
+            }
             // Damaged files don't create titles, but a file that is unreadable for now keeps its title
             const title = detected && (info || file.title) ? await this.findOrCreateTitle(em, library, detected) : null;
             if (title) {

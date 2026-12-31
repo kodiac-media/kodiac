@@ -22,7 +22,7 @@ export const PlayerControls = ({ controller, state, isFullscreen, onToggleFullsc
     const intl = useIntl();
     const { isPlaying, isMuted, position, duration, file, audioStreamIndex } = state;
     const volume = isMuted ? 0 : state.volume;
-    const audioStreams = file?.audioStreams ?? [];
+    const audioStreams = file?.audioStreams.filter(({ isHidden }) => !isHidden) ?? [];
 
     return (
         <div className={styles.root}>

@@ -52,8 +52,11 @@ export class AudioStream {
     @Field(() => String, { nullable: true })
     title?: string | null;
 
-    @Field()
+    @Field({ description: "Whether the track is played if users choose no other one" })
     isDefault: boolean;
+
+    @Field({ description: "Whether clients leave the track out of the selection" })
+    isHidden: boolean;
 }
 
 @ObjectType()
@@ -70,8 +73,11 @@ export class SubtitleStream {
     @Field(() => String, { nullable: true })
     title?: string | null;
 
-    @Field()
+    @Field({ description: "Whether the track is shown if users choose no other one" })
     isDefault: boolean;
+
+    @Field({ description: "Whether clients leave the track out of the selection" })
+    isHidden: boolean;
 
     @Field()
     isForced: boolean;

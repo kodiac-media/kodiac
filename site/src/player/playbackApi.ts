@@ -53,6 +53,7 @@ export async function startPlayback({ signal, ...input }: StartOptions): Promise
                             channels
                             language
                             title
+                            isHidden
                         }
                     }
                 }

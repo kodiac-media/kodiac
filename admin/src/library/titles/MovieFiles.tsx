@@ -43,6 +43,7 @@ export const movieFileFragment = gql`
             language
             title
             isDefault
+            isHidden
         }
         subtitleStreams {
             index
@@ -50,6 +51,7 @@ export const movieFileFragment = gql`
             language
             title
             isDefault
+            isHidden
             isForced
         }
     }
@@ -130,6 +132,8 @@ function FileCard({ file, number }: { file: GQLMovieFileFragment; number?: numbe
                             />
                         </SectionTitle>
                         <TrackList
+                            fileId={file.id}
+                            type="audio"
                             tracks={audioStreams.map(({ codec, channels, ...track }) => ({
                                 ...track,
                                 formats: [getCodecName(codec), getChannelName(channels)],
@@ -144,7 +148,11 @@ function FileCard({ file, number }: { file: GQLMovieFileFragment; number?: numbe
                                 values={{ count: subtitleStreams.length }}
                             />
                         </SectionTitle>
-                        <TrackList tracks={subtitleStreams.map(({ codec, ...track }) => ({ ...track, formats: [getCodecName(codec)] }))} />
+                        <TrackList
+                            fileId={file.id}
+                            type="subtitles"
+                            tracks={subtitleStreams.map(({ codec, ...track }) => ({ ...track, formats: [getCodecName(codec)] }))}
+                        />
                     </div>
                 </Tracks>
             </Content>
