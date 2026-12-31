@@ -21,7 +21,7 @@ const POSTER_WIDTH = 32;
 const ROW_HEIGHT = 64;
 const MAX_AUDIO_LANGUAGES = 3;
 
-export function TitlesTable({ libraryType, titles, loading, state, onChange, emptyState, onRefresh, onMatch }: TitlesViewProps) {
+export function TitlesTable({ libraryType, titles, loading, state, onChange, emptyState, onRefresh, onChangeImages, onMatch }: TitlesViewProps) {
     const intl = useIntl();
     const { language } = useAdminLanguage();
     const stackSwitchApi = useStackSwitchApi();
@@ -128,12 +128,16 @@ export function TitlesTable({ libraryType, titles, loading, state, onChange, emp
                 renderCell: ({ row }) => (
                     <>
                         <EditRowAction pageName="media" id={row.id} />
-                        <TitleActionsMenu onRefresh={onRefresh && (() => onRefresh(row))} onMatch={() => onMatch(row)} />
+                        <TitleActionsMenu
+                            onRefresh={onRefresh && (() => onRefresh(row))}
+                            onChangeImages={() => onChangeImages(row)}
+                            onMatch={() => onMatch(row)}
+                        />
                     </>
                 ),
             },
         ],
-        [intl, language, libraryType, onRefresh, onMatch],
+        [intl, language, libraryType, onRefresh, onChangeImages, onMatch],
     );
 
     return (

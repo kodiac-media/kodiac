@@ -116,7 +116,7 @@ function CandidateSearch({ id, detectedName, currentMetadataId, onMatched }: Can
             <Typography>
                 <FormattedMessage
                     id="library.titleMatch.description"
-                    defaultMessage="Loads names, descriptions and images of the chosen entry. Manual changes stay."
+                    defaultMessage="Loads names, descriptions and images of the chosen entry. Manually changed texts stay."
                 />
             </Typography>
             <SearchField

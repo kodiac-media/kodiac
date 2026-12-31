@@ -1,8 +1,6 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
 import { Alert, Dialog, Loading, LocalErrorScopeApolloContext, Tooltip } from "@dextinity/admin";
-import { Check } from "@dextinity/admin-icons";
-import { ButtonBase, DialogContent, Typography } from "@mui/material";
-import { styled } from "@mui/material/styles";
+import { DialogContent, Typography } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { ApiErrorReason } from "@src/common/feedback/apiError";
 import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
@@ -10,6 +8,7 @@ import { SearchField } from "@src/common/SearchField";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ImageOption, ImageOptions } from "../ImageOptions";
 import { libraryBannerFragment } from "./LibraryBanner";
 import type {
     GQLLibraryBannerTitlesQuery,
@@ -121,30 +120,31 @@ function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelec
                 onChange={setSearch}
                 label={intl.formatMessage({ id: "library.bannerDialog.search", defaultMessage: "Search titles" })}
             />
-            <Options>
+            <ImageOptions format="backdrop">
                 {!search.trim() && (
-                    <Option disabled={isSaving} aria-pressed={!library.hasChosenBanner} onClick={() => select(null)}>
+                    <ImageOption format="backdrop" disabled={isSaving} isSelected={!library.hasChosenBanner} onSelect={() => select(null)}>
                         <Typography variant="subtitle2">
                             <FormattedMessage id="library.bannerDialog.automatic" defaultMessage="Automatic" />
                         </Typography>
                         <Typography variant="body2" color="textSecondary">
                             <FormattedMessage id="library.bannerDialog.automatic.description" defaultMessage="Always the last added title" />
                         </Typography>
-                        {!library.hasChosenBanner && <SelectedIcon />}
-                    </Option>
+                    </ImageOption>
                 )}
                 {library.bannerTitles.map(({ id, name, backdropUrl }) => {
-                    const isSelected = library.hasChosenBanner && library.bannerTitle?.id === id;
                     return (
                         <Tooltip key={id} title={name}>
-                            <Option disabled={isSaving} aria-pressed={isSelected} onClick={() => select(id)}>
-                                <Backdrop src={backdropUrl ?? undefined} alt={name} loading="lazy" />
-                                {isSelected && <SelectedIcon />}
-                            </Option>
+                            <ImageOption
+                                format="backdrop"
+                                disabled={isSaving}
+                                isSelected={library.hasChosenBanner && library.bannerTitle?.id === id}
+                                onSelect={() => select(id)}
+                                image={{ url: backdropUrl ?? undefined, alt: name }}
+                            />
                         </Tooltip>
                     );
                 })}
-            </Options>
+            </ImageOptions>
             {library.bannerTitles.length === 0 && (
                 <Typography color="textSecondary">
                     <FormattedMessage id="library.bannerDialog.noResults" defaultMessage="No title with an image found" />
@@ -153,40 +153,3 @@ function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelec
         </>
     );
 }
-
-const Options = styled("div")(({ theme }) => ({
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))",
-    gap: theme.spacing(4),
-}));
-
-const Option = styled(ButtonBase)(({ theme }) => ({
-    position: "relative",
-    flexDirection: "column",
-    padding: theme.spacing(2),
-    aspectRatio: "16 / 9",
-    borderRadius: 4,
-    backgroundColor: theme.palette.common.white,
-    outline: "2px solid transparent",
-    "&:hover, &:focus-visible": { outlineColor: theme.palette.grey[300] },
-    "&[aria-pressed=true]": { outlineColor: theme.palette.primary.main },
-}));
-
-const Backdrop = styled("img")({
-    position: "absolute",
-    width: "100%",
-    height: "100%",
-    borderRadius: "inherit",
-    objectFit: "cover",
-});
-
-const SelectedIcon = styled(Check)(({ theme }) => ({
-    position: "absolute",
-    top: theme.spacing(2),
-    right: theme.spacing(2),
-    padding: 4,
-    borderRadius: "50%",
-    backgroundColor: theme.palette.primary.main,
-    color: theme.palette.primary.contrastText,
-    fontSize: 24,
-}));

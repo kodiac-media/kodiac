@@ -3,7 +3,7 @@ import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
 import { randomUUID } from "crypto";
 
 import { Library } from "./library.entity";
-import { MetadataStatus, TitleType } from "./library.enums";
+import { MetadataStatus, TitleImageType, TitleType } from "./library.enums";
 import { MediaFile } from "./media-file.entity";
 import { Season } from "./season.entity";
 import { TitleTranslation } from "./title-translation.entity";
@@ -17,7 +17,7 @@ export interface SeasonEpisodeCount {
 @ObjectType()
 @Unique({ properties: ["library", "type", "detectedKey"] })
 export class Title extends BaseEntity {
-    [OptionalProps]?: "metadataStatus" | "seasonEpisodeCounts" | "createdAt" | "updatedAt";
+    [OptionalProps]?: "lockedImages" | "metadataStatus" | "seasonEpisodeCounts" | "createdAt" | "updatedAt";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -63,6 +63,10 @@ export class Title extends BaseEntity {
     @Property({ columnType: "text", nullable: true })
     backdropPath?: string | null;
 
+    @Enum({ items: () => TitleImageType, array: true })
+    @Field(() => [TitleImageType], { description: "Chosen manually, therefore not overwritten by the metadata source" })
+    lockedImages: TitleImageType[] = [];
+
     // Episodes per season in the metadata source, for files that are numbered across all seasons
     @Property({ type: "json", columnType: "jsonb" })
     seasonEpisodeCounts: SeasonEpisodeCount[] = [];
@@ -95,4 +99,24 @@ export class Title extends BaseEntity {
     @Property({ columnType: "timestamp with time zone", onUpdate: () => new Date() })
     @Field()
     updatedAt: Date = new Date();
+
+    getImagePath(type: TitleImageType): string | null | undefined {
+        return type === TitleImageType.poster ? this.posterPath : this.backdropPath;
+    }
+
+    /** Scans keep the image. */
+    chooseImage(type: TitleImageType, path: string): void {
+        this.resetImage(type, path);
+        this.lockedImages = [...this.lockedImages, type];
+    }
+
+    /** Scans can replace the image. */
+    resetImage(type: TitleImageType, path: string | null): void {
+        if (type === TitleImageType.poster) {
+            this.posterPath = path;
+        } else {
+            this.backdropPath = path;
+        }
+        this.lockedImages = this.lockedImages.filter((lockedImage) => lockedImage !== type);
+    }
 }

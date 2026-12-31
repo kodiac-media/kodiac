@@ -4,11 +4,12 @@ import type { WriteTaskLog } from "@src/tasks/task-log";
 
 import { Episode } from "../entities/episode.entity";
 import { EpisodeTranslation } from "../entities/episode-translation.entity";
-import { Language, languages, MetadataStatus, TitleType, TranslatedField } from "../entities/library.enums";
+import { Language, languages, MetadataStatus, TitleImageType, TitleType, TranslatedField } from "../entities/library.enums";
 import { Season } from "../entities/season.entity";
 import { Title } from "../entities/title.entity";
 import { TitleTranslation } from "../entities/title-translation.entity";
-import { type MetadataCandidate, MetadataProvider, type SeasonMetadata, type TitleMetadata } from "./metadata-provider";
+import { isUploadedImage } from "../uploaded-image";
+import { type MetadataCandidate, MetadataProvider, type SeasonMetadata, type TitleImage, type TitleMetadata } from "./metadata-provider";
 import { pickBestMatch } from "./pick-best-match";
 import { placeEpisode } from "./place-episodes";
 
@@ -50,9 +51,19 @@ export class TitleMetadataService {
     }
 
     async match(title: Title, metadataId: string): Promise<void> {
-        await this.entityManager
-            .fork()
-            .nativeUpdate(Title, { id: title.id }, { metadataId, metadataStatus: MetadataStatus.pending, metadataLoadedAt: null });
+        await this.entityManager.fork().nativeUpdate(
+            Title,
+            { id: title.id },
+            {
+                metadataId,
+                metadataStatus: MetadataStatus.pending,
+                metadataLoadedAt: null,
+                // Images of the previous entry don't fit anymore
+                ...(metadataId !== title.metadataId && {
+                    lockedImages: title.lockedImages.filter((type) => isUploadedImage(title.getImagePath(type))),
+                }),
+            },
+        );
         await this.refresh(title.id, { loadMetadata: true });
     }
 
@@ -60,6 +71,30 @@ export class TitleMetadataService {
         return type === TitleType.movie
             ? this.metadataProvider.searchMovies({ name, year, language })
             : this.metadataProvider.searchSeries({ name, year, language });
+    }
+
+    /** Returns `null` if the title has no entry in the metadata source. */
+    async getImages({ type: titleType, metadataId }: Title, type: TitleImageType): Promise<TitleImage[] | null> {
+        if (!metadataId) {
+            return null;
+        }
+        const images =
+            titleType === TitleType.movie
+                ? await this.metadataProvider.getMovieImages(metadataId)
+                : await this.metadataProvider.getSeriesImages(metadataId);
+        return images && (type === TitleImageType.poster ? images.posters : images.backdrops);
+    }
+
+    /** Returns the image that the metadata source uses for the title. */
+    async getDefaultImagePath({ type: titleType, metadataId }: Title, type: TitleImageType): Promise<string | null> {
+        if (!metadataId) {
+            return null;
+        }
+        const metadata = await this.getMetadata(titleType, metadataId);
+        if (!metadata) {
+            throw new Error("The title has no entry in the metadata source");
+        }
+        return type === TitleImageType.poster ? metadata.posterPath : metadata.backdropPath;
     }
 
     private async logErrors(title: Title, load: () => Promise<void>, log?: WriteTaskLog): Promise<boolean> {
@@ -86,7 +121,13 @@ export class TitleMetadataService {
             return;
         }
 
-        const { translations, ...values } = metadata;
+        const { translations, posterPath, backdropPath, ...values } = metadata;
+        if (!title.lockedImages.includes(TitleImageType.poster)) {
+            title.posterPath = posterPath;
+        }
+        if (!title.lockedImages.includes(TitleImageType.backdrop)) {
+            title.backdropPath = backdropPath;
+        }
         em.assign(title, { ...values, year: values.year ?? title.detectedYear, metadataId, metadataStatus: MetadataStatus.matched });
         for (const language of languages) {
             const translation = getOrCreateTranslation(em, title, language);

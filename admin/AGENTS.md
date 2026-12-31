@@ -4,7 +4,7 @@ Read the section for the part you build. Labels in this file are the English `de
 
 ## Building blocks
 
-Use these from `src/common/` on every page:
+Use these from `src/common/`, or the given folder, on every page:
 
 - `PageHeader`: header of every page. `status` is for a badge, `actions` for buttons, `isTopLevel` for pages opened from the menu. They have no breadcrumbs, because these would only repeat the title.
 - `EmptyState`: every empty list or page.
@@ -17,6 +17,7 @@ Use these from `src/common/` on every page:
 - `SearchField`: every search outside of a `DataGridToolbar`. It searches while typing, without a button.
 - `ExpandableText`: long texts outside of forms. Shows three lines and "Show more".
 - `InfoTooltip`: explanation of a section, as an icon after the title of its `FieldSet`.
+- `library/ImageOptions`: every selection of an image in a dialog. One click applies it and closes the dialog. The first option is "Automatic", if there is a default.
 - `RelativeTime`: times such as "2 hours ago".
 
 Requests that show their error in a snackbar or dialog set `context: LocalErrorScopeApolloContext`, otherwise the global error dialog opens too.
@@ -60,7 +61,7 @@ If you add a building block, add it here.
 - Edit an object on its page, never in a dialog. A dialog is fine for a single choice, such as an image.
 - On the right of the header: `ActionsMenu hasLabel` ("More actions" next to the three dots) with the same actions as the row, then `SaveBoundarySaveButton` inside `SaveBoundary`. The save button is only on tabs with a form, and there is only one.
 - Buttons in the header have the primary color, never `variant="secondary"`. Only `ActionsMenu` has no color. If a tab has a save button, other buttons such as "Scan now" are only on the other tabs.
-- Tabs are `RouterTabs`: content first, settings last. Never tabs inside tabs. Local tabs are only allowed inside forms, for example for languages.
+- Tabs are `RouterTabs`: content first, settings last. Never tabs inside tabs. Local tabs are only allowed inside forms and dialogs, for example for languages.
 - One tab with settings is called "Settings". If there are several, name them after their content.
 - No tab bar if there is only one tab. A tab doesn't have the same name as a section inside it.
 

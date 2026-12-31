@@ -10,6 +10,7 @@ import type { GQLLibraryType } from "@src/graphql.generated";
 import { type ReactNode, useEffect, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { TitleImagesDialog } from "./TitleImagesDialog";
 import { TitleMatchDialog } from "./TitleMatchDialog";
 import { TitlesCatalog } from "./TitlesCatalog";
 import type { GQLTitlesListItemFragment, GQLTitlesListQuery, GQLTitlesListQueryVariables } from "./TitlesList.generated";
@@ -84,6 +85,7 @@ export interface TitlesViewProps {
     emptyState: ReactNode;
     /** Without it, titles cannot be reloaded because the metadata source is not set up */
     onRefresh?: (title: GQLTitlesListItemFragment) => void;
+    onChangeImages: (title: GQLTitlesListItemFragment) => void;
     onMatch: (title: GQLTitlesListItemFragment) => void;
 }
 
@@ -97,6 +99,7 @@ export function TitlesList({ libraryId, libraryType, isScanning }: TitlesListPro
     const { language } = useAdminLanguage();
     const [view, setView] = useStoredState<TitlesView>("TitlesListView", "catalog");
     const [state, changeState] = useTitlesListState();
+    const [titleToChangeImages, setTitleToChangeImages] = useState<GQLTitlesListItemFragment>();
     const [titleToMatch, setTitleToMatch] = useState<GQLTitlesListItemFragment>();
 
     const { search, filter, sort, page, pageSize } = state;
@@ -140,6 +143,7 @@ export function TitlesList({ libraryId, libraryType, isScanning }: TitlesListPro
         onChange: changeState,
         emptyState: hasFilter ? <NoResults onReset={() => changeState({ search: "", filter: emptyTitlesFilter })} /> : <NoTitles />,
         onRefresh: visibleData?.isMetadataSourceConfigured ? refreshTitle : undefined,
+        onChangeImages: setTitleToChangeImages,
         onMatch: setTitleToMatch,
     };
 
@@ -156,6 +160,7 @@ export function TitlesList({ libraryId, libraryType, isScanning }: TitlesListPro
                 )}
             </Content>
             {totalCount > 0 && <TitlesPagination totalCount={totalCount} state={state} onChange={changeState} />}
+            {titleToChangeImages && <TitleImagesDialog title={titleToChangeImages} onClose={() => setTitleToChangeImages(undefined)} />}
             {titleToMatch && <TitleMatchDialog title={titleToMatch} onClose={() => setTitleToMatch(undefined)} onMatched={refetch} />}
         </Root>
     );

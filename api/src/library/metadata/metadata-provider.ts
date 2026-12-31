@@ -26,6 +26,19 @@ export interface TitleMetadata {
     translations: Record<Language, TranslatedText & { genres: string[] }>;
 }
 
+export interface TitleImages {
+    posters: TitleImage[];
+    backdrops: TitleImage[];
+}
+
+export interface TitleImage {
+    path: string;
+    /** ISO 639-1 code of the text in the image, `null` without text */
+    language: string | null;
+    width: number;
+    height: number;
+}
+
 interface EpisodeMetadata {
     number: number;
     airDate: string | null;
@@ -56,6 +69,10 @@ export abstract class MetadataProvider {
     abstract getMovie(id: string): Promise<TitleMetadata | null>;
     abstract getSeries(id: string): Promise<TitleMetadata | null>;
     abstract getSeason(seriesId: string, season: number): Promise<SeasonMetadata | null>;
+
+    /** Returns the images without text or with a text in the original language or a language of Kodiac. The best rated ones come first. */
+    abstract getMovieImages(id: string): Promise<TitleImages | null>;
+    abstract getSeriesImages(id: string): Promise<TitleImages | null>;
 
     /** Returns an image that is at least `width` pixels wide, if there is one */
     abstract getImageUrl(path: string, type: "poster" | "backdrop", width: number): string;

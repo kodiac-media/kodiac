@@ -710,6 +710,9 @@ type Mutation {
   updateRedirectActiveness(id: ID!, input: RedirectUpdateActivenessInput!): Redirect!
   updateTaskSchedule(input: TaskScheduleInput!, name: TaskName!): Task!
   updateTitle(id: ID!, input: TitleUpdateInput!): Title!
+
+  """Scans keep a chosen image"""
+  updateTitleImage(id: ID!, input: TitleImageUpdateInput!): Title!
   userPermissionsCreatePermission(input: UserPermissionInput!, userId: String!): UserPermission!
   userPermissionsDeletePermission(id: ID!): Boolean!
   userPermissionsUpdateContentScopes(input: UserContentScopesInput!, userId: String!): Boolean!
@@ -1380,6 +1383,10 @@ enum TaskStatus {
 }
 
 type Title {
+  """
+  Images in the metadata source, the best rated ones first. `null` if the title has no entry there.
+  """
+  availableImages(type: TitleImageType!): [TitleImage!]
   backdropUrl(width: Int!): String
   createdAt: DateTime!
 
@@ -1395,6 +1402,9 @@ type Title {
   files: [MediaFile!]!
   id: ID!
   library: Library!
+
+  """Chosen manually, therefore not overwritten by the metadata source"""
+  lockedImages: [TitleImageType!]!
 
   """ID in the metadata source"""
   metadataId: String
@@ -1415,6 +1425,9 @@ type Title {
   translations: [TitleTranslation!]!
   type: TitleType!
   updatedAt: DateTime!
+
+  """Images that were uploaded instead of coming from the metadata source"""
+  uploadedImages: [TitleImageType!]!
   year: Int
 }
 
@@ -1446,6 +1459,37 @@ input TitleFilter {
   type: TitleTypeEnumFilter
   updatedAt: DateTimeFilter
   year: NumberFilter
+}
+
+type TitleImage {
+  """Of the original"""
+  height: Int!
+
+  """Whether the title uses the image"""
+  isCurrent: Boolean!
+
+  """ISO 639-1 code of the text in the image, `null` without text"""
+  language: String
+
+  """Identifies the image in the metadata source"""
+  path: String!
+  url(width: Int!): String!
+
+  """Of the original"""
+  width: Int!
+}
+
+enum TitleImageType {
+  backdrop
+  poster
+}
+
+input TitleImageUpdateInput {
+  """
+  `path` of an available image. Uses the image from the metadata source if empty.
+  """
+  path: String
+  type: TitleImageType!
 }
 
 input TitleSort {
