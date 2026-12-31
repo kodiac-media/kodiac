@@ -176,7 +176,7 @@ export function TitleForm({ id }: { id: string }) {
                                 <InfoTooltip>
                                     <FormattedMessage
                                         id="library.titleForm.texts.info"
-                                        defaultMessage="Title and description come from TMDB. Changed texts are kept when the metadata is reloaded. A cleared field gets the text from TMDB again."
+                                        defaultMessage="Title and description come from TMDB. Changed texts are kept when the metadata is reloaded. After saving, a cleared field gets the text from TMDB again."
                                     />
                                 </InfoTooltip>
                             </>
@@ -215,7 +215,7 @@ export function TitleForm({ id }: { id: string }) {
                                 <InfoTooltip>
                                     <FormattedMessage
                                         id="library.titleForm.classification.info"
-                                        defaultMessage="Genres and year come from TMDB. Changed values are kept when the metadata is reloaded. A cleared field gets the value from TMDB again."
+                                        defaultMessage="Genres and year come from TMDB. Changed values are kept when the metadata is reloaded. After saving, a cleared field gets the value from TMDB again."
                                     />
                                 </InfoTooltip>
                             </>
