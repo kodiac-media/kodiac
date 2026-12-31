@@ -16,12 +16,14 @@ import { MetadataProvider } from "./metadata/metadata-provider";
 import { MetadataSettingsResolver } from "./metadata/metadata-settings.resolver";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TmdbProvider } from "./metadata/tmdb.provider";
+import { MetadataCandidateResolver } from "./metadata-candidate.resolver";
 import { LibraryScanScheduler } from "./scan/library-scan.scheduler";
 import { LibraryScanService } from "./scan/library-scan.service";
 import { EpisodeResolver, SeasonResolver } from "./season.resolver";
 import { TitleResolver } from "./title.resolver";
 import { TitleService } from "./title.service";
 import { TitleImagesController } from "./title-images.controller";
+import { TitleListService } from "./title-list.service";
 
 @Module({
     imports: [
@@ -37,8 +39,10 @@ import { TitleImagesController } from "./title-images.controller";
         LibraryScanScheduler,
         LibraryScanService,
         LibraryService,
+        MetadataCandidateResolver,
         MetadataSettingsResolver,
         SeasonResolver,
+        TitleListService,
         TitleMetadataService,
         TitleResolver,
         TitleService,

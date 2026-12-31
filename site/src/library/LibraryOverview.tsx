@@ -79,7 +79,7 @@ async function fetchTitles(libraryId: string, language: string, isStartPage: boo
     const { titles } = await createGraphQLFetch()<GQLLibraryOverviewTitlesQuery, GQLLibraryOverviewTitlesQueryVariables>(
         gql`
             query LibraryOverviewTitles($libraryId: ID!, $language: Language!, $limit: Int!, $sort: [TitleSort!]!) {
-                titles(filter: { library: { equal: $libraryId } }, limit: $limit, sort: $sort) {
+                titles(filter: { library: { equal: $libraryId } }, language: $language, limit: $limit, sort: $sort) {
                     totalCount
                     nodes {
                         ...TitleCard

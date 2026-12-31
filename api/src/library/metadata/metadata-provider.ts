@@ -12,6 +12,7 @@ export interface MetadataCandidate {
     originalName: string;
     year: number | null;
     overview: string | null;
+    posterPath: string | null;
 }
 
 export interface TitleMetadata {

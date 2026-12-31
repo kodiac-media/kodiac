@@ -4,7 +4,7 @@ import type { MetadataCandidate } from "./metadata-provider";
 import { normalizeName, pickBestMatch } from "./pick-best-match";
 
 function candidate(id: string, name: string, year: number | null, originalName = name): MetadataCandidate {
-    return { id, name, originalName, year, overview: null };
+    return { id, name, originalName, year, overview: null, posterPath: null };
 }
 
 describe("normalizeName", () => {

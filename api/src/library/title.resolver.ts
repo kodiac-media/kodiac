@@ -1,5 +1,5 @@
-import { AffectedEntity, gqlArgsToMikroOrmQuery, gqlSortToMikroOrmOrderBy, RequiredPermission } from "@dextinity/cms-api";
-import { EntityManager, type FilterQuery } from "@mikro-orm/postgresql";
+import { AffectedEntity, RequiredPermission } from "@dextinity/cms-api";
+import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject } from "@nestjs/common";
 import { Args, ID, Int, Mutation, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
 import { Config } from "@src/config/config";
@@ -9,6 +9,7 @@ import { basename } from "path";
 import { MetadataCandidate } from "./dto/metadata-candidate.object";
 import { PaginatedTitles } from "./dto/paginated-titles";
 import { TitleUpdateInput } from "./dto/title.input";
+import { TitleFileSummary } from "./dto/title-file-summary.object";
 import { TitlesArgs } from "./dto/titles.args";
 import { Library } from "./entities/library.entity";
 import { Language } from "./entities/library.enums";
@@ -19,6 +20,7 @@ import { TitleTranslation } from "./entities/title-translation.entity";
 import { MetadataProvider } from "./metadata/metadata-provider";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TitleService } from "./title.service";
+import { TitleListService } from "./title-list.service";
 
 @Resolver(() => Title)
 @RequiredPermission(["library"], { skipScopeCheck: true })
@@ -27,6 +29,7 @@ export class TitleResolver {
         @Inject(CONFIG) private readonly config: Config,
         private readonly entityManager: EntityManager,
         private readonly metadataProvider: MetadataProvider,
+        private readonly titleListService: TitleListService,
         private readonly titleMetadataService: TitleMetadataService,
         private readonly titleService: TitleService,
     ) {}
@@ -38,14 +41,18 @@ export class TitleResolver {
     }
 
     @Query(() => PaginatedTitles)
-    async titles(@Args() { search, filter, sort, offset, limit }: TitlesArgs): Promise<PaginatedTitles> {
-        const where = gqlArgsToMikroOrmQuery({ filter }, this.entityManager.getMetadata(Title)) as FilterQuery<Title>;
-        const [titles, totalCount] = await this.entityManager.findAndCount(
-            Title,
-            { $and: [where, ...(search ? [this.titleService.getSearchQuery(search)] : [])] },
-            { offset, limit, orderBy: gqlSortToMikroOrmOrderBy(sort) },
-        );
+    async titles(@Args() args: TitlesArgs): Promise<PaginatedTitles> {
+        const [titles, totalCount] = await this.titleListService.findAndCount(args);
         return new PaginatedTitles(titles, totalCount);
+    }
+
+    @Query(() => [String], { description: "Genres of all titles in the library" })
+    @AffectedEntity(Library, { idArg: "libraryId" })
+    async titleGenres(
+        @Args("libraryId", { type: () => ID }) libraryId: string,
+        @Args("language", { type: () => Language }) language: Language,
+    ): Promise<string[]> {
+        return this.titleListService.getGenres(libraryId, language);
     }
 
     @Query(() => Boolean, { description: "Whether titles, descriptions and images can be loaded" })
@@ -125,6 +132,16 @@ export class TitleResolver {
     @ResolveField(() => [MediaFile])
     async files(@Parent() title: Title): Promise<MediaFile[]> {
         return title.files.loadItems();
+    }
+
+    @ResolveField(() => TitleFileSummary)
+    async fileSummary(@Parent() title: Title): Promise<TitleFileSummary> {
+        return this.titleListService.getFileSummary(title);
+    }
+
+    @ResolveField(() => Int, { description: "Episodes with a file" })
+    async episodeCount(@Parent() title: Title): Promise<number> {
+        return this.titleListService.getEpisodeCount(title);
     }
 
     @ResolveField(() => String, { nullable: true })

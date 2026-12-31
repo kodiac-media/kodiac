@@ -47,12 +47,18 @@ describe("TmdbProvider", () => {
 
     it("searches movies", async () => {
         respond = () => ({
-            body: { results: [{ id: 603, title: "Matrix", original_title: "The Matrix", release_date: "1999-03-31", overview: "" }] },
+            body: {
+                results: [
+                    { id: 603, title: "Matrix", original_title: "The Matrix", release_date: "1999-03-31", overview: "", poster_path: "/matrix.jpg" },
+                ],
+            },
         });
 
         const candidates = await provider.searchMovies({ name: "Matrix & Co", year: 1999, language: Language.de });
 
-        expect(candidates).toEqual([{ id: "603", name: "Matrix", originalName: "The Matrix", year: 1999, overview: null }]);
+        expect(candidates).toEqual([
+            { id: "603", name: "Matrix", originalName: "The Matrix", year: 1999, overview: null, posterPath: "/matrix.jpg" },
+        ]);
         expect(requests[0].pathname).toBe("/3/search/movie");
         expect(Object.fromEntries(requests[0].searchParams)).toEqual({
             query: "Matrix & Co",

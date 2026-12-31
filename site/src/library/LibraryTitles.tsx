@@ -37,7 +37,7 @@ export const LibraryTitles = ({ libraryId, initialTitles, totalCount }: LibraryT
             const data = await graphQLFetch<GQLMoreTitlesQuery, GQLMoreTitlesQueryVariables>(
                 gql`
                     query MoreTitles($libraryId: ID!, $language: Language!, $offset: Int!, $limit: Int!) {
-                        titles(filter: { library: { equal: $libraryId } }, offset: $offset, limit: $limit) {
+                        titles(filter: { library: { equal: $libraryId } }, language: $language, offset: $offset, limit: $limit) {
                             nodes {
                                 ...TitleCard
                             }

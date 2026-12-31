@@ -1,12 +1,13 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
 import { Alert, Dialog, Loading, LocalErrorScopeApolloContext, Tooltip } from "@dextinity/admin";
 import { Check } from "@dextinity/admin-icons";
-import { ButtonBase, DialogContent, InputBase, Typography } from "@mui/material";
+import { ButtonBase, DialogContent, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { ApiErrorReason } from "@src/common/feedback/apiError";
 import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
-import { useEffect, useState } from "react";
+import { SearchField } from "@src/common/SearchField";
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { libraryBannerFragment } from "./LibraryBanner";
@@ -16,8 +17,6 @@ import type {
     GQLUpdateLibraryBannerMutation,
     GQLUpdateLibraryBannerMutationVariables,
 } from "./LibraryBannerDialog.generated";
-
-const SEARCH_DELAY_MS = 300;
 
 const libraryBannerTitlesQuery = gql`
     query LibraryBannerTitles($id: ID!, $search: String, $language: Language!) {
@@ -87,16 +86,10 @@ export function LibraryBannerDialog({ libraryId, libraryName, open, onClose }: L
 function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelected: () => void }) {
     const intl = useIntl();
     const { language } = useAdminLanguage();
-    const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
 
-    useEffect(() => {
-        const timeout = setTimeout(() => setSearch(searchInput.trim()), SEARCH_DELAY_MS);
-        return () => clearTimeout(timeout);
-    }, [searchInput]);
-
     const { data, previousData, error } = useQuery<GQLLibraryBannerTitlesQuery, GQLLibraryBannerTitlesQueryVariables>(libraryBannerTitlesQuery, {
-        variables: { id: libraryId, search: search || undefined, language },
+        variables: { id: libraryId, search: search.trim() || undefined, language },
         fetchPolicy: "cache-and-network",
     });
     const [updateBanner, { loading: isSaving, error: saveError }] = useMutation<
@@ -113,7 +106,6 @@ function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelec
     }
 
     const select = (titleId: string | null) => updateBanner({ variables: { id: libraryId, titleId } });
-    const searchLabel = intl.formatMessage({ id: "library.bannerDialog.search", defaultMessage: "Search titles" });
 
     return (
         <>
@@ -122,16 +114,15 @@ function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelec
                     <ApiErrorReason error={saveError} />
                 </Alert>
             )}
-            <InputBase
+            <SearchField
                 fullWidth
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-                placeholder={searchLabel}
-                inputProps={{ "aria-label": searchLabel }}
                 sx={{ marginBottom: 4 }}
+                value={search}
+                onChange={setSearch}
+                label={intl.formatMessage({ id: "library.bannerDialog.search", defaultMessage: "Search titles" })}
             />
             <Options>
-                {!search && (
+                {!search.trim() && (
                     <Option disabled={isSaving} aria-pressed={!library.hasChosenBanner} onClick={() => select(null)}>
                         <Typography variant="subtitle2">
                             <FormattedMessage id="library.bannerDialog.automatic" defaultMessage="Automatic" />
@@ -177,7 +168,6 @@ const Option = styled(ButtonBase)(({ theme }) => ({
     borderRadius: 4,
     backgroundColor: theme.palette.common.white,
     outline: "2px solid transparent",
-    outlineOffset: 2,
     "&:hover, &:focus-visible": { outlineColor: theme.palette.grey[300] },
     "&[aria-pressed=true]": { outlineColor: theme.palette.primary.main },
 }));

@@ -1,9 +1,9 @@
 import { gql, useMutation } from "@apollo/client";
-import { LocalErrorScopeApolloContext, PrettyBytes, StackLink } from "@dextinity/admin";
-import { Image, Reload } from "@dextinity/admin-icons";
+import { LocalErrorScopeApolloContext, messages, PrettyBytes, StackLink, useStackSwitchApi } from "@dextinity/admin";
+import { Edit, Image, Reload } from "@dextinity/admin-icons";
 import { ButtonBase, Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { ActionsMenu } from "@src/common/ActionsMenu";
+import { ActionsMenu, contextMenuArea } from "@src/common/ActionsMenu";
 import { DeleteDialog } from "@src/common/DeleteDialog";
 import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
 import type { GQLLibraryType } from "@src/graphql.generated";
@@ -13,6 +13,7 @@ import { FormattedMessage } from "react-intl";
 import { LibraryBanner, libraryBannerFragment } from "./LibraryBanner";
 import { LibraryBannerDialog } from "./LibraryBannerDialog";
 import type { GQLDeleteLibraryMutation, GQLDeleteLibraryMutationVariables, GQLLibraryCardFragment } from "./LibraryCard.generated";
+import { LIBRARY_SETTINGS_SUB_URL } from "./LibraryPage";
 import { LibraryScanInfo } from "./LibraryScanInfo";
 import { useScanLibrary } from "./useScanLibrary";
 
@@ -42,7 +43,7 @@ export function LibraryCard({ library }: { library: GQLLibraryCardFragment }) {
     const { id, name, type, titleCount, fileSize, problemCount, scanStatus, scanError, scannedAt } = library;
 
     return (
-        <Root variant="outlined">
+        <Root variant="outlined" {...contextMenuArea}>
             <LibraryBanner library={library} />
             <Content>
                 <Typography color="textSecondary">
@@ -63,6 +64,7 @@ export function LibraryCard({ library }: { library: GQLLibraryCardFragment }) {
 }
 
 function LibraryMenu({ library: { id, name, type, titleCount, scanStatus, bannerTitle } }: { library: GQLLibraryCardFragment }) {
+    const stackSwitchApi = useStackSwitchApi();
     const { showSuccess } = useFeedbackSnackbar();
     const { scan } = useScanLibrary({ id, name });
     const [deleteLibrary] = useMutation<GQLDeleteLibraryMutation, GQLDeleteLibraryMutationVariables>(deleteLibraryMutation, {
@@ -76,7 +78,13 @@ function LibraryMenu({ library: { id, name, type, titleCount, scanStatus, banner
     return (
         <>
             <ActionsMenu
+                onCard
                 actions={[
+                    {
+                        label: <FormattedMessage {...messages.edit} />,
+                        icon: <Edit />,
+                        onClick: () => stackSwitchApi.activatePage("library", id, LIBRARY_SETTINGS_SUB_URL),
+                    },
                     {
                         label: <FormattedMessage id="library.scan" defaultMessage="Scan now" />,
                         icon: <Reload />,

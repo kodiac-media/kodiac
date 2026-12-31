@@ -28,6 +28,7 @@ enum TitleImageType {
 
 // Supported by imgproxy, but missing in the enum
 const AVIF = "avif" as Extension;
+const IMAGE_FILE = /^[\w-]+\.\w+$/;
 const TIMEOUT_MS = 30_000;
 const allowedWidths = [...dextinityConfig.images.imageSizes, ...dextinityConfig.images.deviceSizes];
 
@@ -42,6 +43,20 @@ export class TitleImagesController {
         private readonly metadataProvider: MetadataProvider,
     ) {}
 
+    @Get("candidates/:file/:width")
+    async candidatePoster(
+        @Param("file") file: string,
+        @Param("width", ParseIntPipe) width: number,
+        @Headers("accept") accept: string | undefined,
+        @Res() response: Response,
+    ): Promise<void> {
+        // The file is part of the URL that is loaded, so it must not lead to another path
+        if (!IMAGE_FILE.test(file)) {
+            throw new NotFoundException();
+        }
+        await this.sendImage(`/${file}`, TitleImageType.poster, width, accept, response);
+    }
+
     @Get(":id/:type/:width")
     async image(
         @Param("id", ParseUUIDPipe) id: string,
@@ -52,7 +67,14 @@ export class TitleImagesController {
     ): Promise<void> {
         const title = await this.entityManager.findOne(Title, id);
         const path = type === TitleImageType.poster ? title?.posterPath : title?.backdropPath;
-        if (!path || !allowedWidths.includes(width)) {
+        if (!path) {
+            throw new NotFoundException();
+        }
+        await this.sendImage(path, type, width, accept, response);
+    }
+
+    private async sendImage(path: string, type: TitleImageType, width: number, accept: string | undefined, response: Response): Promise<void> {
+        if (!allowedWidths.includes(width)) {
             throw new NotFoundException();
         }
 
@@ -63,7 +85,7 @@ export class TitleImagesController {
             .generateUrl(this.metadataProvider.getImageUrl(path, type));
         const image = await fetch(this.imgproxyService.getSignedUrl(imgproxyPath), { signal: AbortSignal.timeout(TIMEOUT_MS) });
         if (!image.ok || !image.body) {
-            this.logger.error(`imgproxy responded with ${image.status} for the ${type} of title ${id}`);
+            this.logger.error(`imgproxy responded with ${image.status} for the ${type} ${path}`);
             throw new BadGatewayException();
         }
 

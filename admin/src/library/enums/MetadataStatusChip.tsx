@@ -6,11 +6,11 @@ import { defineMessage } from "react-intl";
 const { Component: MetadataStatus, messageDescriptorMap } = createTranslatableEnum<GQLMetadataStatus>({
     pending: defineMessage({ id: "library.metadataStatus.pending", defaultMessage: "Not loaded" }),
     matched: defineMessage({ id: "library.metadataStatus.matched", defaultMessage: "Found" }),
-    notFound: defineMessage({ id: "library.metadataStatus.notFound", defaultMessage: "Not found" }),
-    failed: defineMessage({ id: "library.metadataStatus.failed", defaultMessage: "Failed" }),
+    notFound: defineMessage({ id: "library.metadataStatus.notFound", defaultMessage: "Not recognized" }),
+    failed: defineMessage({ id: "library.metadataStatus.failed", defaultMessage: "Loading failed" }),
 });
 
-export { messageDescriptorMap as metadataStatusMessageDescriptorMap };
+export { MetadataStatus, messageDescriptorMap as metadataStatusMessageDescriptorMap };
 
 const colors: Record<GQLMetadataStatus, ChipProps["color"]> = {
     pending: "default",

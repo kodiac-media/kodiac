@@ -18,4 +18,6 @@ export class MetadataCandidate implements MetadataCandidateInterface {
 
     @Field(() => String, { nullable: true })
     overview: string | null;
+
+    posterPath: string | null;
 }
