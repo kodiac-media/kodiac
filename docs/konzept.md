@@ -75,7 +75,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 ## Gestaltung
 
 - Markenfarbe ist Grün (`#00FF66`), ohne Verläufe und Leuchteffekte. Gefüllte Buttons haben dunkle Schrift, weil Weiß darauf nicht lesbar ist.
-- Die Site ist immer dunkel, damit die Poster im Mittelpunkt stehen. Der Admin ist hell und behält die Grautöne und Rundungen von Dextinity. Texte, Links und Icons sind dort im Grün des hellen Logos (`#00D956`).
+- Die Site ist immer dunkel, damit die Poster im Mittelpunkt stehen. Der Admin ist hell und behält die Grautöne und Rundungen von Dextinity. Kopfleiste und Titel von Widgets und Dialogen sind neutral dunkelgrau, nicht grünlich. Texte, Links und Icons sind dort im Grün des hellen Logos (`#00D956`).
 - „Erfolg“ ist Petrol, damit es sich vom Markengrün unterscheidet.
 - Schriften: Outfit für Titel in der Site, Plus Jakarta Sans für alles andere, JetBrains Mono für Codecs und Dateipfade. Sie werden mit ausgeliefert und nicht von Google geladen.
 - Die Werte stehen in `site/src/styles/theme.scss` und `admin/src/theme.ts`.
