@@ -1,14 +1,14 @@
 import { gql, useApolloClient, useQuery } from "@apollo/client";
-import { FieldSet, filterByFragment, FinalForm, Loading, SelectField, TextField, useFormApiRef } from "@dextinity/admin";
+import { FieldSet, filterByFragment, FinalForm, Loading, TextField, useFormApiRef } from "@dextinity/admin";
 import { queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
 import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
+import { InfoTooltip } from "@src/common/InfoTooltip";
 import type { GQLLibraryMutationErrorCode } from "@src/graphql.generated";
 import { FORM_ERROR } from "final-form";
 import isEqual from "lodash.isequal";
 import { type ReactNode, useMemo } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { libraryTypeOptions } from "../enums/LibraryType";
 import { FoldersField } from "./FoldersField";
 import type {
     GQLCreateLibraryMutation,
@@ -19,6 +19,7 @@ import type {
     GQLUpdateLibraryMutation,
     GQLUpdateLibraryMutationVariables,
 } from "./LibraryForm.generated";
+import { LibraryTypeField } from "./LibraryTypeField";
 import { ChangesCanceledError, useConfirmChangesDialog } from "./useConfirmChangesDialog";
 
 const libraryFormFragment = gql`
@@ -169,20 +170,7 @@ export function LibraryForm({ id, onSaveCanceled }: LibraryFormProps) {
     const fields = (
         <>
             <TextField required fullWidth variant="horizontal" name="name" label={<FormattedMessage id="library.name" defaultMessage="Name" />} />
-            <SelectField
-                required
-                fullWidth
-                variant="horizontal"
-                name="type"
-                label={<FormattedMessage id="library.type" defaultMessage="Type" />}
-                options={libraryTypeOptions}
-                helperText={
-                    <FormattedMessage
-                        id="library.type.helperText"
-                        defaultMessage="Decides how the file names are read. “Anime” and “Mixed” can contain movies and series. In “Mixed”, files without a clear episode number are movies."
-                    />
-                }
-            />
+            <LibraryTypeField />
             <FoldersField />
         </>
     );
@@ -205,7 +193,20 @@ export function LibraryForm({ id, onSaveCanceled }: LibraryFormProps) {
                     {mode === "add" ? (
                         fields
                     ) : (
-                        <FieldSet collapsible title={<FormattedMessage id="library.libraryForm.general" defaultMessage="General" />}>
+                        <FieldSet
+                            collapsible
+                            title={
+                                <>
+                                    <FormattedMessage id="library.libraryForm.general" defaultMessage="General" />
+                                    <InfoTooltip>
+                                        <FormattedMessage
+                                            id="library.libraryForm.general.info"
+                                            defaultMessage="A new type or other folders start a scan of the library. The files on the disk are never changed."
+                                        />
+                                    </InfoTooltip>
+                                </>
+                            }
+                        >
                             {fields}
                         </FieldSet>
                     )}

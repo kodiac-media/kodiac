@@ -24,7 +24,7 @@ export function FoldersField() {
             helperText={
                 <FormattedMessage
                     id="library.folders.helperText"
-                    defaultMessage="Relative to the media folder of the server. A slash shows the folders below, for example “disk1/”."
+                    defaultMessage="In the media folder of the server. “disk1/” shows the folders in “disk1”."
                 />
             }
         >

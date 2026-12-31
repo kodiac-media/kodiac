@@ -6,6 +6,7 @@ import type { GQLMetadataSettingsMutationErrorCode } from "@src/graphql.generate
 import { FORM_ERROR, type FormApi } from "final-form";
 import isEqual from "lodash.isequal";
 import { type ReactNode, useMemo } from "react";
+import { useField } from "react-final-form";
 import { FormattedMessage } from "react-intl";
 
 import type {
@@ -113,7 +114,7 @@ export function MetadataSettingsForm() {
                             <InfoTooltip>
                                 <FormattedMessage
                                     id="settings.metadata.info"
-                                    defaultMessage="Names, descriptions and images of titles come from TMDB."
+                                    defaultMessage="Names, descriptions and images of titles come from TMDB. Without an access token, only the names from the file paths are shown."
                                 />
                             </InfoTooltip>
                         </>
@@ -125,7 +126,7 @@ export function MetadataSettingsForm() {
                         helperText={
                             <FormattedMessage
                                 id="settings.metadata.tmdbAccessToken.helperText"
-                                defaultMessage="The “API Read Access Token” from the <link>TMDB account</link>. Without it, only the names from the file paths are shown. A new token starts a scan of all libraries."
+                                defaultMessage="“API Read Access Token” from the <link>TMDB account</link>. A new token starts a scan of all libraries."
                                 values={{
                                     link: (chunks) => (
                                         <Link key="link" sx={{ fontSize: "inherit" }} href={TMDB_API_SETTINGS_URL} target="_blank" rel="noreferrer">
@@ -136,21 +137,36 @@ export function MetadataSettingsForm() {
                             />
                         }
                     />
-                    <CheckboxField
-                        name="storeImages"
-                        variant="horizontal"
-                        fullWidth
-                        fieldLabel={<FormattedMessage id="settings.metadata.images" defaultMessage="Images" />}
-                        label={<FormattedMessage id="settings.metadata.storeImages" defaultMessage="Store images in Kodiac" />}
-                        helperText={
-                            <FormattedMessage
-                                id="settings.metadata.storeImages.helperText"
-                                defaultMessage="Posters and backgrounds are stored when they are first shown. They stay available when TMDB cannot be reached. If this is off, they are loaded from TMDB each time and the task “Delete unused images” deletes all stored images except uploaded ones."
-                            />
-                        }
-                    />
+                    <StoreImagesField />
                 </FieldSet>
             )}
         </FinalForm>
+    );
+}
+
+function StoreImagesField() {
+    const { input } = useField<boolean>("storeImages", { subscription: { value: true } });
+
+    return (
+        <CheckboxField
+            name="storeImages"
+            variant="horizontal"
+            fullWidth
+            fieldLabel={<FormattedMessage id="settings.metadata.images" defaultMessage="Images" />}
+            label={<FormattedMessage id="settings.metadata.storeImages" defaultMessage="Store images in Kodiac" />}
+            helperText={
+                input.value ? (
+                    <FormattedMessage
+                        id="settings.metadata.storeImages.on"
+                        defaultMessage="Images load faster and stay available when TMDB cannot be reached."
+                    />
+                ) : (
+                    <FormattedMessage
+                        id="settings.metadata.storeImages.off"
+                        defaultMessage="The task “Delete unused images” deletes all stored images except uploaded ones."
+                    />
+                )
+            }
+        />
     );
 }

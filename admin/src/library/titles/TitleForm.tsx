@@ -61,7 +61,7 @@ const MIN_YEAR = 1800;
 const MAX_YEAR = 2200;
 
 function validateYear(value: string | undefined) {
-    if (value && !(/^\d{4}$/.test(value.trim()) && Number(value) >= MIN_YEAR && Number(value) <= MAX_YEAR)) {
+    if (value && (Number(value) < MIN_YEAR || Number(value) > MAX_YEAR)) {
         return (
             <FormattedMessage
                 id="library.titleForm.invalidYear"
@@ -144,21 +144,9 @@ export function TitleForm({ id }: { id: string }) {
         setTimeout(() => form.initialize(getFormValues(data?.updateTitle)));
     };
 
-    const getHelperText = (field: GQLTranslatedField) =>
-        getTranslation(title, language)?.lockedFields.includes(field) && (
-            <FormattedMessage
-                id="library.titleForm.locked"
-                defaultMessage="Changed manually and kept by scans. Clearing the field loads the original text again."
-            />
-        );
-
-    const getLockedText = (field: GQLTitleField) =>
-        title?.lockedFields.includes(field) && (
-            <FormattedMessage
-                id="library.titleForm.lockedField"
-                defaultMessage="Changed manually and kept by scans. Clearing the field loads the original value again."
-            />
-        );
+    const changedManually = <FormattedMessage id="library.titleForm.changedManually" defaultMessage="Changed manually" />;
+    const getTextHint = (field: GQLTranslatedField) => getTranslation(title, language)?.lockedFields.includes(field) && changedManually;
+    const getFieldHint = (field: GQLTitleField) => title?.lockedFields.includes(field) && changedManually;
     const getGenreName = ({ value }: GenreOption) => intl.formatMessage(genreMessageDescriptorMap[value]);
     const sortedGenres = genreOptions.toSorted((a, b) => getGenreName(a).localeCompare(getGenreName(b), intl.locale));
 
@@ -188,7 +176,7 @@ export function TitleForm({ id }: { id: string }) {
                                 <InfoTooltip>
                                     <FormattedMessage
                                         id="library.titleForm.texts.info"
-                                        defaultMessage="Title and description come from TMDB. Scans and “Reload metadata” only update texts that were not changed manually. A cleared field is loaded from TMDB again."
+                                        defaultMessage="Title and description come from TMDB. Changed texts are kept when the metadata is reloaded. A cleared field gets the text from TMDB again."
                                     />
                                 </InfoTooltip>
                             </>
@@ -206,7 +194,7 @@ export function TitleForm({ id }: { id: string }) {
                                 variant="horizontal"
                                 name={`${language}.name`}
                                 label={<FormattedMessage id="library.title.name" defaultMessage="Title" />}
-                                helperText={getHelperText("name")}
+                                helperText={getTextHint("name")}
                             />
                             <TextAreaField
                                 fullWidth
@@ -216,11 +204,24 @@ export function TitleForm({ id }: { id: string }) {
                                 rows={undefined}
                                 minRows={5}
                                 label={<FormattedMessage id="library.title.overview" defaultMessage="Description" />}
-                                helperText={getHelperText("overview")}
+                                helperText={getTextHint("overview")}
                             />
                         </Fragment>
                     </FieldSet>
-                    <FieldSet title={<FormattedMessage id="library.titleForm.classification" defaultMessage="Classification" />} initiallyExpanded>
+                    <FieldSet
+                        title={
+                            <>
+                                <FormattedMessage id="library.titleForm.classification" defaultMessage="Classification" />
+                                <InfoTooltip>
+                                    <FormattedMessage
+                                        id="library.titleForm.classification.info"
+                                        defaultMessage="Genres and year come from TMDB. Changed values are kept when the metadata is reloaded. A cleared field gets the value from TMDB again."
+                                    />
+                                </InfoTooltip>
+                            </>
+                        }
+                        initiallyExpanded
+                    >
                         <AutocompleteField
                             fullWidth
                             multiple
@@ -230,16 +231,18 @@ export function TitleForm({ id }: { id: string }) {
                             options={sortedGenres}
                             getOptionLabel={getGenreName}
                             isOptionEqualToValue={(option, { value }) => option.value === value}
-                            helperText={getLockedText("genres")}
+                            helperText={getFieldHint("genres")}
                         />
                         <TextField
                             fullWidth
                             variant="horizontal"
                             name="year"
                             label={<FormattedMessage id="library.title.year" defaultMessage="Year" />}
-                            inputProps={{ inputMode: "numeric", maxLength: 4 }}
+                            // `NumberField` adds a thousands separator
+                            parse={(value: string) => value.replace(/\D/g, "").slice(0, 4)}
+                            inputProps={{ inputMode: "numeric" }}
                             validate={validateYear}
-                            helperText={getLockedText("year")}
+                            helperText={getFieldHint("year")}
                         />
                         <TextField
                             fullWidth
@@ -249,7 +252,7 @@ export function TitleForm({ id }: { id: string }) {
                             helperText={
                                 <FormattedMessage
                                     id="library.titleForm.sortName.help"
-                                    defaultMessage="Position in lists that are sorted by title, for example “Matrix 1”. If empty, the title without article is used."
+                                    defaultMessage="Only for the order in lists, for example “Matrix 1”"
                                 />
                             }
                         />
