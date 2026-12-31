@@ -1,10 +1,11 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
-import { Dialog, Loading, Tooltip } from "@dextinity/admin";
+import { Alert, Dialog, Loading, LocalErrorScopeApolloContext, Tooltip } from "@dextinity/admin";
 import { Check } from "@dextinity/admin-icons";
 import { ButtonBase, DialogContent, InputBase, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
-import { useSuccessSnackbar } from "@src/common/feedback/useSuccessSnackbar";
+import { ApiErrorReason } from "@src/common/feedback/apiError";
+import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
 import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -48,21 +49,36 @@ const updateLibraryBannerMutation = gql`
 
 interface LibraryBannerDialogProps {
     libraryId: string;
+    libraryName: string;
     open: boolean;
     onClose: () => void;
 }
 
-export function LibraryBannerDialog({ libraryId, open, onClose }: LibraryBannerDialogProps) {
+export function LibraryBannerDialog({ libraryId, libraryName, open, onClose }: LibraryBannerDialogProps) {
+    const { showSuccess } = useFeedbackSnackbar();
+
     return (
         <Dialog
             open={open}
             onClose={onClose}
             maxWidth="md"
             fullWidth
-            title={<FormattedMessage id="library.bannerDialog.title" defaultMessage="Change image" />}
+            title={<FormattedMessage id="library.bannerDialog.title" defaultMessage="Change image of “{name}”" values={{ name: libraryName }} />}
         >
             <DialogContent sx={{ height: 560 }}>
-                <BannerSelection libraryId={libraryId} onSelected={onClose} />
+                <BannerSelection
+                    libraryId={libraryId}
+                    onSelected={() => {
+                        onClose();
+                        showSuccess(
+                            <FormattedMessage
+                                id="library.bannerDialog.saved"
+                                defaultMessage="Image of “{name}” changed"
+                                values={{ name: libraryName }}
+                            />,
+                        );
+                    }}
+                />
             </DialogContent>
         </Dialog>
     );
@@ -71,7 +87,6 @@ export function LibraryBannerDialog({ libraryId, open, onClose }: LibraryBannerD
 function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelected: () => void }) {
     const intl = useIntl();
     const { language } = useAdminLanguage();
-    const showSuccess = useSuccessSnackbar();
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
 
@@ -84,9 +99,10 @@ function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelec
         variables: { id: libraryId, search: search || undefined, language },
         fetchPolicy: "cache-and-network",
     });
-    const [updateBanner, { loading: isSaving }] = useMutation<GQLUpdateLibraryBannerMutation, GQLUpdateLibraryBannerMutationVariables>(
-        updateLibraryBannerMutation,
-    );
+    const [updateBanner, { loading: isSaving, error: saveError }] = useMutation<
+        GQLUpdateLibraryBannerMutation,
+        GQLUpdateLibraryBannerMutationVariables
+    >(updateLibraryBannerMutation, { context: LocalErrorScopeApolloContext, onCompleted: onSelected, onError: () => {} });
 
     if (error) {
         throw error;
@@ -96,15 +112,16 @@ function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelec
         return <Loading behavior="fillParent" />;
     }
 
-    const select = async (titleId: string | null) => {
-        await updateBanner({ variables: { id: libraryId, titleId } });
-        showSuccess(<FormattedMessage id="library.bannerDialog.saved" defaultMessage="Image changed" />);
-        onSelected();
-    };
+    const select = (titleId: string | null) => updateBanner({ variables: { id: libraryId, titleId } });
     const searchLabel = intl.formatMessage({ id: "library.bannerDialog.search", defaultMessage: "Search titles" });
 
     return (
         <>
+            {saveError && (
+                <Alert severity="error" sx={{ marginBottom: 4 }}>
+                    <ApiErrorReason error={saveError} />
+                </Alert>
+            )}
             <InputBase
                 fullWidth
                 value={searchInput}

@@ -1,23 +1,20 @@
-import { gql, useApolloClient } from "@apollo/client";
-import { CrudContextMenu, PrettyBytes, RowActionsItem, StackLink } from "@dextinity/admin";
+import { gql, useMutation } from "@apollo/client";
+import { LocalErrorScopeApolloContext, PrettyBytes, StackLink } from "@dextinity/admin";
 import { Image, Reload } from "@dextinity/admin-icons";
 import { ButtonBase, Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { useSuccessSnackbar } from "@src/common/feedback/useSuccessSnackbar";
+import { ActionsMenu } from "@src/common/ActionsMenu";
+import { DeleteDialog } from "@src/common/DeleteDialog";
+import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
 import type { GQLLibraryType } from "@src/graphql.generated";
 import { type ReactNode, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { LibraryBanner, libraryBannerFragment } from "./LibraryBanner";
 import { LibraryBannerDialog } from "./LibraryBannerDialog";
-import type {
-    GQLDeleteLibraryMutation,
-    GQLDeleteLibraryMutationVariables,
-    GQLLibraryCardFragment,
-    GQLScanLibraryMutation,
-    GQLScanLibraryMutationVariables,
-} from "./LibraryCard.generated";
+import type { GQLDeleteLibraryMutation, GQLDeleteLibraryMutationVariables, GQLLibraryCardFragment } from "./LibraryCard.generated";
 import { LibraryScanInfo } from "./LibraryScanInfo";
+import { useScanLibrary } from "./useScanLibrary";
 
 export const libraryCardFragment = gql`
     fragment LibraryCard on Library {
@@ -33,16 +30,6 @@ export const libraryCardFragment = gql`
         ...LibraryBanner
     }
     ${libraryBannerFragment}
-`;
-
-export const scanLibraryMutation = gql`
-    mutation ScanLibrary($id: ID!) {
-        scanLibrary(id: $id) {
-            id
-            scanStatus
-            scanError
-        }
-    }
 `;
 
 const deleteLibraryMutation = gql`
@@ -75,41 +62,61 @@ export function LibraryCard({ library }: { library: GQLLibraryCardFragment }) {
     );
 }
 
-function LibraryMenu({ library: { id, name, scanStatus, bannerTitle } }: { library: GQLLibraryCardFragment }) {
-    const client = useApolloClient();
-    const showSuccess = useSuccessSnackbar();
-    const [isBannerDialogOpen, setIsBannerDialogOpen] = useState(false);
+function LibraryMenu({ library: { id, name, type, titleCount, scanStatus, bannerTitle } }: { library: GQLLibraryCardFragment }) {
+    const { showSuccess } = useFeedbackSnackbar();
+    const { scan } = useScanLibrary({ id, name });
+    const [deleteLibrary] = useMutation<GQLDeleteLibraryMutation, GQLDeleteLibraryMutationVariables>(deleteLibraryMutation, {
+        variables: { id },
+        context: LocalErrorScopeApolloContext,
+        refetchQueries: ["LibrariesOverview"],
+    });
+    const [openDialog, setOpenDialog] = useState<"banner" | "delete">();
+    const closeDialog = () => setOpenDialog(undefined);
 
     return (
         <>
-            <CrudContextMenu
+            <ActionsMenu
+                actions={[
+                    {
+                        label: <FormattedMessage id="library.scan" defaultMessage="Scan now" />,
+                        icon: <Reload />,
+                        disabled: scanStatus === "running",
+                        onClick: scan,
+                    },
+                    {
+                        label: <FormattedMessage id="library.changeBanner" defaultMessage="Change image" />,
+                        icon: <Image />,
+                        disabled: !bannerTitle,
+                        onClick: () => setOpenDialog("banner"),
+                    },
+                ]}
+                onDelete={() => setOpenDialog("delete")}
+            />
+            <LibraryBannerDialog libraryId={id} libraryName={name} open={openDialog === "banner"} onClose={closeDialog} />
+            <DeleteDialog
+                open={openDialog === "delete"}
+                entityName={<FormattedMessage id="library.entityName" defaultMessage="library" />}
+                objectName={name}
+                deletedItems={[
+                    {
+                        count: titleCount,
+                        label: titleCounts[type](titleCount),
+                        description: (
+                            <FormattedMessage
+                                id="library.deleteDialog.titles"
+                                defaultMessage="Including metadata, manual changes and playback states."
+                            />
+                        ),
+                    },
+                ]}
+                note={<FormattedMessage id="library.deleteDialog.filesStay" defaultMessage="The files stay on the disk." />}
                 onDelete={async () => {
-                    await client.mutate<GQLDeleteLibraryMutation, GQLDeleteLibraryMutationVariables>({
-                        mutation: deleteLibraryMutation,
-                        variables: { id },
-                    });
+                    await deleteLibrary();
+                    closeDialog();
                     showSuccess(<FormattedMessage id="library.deleted" defaultMessage="Library “{name}” deleted" values={{ name }} />);
                 }}
-                refetchQueries={["LibrariesOverview"]}
-            >
-                <RowActionsItem
-                    icon={<Reload />}
-                    disabled={scanStatus === "running"}
-                    onClick={() =>
-                        client.mutate<GQLScanLibraryMutation, GQLScanLibraryMutationVariables>({
-                            mutation: scanLibraryMutation,
-                            variables: { id },
-                            refetchQueries: ["LibrariesOverview"],
-                        })
-                    }
-                >
-                    <FormattedMessage id="library.scan" defaultMessage="Scan now" />
-                </RowActionsItem>
-                <RowActionsItem icon={<Image />} disabled={!bannerTitle} onClick={() => setIsBannerDialogOpen(true)}>
-                    <FormattedMessage id="library.changeBanner" defaultMessage="Change image" />
-                </RowActionsItem>
-            </CrudContextMenu>
-            <LibraryBannerDialog libraryId={id} open={isBannerDialogOpen} onClose={() => setIsBannerDialogOpen(false)} />
+                onClose={closeDialog}
+            />
         </>
     );
 }

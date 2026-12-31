@@ -24,11 +24,13 @@ Self-hosted media server for movies, series and anime. Decisions and the order o
 
 ## Admin UI
 
-- Use the `PageHeader`, `EmptyState`, `EditRowAction` and `useSuccessSnackbar` from `admin/src/common/` on every page.
+- Use the `PageHeader`, `EmptyState`, `EditRowAction`, `ActionsMenu`, `DeleteDialog` and `useFeedbackSnackbar` from `admin/src/common/` on every page.
 - Open a list from the menu, and an object from the list. The object page shows its content in the first tab and its settings in the last one.
-- Clicking a row opens the object. At the end of the row comes the pencil (`EditRowAction`), then the menu with the three dots, with "Delete" as the last item. Don't use an arrow.
+- Clicking a row opens the object. At the end of the row comes the pencil (`EditRowAction`), then the menu with the three dots (`ActionsMenu`), with "Delete" as the last item. Don't use an arrow.
 - Add objects in a dialog. Edit them on their page, with the fields grouped in `FieldSet`s.
 - Show problems where they occur and only if there are any, not in a separate tab.
+- Snackbars name the object ("Library “Movies” deleted"). Errors of an action are shown in a red snackbar, errors inside a dialog in the dialog.
+- `DeleteDialog` names the object and what is deleted with it. Buttons are "Cancel" and a verb, never "Yes" and "No".
 - Use `SecretField` for secrets. It shows a saved secret as dots.
 
 ## Commands
