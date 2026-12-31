@@ -36,9 +36,12 @@ const AAC_FRAME_SIZE: i64 = 1024;
 /// ffmpeg starts earlier than necessary, because decoders and encoders need some audio before their output is right.
 const LEAD_TIME: f64 = 0.5;
 const AUDIO_LEAD_TIME: f64 = 0.25;
-/// Dialogue is mostly in the center channel. The default of ffmpeg makes it much quieter than the other channels.
-/// `rematrix_maxval` lowers the sum of all channels, so that loud scenes are not distorted.
-const DIALOGUE_FRIENDLY_DOWNMIX: &str = "center_mix_level=1.25:surround_mix_level=0.5:lfe_mix_level=0:rematrix_maxval=1";
+/// Dialogue is mostly in the center channel, so it gets louder than the others. `<` lowers the sum of the channels that
+/// the file has, so that loud scenes are not distorted. The options of `aresample` for this are not reliable: since
+/// ffmpeg 8, levels in the file replace them, and those make dialogue quieter.
+const STEREO_DOWNMIX: &str = "pan=stereo|FL<FL+1.25*FC+0.5*BL+0.5*SL+0.35*BC+FLC|FR<FR+1.25*FC+0.5*BR+0.5*SR+0.35*BC+FRC,";
+/// Only changes sound with more than 5.1 channels
+const SURROUND_DOWNMIX: &str = "surround_mix_level=0.5:rematrix_maxval=1";
 
 #[derive(Clone, Debug)]
 pub struct Source {
@@ -168,8 +171,8 @@ fn arguments(Source { file, selection }: &Source, plan: &Plan, first_segment: us
         add(&["-map", &format!("0:{}", audio.index)]);
         match audio.mode {
             AudioMode::Copy => add(&["-c:a", "copy"]),
-            AudioMode::Stereo => add(&["-c:a", "aac", "-b:a", "256k", "-af", &audio_filter("stereo", start)]),
-            AudioMode::Surround => add(&["-c:a", "aac", "-b:a", "512k", "-af", &audio_filter("5.1", start)]),
+            AudioMode::Stereo => add(&["-c:a", "aac", "-b:a", "256k", "-af", &audio_filter(STEREO_DOWNMIX, "stereo", start)]),
+            AudioMode::Surround => add(&["-c:a", "aac", "-b:a", "512k", "-af", &audio_filter("", "5.1", start)]),
         }
     }
     add(&["-map_metadata", "-1", "-map_chapters", "-1"]);
@@ -182,11 +185,11 @@ fn arguments(Source { file, selection }: &Source, plan: &Plan, first_segment: us
 
 /// The last filter starts the audio at a multiple of the frame size and fills gaps. This way, frames have the same
 /// position no matter where ffmpeg starts, and segments of different ffmpeg processes fit together without a click.
-fn audio_filter(channel_layout: &str, start: f64) -> String {
+fn audio_filter(downmix: &str, channel_layout: &str, start: f64) -> String {
     let start = from_seconds((start - AUDIO_LEAD_TIME).max(0.0)) * AUDIO_SAMPLE_RATE / TICKS_PER_SECOND;
     let first_sample = start / AAC_FRAME_SIZE * AAC_FRAME_SIZE;
     format!(
-        "aresample={AUDIO_SAMPLE_RATE}:{DIALOGUE_FRIENDLY_DOWNMIX},\
+        "{downmix}aresample={AUDIO_SAMPLE_RATE}:{SURROUND_DOWNMIX},\
          aformat=sample_fmts=fltp:sample_rates={AUDIO_SAMPLE_RATE}:channel_layouts={channel_layout},\
          aresample=async=1:first_pts={first_sample}"
     )

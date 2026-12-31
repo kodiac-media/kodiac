@@ -477,18 +477,20 @@ async fn stops_processes_and_limits_their_number() {
 
 #[tokio::test]
 async fn limits_the_size_of_the_cache() {
-    let server = Server::with_limits(1, 800_000);
+    let server = Server::with_limits(1, 500_000);
     server.add_video("video.mkv", &["-c:a", "aac"]).await;
     let token = hls_token("cache", "video.mkv", "h264", Some((1, AudioMode::Copy)));
 
     let (_, segments) = server.load(&token, &ALL_SEGMENTS).await;
-    let size: u64 = std::fs::read_dir(server.cache.path().join("kodiac-streams/cache"))
+    let size: usize = std::fs::read_dir(server.cache.path().join("kodiac-streams/cache"))
         .unwrap()
-        .map(|file| file.unwrap().metadata().unwrap().len())
+        .map(|file| usize::try_from(file.unwrap().metadata().unwrap().len()).unwrap())
         .sum();
     let total: usize = segments.iter().map(Bytes::len).sum();
     assert!(total > 800_000, "{total}");
-    assert!(size <= 810_000, "{size}");
+    // A new segment is written before old ones are deleted. The init segment does not count.
+    let tolerance = segments.iter().map(Bytes::len).max().unwrap() + 10_000;
+    assert!(size <= 500_000 + tolerance, "{size}");
 
     // Deleted segments are created again
     assert_eq!(server.get(&format!("{token}/0.m4s")).await, segments[0]);
