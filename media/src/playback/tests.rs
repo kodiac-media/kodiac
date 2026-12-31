@@ -522,6 +522,40 @@ async fn limits_the_size_of_the_cache() {
     assert_eq!(server.get(&format!("{token}/0.m4s")).await, segments[0]);
 }
 
+#[tokio::test]
+async fn delivers_subtitles_in_parts() {
+    let server = Server::new();
+    let srt = server.media.path().join("subtitles.srt");
+    std::fs::write(&srt, "1\n00:00:03,000 --> 00:00:06,000\n<i>First</i>\n\n2\n00:00:12,000 --> 00:00:13,500\nSecond\n").unwrap();
+    let srt = srt.to_str().unwrap();
+    let first = "00:03.000 --> 00:06.000\n<i>First</i>";
+    let second = "00:12.000 --> 00:13.500\nSecond";
+
+    for (name, codec) in [("srt.mkv", "srt"), ("ass.mkv", "ass"), ("text.mp4", "mov_text")] {
+        let options = [&["-i", srt, "-map", "0", "-map", "2", "-c:s", codec], H264.as_slice()].concat();
+        create_video(&server.media.path().join(name), &options).await;
+        let token = direct_token(name);
+        // ffmpeg leaves out the hours
+        let load = async |range: &str| {
+            let vtt = server.get(&format!("{token}/subtitles/1?{range}")).await;
+            String::from_utf8(vtt.to_vec()).unwrap().replace("00:00:", "00:")
+        };
+
+        let all = load("from=0&to=20000").await;
+        assert!(all.contains(first) && all.contains(second), "{name}: {all}");
+        // Still visible at the start of this part
+        let start = load("from=5000&to=10000").await;
+        assert!(start.contains(first) && !start.contains(second), "{name}: {start}");
+        let end = load("from=10000&to=20000").await;
+        assert!(end.contains(second), "{name}: {end}");
+    }
+
+    let token = direct_token("srt.mkv");
+    for range in ["from=5&to=1", "from=0&to=9999999"] {
+        assert_eq!(server.status(Method::GET, &format!("{token}/subtitles/1?{range}")).await, StatusCode::NOT_FOUND);
+    }
+}
+
 #[test]
 fn deletes_only_its_own_files_after_a_crash() {
     let cache = tempdir().unwrap();

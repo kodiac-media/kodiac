@@ -175,6 +175,10 @@ impl Sessions {
         }))
     }
 
+    pub fn ffmpeg_path(&self) -> &Path {
+        &self.settings.ffmpeg_path
+    }
+
     /// Stops processes and removes sessions that nobody uses anymore.
     pub async fn clean_up_regularly(self: Arc<Self>) {
         let mut interval = interval(CLEANUP_INTERVAL);

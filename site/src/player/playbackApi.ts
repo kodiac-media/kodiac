@@ -12,7 +12,7 @@ import type {
 export type Playback = GQLStartPlaybackMutation["startPlayback"];
 export type PlaybackFile = NonNullable<Playback["file"]>;
 export type PlaybackSource = NonNullable<Playback["source"]>;
-export type AudioStream = PlaybackFile["audioStreams"][number];
+export type Subtitle = PlaybackSource["subtitles"][number];
 
 const graphQLFetch = createGraphQLFetch();
 
@@ -37,6 +37,14 @@ export async function startPlayback({ signal, ...input }: StartOptions): Promise
                         token
                         renewIntervalSeconds
                         audioStreamIndex
+                        defaultSubtitleIndex
+                        subtitles {
+                            index
+                            language
+                            title
+                            isForced
+                            url
+                        }
                     }
                     file {
                         id

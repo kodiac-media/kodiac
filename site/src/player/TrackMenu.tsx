@@ -1,25 +1,30 @@
 import { SvgUse } from "@src/common/helpers/SvgUse";
 import { useEffect, useId, useRef } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
 
-import styles from "./AudioTrackMenu.module.scss";
-import { getChannelName, getCodecName, getLanguageName } from "./formatNames";
-import type { AudioStream } from "./playbackApi";
 import controlStyles from "./PlayerControls.module.scss";
+import styles from "./TrackMenu.module.scss";
 
-interface AudioTrackMenuProps {
-    streams: AudioStream[];
-    selectedIndex?: number | null;
-    isOpen: boolean;
-    onOpenChange: (isOpen: boolean) => void;
-    onSelect: (index: number) => void;
+interface Track {
+    /** `null` for an entry that turns the tracks off */
+    index: number | null;
+    name: string;
+    details?: Array<string | null | false>;
 }
 
-export const AudioTrackMenu = ({ streams, selectedIndex, isOpen, onOpenChange, onSelect }: AudioTrackMenuProps) => {
-    const intl = useIntl();
+interface TrackMenuProps {
+    /** Name of the file in `/assets/icons` */
+    icon: string;
+    label: string;
+    tracks: Track[];
+    selectedIndex: number | null;
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
+    onSelect: (index: number | null) => void;
+}
+
+export const TrackMenu = ({ icon, label, tracks, selectedIndex, isOpen, onOpenChange, onSelect }: TrackMenuProps) => {
     const menuId = useId();
     const rootRef = useRef<HTMLDivElement>(null);
-    const label = intl.formatMessage({ id: "player.audioTrack", defaultMessage: "Audio track" });
 
     useEffect(() => {
         if (!isOpen) {
@@ -55,11 +60,11 @@ export const AudioTrackMenu = ({ streams, selectedIndex, isOpen, onOpenChange, o
                 aria-controls={menuId}
                 onClick={() => onOpenChange(!isOpen)}
             >
-                <SvgUse href="/assets/icons/audio-track.svg#root" width={28} height={28} />
+                <SvgUse href={`/assets/icons/${icon}.svg#root`} width={28} height={28} />
             </button>
             {isOpen && (
                 <div className={styles.menu} id={menuId} role="group" aria-label={label}>
-                    {streams.map(({ index, title, language, codec, channels }, position) => (
+                    {tracks.map(({ index, name, details = [] }) => (
                         <button
                             key={index}
                             type="button"
@@ -74,16 +79,8 @@ export const AudioTrackMenu = ({ streams, selectedIndex, isOpen, onOpenChange, o
                                 {index === selectedIndex && <SvgUse href="/assets/icons/check.svg#root" width={20} height={20} />}
                             </span>
                             <span>
-                                {getLanguageName(language, intl.locale) ?? (
-                                    <FormattedMessage
-                                        id="player.audioTrackNumber"
-                                        defaultMessage="Track {number}"
-                                        values={{ number: position + 1 }}
-                                    />
-                                )}
-                                <span className={styles.details}>
-                                    {[title, getCodecName(codec), getChannelName(channels)].filter(Boolean).join(" · ")}
-                                </span>
+                                {name}
+                                <span className={styles.details}>{details.filter(Boolean).join(" · ")}</span>
                             </span>
                         </button>
                     ))}

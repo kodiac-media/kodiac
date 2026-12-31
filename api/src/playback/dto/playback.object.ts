@@ -23,6 +23,27 @@ registerEnumType(PlaybackProblem, {
 });
 
 @ObjectType()
+export class PlaybackSubtitle {
+    @Field(() => Int, { description: "Index of the stream in the file" })
+    index: number;
+
+    @Field(() => String, { nullable: true, description: "Code from ISO 639" })
+    language?: string;
+
+    @Field(() => String, { nullable: true })
+    title?: string;
+
+    @Field()
+    isForced: boolean;
+
+    @Field({
+        description:
+            "Returns WebVTT for one part of the video. Clients add the parameters `from` and `to` in milliseconds, which are at most 10 minutes apart.",
+    })
+    url: string;
+}
+
+@ObjectType()
 export class PlaybackSource {
     @Field(() => PlaybackMethod)
     method: PlaybackMethod;
@@ -41,6 +62,12 @@ export class PlaybackSource {
 
     @Field(() => Int, { nullable: true, description: "Index of the selected audio stream in the file" })
     audioStreamIndex?: number;
+
+    @Field(() => [PlaybackSubtitle], { description: "Only subtitles that clients can show" })
+    subtitles: PlaybackSubtitle[];
+
+    @Field(() => Int, { nullable: true, description: "Index of the subtitles that are shown if users choose no other ones" })
+    defaultSubtitleIndex?: number;
 }
 
 @ObjectType()
