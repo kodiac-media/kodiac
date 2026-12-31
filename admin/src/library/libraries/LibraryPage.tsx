@@ -95,7 +95,7 @@ function LibraryOverview({ library }: { library: GQLLibraryPageItemFragment }) {
                     isSettingsTab ? (
                         <SaveBoundarySaveButton />
                     ) : (
-                        <Button variant="secondary" startIcon={<Reload />} disabled={loading || isScanning} onClick={scan}>
+                        <Button startIcon={<Reload />} disabled={loading || isScanning} onClick={scan}>
                             <FormattedMessage id="library.scan" defaultMessage="Scan now" />
                         </Button>
                     )

@@ -156,7 +156,6 @@ function CandidateSearch({ id, detectedName, currentMetadataId, onMatched }: Can
                                     secondary={candidate.overview || candidate.originalName}
                                 />
                                 <Button
-                                    variant="secondary"
                                     disabled={isMatching || candidate.id === currentMetadataId}
                                     onClick={() => matchTitle({ variables: { id, metadataId: candidate.id, language } })}
                                 >
