@@ -3,13 +3,13 @@ import { Button, FillSpace, LocalErrorScopeApolloContext, Tooltip } from "@dexti
 import { Filter, Grid, List, Reset } from "@dextinity/admin-icons";
 import { Checkbox, FormControl, FormLabel, ListItemText, MenuItem, Popover, Select, Stack, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { messageDescriptorMapToValueOptions } from "@src/common/enums/messageDescriptorMapToValueOptions";
 import { SearchField } from "@src/common/SearchField";
 import type { GQLLibraryType } from "@src/graphql.generated";
 import { type ReactNode, useId, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 
+import { genreMessageDescriptorMap } from "../enums/Genre";
 import { metadataStatusMessageDescriptorMap } from "../enums/MetadataStatus";
 import { titleTypeMessageDescriptorMap } from "../enums/TitleType";
 import { videoQualityMessageDescriptorMap } from "../enums/VideoQuality";
@@ -21,8 +21,8 @@ export type TitlesView = "table" | "catalog";
 const ALL = "all";
 
 const titleGenresQuery = gql`
-    query TitleGenres($libraryId: ID!, $language: Language!) {
-        titleGenres(libraryId: $libraryId, language: $language)
+    query TitleGenres($libraryId: ID!) {
+        titleGenres(libraryId: $libraryId)
     }
 `;
 
@@ -117,17 +117,19 @@ interface FilterButtonProps {
 
 function FilterButton({ libraryId, libraryType, filter, onChange }: FilterButtonProps) {
     const intl = useIntl();
-    const { language } = useAdminLanguage();
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
     const { data } = useQuery<GQLTitleGenresQuery, GQLTitleGenresQueryVariables>(titleGenresQuery, {
-        variables: { libraryId, language },
+        variables: { libraryId },
         fetchPolicy: "cache-and-network",
         context: LocalErrorScopeApolloContext,
         skip: !anchorEl,
     });
     const count = Object.values(filter).flat().length;
-    // A chosen genre can be missing after the user changed the language
-    const genres = [...new Set([...(data?.titleGenres ?? []), ...filter.genre])];
+    // A chosen genre can be missing after a title was changed
+    const genres = new Set([...(data?.titleGenres ?? []), ...filter.genre]);
+    const genreOptions = messageDescriptorMapToValueOptions(genreMessageDescriptorMap, intl)
+        .filter(({ value }) => genres.has(value))
+        .sort((a, b) => a.label.localeCompare(b.label, intl.locale));
 
     const renderSelect = (name: keyof TitlesFilter, label: ReactNode, options: { value: string; label: string }[]) => (
         <FilterSelect label={label} values={filter[name]} options={options} onChange={(values) => onChange({ ...filter, [name]: values })} />
@@ -151,11 +153,7 @@ function FilterButton({ libraryId, libraryType, filter, onChange }: FilterButton
                             <FormattedMessage id="library.title.type" defaultMessage="Type" />,
                             messageDescriptorMapToValueOptions(titleTypeMessageDescriptorMap, intl),
                         )}
-                    {renderSelect(
-                        "genre",
-                        <FormattedMessage id="library.title.genre" defaultMessage="Genre" />,
-                        genres.map((genre) => ({ value: genre, label: genre })),
-                    )}
+                    {renderSelect("genre", <FormattedMessage id="library.title.genre" defaultMessage="Genre" />, genreOptions)}
                     {renderSelect(
                         "quality",
                         <FormattedMessage id="library.title.quality" defaultMessage="Quality" />,

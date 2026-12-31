@@ -9,6 +9,9 @@ export const titleMetadataFragment = gql`
         updatedAt
         name(language: $language)
         year
+        genres
+        sortName
+        lockedFields
         originalName
         overview(language: $language)
         runtimeMinutes
@@ -20,7 +23,6 @@ export const titleMetadataFragment = gql`
             language
             name
             overview
-            genres
             lockedFields
         }
     }

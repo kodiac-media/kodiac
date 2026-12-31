@@ -7,6 +7,7 @@ import { ExpandableText } from "@src/common/ExpandableText";
 import { FormattedMessage } from "react-intl";
 
 import { Fact, Facts } from "../Facts";
+import { useGenreNames } from "../useGenreNames";
 import type { GQLTitleHeadFragment } from "./TitleHead.generated";
 import { TitlePoster } from "./TitlePoster";
 
@@ -27,11 +28,7 @@ export const titleHeadFragment = gql`
         runtimeMinutes
         posterUrl(width: 320)
         ...TitleBackdrop
-        translations {
-            id
-            language
-            genres
-        }
+        genres
         episodeCount
         files {
             id
@@ -45,15 +42,13 @@ const bannerSizes = "(min-width: 900px) 200vw, 100vw";
 
 interface TitleHeadProps {
     title: GQLTitleHeadFragment;
-    language: string;
     onChangeImages: () => void;
 }
 
-export function TitleHead({ title, language, onChangeImages }: TitleHeadProps) {
-    const { type, originalName, overview, runtimeMinutes, posterUrl, backdropUrl, translations, episodeCount, files } = title;
+export function TitleHead({ title, onChangeImages }: TitleHeadProps) {
+    const { type, originalName, overview, runtimeMinutes, posterUrl, backdropUrl, genres, episodeCount, files } = title;
     const isMovie = type === "movie";
-    const getGenres = (wanted: string) => translations.find((translation) => translation.language === wanted)?.genres ?? [];
-    const genres = getGenres(language).length > 0 ? getGenres(language) : getGenres("en");
+    const genreNames = useGenreNames(genres);
 
     return (
         <Root variant="outlined">
@@ -89,8 +84,8 @@ export function TitleHead({ title, language, onChangeImages }: TitleHeadProps) {
                                 )}
                             </Fact>
                         )}
-                        {genres.length > 0 && (
-                            <Fact label={<FormattedMessage id="library.title.genres" defaultMessage="Genres" />}>{genres.join(", ")}</Fact>
+                        {genreNames.length > 0 && (
+                            <Fact label={<FormattedMessage id="library.title.genres" defaultMessage="Genres" />}>{genreNames.join(", ")}</Fact>
                         )}
                         {originalName && (
                             <Fact label={<FormattedMessage id="library.title.originalName" defaultMessage="Original title" />}>{originalName}</Fact>

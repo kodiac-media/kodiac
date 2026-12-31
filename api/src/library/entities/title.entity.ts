@@ -3,7 +3,7 @@ import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
 import { randomUUID } from "crypto";
 
 import { Library } from "./library.entity";
-import { MetadataStatus, TitleImageType, TitleType } from "./library.enums";
+import { Genre, MetadataStatus, TitleField, TitleImageType, TitleType } from "./library.enums";
 import { MediaFile } from "./media-file.entity";
 import { Season } from "./season.entity";
 import { TitleTranslation } from "./title-translation.entity";
@@ -17,7 +17,7 @@ export interface SeasonEpisodeCount {
 @ObjectType()
 @Unique({ properties: ["library", "type", "detectedKey"] })
 export class Title extends BaseEntity {
-    [OptionalProps]?: "lockedImages" | "metadataStatus" | "seasonEpisodeCounts" | "createdAt" | "updatedAt";
+    [OptionalProps]?: "genres" | "lockedFields" | "lockedImages" | "metadataStatus" | "seasonEpisodeCounts" | "createdAt" | "updatedAt";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -42,8 +42,9 @@ export class Title extends BaseEntity {
     @Property({ columnType: "text" })
     detectedKey: string;
 
-    @Property({ columnType: "text" })
-    sortName: string;
+    @Property({ columnType: "text", nullable: true })
+    @Field(() => String, { nullable: true, description: "Replaces the name when titles are sorted" })
+    sortName?: string | null;
 
     @Property({ columnType: "text", nullable: true })
     @Field(() => String, { nullable: true })
@@ -52,6 +53,14 @@ export class Title extends BaseEntity {
     @Property({ columnType: "integer", nullable: true })
     @Field(() => Int, { nullable: true })
     year?: number | null;
+
+    @Enum({ items: () => Genre, array: true })
+    @Field(() => [Genre])
+    genres: Genre[] = [];
+
+    @Enum({ items: () => TitleField, array: true })
+    @Field(() => [TitleField], { description: "Changed manually, therefore not overwritten by the metadata source" })
+    lockedFields: TitleField[] = [];
 
     @Property({ columnType: "integer", nullable: true })
     @Field(() => Int, { nullable: true })

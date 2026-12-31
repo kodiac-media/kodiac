@@ -80,7 +80,7 @@ describe("TmdbProvider", () => {
                 overview: isGerman(url) ? "" : "An elf",
                 poster_path: "/poster.jpg",
                 backdrop_path: null,
-                genres: [{ name: isGerman(url) ? "Abenteuer" : "Adventure" }],
+                genres: [{ id: 16 }, { id: 10765 }, { id: 10759 }, { id: 1 }],
                 seasons: [
                     { season_number: 0, episode_count: 3 },
                     { season_number: 1, episode_count: 28 },
@@ -91,13 +91,14 @@ describe("TmdbProvider", () => {
         await expect(provider.getSeries("1")).resolves.toEqual({
             originalName: "葬送のフリーレン",
             year: 2023,
+            genres: ["animation", "scienceFiction", "fantasy", "action", "adventure"],
             runtimeMinutes: 24,
             posterPath: "/poster.jpg",
             backdropPath: null,
             seasonEpisodeCounts: [{ season: 1, episodes: 28 }],
             translations: {
-                de: { name: null, overview: null, genres: ["Abenteuer"] },
-                en: { name: "Frieren", overview: "An elf", genres: ["Adventure"] },
+                de: { name: null, overview: null },
+                en: { name: "Frieren", overview: "An elf" },
             },
         });
     });

@@ -131,7 +131,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - In gemischten Bibliotheken ist eine Datei nur mit klarer Folgennummer eine Folge, z. B. `S01E02`, sonst ein Film. Die Site zeigt ihre Titel unter Filme und Serien.
 - Wird der Typ geändert, ordnet der nächste Scan alle Dateien neu zu. Titel, die dabei Film oder Serie bleiben, behalten manuelle Änderungen und Wiedergabestände.
 - Im Admin zeigt jede Bibliothek das Hintergrundbild ihres neuesten Titels. Man kann stattdessen einen Titel festlegen, dessen Bild bleibt.
-- Die Titel einer Bibliothek gibt es als Tabelle und als Katalog mit derselben Suche und denselben Filtern. Sortiert wird nach dem Namen in der Sprache, die angezeigt wird.
+- Die Titel einer Bibliothek gibt es als Tabelle und als Katalog mit derselben Suche und denselben Filtern. Sortiert wird nach dem Namen in der Sprache, die angezeigt wird, ohne Artikel am Anfang. Ein eigener Sortiertitel hat Vorrang und gilt für alle Sprachen.
 - Die Suche findet Titel über den deutschen, englischen und originalen Namen und den Namen aus dem Pfad. Akzente, Satzzeichen sowie Groß- und Kleinschreibung sind egal.
 - Die Seite eines Titels ist für Filme und Serien gleich aufgebaut: Banner mit Poster und Eckdaten, darunter Tabs für Dateien oder Folgen und für Details. Die Laufzeit im Kopf kommt von TMDB, die genaue steht bei jeder Datei.
 - Für jede Datei lassen sich im Admin die Standardspuren für Ton und Untertitel festlegen und Spuren im Player ausblenden. Das steht nur in Kodiac, die Datei bleibt unverändert. Verschobene Dateien behalten diese Einstellungen. Ändern sich die Spuren einer Datei, verfallen sie.
@@ -142,6 +142,8 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 ## Metadaten
 
 - Quelle zum Start ist TMDB. Die Anbindung ist austauschbar, damit z. B. AniList für Anime dazukommen kann. Ohne Zugriffstoken verwendet Kodiac die Namen aus den Dateipfaden.
+- Genres sind eine feste Liste, unabhängig von der Sprache. Die Genres von TMDB werden ihr zugeordnet. Kombinierte wie „Sci-Fi & Fantasy“ bei Serien werden dabei zu zwei Genres.
+- Texte, Genres und Jahr lassen sich im Admin ändern. Scans überschreiben geänderte Werte nicht, ein geleertes Feld kommt wieder von TMDB.
 - Anime ist eine eigene Bibliothek, technisch aber wie Filme und Serien aufgebaut.
 - Poster und Hintergrundbilder werden im Blob Storage gespeichert, getrennt vom DAM: das Original und jede angezeigte Größe, die imgproxy daraus erzeugt. Beim ersten Anzeigen reicht die API das Bild sofort von TMDB durch und speichert es im Hintergrund, weil das Skalieren Sekunden dauert. Das lässt sich im Admin ausschalten. Bilder, die kein Titel mehr verwendet, löscht eine Aufgabe, bei ausgeschaltetem Speichern alle außer den hochgeladenen. Jede neue Verwendung eines gespeicherten Bildes muss sie berücksichtigen. Browser laden Bilder nur von Kodiac.
 - Poster und Hintergrundbild lassen sich im Admin aus den Vorschlägen von TMDB wählen. Angeboten werden Bilder ohne Text, auf Deutsch, Englisch und in der Originalsprache. Eigene Bilder lassen sich hochladen, sie liegen im selben Ordner. Wird ein Titel neu zugeordnet, verfällt die Auswahl, weil sie den alten Eintrag zeigt. Hochgeladene Bilder bleiben.

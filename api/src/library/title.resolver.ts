@@ -14,7 +14,7 @@ import { TitleImageUpdateInput } from "./dto/title-image.input";
 import { TitleImage } from "./dto/title-image.object";
 import { TitlesArgs } from "./dto/titles.args";
 import { Library } from "./entities/library.entity";
-import { Language, TitleImageType } from "./entities/library.enums";
+import { Genre, Language, TitleImageType } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
@@ -53,13 +53,10 @@ export class TitleResolver {
         return new PaginatedTitles(titles, totalCount);
     }
 
-    @Query(() => [String], { description: "Genres of all titles in the library" })
+    @Query(() => [Genre], { description: "Genres of all titles in the library" })
     @AffectedEntity(Library, { idArg: "libraryId" })
-    async titleGenres(
-        @Args("libraryId", { type: () => ID }) libraryId: string,
-        @Args("language", { type: () => Language }) language: Language,
-    ): Promise<string[]> {
-        return this.titleListService.getGenres(libraryId, language);
+    async titleGenres(@Args("libraryId", { type: () => ID }) libraryId: string): Promise<Genre[]> {
+        return this.titleListService.getGenres(libraryId);
     }
 
     @Query(() => Boolean, { description: "Whether titles, descriptions and images can be loaded" })
@@ -85,7 +82,7 @@ export class TitleResolver {
         @Args("input", { type: () => TitleUpdateInput }) input: TitleUpdateInput,
     ): Promise<Title> {
         const title = await this.entityManager.findOneOrFail(Title, id, { populate: ["translations"] });
-        const hasUnlockedFields = this.titleService.updateTranslations(title, input.translations);
+        const hasUnlockedFields = this.titleService.update(title, input);
         await this.entityManager.flush();
         return hasUnlockedFields ? this.refresh(title) : title;
     }

@@ -1,4 +1,4 @@
-import type { Language } from "../entities/library.enums";
+import type { Genre, Language } from "../entities/library.enums";
 import type { SeasonEpisodeCount } from "../entities/title.entity";
 
 interface TranslatedText {
@@ -18,12 +18,13 @@ export interface MetadataCandidate {
 export interface TitleMetadata {
     originalName: string;
     year: number | null;
+    genres: Genre[];
     runtimeMinutes: number | null;
     posterPath: string | null;
     backdropPath: string | null;
     /** Empty for movies, without specials */
     seasonEpisodeCounts: SeasonEpisodeCount[];
-    translations: Record<Language, TranslatedText & { genres: string[] }>;
+    translations: Record<Language, TranslatedText>;
 }
 
 export interface TitleImages {
