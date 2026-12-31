@@ -22,8 +22,8 @@ import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TitleService } from "./title.service";
 import { TitleListService } from "./title-list.service";
 
-// Increase it when `TitleImagesController` returns the same images in a different size or quality
-const IMAGE_FORMAT_VERSION = 2;
+// Increase it when browsers have to request all images again, for example after a change of the size or quality
+const IMAGE_FORMAT_VERSION = 3;
 
 @Resolver(() => Title)
 @RequiredPermission(["library"], { skipScopeCheck: true })
