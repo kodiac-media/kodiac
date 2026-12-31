@@ -1049,16 +1049,16 @@ type Query {
   titles(
     filter: TitleFilter
 
-    """Name of a genre in any language"""
-    genre: String
+    """Names in any language. The title has at least one of these genres."""
+    genres: [String!]
 
     """Used to sort by name"""
     language: Language! = en
     limit: Int! = 25
     offset: Int! = 0
 
-    """Quality of the best file"""
-    quality: VideoQuality
+    """The best file has one of these qualities"""
+    qualities: [VideoQuality!]
     search: String
     sort: [TitleSort!]! = [{direction: ASC, field: sortName}]
   ): PaginatedTitles!

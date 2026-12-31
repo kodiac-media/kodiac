@@ -17,7 +17,7 @@ import { TitlesPagination } from "./TitlesPagination";
 import { TitlesTable } from "./TitlesTable";
 import { TitlesToolbar, type TitlesView } from "./TitlesToolbar";
 import { useRefreshTitle } from "./useRefreshTitle";
-import { type TitlesListState, useTitlesListState } from "./useTitlesListState";
+import { emptyTitlesFilter, type TitlesListState, useTitlesListState } from "./useTitlesListState";
 
 const POLL_INTERVAL_MS = 2000;
 
@@ -28,12 +28,21 @@ const titlesListQuery = gql`
         $sort: [TitleSort!]!
         $search: String
         $filter: TitleFilter
-        $quality: VideoQuality
-        $genre: String
+        $qualities: [VideoQuality!]
+        $genres: [String!]
         $language: Language!
     ) {
         isMetadataSourceConfigured
-        titles(offset: $offset, limit: $limit, sort: $sort, search: $search, filter: $filter, quality: $quality, genre: $genre, language: $language) {
+        titles(
+            offset: $offset
+            limit: $limit
+            sort: $sort
+            search: $search
+            filter: $filter
+            qualities: $qualities
+            genres: $genres
+            language: $language
+        ) {
             nodes {
                 ...TitlesListItem
             }
@@ -86,7 +95,7 @@ interface TitlesListProps {
 
 export function TitlesList({ libraryId, libraryType, isScanning }: TitlesListProps) {
     const { language } = useAdminLanguage();
-    const [view, setView] = useStoredState<TitlesView>("TitlesListView", "table");
+    const [view, setView] = useStoredState<TitlesView>("TitlesListView", "catalog");
     const [state, changeState] = useTitlesListState();
     const [titleToMatch, setTitleToMatch] = useState<GQLTitlesListItemFragment>();
 
@@ -96,12 +105,12 @@ export function TitlesList({ libraryId, libraryType, isScanning }: TitlesListPro
         variables: {
             filter: {
                 library: { equal: libraryId },
-                ...(metadataStatus && { metadataStatus: { equal: metadataStatus } }),
-                ...(type && { type: { equal: type } }),
+                ...(metadataStatus.length > 0 && { metadataStatus: { isAnyOf: metadataStatus } }),
+                ...(type.length > 0 && { type: { isAnyOf: type } }),
             },
             search: search.trim() || undefined,
-            quality,
-            genre,
+            qualities: quality.length > 0 ? quality : undefined,
+            genres: genre.length > 0 ? genre : undefined,
             language,
             sort: [{ field: sort.field, direction: sort.direction === "asc" ? "ASC" : "DESC" }],
             offset: page * pageSize,
@@ -121,7 +130,7 @@ export function TitlesList({ libraryId, libraryType, isScanning }: TitlesListPro
     const totalCount = useBufferedRowCount(data?.titles.totalCount) ?? 0;
     const refreshTitle = useRefreshTitle({ onRefreshed: refetch });
 
-    const hasFilter = Boolean(search.trim()) || Object.values(filter).some(Boolean);
+    const hasFilter = Boolean(search.trim()) || Object.values(filter).some((values) => values.length > 0);
     const visibleData = data ?? previousData;
     const viewProps: TitlesViewProps = {
         libraryType,
@@ -129,7 +138,7 @@ export function TitlesList({ libraryId, libraryType, isScanning }: TitlesListPro
         loading: loading && !isScanning,
         state,
         onChange: changeState,
-        emptyState: hasFilter ? <NoResults onReset={() => changeState({ search: "", filter: {} })} /> : <NoTitles />,
+        emptyState: hasFilter ? <NoResults onReset={() => changeState({ search: "", filter: emptyTitlesFilter })} /> : <NoTitles />,
         onRefresh: visibleData?.isMetadataSourceConfigured ? refreshTitle : undefined,
         onMatch: setTitleToMatch,
     };

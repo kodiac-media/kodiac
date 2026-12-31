@@ -43,17 +43,26 @@ export class TitleListService {
         private readonly titleService: TitleService,
     ) {}
 
-    async findAndCount({ search, filter, quality, genre, language, sort, offset, limit }: TitlesArgs): Promise<[Title[], number]> {
+    async findAndCount({
+        search,
+        filter,
+        qualities: wantedQualities,
+        genres,
+        language,
+        sort,
+        offset,
+        limit,
+    }: TitlesArgs): Promise<[Title[], number]> {
         const conditions = [gqlArgsToMikroOrmQuery({ filter }, this.entityManager.getMetadata(Title)) as FilterQuery<Title>];
         if (search) {
             conditions.push(this.titleService.getSearchQuery(search));
         }
-        if (quality) {
+        if (wantedQualities) {
             const bestQuality = raw((alias) => `(select max(${qualityRank}) from "MediaFile" where "title" = ${alias}."id")`);
-            conditions.push({ [bestQuality]: qualities.indexOf(quality) });
+            conditions.push({ [bestQuality]: { $in: wantedQualities.map((quality) => qualities.indexOf(quality)) } });
         }
-        if (genre) {
-            conditions.push({ translations: { $some: { genres: { $contains: [genre] } } } });
+        if (genres) {
+            conditions.push({ translations: { $some: { genres: { $overlap: genres } } } });
         }
         // Titles of the same scan can have the same values, and pages need a fixed order
         const orderBy = [...sort.flatMap((item) => getOrderBy(item, language)), { id: "asc" as const }];

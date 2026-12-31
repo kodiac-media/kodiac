@@ -21,15 +21,15 @@ export class TitlesArgs extends OffsetBasedPaginationArgs {
     @IsOptional()
     filter?: TitleFilter;
 
-    @Field(() => VideoQuality, { nullable: true, description: "Quality of the best file" })
+    @Field(() => [VideoQuality], { nullable: true, description: "The best file has one of these qualities" })
     @IsOptional()
-    @IsEnum(VideoQuality)
-    quality?: VideoQuality;
+    @IsEnum(VideoQuality, { each: true })
+    qualities?: VideoQuality[];
 
-    @Field({ nullable: true, description: "Name of a genre in any language" })
+    @Field(() => [String], { nullable: true, description: "Names in any language. The title has at least one of these genres." })
     @IsOptional()
-    @IsString()
-    genre?: string;
+    @IsString({ each: true })
+    genres?: string[];
 
     @Field(() => Language, { defaultValue: Language.en, description: "Used to sort by name" })
     @IsEnum(Language)

@@ -1,7 +1,20 @@
 import { gql, useQuery } from "@apollo/client";
-import { Button, FillSpace, LocalErrorScopeApolloContext, Tooltip } from "@dextinity/admin";
+import { Button, ClearInputAdornment, FillSpace, LocalErrorScopeApolloContext, messages as dextinityMessages, Tooltip } from "@dextinity/admin";
 import { Filter, Grid, List, Reset, Search } from "@dextinity/admin-icons";
-import { FormControl, FormLabel, InputAdornment, InputBase, MenuItem, Popover, Select, Stack, ToggleButton, ToggleButtonGroup } from "@mui/material";
+import {
+    Checkbox,
+    FormControl,
+    FormLabel,
+    InputAdornment,
+    InputBase,
+    ListItemText,
+    MenuItem,
+    Popover,
+    Select,
+    Stack,
+    ToggleButton,
+    ToggleButtonGroup,
+} from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { messageDescriptorMapToValueOptions } from "@src/common/enums/messageDescriptorMapToValueOptions";
@@ -13,7 +26,7 @@ import { metadataStatusMessageDescriptorMap } from "../enums/MetadataStatusChip"
 import { titleTypeMessageDescriptorMap } from "../enums/TitleType";
 import { videoQualityMessageDescriptorMap } from "../enums/VideoQuality";
 import type { GQLTitleGenresQuery, GQLTitleGenresQueryVariables } from "./TitlesToolbar.generated";
-import type { TitlesFilter, TitlesListState } from "./useTitlesListState";
+import { emptyTitlesFilter, type TitlesFilter, type TitlesListState } from "./useTitlesListState";
 
 export type TitlesView = "table" | "catalog";
 
@@ -85,8 +98,8 @@ export function TitlesToolbar({ libraryId, libraryType, state, onChange, view, o
                 onChange={(_, value: TitlesView | null) => value && onViewChange(value)}
                 aria-label={intl.formatMessage(messages.view)}
             >
-                <ViewButton value="table" label={intl.formatMessage(messages.table)} icon={<List />} />
                 <ViewButton value="catalog" label={intl.formatMessage(messages.catalog)} icon={<Grid />} />
+                <ViewButton value="table" label={intl.formatMessage(messages.table)} icon={<List />} />
             </ToggleButtonGroup>
         </Root>
     );
@@ -110,7 +123,8 @@ function ViewButton({ label, icon, ...props }: ViewButtonProps) {
 }
 
 function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-    const label = useIntl().formatMessage(messages.search);
+    const intl = useIntl();
+    const label = intl.formatMessage(messages.search);
     const [input, setInput] = useState(value);
     const timeout = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -120,6 +134,7 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
 
     return (
         <InputBase
+            sx={{ width: 220 }}
             value={input}
             onChange={({ target }) => {
                 setInput(target.value);
@@ -132,7 +147,20 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
                     <Search />
                 </InputAdornment>
             }
-            inputProps={{ "aria-label": label, type: "search" }}
+            endAdornment={
+                input && (
+                    <ClearInputAdornment
+                        position="end"
+                        slotProps={{ buttonBase: { "aria-label": intl.formatMessage(dextinityMessages.clear) } }}
+                        onClick={() => {
+                            clearTimeout(timeout.current);
+                            setInput("");
+                            onChange("");
+                        }}
+                    />
+                )
+            }
+            inputProps={{ "aria-label": label, role: "searchbox" }}
         />
     );
 }
@@ -154,12 +182,12 @@ function FilterButton({ libraryId, libraryType, filter, onChange }: FilterButton
         context: LocalErrorScopeApolloContext,
         skip: !anchorEl,
     });
-    const count = Object.values(filter).filter(Boolean).length;
-    // The chosen genre can be missing after the user changed the language
-    const genres = [...new Set([...(data?.titleGenres ?? []), ...(filter.genre ? [filter.genre] : [])])];
+    const count = Object.values(filter).flat().length;
+    // A chosen genre can be missing after the user changed the language
+    const genres = [...new Set([...(data?.titleGenres ?? []), ...filter.genre])];
 
     const renderSelect = (name: keyof TitlesFilter, label: ReactNode, options: { value: string; label: string }[]) => (
-        <FilterSelect label={label} value={filter[name]} options={options} onChange={(value) => onChange({ ...filter, [name]: value })} />
+        <FilterSelect label={label} values={filter[name]} options={options} onChange={(values) => onChange({ ...filter, [name]: values })} />
     );
 
     return (
@@ -195,7 +223,7 @@ function FilterButton({ libraryId, libraryType, filter, onChange }: FilterButton
                         <FormattedMessage id="library.title.metadata" defaultMessage="Metadata" />,
                         messageDescriptorMapToValueOptions(metadataStatusMessageDescriptorMap, intl),
                     )}
-                    <Button variant="textDark" startIcon={<Reset />} disabled={count === 0} onClick={() => onChange({})}>
+                    <Button variant="textDark" startIcon={<Reset />} disabled={count === 0} onClick={() => onChange(emptyTitlesFilter)}>
                         <FormattedMessage id="library.titlesToolbar.resetFilter" defaultMessage="Reset filter" />
                     </Button>
                 </Stack>
@@ -206,24 +234,39 @@ function FilterButton({ libraryId, libraryType, filter, onChange }: FilterButton
 
 interface FilterSelectProps {
     label: ReactNode;
-    value: string | undefined;
+    values: string[];
     options: { value: string; label: string }[];
-    onChange: (value: string | undefined) => void;
+    onChange: (values: string[]) => void;
 }
 
-function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
+function FilterSelect({ label, values, options, onChange }: FilterSelectProps) {
     const labelId = useId();
+    const allLabel = <FormattedMessage id="library.titlesToolbar.all" defaultMessage="All" />;
 
     return (
         <FormControl fullWidth>
             <FormLabel id={labelId}>{label}</FormLabel>
-            <Select labelId={labelId} value={value ?? ALL} onChange={({ target }) => onChange(target.value === ALL ? undefined : target.value)}>
+            <Select
+                multiple
+                labelId={labelId}
+                value={values.length > 0 ? values : [ALL]}
+                onChange={({ target }) => {
+                    const selected = [target.value].flat();
+                    // The last clicked option comes last
+                    onChange(selected.at(-1) === ALL ? [] : selected.filter((value) => value !== ALL));
+                }}
+                renderValue={() =>
+                    values.length > 0 ? values.map((value) => options.find((option) => option.value === value)?.label ?? value).join(", ") : allLabel
+                }
+            >
                 <MenuItem value={ALL}>
-                    <FormattedMessage id="library.titlesToolbar.all" defaultMessage="All" />
+                    <Checkbox checked={values.length === 0} />
+                    <ListItemText>{allLabel}</ListItemText>
                 </MenuItem>
                 {options.map((option) => (
                     <MenuItem key={option.value} value={option.value}>
-                        {option.label}
+                        <Checkbox checked={values.includes(option.value)} />
+                        <ListItemText>{option.label}</ListItemText>
                     </MenuItem>
                 ))}
             </Select>
