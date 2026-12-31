@@ -1,0 +1,72 @@
+import { RequiredPermission } from "@dextinity/cms-api";
+import { Args, ArgsType, Field, ID, Mutation, Query, Resolver } from "@nestjs/graphql";
+import { Episode } from "@src/library/entities/episode.entity";
+import { ArrayMaxSize, IsUUID } from "class-validator";
+
+import { PlaybackProgressInput, RenewPlaybackInput, StartPlaybackInput } from "./dto/playback.input";
+import { PlayableItem, Playback } from "./dto/playback.object";
+import { PlaybackState } from "./entities/playback-state.entity";
+import { PlaybackService } from "./playback.service";
+import { PlaybackStateService } from "./playback-state.service";
+import { ViewerId } from "./viewer-id.decorator";
+
+const MAX_ITEMS = 2000;
+
+@ArgsType()
+class PlaybackStatesArgs {
+    @Field(() => [ID], { description: "IDs of movies and episodes" })
+    @IsUUID(undefined, { each: true })
+    @ArrayMaxSize(MAX_ITEMS)
+    itemIds: string[];
+}
+
+@Resolver()
+@RequiredPermission(["library"], { skipScopeCheck: true })
+export class PlaybackResolver {
+    constructor(
+        private readonly playbackService: PlaybackService,
+        private readonly playbackStateService: PlaybackStateService,
+    ) {}
+
+    @Query(() => PlayableItem, { nullable: true, description: "Movie or episode with this ID" })
+    async playableItem(@Args("id", { type: () => ID }) id: string): Promise<PlayableItem | null> {
+        return this.playbackService.findItem(id);
+    }
+
+    @Query(() => [PlaybackState], { description: "Contains only items that the current user has started" })
+    async playbackStates(@Args() { itemIds }: PlaybackStatesArgs, @ViewerId() viewerId: string): Promise<PlaybackState[]> {
+        return this.playbackStateService.find(viewerId, itemIds);
+    }
+
+    @Query(() => Episode, { nullable: true, description: "Episode with which the current user continues the series" })
+    async episodeToWatch(@Args("titleId", { type: () => ID }) titleId: string, @ViewerId() viewerId: string): Promise<Episode | null> {
+        return this.playbackStateService.findEpisodeToWatch(viewerId, titleId);
+    }
+
+    @Mutation(() => Playback, { description: "Decides how the device plays the movie or episode" })
+    async startPlayback(
+        @Args("input", { type: () => StartPlaybackInput }) input: StartPlaybackInput,
+        @ViewerId() viewerId: string,
+    ): Promise<Playback> {
+        return this.playbackService.start({ ...input, viewerId });
+    }
+
+    @Mutation(() => String, {
+        nullable: true,
+        description: "Returns the address to which the client sends a POST request. Its current URL then stays valid. Null if it has to start again.",
+    })
+    async renewPlayback(
+        @Args("input", { type: () => RenewPlaybackInput }) { token }: RenewPlaybackInput,
+        @ViewerId() viewerId: string,
+    ): Promise<string | null> {
+        return this.playbackService.renew(token, viewerId);
+    }
+
+    @Mutation(() => PlaybackState, { nullable: true, description: "Null if the movie or episode does not exist anymore" })
+    async reportPlaybackProgress(
+        @Args("input", { type: () => PlaybackProgressInput }) input: PlaybackProgressInput,
+        @ViewerId() viewerId: string,
+    ): Promise<PlaybackState | null> {
+        return this.playbackStateService.report(viewerId, input);
+    }
+}

@@ -63,6 +63,7 @@ export function createConfig(processEnv: NodeJS.ProcessEnv) {
         mediaService: {
             url: envVars.MEDIA_SERVICE_URL,
             token: envVars.MEDIA_SERVICE_TOKEN,
+            publicUrl: envVars.MEDIA_PUBLIC_URL,
         },
         library: {
             scanIntervalMinutes: envVars.LIBRARY_SCAN_INTERVAL_MINUTES,

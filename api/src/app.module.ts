@@ -39,6 +39,7 @@ import { DamFolder } from "./dam/entities/dam-folder.entity";
 import { LibraryModule } from "./library/library.module";
 import { MediaModule } from "./media/media.module";
 import { MenusModule } from "./menus/menus.module";
+import { PlaybackModule } from "./playback/playback.module";
 
 @Module({})
 export class AppModule {
@@ -130,6 +131,7 @@ export class AppModule {
                 LibraryModule,
                 MediaModule,
                 MenusModule,
+                PlaybackModule,
                 DependenciesModule,
                 ...(!config.debug
                     ? [

@@ -28,6 +28,11 @@ export class EpisodeResolver {
         return getName(language) || getName(Language.en) || null;
     }
 
+    @ResolveField(() => Season)
+    async season(@Parent() episode: Episode): Promise<Season> {
+        return episode.season.loadOrFail();
+    }
+
     @ResolveField(() => [MediaFile])
     async files(@Parent() episode: Episode): Promise<MediaFile[]> {
         return episode.files.loadItems();
