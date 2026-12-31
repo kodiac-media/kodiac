@@ -11,7 +11,12 @@ type AudioStream {
   channels: Int!
   codec: String!
   index: Int!
+
+  """Whether the track is played if users choose no other one"""
   isDefault: Boolean!
+
+  """Whether clients leave the track out of the selection"""
+  isHidden: Boolean!
 
   """Language code from the file, usually ISO 639-2"""
   language: String
@@ -663,6 +668,9 @@ type Mutation {
   """Loads the metadata again. Keeps manual changes."""
   refreshTitle(id: ID!): Title!
 
+  """Shows no subtitles by default"""
+  removeDefaultSubtitle(fileId: ID!): MediaFile!
+
   """
   Returns the address to which the client sends a POST request. Its current URL then stays valid. Null if it has to start again.
   """
@@ -677,6 +685,16 @@ type Mutation {
 
   """Starts a scan in the background"""
   scanLibrary(id: ID!): Library!
+
+  """
+  Plays or shows the audio or subtitle track by default. The file itself stays the same.
+  """
+  setDefaultTrack(fileId: ID!, index: Int!): MediaFile!
+
+  """
+  Hides the audio or subtitle track in clients. One audio track always stays.
+  """
+  setTrackHidden(fileId: ID!, index: Int!, isHidden: Boolean!): MediaFile!
 
   """Decides how the device plays the movie or episode"""
   startPlayback(input: StartPlaybackInput!): Playback!
@@ -1257,8 +1275,13 @@ input StringFilter {
 type SubtitleStream {
   codec: String!
   index: Int!
+
+  """Whether the track is shown if users choose no other one"""
   isDefault: Boolean!
   isForced: Boolean!
+
+  """Whether clients leave the track out of the selection"""
+  isHidden: Boolean!
 
   """Language code from the file, usually ISO 639-2"""
   language: String

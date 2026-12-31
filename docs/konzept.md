@@ -131,6 +131,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Die Titel einer Bibliothek gibt es als Tabelle und als Katalog mit derselben Suche und denselben Filtern. Sortiert wird nach dem Namen in der Sprache, die angezeigt wird.
 - Die Suche findet Titel über den deutschen, englischen und originalen Namen und den Namen aus dem Pfad. Akzente, Satzzeichen sowie Groß- und Kleinschreibung sind egal.
 - Die Seite eines Titels ist für Filme und Serien gleich aufgebaut: Banner mit Poster und Eckdaten, darunter Tabs für Dateien oder Folgen und für Details. Die Laufzeit im Kopf kommt von TMDB, die genaue steht bei jeder Datei.
+- Für jede Datei lassen sich im Admin die Standardspuren für Ton und Untertitel festlegen und Spuren im Player ausblenden. Das steht nur in Kodiac, die Datei bleibt unverändert. Verschobene Dateien behalten diese Einstellungen. Ändern sich die Spuren einer Datei, verfallen sie.
 - Scans laufen als Aufgabe regelmäßig und lassen sich im Admin starten.
 - Titel ohne Dateien werden beim Scan entfernt. Fehlt einer der Ordner oder ist er leer, bricht der Scan ab und alle Titel bleiben, weil dann vermutlich ein Laufwerk nicht eingehängt ist.
 - Verschobene Dateien behalten ihren Titel samt manuellen Änderungen und Wiedergabestand, solange Name und Jahr im Pfad gleich bleiben.
@@ -158,6 +159,8 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 Redirects und Dependencies-Modul bleiben, weil Seitenbaum und DAM in Dextinity sie voraussetzen.
 
 Das DAM enthält nur Bilder für die Site, z. B. Logo und Hero. Filmdateien und Poster liegen nicht im DAM.
+
+Offen: Das DAM soll komplett entfernt werden, weil es derzeit nicht gebraucht wird. Damit fallen auch Bilder, Videos und Datei-Downloads im Seitenbaukasten sowie das Vorschaubild für Links weg, und vorhandene Assets werden gelöscht.
 
 ## CI/CD
 

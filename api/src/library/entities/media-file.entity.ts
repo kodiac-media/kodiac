@@ -17,6 +17,7 @@ import { Field, Float, ID, ObjectType } from "@nestjs/graphql";
 import type { components } from "@src/media/media-service.generated";
 import { randomUUID } from "crypto";
 
+import type { TrackSettings } from "../media-file-tracks";
 import { Episode } from "./episode.entity";
 import { Library } from "./library.entity";
 import { MediaFileProblem } from "./library.enums";
@@ -29,7 +30,7 @@ type Schemas = components["schemas"];
 @ObjectType()
 @Unique({ properties: ["library", "path"] })
 export class MediaFile extends BaseEntity {
-    [OptionalProps]?: "detectedEpisodes" | "videoStreams" | "audioStreams" | "subtitleStreams" | "createdAt";
+    [OptionalProps]?: "detectedEpisodes" | "videoStreams" | "audioStreams" | "subtitleStreams" | "trackSettings" | "createdAt";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -89,6 +90,9 @@ export class MediaFile extends BaseEntity {
     @Property({ type: "json", columnType: "jsonb" })
     @Field(() => [SubtitleStream])
     subtitleStreams: Schemas["SubtitleStream"][] = [];
+
+    @Property({ type: "json", columnType: "jsonb" })
+    trackSettings: TrackSettings = {};
 
     @Property({ columnType: "timestamp with time zone" })
     @Field()
