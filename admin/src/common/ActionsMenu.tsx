@@ -1,4 +1,4 @@
-import { messages, Tooltip } from "@dextinity/admin";
+import { Button, messages, Tooltip } from "@dextinity/admin";
 import { Delete, MoreVertical } from "@dextinity/admin-icons";
 import { Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem } from "@mui/material";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -15,13 +15,15 @@ interface ActionsMenuProps {
     actions: MenuAction[];
     /** Always the last item, in red */
     onDelete?: () => void;
+    /** For the header of a page, where the three dots alone are easy to miss */
+    hasLabel?: boolean;
 }
 
 /** Add this to the root of a card, so that a right-click on it opens its `ActionsMenu`. Grid rows don't need it. */
 export const contextMenuArea = { "data-context-menu-area": true };
 const CONTEXT_MENU_AREA_SELECTOR = "[data-context-menu-area], .MuiDataGrid-row";
 
-export function ActionsMenu({ actions, onDelete }: ActionsMenuProps) {
+export function ActionsMenu({ actions, onDelete, hasLabel = false }: ActionsMenuProps) {
     const menuId = useId();
     const buttonRef = useRef<HTMLButtonElement>(null);
     const [open, setOpen] = useState(false);
@@ -46,23 +48,29 @@ export function ActionsMenu({ actions, onDelete }: ActionsMenuProps) {
         action();
     };
 
+    const buttonProps = {
+        "aria-haspopup": "menu",
+        "aria-controls": open ? menuId : undefined,
+        "aria-expanded": open || undefined,
+        onClick: () => {
+            setPointerPosition(undefined);
+            setOpen(true);
+        },
+    } as const;
+
     return (
         <>
-            <Tooltip title={label}>
-                <IconButton
-                    ref={buttonRef}
-                    aria-label={label}
-                    aria-haspopup="menu"
-                    aria-controls={open ? menuId : undefined}
-                    aria-expanded={open || undefined}
-                    onClick={() => {
-                        setPointerPosition(undefined);
-                        setOpen(true);
-                    }}
-                >
-                    <MoreVertical />
-                </IconButton>
-            </Tooltip>
+            {hasLabel ? (
+                <Button ref={buttonRef} aria-label={label} variant="textDark" responsive endIcon={<MoreVertical />} {...buttonProps}>
+                    {label}
+                </Button>
+            ) : (
+                <Tooltip title={label}>
+                    <IconButton ref={buttonRef} aria-label={label} {...buttonProps}>
+                        <MoreVertical />
+                    </IconButton>
+                </Tooltip>
+            )}
             <Menu
                 id={menuId}
                 open={open}

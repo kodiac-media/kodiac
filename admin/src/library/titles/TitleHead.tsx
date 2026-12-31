@@ -1,6 +1,7 @@
 import { gql } from "@apollo/client";
 import { Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
+import { ExpandableText } from "@src/common/ExpandableText";
 import { FormattedMessage } from "react-intl";
 
 import { Fact, Facts } from "../Facts";
@@ -72,9 +73,13 @@ export function TitleHead({ title, language }: TitleHeadProps) {
                             <Fact label={<FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />}>{episodeCount}</Fact>
                         )}
                     </Facts>
-                    <Typography color={overview ? undefined : "textSecondary"} sx={{ maxWidth: 760 }}>
-                        {overview || <FormattedMessage id="library.title.noOverview" defaultMessage="No description" />}
-                    </Typography>
+                    {overview ? (
+                        <ExpandableText key={overview}>{overview}</ExpandableText>
+                    ) : (
+                        <Typography color="textSecondary">
+                            <FormattedMessage id="library.title.noOverview" defaultMessage="No description" />
+                        </Typography>
+                    )}
                 </Texts>
             </Content>
         </Root>

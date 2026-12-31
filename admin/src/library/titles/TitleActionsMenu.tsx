@@ -6,11 +6,13 @@ interface TitleActionsMenuProps {
     onMatch: () => void;
     /** Without it, the metadata cannot be reloaded because its source is not set up */
     onRefresh?: () => void;
+    hasLabel?: boolean;
 }
 
-export function TitleActionsMenu({ onMatch, onRefresh }: TitleActionsMenuProps) {
+export function TitleActionsMenu({ onMatch, onRefresh, hasLabel }: TitleActionsMenuProps) {
     return (
         <ActionsMenu
+            hasLabel={hasLabel}
             actions={[
                 {
                     label: <FormattedMessage id="library.titleActions.match" defaultMessage="Reassign" />,

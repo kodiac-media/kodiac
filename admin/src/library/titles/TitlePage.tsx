@@ -97,7 +97,7 @@ export function TitlePage({ id }: { id: string }) {
                     title={fullName}
                     actions={
                         <>
-                            <TitleActionsMenu onMatch={() => setIsMatching(true)} onRefresh={refresh} />
+                            <TitleActionsMenu hasLabel onMatch={() => setIsMatching(true)} onRefresh={refresh} />
                             {isDetailsTab && <SaveBoundarySaveButton />}
                         </>
                     }
