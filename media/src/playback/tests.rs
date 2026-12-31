@@ -355,6 +355,32 @@ async fn converts_audio_without_gaps() {
 }
 
 #[tokio::test]
+async fn fills_long_gaps_in_the_audio() {
+    let server = Server::new();
+    // From 0.5 to 13 seconds and at the end
+    let gaps = r"noise=drop=between(pts*tb\,0.5\,13)+gt(pts*tb\,16)";
+    server.add_video("complete.mkv", &["-c:a", "ac3"]).await;
+    let [complete, video] = ["complete.mkv", "video.mkv"].map(|name| server.media.path().join(name).to_str().unwrap().to_owned());
+    run("ffmpeg", &["-v", "error", "-i", &complete, "-map", "0", "-c", "copy", "-bsf:a", gaps, &video], None).await;
+
+    for (mode, channels) in [(AudioMode::Stereo, 2), (AudioMode::Surround, 6)] {
+        for order in [ALL_SEGMENTS, [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]] {
+            let token = hls_token(&format!("{mode:?}{}", order[0]), "video.mkv", "h264", Some((1, mode)));
+            let (init, segments) = server.load(&token, &order).await;
+
+            let (_, times) = segment_times(&init, &segments);
+            assert!(times.windows(2).all(|pair| (pair[1] - pair[0] - 1024.0 / 48.0).abs() < 0.01), "{mode:?} {order:?}");
+            assert!(times[0] < 25.0 && *times.last().unwrap() > 19_950.0, "{mode:?} {order:?}");
+
+            let samples = decode_audio(&join(&init, &segments)).await;
+            let is_audible =
+                |second: usize| samples[second * 48_000 * channels..][..24_000 * channels].iter().any(|sample| sample.abs() > 0.05);
+            assert_eq!([0, 2, 10, 14, 18].map(is_audible), [true, false, false, true, false], "{mode:?} {order:?}");
+        }
+    }
+}
+
+#[tokio::test]
 async fn keeps_surround_sound() {
     let server = Server::new();
     server.add_video("video.mkv", &["-c:a", "ac3", "-ac", "6"]).await;
