@@ -576,10 +576,15 @@ type MetadataCandidate {
 type MetadataSettings {
   """The token itself cannot be read"""
   hasTmdbAccessToken: Boolean!
+
+  """Keep posters and backgrounds in the blob storage"""
+  storeImages: Boolean!
 }
 
 input MetadataSettingsInput {
-  """`null` removes the token"""
+  storeImages: Boolean!
+
+  """`null` removes the token, without a value it stays the same"""
   tmdbAccessToken: String
 }
 

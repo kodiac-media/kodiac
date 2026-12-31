@@ -11,4 +11,7 @@ export class Settings extends BaseEntity {
     // Must never be part of a response of the API
     @Property({ columnType: "text", nullable: true })
     tmdbAccessToken?: string | null;
+
+    @Property({ columnType: "boolean", default: true })
+    storeImages: boolean = true;
 }

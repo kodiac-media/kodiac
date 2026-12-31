@@ -20,6 +20,7 @@ import { pipeline } from "stream/promises";
 
 import { Title } from "./entities/title.entity";
 import { MetadataProvider } from "./metadata/metadata-provider";
+import { TitleImageStorageService } from "./title-image-storage.service";
 
 enum TitleImageType {
     poster = "poster",
@@ -41,6 +42,7 @@ export class TitleImagesController {
         private readonly entityManager: EntityManager,
         private readonly imgproxyService: ImgproxyService,
         private readonly metadataProvider: MetadataProvider,
+        private readonly titleImageStorageService: TitleImageStorageService,
     ) {}
 
     @Get("candidates/:file/:width")
@@ -54,7 +56,8 @@ export class TitleImagesController {
         if (!IMAGE_FILE.test(file)) {
             throw new NotFoundException();
         }
-        await this.sendImage(`/${file}`, TitleImageType.poster, width, accept, response);
+        // Not stored, because most candidates are not chosen
+        await this.sendImage(() => this.metadataProvider.getImageUrl(`/${file}`, TitleImageType.poster, width), width, accept, response);
     }
 
     @Get(":id/:type/:width")
@@ -70,24 +73,30 @@ export class TitleImagesController {
         if (!path) {
             throw new NotFoundException();
         }
-        await this.sendImage(path, type, width, accept, response);
+        await this.sendImage(() => this.titleImageStorageService.getImageUrl(path, type, width), width, accept, response);
     }
 
-    private async sendImage(path: string, type: TitleImageType, width: number, accept: string | undefined, response: Response): Promise<void> {
+    private async sendImage(
+        getImageUrl: () => string | Promise<string>,
+        width: number,
+        accept: string | undefined,
+        response: Response,
+    ): Promise<void> {
         if (!allowedWidths.includes(width)) {
             throw new NotFoundException();
         }
 
+        const imageUrl = await getImageUrl();
         const imgproxyPath = this.imgproxyService
             .builder()
             .resize(ResizingType.FIT, width)
             // Without it, imgproxy compresses AVIF much more
             .quality()
             .format(accept?.includes("image/avif") ? AVIF : Extension.WEBP)
-            .generateUrl(this.metadataProvider.getImageUrl(path, type, width));
+            .generateUrl(imageUrl);
         const image = await fetch(this.imgproxyService.getSignedUrl(imgproxyPath), { signal: AbortSignal.timeout(TIMEOUT_MS) });
         if (!image.ok || !image.body) {
-            this.logger.error(`imgproxy responded with ${image.status} for the ${type} ${path}`);
+            this.logger.error(`imgproxy responded with ${image.status} for ${imageUrl}`);
             throw new BadGatewayException();
         }
 
