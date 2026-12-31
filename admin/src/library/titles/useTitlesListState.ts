@@ -1,9 +1,9 @@
-import type { GQLMetadataStatus, GQLTitleSortField, GQLTitleType, GQLVideoQuality } from "@src/graphql.generated";
+import type { GQLGenre, GQLMetadataStatus, GQLTitleSortField, GQLTitleType, GQLVideoQuality } from "@src/graphql.generated";
 import { useHistory, useLocation } from "react-router-dom";
 
 export interface TitlesFilter {
     quality: GQLVideoQuality[];
-    genre: string[];
+    genre: GQLGenre[];
     metadataStatus: GQLMetadataStatus[];
     type: GQLTitleType[];
 }

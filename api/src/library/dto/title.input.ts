@@ -1,9 +1,9 @@
 import { IsNullable } from "@dextinity/cms-api";
-import { Field, InputType } from "@nestjs/graphql";
+import { Field, InputType, Int } from "@nestjs/graphql";
 import { Type } from "class-transformer";
-import { IsEnum, IsString, ValidateNested } from "class-validator";
+import { ArrayUnique, IsEnum, IsInt, IsString, Max, Min, ValidateNested } from "class-validator";
 
-import { Language } from "../entities/library.enums";
+import { Genre, Language } from "../entities/library.enums";
 
 @InputType()
 export class TitleTranslationInput {
@@ -28,4 +28,21 @@ export class TitleUpdateInput {
     @Type(() => TitleTranslationInput)
     @Field(() => [TitleTranslationInput])
     translations: TitleTranslationInput[];
+
+    @IsEnum(Genre, { each: true })
+    @ArrayUnique()
+    @Field(() => [Genre], { description: "Uses the genres from the metadata source if empty" })
+    genres: Genre[];
+
+    @IsNullable()
+    @IsInt()
+    @Min(1800)
+    @Max(2200)
+    @Field(() => Int, { nullable: true, description: "Uses the year from the metadata source if empty" })
+    year?: number | null;
+
+    @IsNullable()
+    @IsString()
+    @Field(() => String, { nullable: true, description: "Sorts by the name without article if empty" })
+    sortName?: string | null;
 }

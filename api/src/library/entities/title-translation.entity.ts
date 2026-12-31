@@ -9,7 +9,7 @@ import { Title } from "./title.entity";
 @ObjectType()
 @Unique({ properties: ["title", "language"] })
 export class TitleTranslation extends BaseEntity {
-    [OptionalProps]?: "genres" | "lockedFields";
+    [OptionalProps]?: "lockedFields";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -29,10 +29,6 @@ export class TitleTranslation extends BaseEntity {
     @Property({ columnType: "text", nullable: true })
     @Field(() => String, { nullable: true })
     overview?: string | null;
-
-    @Property({ type: "array", columnType: "text[]" })
-    @Field(() => [String])
-    genres: string[] = [];
 
     @Enum({ items: () => TranslatedField, array: true })
     @Field(() => [TranslatedField], { description: "Changed manually, therefore not overwritten by the metadata source" })

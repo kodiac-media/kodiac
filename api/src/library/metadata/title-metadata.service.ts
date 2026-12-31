@@ -4,7 +4,7 @@ import type { WriteTaskLog } from "@src/tasks/task-log";
 
 import { Episode } from "../entities/episode.entity";
 import { EpisodeTranslation } from "../entities/episode-translation.entity";
-import { Language, languages, MetadataStatus, TitleImageType, TitleType, TranslatedField } from "../entities/library.enums";
+import { Language, languages, MetadataStatus, TitleField, TitleImageType, TitleType, TranslatedField } from "../entities/library.enums";
 import { Season } from "../entities/season.entity";
 import { Title } from "../entities/title.entity";
 import { TitleTranslation } from "../entities/title-translation.entity";
@@ -121,18 +121,23 @@ export class TitleMetadataService {
             return;
         }
 
-        const { translations, posterPath, backdropPath, ...values } = metadata;
+        const { translations, genres, year, posterPath, backdropPath, ...values } = metadata;
         if (!title.lockedImages.includes(TitleImageType.poster)) {
             title.posterPath = posterPath;
         }
         if (!title.lockedImages.includes(TitleImageType.backdrop)) {
             title.backdropPath = backdropPath;
         }
-        em.assign(title, { ...values, year: values.year ?? title.detectedYear, metadataId, metadataStatus: MetadataStatus.matched });
+        if (!title.lockedFields.includes(TitleField.genres)) {
+            title.genres = genres;
+        }
+        if (!title.lockedFields.includes(TitleField.year)) {
+            title.year = year ?? title.detectedYear;
+        }
+        em.assign(title, { ...values, metadataId, metadataStatus: MetadataStatus.matched });
         for (const language of languages) {
             const translation = getOrCreateTranslation(em, title, language);
-            const { name, overview, genres } = translations[language];
-            translation.genres = genres;
+            const { name, overview } = translations[language];
             if (!translation.lockedFields.includes(TranslatedField.name)) {
                 translation.name = name;
             }
@@ -140,7 +145,6 @@ export class TitleMetadataService {
                 translation.overview = overview;
             }
         }
-        title.sortName = translations.en.name ?? metadata.originalName;
     }
 
     private getMetadata(type: TitleType, metadataId: string): Promise<TitleMetadata | null> {

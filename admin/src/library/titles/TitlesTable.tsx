@@ -11,6 +11,7 @@ import { dynamicRangeLabels } from "../dynamicRangeLabels";
 import { TitleType } from "../enums/TitleType";
 import { VideoQuality } from "../enums/VideoQuality";
 import { getLanguageName, normalizeLanguages } from "../streamLanguages";
+import { useGenreNames } from "../useGenreNames";
 import { TitleActionsMenu } from "./TitleActionsMenu";
 import { TitlePoster } from "./TitlePoster";
 import type { TitlesViewProps } from "./TitlesList";
@@ -23,7 +24,6 @@ const MAX_AUDIO_LANGUAGES = 3;
 
 export function TitlesTable({ libraryType, titles, loading, state, onChange, emptyState, onRefresh, onChangeImages, onMatch }: TitlesViewProps) {
     const intl = useIntl();
-    const { language } = useAdminLanguage();
     const stackSwitchApi = useStackSwitchApi();
     const columnState = usePersistentColumnState("TitlesTable");
 
@@ -48,11 +48,7 @@ export function TitlesTable({ libraryType, titles, loading, state, onChange, emp
                     <TwoLines
                         first={row.name}
                         second={
-                            hasMetadataProblem(row.metadataStatus) ? (
-                                <TitleStatusHint status={row.metadataStatus} />
-                            ) : (
-                                getGenres(row, language).join(", ")
-                            )
+                            hasMetadataProblem(row.metadataStatus) ? <TitleStatusHint status={row.metadataStatus} /> : <Genres genres={row.genres} />
                         }
                     />
                 ),
@@ -137,7 +133,7 @@ export function TitlesTable({ libraryType, titles, loading, state, onChange, emp
                 ),
             },
         ],
-        [intl, language, libraryType, onRefresh, onChangeImages, onMatch],
+        [intl, libraryType, onRefresh, onChangeImages, onMatch],
     );
 
     return (
@@ -160,10 +156,8 @@ export function TitlesTable({ libraryType, titles, loading, state, onChange, emp
     );
 }
 
-function getGenres({ translations }: GQLTitlesListItemFragment, language: string): string[] {
-    const getTranslated = (wanted: string) => translations.find((translation) => translation.language === wanted)?.genres ?? [];
-    const genres = getTranslated(language);
-    return genres.length > 0 ? genres : getTranslated("en");
+function Genres({ genres }: Pick<GQLTitlesListItemFragment, "genres">) {
+    return useGenreNames(genres).join(", ");
 }
 
 function AudioLanguages({ codes }: { codes: string[] }) {

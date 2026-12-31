@@ -1,5 +1,6 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
 import { AutocompleteField, FieldSet, FinalForm, Loading, LocalErrorScopeApolloContext } from "@dextinity/admin";
+import { InfoTooltip } from "@src/common/InfoTooltip";
 import { QueryError } from "@src/common/QueryError";
 import { useMemo } from "react";
 import { FormattedMessage } from "react-intl";
@@ -67,7 +68,17 @@ export function GeneralSettingsForm() {
             subscription={{}}
         >
             {() => (
-                <FieldSet initiallyExpanded title={<FormattedMessage id="settings.general.title" defaultMessage="General" />}>
+                <FieldSet
+                    initiallyExpanded
+                    title={
+                        <>
+                            <FormattedMessage id="settings.general.title" defaultMessage="General" />
+                            <InfoTooltip>
+                                <FormattedMessage id="settings.general.info" defaultMessage="The time zone applies to the schedules of all tasks." />
+                            </InfoTooltip>
+                        </>
+                    }
+                >
                     <AutocompleteField
                         required
                         disableClearable
@@ -75,9 +86,6 @@ export function GeneralSettingsForm() {
                         variant="horizontal"
                         name="timeZone"
                         label={<FormattedMessage id="settings.general.timeZone" defaultMessage="Time zone" />}
-                        helperText={
-                            <FormattedMessage id="settings.general.timeZone.helperText" defaultMessage="Applies to the schedules of all tasks." />
-                        }
                         options={timeZones}
                         getOptionLabel={({ name }: TimeZone) => name}
                         isOptionEqualToValue={(option: TimeZone, value: TimeZone) => option.name === value.name}

@@ -121,7 +121,7 @@ export function TitlePage({ id }: { id: string }) {
                         ) : (
                             <MetadataSourceMissingAlert sx={{ marginBottom: 4 }} />
                         ))}
-                    <TitleHead title={title} language={language} onChangeImages={() => setIsChangingImages(true)} />
+                    <TitleHead title={title} onChangeImages={() => setIsChangingImages(true)} />
                     <TabsArea>
                         <RouterTabs>
                             <RouterTab

@@ -318,7 +318,6 @@ export class LibraryScanService {
             detectedKey,
             detectedName: detected.title,
             detectedYear: detected.year,
-            sortName: detected.title,
             year: detected.year,
             metadataId,
         });

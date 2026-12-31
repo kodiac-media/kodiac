@@ -69,7 +69,10 @@ If you add a building block, add it here.
 
 - Group the fields in `FieldSet`s with a title. Leave a gap of `theme.spacing(4)` between them, they have none on their own.
 - Only Dextinity fields with `variant="horizontal" fullWidth`, also in dialogs. No `Box` for margins and no widths in pixels.
-- `helperText` explains a field. Warnings are an `Alert` at the top of the section. `placeholder` is only for examples.
+- Every `FieldSet` has an `InfoTooltip` after its title, in one to three short sentences: where the values come from, what a change causes. Everything that applies to several fields belongs there.
+- `helperText` only if the label is not enough, and only one short sentence, for example what a value looks like. If it depends on the value, show only the text for the current one. Never repeat the label or the `InfoTooltip`.
+- `NumberField` for numbers. It adds a thousands separator, so a year is a `TextField` that only accepts digits, as in `TitleForm`.
+- Warnings are an `Alert` at the top of the section. `placeholder` is only for examples.
 - Labels have no colon, no "(optional)" and no "Is …". Labels of switches are statements ("Allow transcoding"), not "Enabled" or "Disabled".
 - `Switch` if it changes the form, otherwise `Checkbox`.
 - `SecretField` for secrets. It shows a saved secret as dots.

@@ -6,13 +6,16 @@ import DataLoader from "dataloader";
 import { type TitleSort, TitleSortField } from "./dto/title.sort";
 import type { TitleFileSummary } from "./dto/title-file-summary.object";
 import type { TitlesArgs } from "./dto/titles.args";
-import type { Language } from "./entities/library.enums";
+import { type Genre, Language } from "./entities/library.enums";
 import { DynamicRange } from "./entities/media-streams.object";
 import { Title } from "./entities/title.entity";
 import { TitleService } from "./title.service";
 import { videoQualities, videoQualityRankSql } from "./video-quality";
 
 const dynamicRange = `"videoStreams"->0->>'dynamicRange'`;
+
+// Titles are sorted without them
+const articles: Record<Language, string> = { de: "der|die|das|ein|eine", en: "the|a|an" };
 
 interface FileSummaryRow {
     title: string;
@@ -52,21 +55,17 @@ export class TitleListService {
             conditions.push({ [bestQuality]: { $in: wantedQualities.map((quality) => videoQualities.indexOf(quality)) } });
         }
         if (genres) {
-            conditions.push({ translations: { $some: { genres: { $overlap: genres } } } });
+            conditions.push({ genres: { $overlap: genres } });
         }
         // Titles of the same scan can have the same values, and pages need a fixed order
         const orderBy = [...sort.flatMap((item) => getOrderBy(item, language)), { id: "asc" as const }];
         return this.entityManager.findAndCount(Title, { $and: conditions }, { offset, limit, orderBy });
     }
 
-    async getGenres(libraryId: string, language: Language): Promise<string[]> {
-        const rows = await this.entityManager.execute<{ genre: string }[]>(
-            `select "genre" from (
-                select distinct unnest("genres") as "genre" from "TitleTranslation"
-                join "Title" on "Title"."id" = "TitleTranslation"."title"
-                where "Title"."library" = ? and "TitleTranslation"."language" = ?
-            ) as "genres" order by "genre" collate "und-x-icu"`,
-            [libraryId, language],
+    async getGenres(libraryId: string): Promise<Genre[]> {
+        const rows = await this.entityManager.execute<{ genre: Genre }[]>(
+            `select distinct unnest("genres") as "genre" from "Title" where "library" = ? order by "genre"`,
+            [libraryId],
         );
         return rows.map(({ genre }) => genre);
     }
@@ -118,9 +117,14 @@ export class TitleListService {
 function getOrderBy({ field, direction }: TitleSort, language: Language): QueryOrderMap<Title> | QueryOrderMap<Title>[] {
     const nullsLast = direction === SortDirection.DESC ? "desc nulls last" : "asc nulls last";
     if (field === TitleSortField.sortName) {
-        const getName = (alias: string) => `(select nullif("name", '') from "TitleTranslation" where "title" = ${alias}."id" and "language" = ?)`;
+        const getName = (alias: string, wanted: Language) =>
+            `(select nullif(regexp_replace("name", '^(${articles[wanted]})\\s+', '', 'i'), '')
+            from "TitleTranslation" where "title" = ${alias}."id" and "language" = '${wanted}')`;
         // The same order of languages as in the field `name`
-        const name = raw((alias) => `coalesce(${getName(alias)}, ${getName(alias)}, ${alias}."sortName") collate "und-x-icu"`, [language, "en"]);
+        const name = raw(
+            (alias) =>
+                `coalesce(${alias}."sortName", ${getName(alias, language)}, ${getName(alias, Language.en)}, ${alias}."originalName", ${alias}."detectedName") collate "und-x-icu"`,
+        );
         return { [name]: nullsLast };
     }
     if (field === TitleSortField.size) {

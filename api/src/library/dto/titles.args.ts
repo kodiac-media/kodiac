@@ -3,7 +3,7 @@ import { ArgsType, Field } from "@nestjs/graphql";
 import { Type } from "class-transformer";
 import { IsEnum, IsOptional, IsString, ValidateNested } from "class-validator";
 
-import { Language } from "../entities/library.enums";
+import { Genre, Language } from "../entities/library.enums";
 import { TitleFilter } from "./title.filter";
 import { TitleSort, TitleSortField } from "./title.sort";
 import { VideoQuality } from "./title-file-summary.object";
@@ -26,10 +26,10 @@ export class TitlesArgs extends OffsetBasedPaginationArgs {
     @IsEnum(VideoQuality, { each: true })
     qualities?: VideoQuality[];
 
-    @Field(() => [String], { nullable: true, description: "Names in any language. The title has at least one of these genres." })
+    @Field(() => [Genre], { nullable: true, description: "The title has at least one of these genres" })
     @IsOptional()
-    @IsString({ each: true })
-    genres?: string[];
+    @IsEnum(Genre, { each: true })
+    genres?: Genre[];
 
     @Field(() => Language, { defaultValue: Language.en, description: "Used to sort by name" })
     @IsEnum(Language)

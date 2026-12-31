@@ -30,7 +30,7 @@ const titlesListQuery = gql`
         $search: String
         $filter: TitleFilter
         $qualities: [VideoQuality!]
-        $genres: [String!]
+        $genres: [Genre!]
         $language: Language!
     ) {
         isMetadataSourceConfigured
@@ -60,11 +60,7 @@ const titlesListQuery = gql`
         createdAt
         smallPosterUrl: posterUrl(width: 96)
         posterUrl(width: 320)
-        translations {
-            id
-            language
-            genres
-        }
+        genres
         episodeCount
         fileSummary {
             count

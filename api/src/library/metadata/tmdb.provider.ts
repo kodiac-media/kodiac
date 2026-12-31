@@ -4,7 +4,7 @@ import { CONFIG } from "@src/config/config.module";
 import { SettingsService } from "@src/settings/settings.service";
 import { setTimeout as sleep } from "timers/promises";
 
-import { Language, languages } from "../entities/library.enums";
+import { Genre, Language, languages } from "../entities/library.enums";
 import {
     type MetadataCandidate,
     MetadataProvider,
@@ -22,6 +22,37 @@ const DEFAULT_RETRY_SECONDS = 2;
 const locales: Record<Language, string> = { de: "de-DE", en: "en-US" };
 // The widths that TMDB offers besides the original
 const imageWidths = { poster: [92, 154, 185, 342, 500, 780], backdrop: [300, 780, 1280] };
+
+// By ID in TMDB. Leaves out "TV movie", because it says nothing about the content.
+const genresById: Record<number, Genre[] | undefined> = {
+    28: [Genre.action],
+    12: [Genre.adventure],
+    16: [Genre.animation],
+    35: [Genre.comedy],
+    80: [Genre.crime],
+    99: [Genre.documentary],
+    18: [Genre.drama],
+    10751: [Genre.family],
+    14: [Genre.fantasy],
+    36: [Genre.history],
+    27: [Genre.horror],
+    10402: [Genre.music],
+    9648: [Genre.mystery],
+    10749: [Genre.romance],
+    878: [Genre.scienceFiction],
+    53: [Genre.thriller],
+    10752: [Genre.war],
+    37: [Genre.western],
+    // Only for series
+    10759: [Genre.action, Genre.adventure],
+    10762: [Genre.kids],
+    10763: [Genre.news],
+    10764: [Genre.reality],
+    10765: [Genre.scienceFiction, Genre.fantasy],
+    10766: [Genre.soap],
+    10767: [Genre.talk],
+    10768: [Genre.war],
+};
 
 // TMDB returns names like `Folge 5` for episodes without a translated name
 const PLACEHOLDER_EPISODE_NAME = /^(episode|folge) \d+$/i;
@@ -45,7 +76,7 @@ interface TmdbTitle extends TmdbSearchResult {
     episode_run_time?: number[];
     poster_path: string | null;
     backdrop_path: string | null;
-    genres: { name: string }[];
+    genres: { id: number }[];
     seasons?: { season_number: number; episode_count: number }[];
 }
 
@@ -172,6 +203,7 @@ export class TmdbProvider extends MetadataProvider {
         return {
             originalName,
             year: parseYear(title.release_date ?? title.first_air_date),
+            genres: [...new Set(title.genres.flatMap(({ id }) => genresById[id] ?? []))],
             runtimeMinutes: title.runtime || title.episode_run_time?.[0] || null,
             posterPath: title.poster_path,
             backdropPath: title.backdrop_path,
@@ -179,11 +211,11 @@ export class TmdbProvider extends MetadataProvider {
                 .filter(({ season_number }) => season_number > 0)
                 .map(({ season_number, episode_count }) => ({ season: season_number, episodes: episode_count })),
             translations: mapLanguages((language) => {
-                const { title: movieName, name: seriesName, overview, genres } = localized[language];
+                const { title: movieName, name: seriesName, overview } = localized[language];
                 const name = movieName ?? seriesName;
                 // Without a translation, TMDB returns the original name, for example in Japanese characters
                 const isTranslated = name !== originalName || title.original_language === language || LATIN_TEXT.test(originalName);
-                return { name: (isTranslated && name) || null, overview: overview || null, genres: genres.map((genre) => genre.name) };
+                return { name: (isTranslated && name) || null, overview: overview || null };
             }),
         };
     }

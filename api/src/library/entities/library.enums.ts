@@ -54,6 +54,39 @@ export enum Language {
 registerEnumType(Language, { name: "Language" });
 export const languages = Object.values(Language);
 
+export enum Genre {
+    action = "action",
+    adventure = "adventure",
+    animation = "animation",
+    comedy = "comedy",
+    crime = "crime",
+    documentary = "documentary",
+    drama = "drama",
+    family = "family",
+    fantasy = "fantasy",
+    history = "history",
+    horror = "horror",
+    kids = "kids",
+    music = "music",
+    mystery = "mystery",
+    news = "news",
+    reality = "reality",
+    romance = "romance",
+    scienceFiction = "scienceFiction",
+    soap = "soap",
+    talk = "talk",
+    thriller = "thriller",
+    war = "war",
+    western = "western",
+}
+registerEnumType(Genre, { name: "Genre" });
+
+export enum TitleField {
+    genres = "genres",
+    year = "year",
+}
+registerEnumType(TitleField, { name: "TitleField" });
+
 export enum TranslatedField {
     name = "name",
     overview = "overview",
