@@ -32,7 +32,10 @@ const EXIT_TIMEOUT: Duration = Duration::from_secs(10);
 const TOLERANCE: i64 = 5 * TICKS_PER_SECOND / 1000;
 
 const AUDIO_SAMPLE_RATE: i64 = 48_000;
-const AAC_FRAME_SIZE: i64 = 1024;
+const AAC_FRAME_SIZE: u32 = 1024;
+/// AAC frames without sound: one element per channel or pair of channels, each without any frequency bands
+const SILENT_STEREO_FRAME: &[u8] = &[0x21, 0, 0, 0, 0, 0x1C];
+const SILENT_SURROUND_FRAME: &[u8] = &[0, 0, 0, 0x01, 0x08, 0, 0, 0, 0, 0x23, 0, 0, 0, 0, 0x0C, 0, 0, 0, 0xE0];
 /// ffmpeg starts earlier than necessary, because decoders and encoders need some audio before their output is right.
 const LEAD_TIME: f64 = 0.5;
 const AUDIO_LEAD_TIME: f64 = 0.25;
@@ -67,6 +70,7 @@ pub struct Remuxer {
     errors: JoinHandle<String>,
     plan: Arc<Plan>,
     first_segment: usize,
+    silent_frame: Option<Bytes>,
     file_type: Bytes,
     segmenter: Option<Segmenter>,
     pending_moof: Option<Bytes>,
@@ -101,6 +105,7 @@ impl Remuxer {
             errors,
             plan,
             first_segment,
+            silent_frame: source.selection.audio.as_ref().and_then(|audio| silent_frame(audio.mode)),
             file_type: Bytes::new(),
             segmenter: None,
             pending_moof: None,
@@ -122,7 +127,8 @@ impl Remuxer {
             match &kind {
                 b"ftyp" => self.file_type = data,
                 b"moov" => {
-                    self.segmenter = Some(Segmenter::new(self.plan.clone(), mp4::read_tracks(&data)?, self.first_segment)?);
+                    let tracks = mp4::read_tracks(&data)?;
+                    self.segmenter = Some(Segmenter::new(self.plan.clone(), tracks, self.first_segment, self.silent_frame.clone())?);
                     return Ok(Some(Output::Init([&self.file_type, &data].map(Bytes::as_ref).concat().into())));
                 }
                 b"moof" => self.pending_moof = Some(data),
@@ -187,12 +193,22 @@ fn arguments(Source { file, selection }: &Source, plan: &Plan, first_segment: us
 /// position no matter where ffmpeg starts, and segments of different ffmpeg processes fit together without a click.
 fn audio_filter(downmix: &str, channel_layout: &str, start: f64) -> String {
     let start = from_seconds((start - AUDIO_LEAD_TIME).max(0.0)) * AUDIO_SAMPLE_RATE / TICKS_PER_SECOND;
-    let first_sample = start / AAC_FRAME_SIZE * AAC_FRAME_SIZE;
+    let frame_size = i64::from(AAC_FRAME_SIZE);
+    let first_sample = start / frame_size * frame_size;
     format!(
         "{downmix}aresample={AUDIO_SAMPLE_RATE}:{SURROUND_DOWNMIX},\
          aformat=sample_fmts=fltp:sample_rates={AUDIO_SAMPLE_RATE}:channel_layouts={channel_layout},\
          aresample=async=1:first_pts={first_sample}"
     )
+}
+
+/// Copied audio can have any format, so there is no silence for it.
+fn silent_frame(mode: AudioMode) -> Option<Bytes> {
+    match mode {
+        AudioMode::Copy => None,
+        AudioMode::Stereo => Some(Bytes::from_static(SILENT_STEREO_FRAME)),
+        AudioMode::Surround => Some(Bytes::from_static(SILENT_SURROUND_FRAME)),
+    }
 }
 
 /// Assigns the samples to segments. The result only depends on the timestamps, not on the start of ffmpeg.
@@ -203,13 +219,14 @@ struct Segmenter {
     /// Segments with video, beginning with `next`. Empty until the first keyframe of that segment.
     video: VecDeque<Vec<Sample>>,
     audio: VecDeque<Sample>,
+    silent_frame: Option<Bytes>,
     is_finished: bool,
 }
 
 impl Segmenter {
-    fn new(plan: Arc<Plan>, tracks: Tracks, first_segment: usize) -> anyhow::Result<Self> {
+    fn new(plan: Arc<Plan>, tracks: Tracks, first_segment: usize, silent_frame: Option<Bytes>) -> anyhow::Result<Self> {
         ensure!(i64::from(tracks.video.timescale) == TICKS_PER_SECOND, "Unexpected time scale");
-        Ok(Self { plan, tracks, next: first_segment, video: VecDeque::new(), audio: VecDeque::new(), is_finished: false })
+        Ok(Self { plan, tracks, next: first_segment, video: VecDeque::new(), audio: VecDeque::new(), silent_frame, is_finished: false })
     }
 
     fn push(&mut self, mut sample: Sample) {
@@ -249,7 +266,8 @@ impl Segmenter {
                 (Some(track), Some(last)) => Self::audio_ticks(track, last) >= end,
                 (Some(_), None) => false,
             };
-            // Without audio for a whole segment, the audio has a gap or is shorter than the video
+            // Without audio for a whole segment, the audio has a gap or is shorter than the video. ffmpeg only fills the gap
+            // once it reaches the end of it, which can be minutes later.
             let is_complete = end < i64::MAX && self.video.len() > 1 && (has_audio || self.video.len() > 2);
             if !is_complete {
                 return None;
@@ -260,6 +278,7 @@ impl Segmenter {
         let video = self.video.pop_front().filter(|samples| !samples.is_empty());
         tracks.extend(video.map(|samples| video_track(self.tracks.video, samples, end)));
         if let Some(track) = self.tracks.audio {
+            self.fill_with_silence(track);
             let count = self.audio.iter().take_while(|sample| Self::audio_ticks(track, sample) < end).count();
             let samples: Vec<_> = self.audio.drain(..count).collect();
             tracks.extend((!samples.is_empty()).then(|| audio_track(track, samples)));
@@ -267,6 +286,33 @@ impl Segmenter {
         let index = self.next;
         self.next += 1;
         Some(Segment { index, tracks })
+    }
+
+    /// Adds the missing audio of the next segment, because Chrome stops at gaps.
+    fn fill_with_silence(&mut self, track: Track) {
+        let Some(silent_frame) = &self.silent_frame else { return };
+        let frame_size = i64::from(AAC_FRAME_SIZE);
+        let to_samples = |ticks| rescale(ticks, TICKS_PER_SECOND, track.timescale.into());
+        let end = to_samples(self.plan.start(self.next + 1));
+        let mut pts = self.audio.back().map_or_else(
+            || {
+                // All frames start at a multiple of the frame size in the file, see `audio_filter`
+                let origin = to_samples(self.plan.origin);
+                let start = -to_samples(-self.plan.start(self.next));
+                -(-(start + origin)).div_euclid(frame_size) * frame_size - origin
+            },
+            |last| last.pts + frame_size,
+        );
+        while pts < end {
+            self.audio.push_back(Sample {
+                track_id: track.id,
+                pts,
+                duration: AAC_FRAME_SIZE,
+                is_keyframe: true,
+                data: silent_frame.clone(),
+            });
+            pts += frame_size;
+        }
     }
 
     fn audio_ticks(track: Track, sample: &Sample) -> i64 {
