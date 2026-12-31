@@ -34,16 +34,7 @@ export const createTheme = (muiLocale: object[]) =>
                 listItem: { fontFamily, fontSize: 15, lineHeight: 1.55, fontWeight: 400 },
             },
             components: {
-                MuiButton: {
-                    styleOverrides: {
-                        root: { fontSize: 14, fontWeight: 600 },
-                        containedPrimary: {
-                            backgroundColor: "#00F562",
-                            "&:hover": { backgroundColor: "#00D956" },
-                            "&:focus": { backgroundColor: "#00F562" },
-                        },
-                    },
-                },
+                MuiButton: { styleOverrides: { root: { fontSize: 14, fontWeight: 600 } } },
                 // Browsers don't inherit the font in buttons, for example in the title of a field set
                 MuiButtonBase: { styleOverrides: { root: { fontFamily } } },
                 MuiChip: { styleOverrides: { root: { borderRadius: 12 }, label: { fontWeight: 600 } } },

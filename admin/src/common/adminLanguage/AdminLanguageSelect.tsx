@@ -1,7 +1,7 @@
 import { AppHeaderDropdown } from "@dextinity/admin";
 import { Check, Translate } from "@dextinity/admin-icons";
 import { ListItemText, MenuItem, MenuList } from "@mui/material";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useIntl } from "react-intl";
 
 interface AdminLanguageSelectProps<Language extends string> {
@@ -13,17 +13,11 @@ interface AdminLanguageSelectProps<Language extends string> {
 export function AdminLanguageSelect<Language extends string>({ languages, value, onChange }: AdminLanguageSelectProps<Language>) {
     const intl = useIntl();
     const [open, setOpen] = useState(false);
-    const buttonRef = useRef<HTMLButtonElement>(null);
-    const [menuWidth, setMenuWidth] = useState<number>();
 
     return (
         <AppHeaderDropdown
             open={open}
-            onOpenChange={(open) => {
-                // The width of the button depends on the language and the screen
-                setMenuWidth(buttonRef.current?.offsetWidth);
-                setOpen(open);
-            }}
+            onOpenChange={setOpen}
             startIcon={<Translate />}
             buttonChildren={getNativeLanguageName(value)}
             aria-haspopup="listbox"
@@ -38,10 +32,8 @@ export function AdminLanguageSelect<Language extends string>({ languages, value,
                 button: {
                     slotProps: {
                         root: {
-                            ref: buttonRef,
                             sx: {
                                 width: "100%",
-                                backgroundColor: open ? "grey.A200" : undefined,
                                 // The header buttons of Dextinity don't show the keyboard focus
                                 "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: "-2px" },
                             },
@@ -54,10 +46,6 @@ export function AdminLanguageSelect<Language extends string>({ languages, value,
                 popover: {
                     anchorOrigin: { vertical: "bottom", horizontal: "left" },
                     transformOrigin: { vertical: "top", horizontal: "left" },
-                    // The menu continues the header, so it is dark as well
-                    slotProps: {
-                        paper: { sx: { minWidth: menuWidth, backgroundColor: "grey.A200", color: "common.white", borderRadius: "0 0 4px 4px" } },
-                    },
                 },
             }}
         >
@@ -86,18 +74,9 @@ export function AdminLanguageSelect<Language extends string>({ languages, value,
                                 setOpen(false);
                                 onChange(language);
                             }}
-                            sx={{
-                                // Same spacing as the header button, so the names are below each other
-                                gap: 2,
-                                minHeight: 44,
-                                paddingX: { xs: 2, md: 4 },
-                                "&&": { backgroundColor: "transparent", color: "inherit" },
-                                "&&:hover": { backgroundColor: "rgba(255, 255, 255, 0.08)" },
-                                "&&.Mui-focusVisible": { backgroundColor: "rgba(255, 255, 255, 0.16)" },
-                            }}
                         >
-                            <Check sx={{ color: "primary.main", visibility: isSelected ? "visible" : "hidden" }} />
-                            <ListItemText primary={getNativeLanguageName(language)} slotProps={{ primary: { variant: "body1" } }} />
+                            <ListItemText primary={getNativeLanguageName(language)} />
+                            {isSelected && <Check color="primary" />}
                         </MenuItem>
                     );
                 })}
