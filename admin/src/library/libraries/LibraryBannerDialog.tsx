@@ -1,5 +1,6 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
-import { Dialog, Loading } from "@dextinity/admin";
+import { Dialog, Loading, Tooltip } from "@dextinity/admin";
+import { Check } from "@dextinity/admin-icons";
 import { ButtonBase, DialogContent, InputBase, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
@@ -115,29 +116,26 @@ function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelec
             <Options>
                 {!search && (
                     <Option disabled={isSaving} aria-pressed={!library.hasChosenBanner} onClick={() => select(null)}>
-                        <Automatic>
-                            <Typography variant="subtitle2">
-                                <FormattedMessage id="library.bannerDialog.automatic" defaultMessage="Automatic" />
-                            </Typography>
-                            <Typography variant="body2" color="textSecondary">
-                                <FormattedMessage id="library.bannerDialog.automatic.description" defaultMessage="Always the last added title" />
-                            </Typography>
-                        </Automatic>
+                        <Typography variant="subtitle2">
+                            <FormattedMessage id="library.bannerDialog.automatic" defaultMessage="Automatic" />
+                        </Typography>
+                        <Typography variant="body2" color="textSecondary">
+                            <FormattedMessage id="library.bannerDialog.automatic.description" defaultMessage="Always the last added title" />
+                        </Typography>
+                        {!library.hasChosenBanner && <SelectedIcon />}
                     </Option>
                 )}
-                {library.bannerTitles.map(({ id, name, backdropUrl }) => (
-                    <Option
-                        key={id}
-                        disabled={isSaving}
-                        aria-pressed={library.hasChosenBanner && library.bannerTitle?.id === id}
-                        onClick={() => select(id)}
-                    >
-                        <Backdrop src={backdropUrl ?? undefined} alt="" loading="lazy" />
-                        <Typography variant="body2" noWrap>
-                            {name}
-                        </Typography>
-                    </Option>
-                ))}
+                {library.bannerTitles.map(({ id, name, backdropUrl }) => {
+                    const isSelected = library.hasChosenBanner && library.bannerTitle?.id === id;
+                    return (
+                        <Tooltip key={id} title={name}>
+                            <Option disabled={isSaving} aria-pressed={isSelected} onClick={() => select(id)}>
+                                <Backdrop src={backdropUrl ?? undefined} alt={name} loading="lazy" />
+                                {isSelected && <SelectedIcon />}
+                            </Option>
+                        </Tooltip>
+                    );
+                })}
             </Options>
             {library.bannerTitles.length === 0 && (
                 <Typography color="textSecondary">
@@ -155,32 +153,33 @@ const Options = styled("div")(({ theme }) => ({
 }));
 
 const Option = styled(ButtonBase)(({ theme }) => ({
-    display: "flex",
+    position: "relative",
     flexDirection: "column",
-    alignItems: "stretch",
-    justifyContent: "flex-start",
-    gap: theme.spacing(1),
-    minWidth: 0,
-    textAlign: "left",
-    "& > :first-of-type": { borderRadius: 2, outlineOffset: 2 },
-    "&:hover > :first-of-type, &:focus-visible > :first-of-type": { outline: `2px solid ${theme.palette.grey[300]}` },
-    "&[aria-pressed=true] > :first-of-type": { outline: `3px solid ${theme.palette.primary.main}` },
-}));
-
-const Backdrop = styled("img")(({ theme }) => ({
-    width: "100%",
-    aspectRatio: "16 / 9",
-    objectFit: "cover",
-    backgroundColor: theme.palette.grey[100],
-}));
-
-const Automatic = styled("div")(({ theme }) => ({
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
     padding: theme.spacing(2),
     aspectRatio: "16 / 9",
+    borderRadius: 4,
     backgroundColor: theme.palette.common.white,
-    textAlign: "center",
+    outline: "2px solid transparent",
+    outlineOffset: 2,
+    "&:hover, &:focus-visible": { outlineColor: theme.palette.grey[300] },
+    "&[aria-pressed=true]": { outlineColor: theme.palette.primary.main },
+}));
+
+const Backdrop = styled("img")({
+    position: "absolute",
+    width: "100%",
+    height: "100%",
+    borderRadius: "inherit",
+    objectFit: "cover",
+});
+
+const SelectedIcon = styled(Check)(({ theme }) => ({
+    position: "absolute",
+    top: theme.spacing(2),
+    right: theme.spacing(2),
+    padding: 4,
+    borderRadius: "50%",
+    backgroundColor: theme.palette.primary.main,
+    color: theme.palette.primary.contrastText,
+    fontSize: 24,
 }));
