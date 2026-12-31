@@ -334,8 +334,30 @@ type Episode {
   """Falls back to English"""
   name(language: Language! = en): String
   number: Int!
+
+  """Falls back to English"""
+  overview(language: Language! = en): String
   runtimeMinutes: Int
   season: Season!
+
+  """Image of a scene"""
+  stillUrl(width: Int!): String
+  translations: [EpisodeTranslation!]!
+  updatedAt: DateTime!
+}
+
+type EpisodeTranslation {
+  id: ID!
+  language: Language!
+
+  """Changed manually, therefore not overwritten by the metadata source"""
+  lockedFields: [TranslatedField!]!
+  name: String
+  overview: String
+}
+
+input EpisodeUpdateInput {
+  translations: [TranslationInput!]!
 }
 
 input FileFilterInput {
@@ -738,6 +760,7 @@ type Mutation {
   updateDamFolder(id: ID!, input: UpdateDamFolderInput!): DamFolder!
   updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
   updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput! = {}): DamSettings!
+  updateEpisode(id: ID!, input: EpisodeUpdateInput!): Episode!
   updateGeneralSettings(input: GeneralSettingsInput!): GeneralSettings!
 
   """Starts a scan if the type or folders change"""
@@ -1092,6 +1115,7 @@ type Query {
   damMediaAlternative(id: ID!): DamMediaAlternative!
   damMediaAlternatives(alternative: ID, for: ID, limit: Int! = 25, offset: Int! = 0, search: String, sort: [DamMediaAlternativeSort!], type: DamMediaAlternativeType): PaginatedDamMediaAlternatives!
   damSettings(scope: DamScopeInput! = {}): DamSettings
+  episode(id: ID!): Episode!
 
   """Episode with which the current user continues the series"""
   episodeToWatch(titleId: ID!): Episode
@@ -1270,6 +1294,7 @@ type Season {
 
   """0 for specials"""
   number: Int!
+  title: Title!
 }
 
 """Seo root block data"""
@@ -1605,16 +1630,6 @@ type TitleTranslation {
   overview: String
 }
 
-input TitleTranslationInput {
-  language: Language!
-
-  """Uses the name from the metadata source if empty"""
-  name: String
-
-  """Uses the overview from the metadata source if empty"""
-  overview: String
-}
-
 enum TitleType {
   movie
   series
@@ -1632,7 +1647,7 @@ input TitleUpdateInput {
 
   """Sorts by the name without article if empty"""
   sortName: String
-  translations: [TitleTranslationInput!]!
+  translations: [TranslationInput!]!
 
   """Uses the year from the metadata source if empty"""
   year: Int
@@ -1641,6 +1656,16 @@ input TitleUpdateInput {
 enum TranslatedField {
   name
   overview
+}
+
+input TranslationInput {
+  language: Language!
+
+  """Uses the name from the metadata source if empty"""
+  name: String
+
+  """Uses the overview from the metadata source if empty"""
+  overview: String
 }
 
 input UpdateDamFileInput {

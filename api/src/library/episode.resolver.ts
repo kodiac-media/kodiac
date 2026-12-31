@@ -1,0 +1,97 @@
+import { AffectedEntity, RequiredPermission } from "@dextinity/cms-api";
+import { EntityManager } from "@mikro-orm/postgresql";
+import { Inject } from "@nestjs/common";
+import { Args, ID, Int, Mutation, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
+import { Config } from "@src/config/config";
+import { CONFIG } from "@src/config/config.module";
+
+import { EpisodeUpdateInput } from "./dto/episode.input";
+import { Episode } from "./entities/episode.entity";
+import { EpisodeTranslation } from "./entities/episode-translation.entity";
+import { Language, TranslatedField } from "./entities/library.enums";
+import { MediaFile } from "./entities/media-file.entity";
+import { Season } from "./entities/season.entity";
+import { getImageUrl } from "./get-image-url";
+import { getOrCreateEpisodeTranslation, TitleMetadataService } from "./metadata/title-metadata.service";
+import { updateTranslations } from "./update-translations";
+
+@Resolver(() => Episode)
+@RequiredPermission(["library"], { skipScopeCheck: true })
+export class EpisodeResolver {
+    constructor(
+        @Inject(CONFIG) private readonly config: Config,
+        private readonly entityManager: EntityManager,
+        private readonly titleMetadataService: TitleMetadataService,
+    ) {}
+
+    @Query(() => Episode)
+    @AffectedEntity(Episode)
+    async episode(@Args("id", { type: () => ID }) id: string): Promise<Episode> {
+        return this.entityManager.findOneOrFail(Episode, id);
+    }
+
+    @Mutation(() => Episode)
+    @AffectedEntity(Episode)
+    async updateEpisode(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("input", { type: () => EpisodeUpdateInput }) { translations }: EpisodeUpdateInput,
+    ): Promise<Episode> {
+        const episode = await this.entityManager.findOneOrFail(Episode, id, { populate: ["translations", "season"] });
+        const hasUnlockedFields = updateTranslations(
+            (language) => getOrCreateEpisodeTranslation(this.entityManager, episode, language),
+            translations,
+        );
+        // Changed translations alone would not update it
+        episode.updatedAt = new Date();
+        await this.entityManager.flush();
+        if (!hasUnlockedFields) {
+            return episode;
+        }
+        await this.titleMetadataService.refresh(episode.season.$.title.id, { loadMetadata: true });
+        // The metadata service changes the episode with its own entity manager
+        this.entityManager.clear();
+        return this.entityManager.findOneOrFail(Episode, id);
+    }
+
+    @ResolveField(() => String, { nullable: true, description: "Falls back to English" })
+    async name(
+        @Parent() episode: Episode,
+        @Args("language", { type: () => Language, defaultValue: Language.en }) language: Language,
+    ): Promise<string | null> {
+        return this.getText(episode, TranslatedField.name, language);
+    }
+
+    @ResolveField(() => String, { nullable: true, description: "Falls back to English" })
+    async overview(
+        @Parent() episode: Episode,
+        @Args("language", { type: () => Language, defaultValue: Language.en }) language: Language,
+    ): Promise<string | null> {
+        return this.getText(episode, TranslatedField.overview, language);
+    }
+
+    @ResolveField(() => [EpisodeTranslation])
+    async translations(@Parent() episode: Episode): Promise<EpisodeTranslation[]> {
+        return episode.translations.loadItems();
+    }
+
+    @ResolveField(() => String, { nullable: true, description: "Image of a scene" })
+    stillUrl(@Parent() { id, stillPath }: Episode, @Args("width", { type: () => Int }) width: number): string | null {
+        return getImageUrl(this.config, `episodes/${id}/still`, stillPath, width);
+    }
+
+    @ResolveField(() => Season)
+    async season(@Parent() episode: Episode): Promise<Season> {
+        return episode.season.loadOrFail();
+    }
+
+    @ResolveField(() => [MediaFile])
+    async files(@Parent() episode: Episode): Promise<MediaFile[]> {
+        return episode.files.loadItems();
+    }
+
+    private async getText(episode: Episode, field: TranslatedField, language: Language): Promise<string | null> {
+        const translations = await episode.translations.loadItems();
+        const getTranslated = (wanted: Language) => translations.find((translation) => translation.language === wanted)?.[field];
+        return getTranslated(language) || getTranslated(Language.en) || null;
+    }
+}

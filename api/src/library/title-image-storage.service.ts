@@ -8,8 +8,9 @@ import type { TaskRunContext } from "@src/tasks/task-log";
 import { basename } from "path";
 import { Readable } from "stream";
 
+import { Episode } from "./entities/episode.entity";
 import { Title } from "./entities/title.entity";
-import { MetadataProvider } from "./metadata/metadata-provider";
+import { type ImageType, MetadataProvider } from "./metadata/metadata-provider";
 import { createUploadedImagePath, isUploadedImage } from "./uploaded-image";
 
 const TIMEOUT_MS = 30_000;
@@ -30,7 +31,7 @@ export interface TitleImageContent {
 }
 
 /**
- * Keeps the images of titles in the blob storage, as original and in every requested size. Until a size is stored, the image comes
+ * Keeps the images of titles and episodes in the blob storage, as original and in every requested size. Until a size is stored, the image comes
  * from the metadata provider, because scaling takes seconds.
  */
 @Injectable()
@@ -53,7 +54,7 @@ export class TitleImageStorageService {
         this.directory = `${config.blob.storageDirectoryPrefix}-title-images`;
     }
 
-    async getImage(path: string, type: "poster" | "backdrop", width: number, format: TitleImageFormat): Promise<TitleImageContent> {
+    async getImage(path: string, type: ImageType, width: number, format: TitleImageFormat): Promise<TitleImageContent> {
         const { storeImages } = await this.settingsService.get();
         if (!storeImages && !isUploadedImage(path)) {
             return this.loadFromProvider(path, type, width);
@@ -80,7 +81,7 @@ export class TitleImageStorageService {
         }
     }
 
-    async loadFromProvider(path: string, type: "poster" | "backdrop", width: number): Promise<TitleImageContent> {
+    async loadFromProvider(path: string, type: ImageType, width: number): Promise<TitleImageContent> {
         // Only limits the time until the response starts, because an original can take longer on a slow connection
         const abortController = new AbortController();
         const timeout = setTimeout(() => abortController.abort(), CONNECT_TIMEOUT_MS);
@@ -102,7 +103,7 @@ export class TitleImageStorageService {
         return path;
     }
 
-    /** Removes images that no title uses. If storing is turned off, only uploaded images are used. */
+    /** Removes images that no title or episode uses. If storing is turned off, only uploaded images are used. */
     async removeUnused({ log, signal }: TaskRunContext): Promise<void> {
         // Listed before the titles are loaded, so that images of titles added in the meantime are kept
         const files = (await this.blobStorage.folderExists(this.directory)) ? await this.blobStorage.listFiles(this.directory) : [];
@@ -123,8 +124,13 @@ export class TitleImageStorageService {
 
     /** Returns the names of the originals. */
     private async getUsedFiles(): Promise<Set<string>> {
-        const titles = await this.entityManager.fork().findAll(Title, { fields: ["posterPath", "backdropPath"] });
-        const paths = titles.flatMap(({ posterPath, backdropPath }) => [posterPath, backdropPath]);
+        const em = this.entityManager.fork();
+        const titles = await em.findAll(Title, { fields: ["posterPath", "backdropPath"] });
+        const episodes = await em.findAll(Episode, { fields: ["stillPath"] });
+        const paths = [
+            ...titles.flatMap(({ posterPath, backdropPath }) => [posterPath, backdropPath]),
+            ...episodes.map(({ stillPath }) => stillPath),
+        ];
         return new Set(paths.filter((path) => path != null).map((path) => basename(path)));
     }
 
@@ -139,7 +145,7 @@ export class TitleImageStorageService {
 
     private async storeScaled(
         file: string,
-        { path, type, width, format }: { path: string; type: "poster" | "backdrop"; width: number; format: TitleImageFormat },
+        { path, type, width, format }: { path: string; type: ImageType; width: number; format: TitleImageFormat },
     ): Promise<void> {
         const original = basename(path);
         await this.storeOnce(original, () => this.storeOriginal(original, this.metadataProvider.getImageUrl(path, type, Infinity)));

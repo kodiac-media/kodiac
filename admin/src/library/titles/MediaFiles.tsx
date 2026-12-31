@@ -12,12 +12,12 @@ import { MediaFileProblem } from "../enums/MediaFileProblem";
 import { VideoQuality } from "../enums/VideoQuality";
 import { Fact, FactsGrid } from "../Facts";
 import { formatDuration, getChannelName, getCodecName, getContainerName } from "../streamFormats";
-import type { GQLMovieFileFragment } from "./MovieFiles.generated";
+import type { GQLMediaFileDetailsFragment } from "./MediaFiles.generated";
 import { NoFiles } from "./NoFiles";
 import { TrackList } from "./TrackList";
 
-export const movieFileFragment = gql`
-    fragment MovieFile on MediaFile {
+export const mediaFileFragment = gql`
+    fragment MediaFileDetails on MediaFile {
         id
         path
         size
@@ -57,7 +57,7 @@ export const movieFileFragment = gql`
     }
 `;
 
-export function MovieFiles({ files }: { files: GQLMovieFileFragment[] }) {
+export function MediaFiles({ files }: { files: GQLMediaFileDetailsFragment[] }) {
     if (files.length === 0) {
         return <NoFiles />;
     }
@@ -68,13 +68,13 @@ export function MovieFiles({ files }: { files: GQLMovieFileFragment[] }) {
                 <div>
                     <Typography variant="h5">
                         <FormattedMessage
-                            id="library.movieFiles.count"
+                            id="library.mediaFiles.count"
                             defaultMessage="{count, plural, one {# file} other {# files}}"
                             values={{ count: files.length }}
                         />
                     </Typography>
                     <Typography color="textSecondary">
-                        <FormattedMessage id="library.movieFiles.choice" defaultMessage="Kodiac plays the file that fits the device best." />
+                        <FormattedMessage id="library.mediaFiles.choice" defaultMessage="Kodiac plays the file that fits the device best." />
                     </Typography>
                 </div>
             )}
@@ -86,12 +86,12 @@ export function MovieFiles({ files }: { files: GQLMovieFileFragment[] }) {
 }
 
 /** Puts the best file first */
-function compareQuality(a: GQLMovieFileFragment, b: GQLMovieFileFragment): number {
-    const getPixels = ({ videoStreams: [video] }: GQLMovieFileFragment) => (video ? video.width * video.height : 0);
+function compareQuality(a: GQLMediaFileDetailsFragment, b: GQLMediaFileDetailsFragment): number {
+    const getPixels = ({ videoStreams: [video] }: GQLMediaFileDetailsFragment) => (video ? video.width * video.height : 0);
     return getPixels(b) - getPixels(a) || b.size - a.size;
 }
 
-function FileCard({ file, number }: { file: GQLMovieFileFragment; number?: number }) {
+function FileCard({ file, number }: { file: GQLMediaFileDetailsFragment; number?: number }) {
     const { path, size, quality, problem, audioStreams, subtitleStreams, videoStreams } = file;
     const nameStart = path.lastIndexOf("/") + 1;
     const dynamicRange = videoStreams[0] && dynamicRangeLabels[videoStreams[0].dynamicRange];
@@ -118,7 +118,7 @@ function FileCard({ file, number }: { file: GQLMovieFileFragment; number?: numbe
                 )}
                 <div>
                     <SectionTitle icon={<Video />}>
-                        <FormattedMessage id="library.movieFiles.video" defaultMessage="Video and file" />
+                        <FormattedMessage id="library.mediaFiles.video" defaultMessage="Video and file" />
                     </SectionTitle>
                     <FileFacts file={file} />
                 </div>
@@ -126,7 +126,7 @@ function FileCard({ file, number }: { file: GQLMovieFileFragment; number?: numbe
                     <div>
                         <SectionTitle icon={<LoudnessFull />}>
                             <FormattedMessage
-                                id="library.movieFiles.audio"
+                                id="library.mediaFiles.audio"
                                 defaultMessage="Audio ({count})"
                                 values={{ count: audioStreams.length }}
                             />
@@ -143,7 +143,7 @@ function FileCard({ file, number }: { file: GQLMovieFileFragment; number?: numbe
                     <div>
                         <SectionTitle icon={<ChatCommunication />}>
                             <FormattedMessage
-                                id="library.movieFiles.subtitles"
+                                id="library.mediaFiles.subtitles"
                                 defaultMessage="Subtitles ({count})"
                                 values={{ count: subtitleStreams.length }}
                             />
@@ -160,7 +160,7 @@ function FileCard({ file, number }: { file: GQLMovieFileFragment; number?: numbe
     );
 }
 
-function FileFacts({ file: { durationMs, videoStreams, bitRate, container, createdAt } }: { file: GQLMovieFileFragment }) {
+function FileFacts({ file: { durationMs, videoStreams, bitRate, container, createdAt } }: { file: GQLMediaFileDetailsFragment }) {
     const intl = useIntl();
     const video = videoStreams[0];
 

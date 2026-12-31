@@ -1,6 +1,8 @@
 import type { Genre, Language } from "../entities/library.enums";
 import type { SeasonEpisodeCount } from "../entities/title.entity";
 
+export type ImageType = "poster" | "backdrop" | "still";
+
 interface TranslatedText {
     name: string | null;
     overview: string | null;
@@ -76,5 +78,5 @@ export abstract class MetadataProvider {
     abstract getSeriesImages(id: string): Promise<TitleImages | null>;
 
     /** Returns an image that is at least `width` pixels wide, if there is one */
-    abstract getImageUrl(path: string, type: "poster" | "backdrop", width: number): string;
+    abstract getImageUrl(path: string, type: ImageType, width: number): string;
 }

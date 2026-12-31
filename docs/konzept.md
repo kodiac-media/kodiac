@@ -134,6 +134,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Die Titel einer Bibliothek gibt es als Tabelle und als Katalog mit derselben Suche und denselben Filtern. Sortiert wird nach dem Namen in der Sprache, die angezeigt wird, ohne Artikel am Anfang. Ein eigener Sortiertitel hat Vorrang und gilt für alle Sprachen.
 - Die Suche findet Titel über den deutschen, englischen und originalen Namen und den Namen aus dem Pfad. Akzente, Satzzeichen sowie Groß- und Kleinschreibung sind egal.
 - Die Seite eines Titels ist für Filme und Serien gleich aufgebaut: Banner mit Poster und Eckdaten, darunter Tabs für Dateien oder Folgen und für Details. Die Laufzeit im Kopf kommt von TMDB, die genaue steht bei jeder Datei.
+- Jede Folge hat eine eigene Seite, die gleich aufgebaut ist, mit einem Szenenbild als Banner. Name und Beschreibung lassen sich dort ändern und bleiben wie bei Titeln beim Scan erhalten.
 - Für jede Datei lassen sich im Admin die Standardspuren für Ton und Untertitel festlegen und Spuren im Player ausblenden. Das steht nur in Kodiac, die Datei bleibt unverändert. Verschobene Dateien behalten diese Einstellungen. Ändern sich die Spuren einer Datei, verfallen sie.
 - Scans laufen als Aufgabe regelmäßig und lassen sich im Admin starten.
 - Titel ohne Dateien werden beim Scan entfernt. Fehlt einer der Ordner oder ist er leer, bricht der Scan ab und alle Titel bleiben, weil dann vermutlich ein Laufwerk nicht eingehängt ist.

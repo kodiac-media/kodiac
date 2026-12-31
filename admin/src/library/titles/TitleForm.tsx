@@ -1,27 +1,19 @@
 import { gql, useApolloClient, useQuery } from "@apollo/client";
-import {
-    AutocompleteField,
-    FieldSet,
-    FinalForm,
-    Loading,
-    LocalErrorScopeApolloContext,
-    TextAreaField,
-    TextField,
-    useFormApiRef,
-} from "@dextinity/admin";
+import { AutocompleteField, FieldSet, FinalForm, Loading, LocalErrorScopeApolloContext, TextField, useFormApiRef } from "@dextinity/admin";
 import { queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
-import { Stack, Tab, Tabs } from "@mui/material";
-import { styled } from "@mui/material/styles";
+import { Stack } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { InfoTooltip } from "@src/common/InfoTooltip";
 import { QueryError } from "@src/common/QueryError";
-import type { GQLGenre, GQLLanguage, GQLTitleField, GQLTranslatedField } from "@src/graphql.generated";
+import type { GQLGenre, GQLTitleField } from "@src/graphql.generated";
 import type { FormApi } from "final-form";
 import isEqual from "lodash.isequal";
-import { Fragment, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { genreMessageDescriptorMap } from "../enums/Genre";
+import { ChangedManually } from "./ChangedManually";
+import { getTextsFormValues, getTranslationsInput, TextsFieldSet, type TextsFormValues } from "./TextsFieldSet";
 import type { GQLTitleQuery, GQLTitleQueryVariables, GQLUpdateTitleMutation, GQLUpdateTitleMutationVariables } from "./TitleForm.generated";
 import { titleMetadataFragment } from "./titleMetadata";
 import type { GQLTitleMetadataFragment } from "./titleMetadata.generated";
@@ -49,7 +41,7 @@ interface GenreOption {
     value: GQLGenre;
 }
 
-type FormValues = Record<GQLLanguage, { name?: string; overview?: string }> & {
+type FormValues = TextsFormValues & {
     genres: GenreOption[];
     year?: string;
     sortName?: string;
@@ -72,25 +64,9 @@ function validateYear(value: string | undefined) {
     }
 }
 
-const languages = ["de", "en"] as const satisfies GQLLanguage[];
-
-const languageLabels = {
-    de: <FormattedMessage id="library.language.de" defaultMessage="German" />,
-    en: <FormattedMessage id="library.language.en" defaultMessage="English" />,
-};
-
-function getTranslation(title: GQLTitleMetadataFragment | undefined, language: GQLLanguage) {
-    return title?.translations.find((translation) => translation.language === language);
-}
-
 function getFormValues(title: GQLTitleMetadataFragment | undefined): FormValues {
-    const getValues = (language: GQLLanguage) => {
-        const translation = getTranslation(title, language);
-        return { name: translation?.name ?? undefined, overview: translation?.overview ?? undefined };
-    };
     return {
-        de: getValues("de"),
-        en: getValues("en"),
+        ...getTextsFormValues(title?.translations ?? []),
         genres: title?.genres.map((value) => ({ value })) ?? [],
         year: title?.year?.toString(),
         sortName: title?.sortName ?? undefined,
@@ -107,7 +83,6 @@ export function TitleForm({ id }: { id: string }) {
         context: LocalErrorScopeApolloContext,
     });
     const title = data?.title;
-    const [language, setLanguage] = useState<GQLLanguage>(adminLanguage);
 
     const initialValues = useMemo(() => getFormValues(title), [title]);
 
@@ -129,11 +104,7 @@ export function TitleForm({ id }: { id: string }) {
                 id,
                 language: adminLanguage,
                 input: {
-                    translations: languages.map((language) => ({
-                        language,
-                        name: values[language]?.name ?? null,
-                        overview: values[language]?.overview ?? null,
-                    })),
+                    translations: getTranslationsInput(values),
                     genres: values.genres.map(({ value }) => value),
                     year: values.year ? Number(values.year) : null,
                     sortName: values.sortName ?? null,
@@ -144,9 +115,7 @@ export function TitleForm({ id }: { id: string }) {
         setTimeout(() => form.initialize(getFormValues(data?.updateTitle)));
     };
 
-    const changedManually = <FormattedMessage id="library.titleForm.changedManually" defaultMessage="Changed manually" />;
-    const getTextHint = (field: GQLTranslatedField) => getTranslation(title, language)?.lockedFields.includes(field) && changedManually;
-    const getFieldHint = (field: GQLTitleField) => title?.lockedFields.includes(field) && changedManually;
+    const getFieldHint = (field: GQLTitleField) => title?.lockedFields.includes(field) && <ChangedManually />;
     const getGenreName = ({ value }: GenreOption) => intl.formatMessage(genreMessageDescriptorMap[value]);
     const sortedGenres = genreOptions.toSorted((a, b) => getGenreName(a).localeCompare(getGenreName(b), intl.locale));
 
@@ -169,45 +138,7 @@ export function TitleForm({ id }: { id: string }) {
             {() => (
                 <Stack spacing={4}>
                     {saveConflict.dialogs}
-                    <FieldSet
-                        title={
-                            <>
-                                <FormattedMessage id="library.titleForm.texts" defaultMessage="Texts" />
-                                <InfoTooltip>
-                                    <FormattedMessage
-                                        id="library.titleForm.texts.info"
-                                        defaultMessage="Title and description come from TMDB. Changed texts are kept when the metadata is reloaded. After saving, a cleared field gets the text from TMDB again."
-                                    />
-                                </InfoTooltip>
-                            </>
-                        }
-                        initiallyExpanded
-                    >
-                        <LanguageTabs value={language} onChange={(_, value) => setLanguage(value)}>
-                            {languages.map((language) => (
-                                <Tab key={language} value={language} label={languageLabels[language]} />
-                            ))}
-                        </LanguageTabs>
-                        <Fragment key={language}>
-                            <TextField
-                                fullWidth
-                                variant="horizontal"
-                                name={`${language}.name`}
-                                label={<FormattedMessage id="library.title.name" defaultMessage="Title" />}
-                                helperText={getTextHint("name")}
-                            />
-                            <TextAreaField
-                                fullWidth
-                                variant="horizontal"
-                                name={`${language}.overview`}
-                                // Grows with the text
-                                rows={undefined}
-                                minRows={5}
-                                label={<FormattedMessage id="library.title.overview" defaultMessage="Description" />}
-                                helperText={getTextHint("overview")}
-                            />
-                        </Fragment>
-                    </FieldSet>
+                    <TextsFieldSet translations={title?.translations ?? []} />
                     <FieldSet
                         title={
                             <>
@@ -262,7 +193,3 @@ export function TitleForm({ id }: { id: string }) {
         </FinalForm>
     );
 }
-
-const LanguageTabs = styled(Tabs)(({ theme }) => ({
-    marginBottom: theme.spacing(5),
-})) as typeof Tabs;

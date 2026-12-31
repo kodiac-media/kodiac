@@ -1,4 +1,16 @@
-import { BaseEntity, Collection, Entity, ManyToMany, ManyToOne, OneToMany, PrimaryKey, Property, Ref, Unique } from "@mikro-orm/postgresql";
+import {
+    BaseEntity,
+    Collection,
+    Entity,
+    ManyToMany,
+    ManyToOne,
+    OneToMany,
+    OptionalProps,
+    PrimaryKey,
+    Property,
+    Ref,
+    Unique,
+} from "@mikro-orm/postgresql";
 import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
 import { randomUUID } from "crypto";
 
@@ -10,6 +22,8 @@ import { Season } from "./season.entity";
 @ObjectType()
 @Unique({ properties: ["season", "number"] })
 export class Episode extends BaseEntity {
+    [OptionalProps]?: "updatedAt";
+
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
     id: string = randomUUID();
@@ -37,4 +51,8 @@ export class Episode extends BaseEntity {
 
     @ManyToMany(() => MediaFile, (file) => file.episodes, { orderBy: { path: "asc" } })
     files = new Collection<MediaFile>(this);
+
+    @Property({ columnType: "timestamp with time zone", onUpdate: () => new Date() })
+    @Field()
+    updatedAt: Date = new Date();
 }

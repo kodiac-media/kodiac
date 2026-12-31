@@ -4,7 +4,6 @@ import { Inject } from "@nestjs/common";
 import { Args, ID, Int, Mutation, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
 import { Config } from "@src/config/config";
 import { CONFIG } from "@src/config/config.module";
-import { basename } from "path";
 
 import { MetadataCandidate } from "./dto/metadata-candidate.object";
 import { PaginatedTitles } from "./dto/paginated-titles";
@@ -19,15 +18,12 @@ import { MediaFile } from "./entities/media-file.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
 import { TitleTranslation } from "./entities/title-translation.entity";
+import { getImageUrl } from "./get-image-url";
 import { MetadataProvider } from "./metadata/metadata-provider";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TitleService } from "./title.service";
 import { TitleListService } from "./title-list.service";
 import { isUploadedImage } from "./uploaded-image";
-
-// Increase it when browsers have to request all images again, for example after a change of the size or quality. Stored images keep
-// the previous one, so `TitleImageStorageService` needs new file names too.
-const IMAGE_FORMAT_VERSION = 3;
 
 @Resolver(() => Title)
 @RequiredPermission(["library"], { skipScopeCheck: true })
@@ -189,11 +185,8 @@ export class TitleResolver {
         return this.getImageUrl(title, TitleImageType.backdrop, title.backdropPath, width);
     }
 
-    /** The version changes with the image and `IMAGE_FORMAT_VERSION`, so that browsers can cache the response for a long time. */
     private getImageUrl({ id }: Title, type: TitleImageType, path: string | null | undefined, width: number): string | null {
-        return path
-            ? `${this.config.apiUrl}/title-images/${id}/${type}/${width}?version=${IMAGE_FORMAT_VERSION}-${encodeURIComponent(basename(path))}`
-            : null;
+        return getImageUrl(this.config, `${id}/${type}`, path, width);
     }
 
     private async refresh(title: Title): Promise<Title> {

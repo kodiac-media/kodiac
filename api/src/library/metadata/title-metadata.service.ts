@@ -4,10 +4,11 @@ import type { WriteTaskLog } from "@src/tasks/task-log";
 
 import { Episode } from "../entities/episode.entity";
 import { EpisodeTranslation } from "../entities/episode-translation.entity";
-import { Language, languages, MetadataStatus, TitleField, TitleImageType, TitleType, TranslatedField } from "../entities/library.enums";
+import { Language, languages, MetadataStatus, TitleField, TitleImageType, TitleType } from "../entities/library.enums";
 import { Season } from "../entities/season.entity";
 import { Title } from "../entities/title.entity";
 import { TitleTranslation } from "../entities/title-translation.entity";
+import { applyTranslation } from "../update-translations";
 import { isUploadedImage } from "../uploaded-image";
 import { type MetadataCandidate, MetadataProvider, type SeasonMetadata, type TitleImage, type TitleMetadata } from "./metadata-provider";
 import { pickBestMatch } from "./pick-best-match";
@@ -137,13 +138,7 @@ export class TitleMetadataService {
         em.assign(title, { ...values, metadataId, metadataStatus: MetadataStatus.matched });
         for (const language of languages) {
             const translation = getOrCreateTranslation(em, title, language);
-            const { name, overview } = translations[language];
-            if (!translation.lockedFields.includes(TranslatedField.name)) {
-                translation.name = name;
-            }
-            if (!translation.lockedFields.includes(TranslatedField.overview)) {
-                translation.overview = overview;
-            }
+            applyTranslation(translation, translations[language]);
         }
     }
 
@@ -215,6 +210,16 @@ export function getOrCreateTranslation(em: EntityManager, title: Title, language
     return translation;
 }
 
+export function getOrCreateEpisodeTranslation(em: EntityManager, episode: Episode, language: Language): EpisodeTranslation {
+    const existing = episode.translations.getItems().find((translation) => translation.language === language);
+    if (existing) {
+        return existing;
+    }
+    const translation = em.create(EpisodeTranslation, { episode: ref(episode), language });
+    episode.translations.add(translation);
+    return translation;
+}
+
 function getOrCreateEpisode(em: EntityManager, title: Title, place: { season: number; episode: number }): Episode {
     let season = title.seasons.getItems().find(({ number }) => number === place.season);
     if (!season) {
@@ -244,9 +249,7 @@ function applySeasonMetadata(em: EntityManager, season: Season, metadata: Season
             stillPath: episodeMetadata.stillPath,
         });
         for (const language of languages) {
-            const existing = episode.translations.getItems().find((translation) => translation.language === language);
-            const translation = existing ?? em.create(EpisodeTranslation, { episode: ref(episode), language });
-            em.assign(translation, episodeMetadata.translations[language]);
+            applyTranslation(getOrCreateEpisodeTranslation(em, episode, language), episodeMetadata.translations[language]);
         }
     }
 }

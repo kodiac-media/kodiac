@@ -24,8 +24,10 @@ import type { Response } from "express";
 import probe from "probe-image-size";
 import { pipeline } from "stream/promises";
 
+import { Episode } from "./entities/episode.entity";
 import { TitleImageType } from "./entities/library.enums";
 import { Title } from "./entities/title.entity";
+import type { ImageType } from "./metadata/metadata-provider";
 import { type TitleImageContent, TitleImageStorageService } from "./title-image-storage.service";
 
 const IMAGE_FILE = /^[\w-]+\.\w+$/;
@@ -69,13 +71,18 @@ export class TitleImagesController {
         @Res() response: Response,
     ): Promise<void> {
         const title = await this.entityManager.findOne(Title, id);
-        const path = title?.getImagePath(type);
-        if (!path) {
-            throw new NotFoundException();
-        }
-        const format = accept?.includes("image/avif") ? "avif" : "webp";
-        response.vary("Accept");
-        await this.sendImage(() => this.titleImageStorageService.getImage(path, type, width, format), width, response);
+        await this.sendStoredImage(title?.getImagePath(type), type, { width, accept, response });
+    }
+
+    @Get("episodes/:id/still/:width")
+    async episodeImage(
+        @Param("id", ParseUUIDPipe) id: string,
+        @Param("width", ParseIntPipe) width: number,
+        @Headers("accept") accept: string | undefined,
+        @Res() response: Response,
+    ): Promise<void> {
+        const episode = await this.entityManager.findOne(Episode, id);
+        await this.sendStoredImage(episode?.stillPath, "still", { width, accept, response });
     }
 
     /** `PUT` instead of `POST`, because browsers don't let other websites send it without permission. */
@@ -95,6 +102,19 @@ export class TitleImagesController {
         const title = await this.entityManager.findOneOrFail(Title, id);
         title.chooseImage(type, await this.titleImageStorageService.storeUploaded(file.buffer, { extension: image.type, contentType: image.mime }));
         await this.entityManager.flush();
+    }
+
+    private async sendStoredImage(
+        path: string | null | undefined,
+        type: ImageType,
+        { width, accept, response }: { width: number; accept: string | undefined; response: Response },
+    ): Promise<void> {
+        if (!path) {
+            throw new NotFoundException();
+        }
+        const format = accept?.includes("image/avif") ? "avif" : "webp";
+        response.vary("Accept");
+        await this.sendImage(() => this.titleImageStorageService.getImage(path, type, width, format), width, response);
     }
 
     private async sendImage(getImage: () => Promise<TitleImageContent>, width: number, response: Response): Promise<void> {

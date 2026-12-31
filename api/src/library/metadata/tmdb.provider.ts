@@ -6,6 +6,7 @@ import { setTimeout as sleep } from "timers/promises";
 
 import { Genre, Language, languages } from "../entities/library.enums";
 import {
+    type ImageType,
     type MetadataCandidate,
     MetadataProvider,
     type SearchOptions,
@@ -21,7 +22,7 @@ const DEFAULT_RETRY_SECONDS = 2;
 
 const locales: Record<Language, string> = { de: "de-DE", en: "en-US" };
 // The widths that TMDB offers besides the original
-const imageWidths = { poster: [92, 154, 185, 342, 500, 780], backdrop: [300, 780, 1280] };
+const imageWidths = { poster: [92, 154, 185, 342, 500, 780], backdrop: [300, 780, 1280], still: [92, 185, 300] };
 
 // By ID in TMDB. Leaves out "TV movie", because it says nothing about the content.
 const genresById: Record<number, Genre[] | undefined> = {
@@ -170,7 +171,7 @@ export class TmdbProvider extends MetadataProvider {
         return this.getImages(`/tv/${encodeURIComponent(id)}`);
     }
 
-    getImageUrl(path: string, type: "poster" | "backdrop", width: number): string {
+    getImageUrl(path: string, type: ImageType, width: number): string {
         const availableWidth = imageWidths[type].find((imageWidth) => imageWidth >= width);
         return `${this.config.tmdb.imageUrl}/${availableWidth ? `w${availableWidth}` : "original"}${path}`;
     }

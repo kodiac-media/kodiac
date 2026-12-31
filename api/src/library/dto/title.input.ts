@@ -3,31 +3,15 @@ import { Field, InputType, Int } from "@nestjs/graphql";
 import { Type } from "class-transformer";
 import { ArrayUnique, IsEnum, IsInt, IsString, Max, Min, ValidateNested } from "class-validator";
 
-import { Genre, Language } from "../entities/library.enums";
-
-@InputType()
-export class TitleTranslationInput {
-    @IsEnum(Language)
-    @Field(() => Language)
-    language: Language;
-
-    @IsNullable()
-    @IsString()
-    @Field(() => String, { nullable: true, description: "Uses the name from the metadata source if empty" })
-    name?: string | null;
-
-    @IsNullable()
-    @IsString()
-    @Field(() => String, { nullable: true, description: "Uses the overview from the metadata source if empty" })
-    overview?: string | null;
-}
+import { Genre } from "../entities/library.enums";
+import { TranslationInput } from "./translation.input";
 
 @InputType()
 export class TitleUpdateInput {
     @ValidateNested({ each: true })
-    @Type(() => TitleTranslationInput)
-    @Field(() => [TitleTranslationInput])
-    translations: TitleTranslationInput[];
+    @Type(() => TranslationInput)
+    @Field(() => [TranslationInput])
+    translations: TranslationInput[];
 
     @IsEnum(Genre, { each: true })
     @ArrayUnique()
