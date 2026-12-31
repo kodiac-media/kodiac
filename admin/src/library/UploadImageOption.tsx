@@ -1,6 +1,7 @@
 import { Loading } from "@dextinity/admin";
 import { Upload } from "@dextinity/admin-icons";
 import { Typography } from "@mui/material";
+import { styled } from "@mui/material/styles";
 import { type ComponentProps, useRef } from "react";
 import { FormattedMessage } from "react-intl";
 
@@ -8,17 +9,30 @@ import { ImageOption } from "./ImageOptions";
 
 interface UploadImageOptionProps extends Pick<ComponentProps<typeof ImageOption>, "format" | "disabled"> {
     isUploading: boolean;
+    /** The current image, if it was uploaded. A click replaces it. */
+    uploadedImageUrl?: string;
     onUpload: (file: File) => void;
 }
 
-export function UploadImageOption({ format, disabled, isUploading, onUpload }: UploadImageOptionProps) {
+export function UploadImageOption({ format, disabled, isUploading, uploadedImageUrl, onUpload }: UploadImageOptionProps) {
     const inputRef = useRef<HTMLInputElement>(null);
 
     return (
         <div>
-            <ImageOption format={format} disabled={disabled} onSelect={() => inputRef.current?.click()}>
+            <ImageOption
+                format={format}
+                disabled={disabled}
+                isSelected={uploadedImageUrl ? true : undefined}
+                onSelect={() => inputRef.current?.click()}
+                image={uploadedImageUrl && !isUploading ? { url: uploadedImageUrl, alt: "" } : undefined}
+            >
                 {isUploading ? (
                     <Loading behavior="fillParent" />
+                ) : uploadedImageUrl ? (
+                    <ReplaceBar>
+                        <Upload fontSize="inherit" />
+                        <FormattedMessage id="library.uploadImage.replace" defaultMessage="Replace" />
+                    </ReplaceBar>
                 ) : (
                     <>
                         <Upload sx={{ marginBottom: 1 }} />
@@ -31,6 +45,11 @@ export function UploadImageOption({ format, disabled, isUploading, onUpload }: U
                     </>
                 )}
             </ImageOption>
+            {uploadedImageUrl && (
+                <Typography variant="body2" sx={{ marginTop: 2 }}>
+                    <FormattedMessage id="library.uploadImage.uploaded" defaultMessage="Uploaded" />
+                </Typography>
+            )}
             <input
                 ref={inputRef}
                 type="file"
@@ -48,3 +67,20 @@ export function UploadImageOption({ format, disabled, isUploading, onUpload }: U
         </div>
     );
 }
+
+const ReplaceBar = styled("span")(({ theme }) => ({
+    ...theme.typography.subtitle2,
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    left: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing(1),
+    padding: theme.spacing(2),
+    borderRadius: "0 0 4px 4px",
+    // Readable on every image
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    color: theme.palette.common.white,
+}));

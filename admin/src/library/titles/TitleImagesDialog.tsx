@@ -149,7 +149,6 @@ function ImageSelection({ titleId, type, onSelected }: ImageSelectionProps) {
 
     const { lockedImages, uploadedImages, posterUrl, backdropUrl640 } = data.title;
     const isChosen = lockedImages.includes(type);
-    const isUploaded = uploadedImages.includes(type);
     const isSaving = isUpdating || isUploading;
     const select = (path: string | null) => updateImage({ variables: { id: titleId, input: { type, path }, language } });
 
@@ -169,21 +168,13 @@ function ImageSelection({ titleId, type, onSelected }: ImageSelectionProps) {
                         <FormattedMessage id="library.titleImages.automatic.description" defaultMessage="Always the image from TMDB" />
                     </Typography>
                 </ImageOption>
-                <UploadImageOption format={type} disabled={isSaving} isUploading={isUploading} onUpload={upload} />
-                {isUploaded && (
-                    <div>
-                        <ImageOption
-                            format={type}
-                            disabled={isSaving}
-                            isSelected
-                            onSelect={onSelected}
-                            image={{ url: (type === "poster" ? posterUrl : backdropUrl640) ?? undefined, alt: "" }}
-                        />
-                        <Typography variant="body2" sx={{ marginTop: 2 }}>
-                            <FormattedMessage id="library.titleImages.uploaded" defaultMessage="Uploaded" />
-                        </Typography>
-                    </div>
-                )}
+                <UploadImageOption
+                    format={type}
+                    disabled={isSaving}
+                    isUploading={isUploading}
+                    uploadedImageUrl={uploadedImages.includes(type) ? ((type === "poster" ? posterUrl : backdropUrl640) ?? undefined) : undefined}
+                    onUpload={upload}
+                />
             </ImageOptions>
             <AvailableImagesArea>
                 {data.isMetadataSourceConfigured ? (

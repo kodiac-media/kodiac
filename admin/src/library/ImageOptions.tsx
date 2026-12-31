@@ -24,7 +24,7 @@ interface ImageOptionProps {
     disabled: boolean;
     onSelect: () => void;
     image?: { url?: string; alt: string };
-    /** Shown instead of an image */
+    /** Shown on top of the image or instead of it */
     children?: ReactNode;
 }
 
@@ -32,7 +32,8 @@ export function ImageOption({ format, isSelected, disabled, onSelect, image, chi
     return (
         // The other props come from a surrounding `Tooltip`
         <Option {...props} format={format} disabled={disabled} aria-pressed={isSelected} onClick={onSelect}>
-            {image ? <Image src={image.url} alt={image.alt} loading="lazy" /> : children}
+            {image && <Image src={image.url} alt={image.alt} loading="lazy" />}
+            {children}
             {isSelected && <SelectedIcon />}
         </Option>
     );
