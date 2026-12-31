@@ -1,0 +1,28 @@
+.root {
+    position: absolute;
+    right: max(var(--spacing-s400), env(safe-area-inset-right));
+    bottom: 120px;
+    width: 280px;
+    max-width: calc(100% - 2 * var(--spacing-s400));
+    box-sizing: border-box;
+    padding: var(--spacing-s400);
+    border: 1px solid var(--brand-grey-700);
+    border-radius: 4px;
+    background-color: var(--brand-grey-900);
+}
+
+.label {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.name {
+    margin: var(--spacing-s100) 0 var(--spacing-s400);
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.actions {
+    display: flex;
+    gap: var(--spacing-s200);
+}

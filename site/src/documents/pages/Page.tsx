@@ -1,5 +1,6 @@
 import { generateImageUrl, gql, JsonLd } from "@dextinity/site-nextjs";
 import type { DocumentProps } from "@src/documents";
+import { LibraryOverview } from "@src/library/LibraryOverview";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { recursivelyLoadBlockData } from "@src/util/recursivelyLoadBlockData";
 import { getSiteConfig } from "@src/util/siteConfig";
@@ -103,7 +104,7 @@ export async function generateMetadata({ pageTreeNodeId, language }: DocumentPro
     };
 }
 
-export async function Page({ pageTreeNodeId }: DocumentProps) {
+export async function Page({ pageTreeNodeId, language }: DocumentProps) {
     const graphQLFetch = createGraphQLFetch();
 
     const data = await fetchData(pageTreeNodeId);
@@ -154,6 +155,7 @@ export async function Page({ pageTreeNodeId }: DocumentProps) {
             <main id="mainContent">
                 <StageBlock data={document.stage} />
                 <PageContentBlock data={document.content} />
+                <LibraryOverview path={data.pageContent.path} language={language} />
             </main>
         </>
     );

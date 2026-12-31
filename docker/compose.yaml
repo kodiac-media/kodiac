@@ -126,6 +126,7 @@ services:
       ADMIN_URL: https://${KODIAC_ADMIN_HOST:?}
       API_URL_INTERNAL: http://api:4000/api
       API_BASIC_AUTH_SYSTEM_USER_PASSWORD: ${SYSTEM_USER_PASSWORD:?}
+      MEDIA_PUBLIC_URL: https://${KODIAC_HOST:?}/media
       SITE_PREVIEW_SECRET: ${SITE_PREVIEW_SECRET:?}
     depends_on:
       api:

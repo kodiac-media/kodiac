@@ -1,0 +1,64 @@
+"use client";
+import { Typography } from "@src/common/components/Typography";
+import { PageLayout } from "@src/layout/PageLayout";
+import { TitlePoster } from "@src/library/TitlePoster";
+import { usePlaybackStates } from "@src/playback/usePlaybackStates";
+import { createSitePath } from "@src/util/createSitePath";
+import Link from "next/link";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { MovieActions } from "./MovieActions";
+import { SeasonList } from "./SeasonList";
+import { SeriesActions } from "./SeriesActions";
+import type { GQLTitleDetailFragment } from "./TitleDetail.fragment.generated";
+import styles from "./TitleDetail.module.scss";
+
+export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
+    const { locale } = useIntl();
+    const { id, type, name, overview, year, runtimeMinutes, posterSmall, posterLarge, library, seasons } = title;
+    const isMovie = type === "movie";
+    const states = usePlaybackStates(isMovie ? [id] : seasons.flatMap(({ episodes }) => episodes.map((episode) => episode.id)));
+
+    return (
+        <PageLayout grid>
+            <div className={styles.root}>
+                <TitlePoster
+                    className={styles.poster}
+                    name={name}
+                    posterSmall={posterSmall}
+                    posterLarge={posterLarge}
+                    sizes="(min-width: 900px) 300px, 40vw"
+                    isPriority
+                />
+                <div className={styles.content}>
+                    <Link className={styles.library} href={createSitePath({ language: locale, path: `/library/${library.id}` })}>
+                        {library.name}
+                    </Link>
+                    <Typography variant="headline600">{name}</Typography>
+                    <Typography className={styles.details}>
+                        {year && <span>{year}</span>}
+                        {isMovie && runtimeMinutes && (
+                            <span>
+                                <FormattedMessage id="title.runtime" defaultMessage="{minutes} min" values={{ minutes: runtimeMinutes }} />
+                            </span>
+                        )}
+                        {!isMovie && (
+                            <span>
+                                <FormattedMessage
+                                    id="title.seasonCount"
+                                    defaultMessage="{count, plural, one {# season} other {# seasons}}"
+                                    values={{ count: seasons.filter(({ number }) => number > 0).length }}
+                                />
+                            </span>
+                        )}
+                    </Typography>
+                    <div className={styles.actions}>
+                        {isMovie ? <MovieActions id={id} state={states.get(id)} /> : <SeriesActions title={title} states={states} />}
+                    </div>
+                    {overview && <Typography className={styles.overview}>{overview}</Typography>}
+                </div>
+                {!isMovie && <SeasonList className={styles.seasons} seasons={seasons} states={states} />}
+            </div>
+        </PageLayout>
+    );
+};

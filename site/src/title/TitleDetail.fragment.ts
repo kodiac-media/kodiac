@@ -1,0 +1,28 @@
+import { gql } from "@dextinity/site-nextjs";
+
+export const titleDetailFragment = gql`
+    fragment TitleDetail on Title {
+        id
+        type
+        name(language: $language)
+        overview(language: $language)
+        year
+        runtimeMinutes
+        posterSmall: posterUrl(width: 256)
+        posterLarge: posterUrl(width: 384)
+        library {
+            id
+            name
+        }
+        seasons {
+            id
+            number
+            episodes {
+                id
+                number
+                name(language: $language)
+                runtimeMinutes
+            }
+        }
+    }
+`;

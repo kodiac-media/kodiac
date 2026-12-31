@@ -1,0 +1,14 @@
+.root {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--brand-primary-main) var(--share), var(--brand-grey-700) var(--share));
+}
+
+.watched {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-s100);
+    color: var(--functional-success-light);
+    font-size: 13px;
+    font-weight: 600;
+}

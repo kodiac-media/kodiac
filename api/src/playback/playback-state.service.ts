@@ -1,6 +1,7 @@
 import { EntityManager, type FilterQuery } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 import { Episode } from "@src/library/entities/episode.entity";
+import { randomUUID } from "crypto";
 
 import { PlaybackState } from "./entities/playback-state.entity";
 import { PlaybackService } from "./playback.service";
@@ -34,6 +35,8 @@ export class PlaybackStateService {
         return this.entityManager.upsert(
             PlaybackState,
             {
+                // Only used for a new state
+                id: randomUUID(),
                 viewerId,
                 title: episode ? null : title,
                 episode: episode ?? null,

@@ -1,0 +1,90 @@
+@use "@src/styles/variables" as *;
+
+.noScroll {
+    overflow: hidden;
+}
+
+.root {
+    position: fixed;
+    inset: 0;
+    background-color: #000;
+    color: var(--text-primary);
+    user-select: none;
+}
+
+.isIdle {
+    cursor: none;
+
+    .header,
+    .controls {
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+.video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    touch-action: manipulation;
+}
+
+.isHidden {
+    visibility: hidden;
+}
+
+.header {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-s400);
+    padding: max(var(--spacing-s400), env(safe-area-inset-top)) max(var(--spacing-s400), env(safe-area-inset-right)) var(--spacing-s600)
+        max(var(--spacing-s400), env(safe-area-inset-left));
+    background-image: linear-gradient(rgb(0 0 0 / 75%), rgb(0 0 0 / 0%));
+    transition: opacity 0.2s ease-out;
+}
+
+.controls {
+    position: absolute;
+    inset: auto 0 0;
+    transition: opacity 0.2s ease-out;
+}
+
+.backLink {
+    flex-shrink: 0;
+    padding: 10px;
+    border-radius: 4px;
+    color: inherit;
+
+    &:hover {
+        color: var(--brand-primary-main);
+    }
+}
+
+.names {
+    flex: 1;
+}
+
+.title {
+    overflow: hidden;
+    font-family: var(--font-family-heading);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    @media (min-width: $breakpoint-sm) {
+        font-size: 22px;
+    }
+}
+
+.subtitle {
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--brand-grey-200);
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
