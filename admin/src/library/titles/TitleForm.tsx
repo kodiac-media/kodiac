@@ -148,6 +148,9 @@ export function TitleForm({ id }: { id: string }) {
                                 fullWidth
                                 variant="horizontal"
                                 name={`${language}.overview`}
+                                // Grows with the text
+                                rows={undefined}
+                                minRows={5}
                                 label={<FormattedMessage id="library.title.overview" defaultMessage="Description" />}
                                 helperText={getHelperText("overview")}
                             />

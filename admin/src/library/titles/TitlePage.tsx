@@ -11,6 +11,7 @@ import {
     StackMainContent,
     StackPageTitle,
 } from "@dextinity/admin";
+import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
@@ -132,7 +133,9 @@ export function TitlePage({ id }: { id: string }) {
                             path={DETAILS_PATH}
                             label={<FormattedMessage id="library.titlePage.details" defaultMessage="Details" />}
                         >
-                            <TitleForm id={id} />
+                            <DetailsContent>
+                                <TitleForm id={id} />
+                            </DetailsContent>
                         </RouterTab>
                     </RouterTabs>
                 </StackMainContent>
@@ -141,6 +144,11 @@ export function TitlePage({ id }: { id: string }) {
         </StackPageTitle>
     );
 }
+
+// Leaves enough space below the form to scroll it to the top of the window
+const DetailsContent = styled("div")({
+    minHeight: "calc(100vh - 270px)",
+});
 
 interface MetadataProblemAlertProps {
     isNotFound: boolean;

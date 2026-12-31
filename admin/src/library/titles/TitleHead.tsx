@@ -8,6 +8,14 @@ import { Fact, Facts } from "../Facts";
 import type { GQLTitleHeadFragment } from "./TitleHead.generated";
 import { TitlePoster } from "./TitlePoster";
 
+export const titleBackdropFragment = gql`
+    fragment TitleBackdrop on Title {
+        smallBackdropUrl: backdropUrl(width: 1080)
+        backdropUrl(width: 2048)
+        largeBackdropUrl: backdropUrl(width: 3840)
+    }
+`;
+
 export const titleHeadFragment = gql`
     fragment TitleHead on Title {
         type
@@ -15,7 +23,7 @@ export const titleHeadFragment = gql`
         overview(language: $language)
         runtimeMinutes
         posterUrl(width: 320)
-        backdropUrl(width: 1920)
+        ...TitleBackdrop
         translations {
             id
             language
@@ -26,6 +34,7 @@ export const titleHeadFragment = gql`
             id
         }
     }
+    ${titleBackdropFragment}
 `;
 
 interface TitleHeadProps {
@@ -34,14 +43,33 @@ interface TitleHeadProps {
 }
 
 export function TitleHead({ title, language }: TitleHeadProps) {
-    const { type, originalName, overview, runtimeMinutes, posterUrl, backdropUrl, translations, episodeCount, files } = title;
+    const {
+        type,
+        originalName,
+        overview,
+        runtimeMinutes,
+        posterUrl,
+        smallBackdropUrl,
+        backdropUrl,
+        largeBackdropUrl,
+        translations,
+        episodeCount,
+        files,
+    } = title;
     const isMovie = type === "movie";
     const getGenres = (wanted: string) => translations.find((translation) => translation.language === wanted)?.genres ?? [];
     const genres = getGenres(language).length > 0 ? getGenres(language) : getGenres("en");
 
     return (
         <Root variant="outlined">
-            {backdropUrl && <Banner src={backdropUrl} alt="" />}
+            {backdropUrl && (
+                <Banner
+                    src={backdropUrl}
+                    srcSet={`${smallBackdropUrl} 1080w, ${backdropUrl} 2048w, ${largeBackdropUrl} 3840w`}
+                    sizes="100vw"
+                    alt=""
+                />
+            )}
             <Content>
                 <Poster isOverlapping={Boolean(backdropUrl)}>
                     <TitlePoster url={posterUrl} width="100%" />
