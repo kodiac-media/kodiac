@@ -9,7 +9,7 @@ import { taskFrequencyOptions } from "./enums/TaskFrequency";
 import { TaskDescription } from "./enums/TaskName";
 import { taskFragment } from "./taskFragment";
 import type { GQLTaskItemFragment } from "./taskFragment.generated";
-import { browserTimeZone, getWeekdayName, TaskInterval } from "./TaskSchedule";
+import { getWeekdayName, TaskInterval } from "./TaskSchedule";
 import type { GQLUpdateTaskScheduleMutation, GQLUpdateTaskScheduleMutationVariables } from "./TaskScheduleForm.generated";
 
 const updateTaskScheduleMutation = gql`
@@ -28,14 +28,14 @@ type FormValues = Pick<GQLTaskItemFragment, "frequency" | "intervalMinutes" | "t
 
 export function TaskScheduleForm({ task }: { task: GQLTaskItemFragment }) {
     const intl = useIntl();
-    const { name, frequency, intervalMinutes, time, weekday } = task;
+    const { name, frequency, intervalMinutes, time, weekday, timeZone } = task;
     const [updateSchedule] = useMutation<GQLUpdateTaskScheduleMutation, GQLUpdateTaskScheduleMutationVariables>(updateTaskScheduleMutation);
 
     // The page loads the task again and again, which must not reset the form
     const initialValues = useMemo<FormValues>(() => ({ frequency, intervalMinutes, time, weekday }), [frequency, intervalMinutes, time, weekday]);
 
     const handleSubmit = async (values: FormValues) => {
-        await updateSchedule({ variables: { name, input: { ...values, timeZone: browserTimeZone } } });
+        await updateSchedule({ variables: { name, input: { ...values } } });
     };
 
     return (
@@ -93,13 +93,7 @@ export function TaskScheduleForm({ task }: { task: GQLTaskItemFragment }) {
                             variant="horizontal"
                             name="time"
                             label={<FormattedMessage id="tasks.time" defaultMessage="Time" />}
-                            helperText={
-                                <FormattedMessage
-                                    id="tasks.time.helperText"
-                                    defaultMessage="Time zone: {timeZone}"
-                                    values={{ timeZone: browserTimeZone }}
-                                />
-                            }
+                            helperText={<FormattedMessage id="tasks.time.helperText" defaultMessage="Time zone: {timeZone}" values={{ timeZone }} />}
                         />
                     )}
                 </FieldSet>

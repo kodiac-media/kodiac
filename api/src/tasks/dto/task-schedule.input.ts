@@ -1,5 +1,5 @@
 import { Field, InputType, Int } from "@nestjs/graphql";
-import { IsEnum, IsIn, IsInt, IsTimeZone, Matches, Max, Min } from "class-validator";
+import { IsEnum, IsIn, IsInt, Matches, Max, Min } from "class-validator";
 
 import { TaskFrequency } from "../entities/task.enums";
 import { INTERVALS_IN_MINUTES, type TaskSchedule } from "../task-schedule";
@@ -23,8 +23,4 @@ export class TaskScheduleInput implements TaskSchedule {
     @Min(1)
     @Max(7)
     weekday: number;
-
-    @Field()
-    @IsTimeZone()
-    timeZone: string;
 }

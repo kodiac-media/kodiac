@@ -10,12 +10,11 @@ export interface TaskSchedule {
     intervalMinutes: number;
     time: string;
     weekday: number;
-    timeZone: string;
 }
 
-export function getNextRun(schedule: TaskSchedule, now: Date): Date | null {
+export function getNextRun(schedule: TaskSchedule, timeZone: string, now: Date): Date | null {
     const expression = getCronExpression(schedule);
-    return expression ? CronExpressionParser.parse(expression, { currentDate: now, tz: schedule.timeZone }).next().toDate() : null;
+    return expression ? CronExpressionParser.parse(expression, { currentDate: now, tz: timeZone }).next().toDate() : null;
 }
 
 function getCronExpression({ frequency, intervalMinutes, time, weekday }: TaskSchedule): string | null {

@@ -43,7 +43,7 @@ If you add a building block, add it here.
 
 - Toolbar (`DataGridToolbar`): `GridToolbarQuickFilter` and `GridFilterButton` on the left, filters in the URL. On the right, `ActionsMenu` if needed, then one `responsive` button "Add X".
 - A list with several views, such as `TitlesList`, has its own toolbar and pagination, so that search, filters and page are the same in all views.
-- Clicking a row opens the object. At the end of the row comes the pencil, then the menu with the three dots. If the page is mainly for reading, such as the runs of a task, an arrow (`OpenRowAction`) replaces the pencil. Never use both.
+- Clicking a row opens the object. At the end of the row comes the pencil, then the menu with the three dots. If the page is mainly for reading, such as the runs of a task, an arrow (`OpenRowAction`) replaces the pencil. Never use both. All other actions are in the menu, also if there is only one.
 - Cards, such as `LibraryCard`, have no pencil. If the object has a settings tab, their menu starts with "Edit", which opens it.
 - A right-click on a row or card opens the same menu. Grid rows do this on their own, cards need `contextMenuArea`. The circle that the button shows on hover stays inside the card.
 - Badges instead of checkmarks or raw values, at most 3 different values. Green is good, gray is off, orange needs attention, red is only for errors. Add a tooltip if the meaning is unclear.

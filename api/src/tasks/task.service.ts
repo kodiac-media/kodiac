@@ -2,6 +2,7 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, Logger, OnApplicationShutdown } from "@nestjs/common";
 import { LibraryScanService } from "@src/library/scan/library-scan.service";
 import { TitleImageStorageService } from "@src/library/title-image-storage.service";
+import { SettingsService } from "@src/settings/settings.service";
 
 import { Task } from "./entities/task.entity";
 import { TaskFrequency, TaskName, TaskStatus } from "./entities/task.enums";
@@ -18,7 +19,6 @@ const defaultSchedule: TaskSchedule = {
     intervalMinutes: 60,
     time: "04:00",
     weekday: 1,
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 };
 
 interface TaskDefinition {
@@ -36,6 +36,7 @@ export class TaskService implements OnApplicationShutdown {
     constructor(
         private readonly entityManager: EntityManager,
         private readonly libraryScanService: LibraryScanService,
+        private readonly settingsService: SettingsService,
         titleImageStorageService: TitleImageStorageService,
     ) {
         this.definitions = {
@@ -94,15 +95,29 @@ export class TaskService implements OnApplicationShutdown {
     }
 
     async updateSchedule(name: TaskName, schedule: TaskSchedule): Promise<void> {
-        await this.entityManager.fork().nativeUpdate(Task, { name }, { ...schedule, nextRunAt: getNextRun(schedule, new Date()) });
+        const { timeZone } = await this.settingsService.get();
+        await this.entityManager.fork().nativeUpdate(Task, { name }, { ...schedule, nextRunAt: getNextRun(schedule, timeZone, new Date()) });
+    }
+
+    /** Must be called when the time zone changes */
+    async updateNextRuns(): Promise<void> {
+        const em = this.entityManager.fork();
+        const { timeZone } = await this.settingsService.get();
+        const now = new Date();
+        // Tasks that are already due start first
+        for (const task of await em.find(Task, { nextRunAt: { $gt: now } })) {
+            task.nextRunAt = getNextRun(task, timeZone, now);
+        }
+        await em.flush();
     }
 
     private async addMissingTasks(): Promise<void> {
         const em = this.entityManager.fork();
+        const { timeZone } = await this.settingsService.get();
         const existing = new Set((await em.findAll(Task)).map(({ name }) => name));
         for (const name of Object.values(TaskName).filter((name) => !existing.has(name))) {
             const schedule = { ...defaultSchedule, frequency: this.definitions[name].defaultFrequency };
-            em.create(Task, { name, ...schedule, status: TaskStatus.neverRun, nextRunAt: getNextRun(schedule, new Date()) });
+            em.create(Task, { name, ...schedule, status: TaskStatus.neverRun, nextRunAt: getNextRun(schedule, timeZone, new Date()) });
         }
         await em.flush();
     }
@@ -110,10 +125,11 @@ export class TaskService implements OnApplicationShutdown {
     private async startDueTasks(): Promise<void> {
         const now = new Date();
         const em = this.entityManager.fork();
+        const { timeZone } = await this.settingsService.get();
         for (const task of await em.find(Task, { name: { $in: Object.values(TaskName) }, nextRunAt: { $lte: now } })) {
             // Checks the time again, because the schedule can be changed in the meantime
             const isStillDue = { name: task.name, nextRunAt: { $lte: now } };
-            if ((await em.nativeUpdate(Task, isStillDue, { nextRunAt: getNextRun(task, now) })) > 0) {
+            if ((await em.nativeUpdate(Task, isStillDue, { nextRunAt: getNextRun(task, timeZone, now) })) > 0) {
                 await this.start(task.name, { isManual: false });
             }
         }

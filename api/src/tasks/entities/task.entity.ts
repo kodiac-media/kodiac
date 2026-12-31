@@ -27,10 +27,6 @@ export class Task extends BaseEntity {
     @Field(() => Int, { description: "For `weekly`, from 1 for Monday to 7 for Sunday" })
     weekday: number;
 
-    @Property({ columnType: "text" })
-    @Field({ description: "Time zone of `time` and `weekday`, for example Europe/Vienna" })
-    timeZone: string;
-
     @Enum({ items: () => TaskStatus })
     @Field(() => TaskStatus)
     status: TaskStatus = TaskStatus.neverRun;

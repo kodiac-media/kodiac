@@ -370,6 +370,15 @@ input FolderFilterInput {
   searchText: String
 }
 
+type GeneralSettings {
+  """Time zone of the schedules of tasks, for example Europe/Vienna"""
+  timeZone: String!
+}
+
+input GeneralSettingsInput {
+  timeZone: String!
+}
+
 input IdFilter {
   equal: ID
   isAnyOf: [ID!]
@@ -680,6 +689,7 @@ type Mutation {
   updateDamFolder(id: ID!, input: UpdateDamFolderInput!): DamFolder!
   updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
   updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput! = {}): DamSettings!
+  updateGeneralSettings(input: GeneralSettingsInput!): GeneralSettings!
 
   """Starts a scan if the type or folders change"""
   updateLibrary(id: ID!, input: LibraryInput!): LibraryPayload!
@@ -1013,6 +1023,7 @@ type Query {
   """Episode with which the current user continues the series"""
   episodeToWatch(titleId: ID!): Episode
   findCopiesOfFileInScope(id: ID!, imageCropArea: ImageCropAreaInput, scope: DamScopeInput! = {}): [DamFile!]!
+  generalSettings: GeneralSettings!
 
   """Whether titles, descriptions and images can be loaded"""
   isMetadataSourceConfigured: Boolean!
@@ -1343,7 +1354,6 @@ input TaskScheduleInput {
   """15, 30, 60, 120, 180, 360 or 720"""
   intervalMinutes: Int!
   time: String!
-  timeZone: String!
   weekday: Int!
 }
 

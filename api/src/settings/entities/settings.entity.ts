@@ -14,4 +14,7 @@ export class Settings extends BaseEntity {
 
     @Property({ columnType: "boolean", default: true })
     storeImages: boolean = true;
+
+    @Property({ columnType: "text", default: "Europe/Vienna" })
+    timeZone: string = "Europe/Vienna";
 }

@@ -2,6 +2,7 @@ import { SaveBoundary, SaveBoundarySaveButton, Stack, StackMainContent } from "@
 import { PageHeader } from "@src/common/PageHeader";
 import { FormattedMessage } from "react-intl";
 
+import { GeneralSettingsForm } from "./GeneralSettingsForm";
 import { MetadataSettingsForm } from "./MetadataSettingsForm";
 
 export function SettingsPage() {
@@ -14,6 +15,7 @@ export function SettingsPage() {
                     actions={<SaveBoundarySaveButton />}
                 />
                 <StackMainContent>
+                    <GeneralSettingsForm />
                     <MetadataSettingsForm />
                 </StackMainContent>
             </SaveBoundary>

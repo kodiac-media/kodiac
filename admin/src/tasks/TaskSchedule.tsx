@@ -2,7 +2,7 @@ import { FormattedMessage, type IntlShape, useIntl } from "react-intl";
 
 import type { GQLTaskItemFragment } from "./taskFragment.generated";
 
-export const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** For example "Daily at 04:00" */
 export function TaskSchedule({ task }: { task: GQLTaskItemFragment }) {

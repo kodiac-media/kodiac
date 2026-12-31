@@ -8,19 +8,18 @@ const schedule: TaskSchedule = {
     intervalMinutes: 60,
     time: "04:30",
     weekday: 7,
-    timeZone: "Europe/Vienna",
 };
 
 // Thursday, 13:10 in Vienna
 const now = new Date("2026-12-31T12:10:00Z");
 
-function getNext(changes: Partial<TaskSchedule>, from = now): string | undefined {
-    return getNextRun({ ...schedule, ...changes }, from)?.toISOString();
+function getNext(changes: Partial<TaskSchedule>, from = now, timeZone = "Europe/Vienna"): string | undefined {
+    return getNextRun({ ...schedule, ...changes }, timeZone, from)?.toISOString();
 }
 
 describe("getNextRun", () => {
     it("returns nothing if the task is off", () => {
-        expect(getNextRun({ ...schedule, frequency: TaskFrequency.off }, now)).toBeNull();
+        expect(getNextRun({ ...schedule, frequency: TaskFrequency.off }, "Europe/Vienna", now)).toBeNull();
     });
 
     it("supports intervals", () => {
@@ -35,7 +34,7 @@ describe("getNextRun", () => {
 
     it("uses the time zone", () => {
         expect(getNext({})).toBe("2027-01-01T03:30:00.000Z");
-        expect(getNext({ timeZone: "UTC" })).toBe("2027-01-01T04:30:00.000Z");
+        expect(getNext({}, now, "UTC")).toBe("2027-01-01T04:30:00.000Z");
         expect(getNext({}, new Date("2026-07-01T12:00:00Z"))).toBe("2026-07-02T02:30:00.000Z");
     });
 

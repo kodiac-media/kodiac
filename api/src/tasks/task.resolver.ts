@@ -1,5 +1,6 @@
 import { RequiredPermission } from "@dextinity/cms-api";
 import { Args, ID, Mutation, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
+import { SettingsService } from "@src/settings/settings.service";
 
 import { TaskScheduleInput } from "./dto/task-schedule.input";
 import { Task } from "./entities/task.entity";
@@ -10,7 +11,10 @@ import { TaskService } from "./task.service";
 @Resolver(() => Task)
 @RequiredPermission(["settings"], { skipScopeCheck: true })
 export class TaskResolver {
-    constructor(private readonly taskService: TaskService) {}
+    constructor(
+        private readonly settingsService: SettingsService,
+        private readonly taskService: TaskService,
+    ) {}
 
     @Query(() => [Task])
     tasks(): Promise<Task[]> {
@@ -25,6 +29,11 @@ export class TaskResolver {
     @Query(() => TaskRun)
     taskRun(@Args("id", { type: () => ID }) id: string): Promise<TaskRun> {
         return this.taskService.getRun(id);
+    }
+
+    @ResolveField(() => String, { description: "Time zone of `time` and `weekday`, for example Europe/Vienna" })
+    async timeZone(): Promise<string> {
+        return (await this.settingsService.get()).timeZone;
     }
 
     @ResolveField(() => [TaskRun], { description: "The latest runs first. Their `entries` are only available in `taskRun`." })

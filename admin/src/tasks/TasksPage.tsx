@@ -1,16 +1,5 @@
 import { gql, useQuery } from "@apollo/client";
-import {
-    type GridColDef,
-    LocalErrorScopeApolloContext,
-    Stack,
-    StackMainContent,
-    StackPage,
-    StackSwitch,
-    Tooltip,
-    useStackSwitchApi,
-} from "@dextinity/admin";
-import { Play } from "@dextinity/admin-icons";
-import { IconButton } from "@mui/material";
+import { type GridColDef, LocalErrorScopeApolloContext, Stack, StackMainContent, StackPage, StackSwitch, useStackSwitchApi } from "@dextinity/admin";
 import { styled } from "@mui/material/styles";
 import { DataGrid } from "@mui/x-data-grid";
 import { OpenRowAction } from "@src/common/OpenRowAction";
@@ -23,12 +12,12 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { TaskDescription, TaskName } from "./enums/TaskName";
 import { TaskStatusChip } from "./enums/TaskStatusChip";
+import { TaskActionsMenu } from "./TaskActionsMenu";
 import { taskFragment } from "./taskFragment";
 import type { GQLTaskItemFragment } from "./taskFragment.generated";
 import { TaskPage } from "./TaskPage";
 import { TaskSchedule } from "./TaskSchedule";
 import type { GQLTasksPageQuery, GQLTasksPageQueryVariables } from "./TasksPage.generated";
-import { useStartTask } from "./useStartTask";
 
 const POLL_INTERVAL_MS = 2000;
 
@@ -119,8 +108,8 @@ function TasksGrid() {
                 width: 100,
                 renderCell: ({ row }) => (
                     <>
-                        <StartRowAction task={row} />
                         <OpenRowAction pageName="edit" id={row.name} />
+                        <TaskActionsMenu task={row} />
                     </>
                 ),
             },
@@ -147,30 +136,6 @@ function TasksGrid() {
             disableRowSelectionOnClick
             onRowClick={({ row }) => stackSwitchApi.activatePage("edit", row.name)}
         />
-    );
-}
-
-function StartRowAction({ task: { name, status } }: { task: GQLTaskItemFragment }) {
-    const label = useIntl().formatMessage({ id: "tasks.start", defaultMessage: "Start now" });
-    const { start, loading } = useStartTask(name);
-
-    return (
-        <Tooltip title={label}>
-            <span>
-                <IconButton
-                    color="primary"
-                    aria-label={label}
-                    disabled={loading || status === "running"}
-                    onClick={(event) => {
-                        // Otherwise the click also opens the task
-                        event.stopPropagation();
-                        start();
-                    }}
-                >
-                    <Play />
-                </IconButton>
-            </span>
-        </Tooltip>
     );
 }
 
