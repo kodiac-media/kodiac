@@ -1,4 +1,6 @@
 import "@dextinity/site-nextjs/css";
+import "@fontsource-variable/outfit";
+import "@fontsource-variable/plus-jakarta-sans";
 import "@src/styles/global.scss";
 
 import { Controls, Description, Primary, Stories, Subtitle, Title } from "@storybook/addon-docs/blocks";

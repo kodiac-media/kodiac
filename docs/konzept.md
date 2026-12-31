@@ -72,6 +72,14 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - API und Media-Dienst akzeptieren Tokens und setzen keine Browser-Cookies voraus.
 - Welche Formate ein Gerät abspielen kann, meldet der Client selbst.
 
+## Gestaltung
+
+- Markenfarbe ist Grün (`#00FF66`), ohne Verläufe und Leuchteffekte. Gefüllte Buttons haben dunkle Schrift, weil Weiß darauf nicht lesbar ist.
+- Die Site ist immer dunkel, damit die Poster im Mittelpunkt stehen. Der Admin behält die Farben und Rundungen von Dextinity, nur die Primärfarbe ist das Grün des hellen Logos (`#00D956`).
+- „Erfolg“ ist in der Site Petrol, damit es sich vom Markengrün unterscheidet.
+- Schriften: Outfit für Titel in der Site, Plus Jakarta Sans für alles andere, JetBrains Mono für Codecs und Dateipfade. Sie werden mit ausgeliefert und nicht von Google geladen.
+- Die Werte stehen in `site/src/styles/theme.scss` und `admin/src/theme.ts`.
+
 ## Site-Builder
 
 - Seiten entstehen im Admin über Seitenbaum und Blöcke.

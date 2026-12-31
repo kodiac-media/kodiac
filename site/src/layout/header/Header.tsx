@@ -24,7 +24,7 @@ export const Header = ({ header }: Props) => {
                 <div className={styles.pageLayoutContent}>
                     <nav className={styles.root}>
                         <Link href="/" className={styles.logo}>
-                            Kodiac
+                            <img src="/assets/logo-dark.svg" alt="Kodiac" width={136} height={40} />
                         </Link>
                         <DesktopMenu menu={header} />
                         <MobileMenu menu={header} />

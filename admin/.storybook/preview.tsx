@@ -1,4 +1,5 @@
-import "@fontsource-variable/roboto-flex/full.css";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/plus-jakarta-sans";
 
 import type { Preview } from "@storybook/react-vite";
 

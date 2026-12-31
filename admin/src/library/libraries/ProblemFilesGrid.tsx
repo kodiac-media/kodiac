@@ -2,6 +2,7 @@ import { gql, useQuery } from "@apollo/client";
 import type { GridColDef } from "@dextinity/admin";
 import { DataGrid } from "@mui/x-data-grid";
 import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum";
+import { MonospaceText } from "@src/common/MonospaceText";
 import type { GQLMediaFileProblem } from "@src/graphql.generated";
 import { useMemo } from "react";
 import { defineMessage, useIntl } from "react-intl";
@@ -41,7 +42,12 @@ export function ProblemFilesGrid({ libraryId }: { libraryId: string }) {
 
     const columns = useMemo<GridColDef<GQLProblemFilesGridItemFragment>[]>(
         () => [
-            { field: "path", headerName: intl.formatMessage({ id: "library.mediaFile.path", defaultMessage: "File" }), flex: 2 },
+            {
+                field: "path",
+                headerName: intl.formatMessage({ id: "library.mediaFile.path", defaultMessage: "File" }),
+                renderCell: ({ row }) => <MonospaceText>{row.path}</MonospaceText>,
+                flex: 2,
+            },
             {
                 field: "problem",
                 headerName: intl.formatMessage({ id: "library.mediaFile.problem", defaultMessage: "Problem" }),

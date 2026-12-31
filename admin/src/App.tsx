@@ -1,4 +1,5 @@
-import "@fontsource-variable/roboto-flex/full.css";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/plus-jakarta-sans";
 
 import { ApolloProvider } from "@apollo/client";
 import { ErrorDialogHandler, MasterLayout, MuiThemeProvider, RouterBrowserRouter, SnackbarProvider, useStoredState } from "@dextinity/admin";
@@ -42,6 +43,7 @@ const GlobalStyle = () => (
         styles={css`
             body {
                 margin: 0;
+                font-family: "Plus Jakarta Sans Variable", Helvetica, Arial, sans-serif;
             }
         `}
     />

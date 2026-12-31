@@ -17,6 +17,7 @@ import { EditRowAction } from "@src/common/EditRowAction";
 import { EmptyState } from "@src/common/EmptyState";
 import { messageDescriptorMapToValueOptions } from "@src/common/enums/messageDescriptorMapToValueOptions";
 import { useSuccessSnackbar } from "@src/common/feedback/useSuccessSnackbar";
+import { MonospaceText } from "@src/common/MonospaceText";
 import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -128,7 +129,13 @@ export function LibrariesGrid({ onAdd }: { onAdd: () => void }) {
                 renderCell: ({ row }) => <LibraryType value={row.type} />,
                 width: 110,
             },
-            { field: "folder", headerName: intl.formatMessage({ id: "library.folder", defaultMessage: "Folder" }), flex: 1, minWidth: 150 },
+            {
+                field: "folder",
+                headerName: intl.formatMessage({ id: "library.folder", defaultMessage: "Folder" }),
+                renderCell: ({ row }) => <MonospaceText>{row.folder}</MonospaceText>,
+                flex: 1,
+                minWidth: 150,
+            },
             {
                 field: "titleCount",
                 headerName: intl.formatMessage({ id: "library.titleCount", defaultMessage: "Media" }),

@@ -4,288 +4,134 @@
     margin-top: 0;
 
     &--headline600 {
-        font-size: 32px;
-        line-height: 35px;
+        font-size: 26px;
+        line-height: 1.15;
+        font-family: var(--font-family-heading);
         font-weight: 700;
-        margin-bottom: 20px;
+        letter-spacing: -0.02em;
+        margin-bottom: 24px;
 
         @media (min-width: $breakpoint-sm) {
-            font-size: 48px;
-            line-height: 53px;
-            margin-bottom: 24px;
-        }
-
-        @media (min-width: $breakpoint-md) {
-            font-size: 61px;
-            line-height: 67px;
-            margin-bottom: 32px;
-        }
-
-        @media (min-width: $breakpoint-lg) {
-            font-size: 90px;
-            line-height: 99px;
-            margin-bottom: 40px;
+            font-size: 36px;
         }
     }
 
     &--headline550 {
-        font-size: 29px;
-        line-height: 32px;
+        font-size: 18px;
+        line-height: 1.25;
+        font-family: var(--font-family-heading);
         font-weight: 700;
-        margin-bottom: 18px;
+        letter-spacing: -0.015em;
+        margin-bottom: 16px;
 
         @media (min-width: $breakpoint-sm) {
-            font-size: 39px;
-            line-height: 43px;
-            margin-bottom: 20px;
-        }
-
-        @media (min-width: $breakpoint-md) {
-            font-size: 48px;
-            line-height: 53px;
-            margin-bottom: 24px;
-        }
-
-        @media (min-width: $breakpoint-lg) {
-            font-size: 67px;
-            line-height: 74px;
-            margin-bottom: 32px;
+            font-size: 22px;
         }
     }
 
     &--headline500 {
-        font-size: 26px;
-        line-height: 29px;
+        font-size: 17px;
+        line-height: 1.25;
+        font-family: var(--font-family-heading);
         font-weight: 700;
-        margin-bottom: 18px;
+        letter-spacing: -0.015em;
+        margin-bottom: 16px;
 
         @media (min-width: $breakpoint-sm) {
-            font-size: 33px;
-            line-height: 36px;
-            margin-bottom: 20px;
-        }
-
-        @media (min-width: $breakpoint-md) {
-            font-size: 39px;
-            line-height: 43px;
-            margin-bottom: 24px;
-        }
-
-        @media (min-width: $breakpoint-lg) {
-            font-size: 50px;
-            line-height: 55px;
-            margin-bottom: 30px;
+            font-size: 20px;
         }
     }
 
     &--headline450 {
-        font-size: 23px;
-        line-height: 26px;
+        font-size: 16px;
+        line-height: 1.25;
+        font-family: var(--font-family-heading);
         font-weight: 700;
-        margin-bottom: 16px;
+        letter-spacing: -0.015em;
+        margin-bottom: 12px;
 
         @media (min-width: $breakpoint-sm) {
-            font-size: 28px;
-            line-height: 31px;
-            margin-bottom: 18px;
-        }
-
-        @media (min-width: $breakpoint-md) {
-            font-size: 31px;
-            line-height: 34px;
-            margin-bottom: 20px;
-        }
-
-        @media (min-width: $breakpoint-lg) {
-            font-size: 38px;
-            line-height: 42px;
-            margin-bottom: 22px;
+            font-size: 18px;
         }
     }
 
     &--headline400 {
-        font-size: 20px;
-        line-height: 22px;
-        font-weight: 700;
-        margin-bottom: 16px;
+        font-size: 15px;
+        line-height: 1.35;
+        font-weight: 600;
+        margin-bottom: 12px;
 
         @media (min-width: $breakpoint-sm) {
-            font-size: 23px;
-            line-height: 25px;
-            margin-bottom: 16px;
-        }
-
-        @media (min-width: $breakpoint-md) {
-            font-size: 25px;
-            line-height: 28px;
-            margin-bottom: 18px;
-        }
-
-        @media (min-width: $breakpoint-lg) {
-            font-size: 28px;
-            line-height: 31px;
-            margin-bottom: 18px;
+            font-size: 16px;
         }
     }
 
     &--headline350 {
-        font-size: 18px;
-        line-height: 20px;
-        font-weight: 700;
-        margin-bottom: 16px;
+        font-size: 14px;
+        line-height: 1.35;
+        font-weight: 600;
+        margin-bottom: 8px;
 
         @media (min-width: $breakpoint-sm) {
-            font-size: 20px;
-            line-height: 22px;
-            margin-bottom: 16px;
-        }
-
-        @media (min-width: $breakpoint-md) {
-            font-size: 21px;
-            line-height: 23px;
-            margin-bottom: 18px;
-        }
-
-        @media (min-width: $breakpoint-lg) {
-            font-size: 22px;
-            line-height: 24px;
-            margin-bottom: 18px;
+            font-size: 15px;
         }
     }
 
     &--eyebrow600 {
-        font-size: 20px;
-        line-height: 20px;
+        font-size: 14px;
+        line-height: 1.35;
+        font-weight: 600;
         margin-bottom: 8px;
 
         @media (min-width: $breakpoint-sm) {
-            font-size: 22px;
-            line-height: 22px;
-        }
-
-        @media (min-width: $breakpoint-md) {
-            font-size: 26px;
-            line-height: 26px;
-        }
-
-        @media (min-width: $breakpoint-lg) {
-            font-size: 30px;
-            line-height: 30px;
+            font-size: 16px;
         }
     }
 
     &--eyebrow550 {
-        font-size: 18px;
-        line-height: 18px;
+        font-size: 13px;
+        line-height: 1.35;
+        font-weight: 600;
         margin-bottom: 4px;
 
         @media (min-width: $breakpoint-sm) {
-            font-size: 20px;
-            line-height: 20px;
-        }
-
-        @media (min-width: $breakpoint-md) {
-            font-size: 22px;
-            line-height: 22px;
-        }
-
-        @media (min-width: $breakpoint-lg) {
-            font-size: 26px;
-            line-height: 26px;
+            font-size: 14px;
         }
     }
 
     &--eyebrow500 {
-        font-size: 16px;
-        line-height: 16px;
+        font-size: 12px;
+        line-height: 1.35;
+        font-weight: 600;
         margin-bottom: 4px;
 
         @media (min-width: $breakpoint-sm) {
-            font-size: 18px;
-            line-height: 18px;
-        }
-
-        @media (min-width: $breakpoint-md) {
-            font-size: 20px;
-            line-height: 20px;
-        }
-
-        @media (min-width: $breakpoint-lg) {
-            font-size: 22px;
-            line-height: 22px;
+            font-size: 13px;
         }
     }
 
     &--eyebrow450 {
-        font-size: 13px;
-        line-height: 13px;
+        font-size: 12px;
+        line-height: 1.35;
+        font-weight: 600;
         margin-bottom: 4px;
-
-        @media (min-width: $breakpoint-sm) {
-            font-size: 14px;
-            line-height: 14px;
-        }
-
-        @media (min-width: $breakpoint-md) {
-            font-size: 16px;
-            line-height: 16px;
-        }
-
-        @media (min-width: $breakpoint-lg) {
-            font-size: 18px;
-            line-height: 18px;
-        }
     }
 
     &--paragraph300 {
         font-size: 15px;
-        line-height: 22px;
+        line-height: 1.55;
         font-weight: 400;
         margin-bottom: 16px;
-
-        @media (min-width: $breakpoint-sm) {
-            font-size: 16px;
-            line-height: 22px;
-            margin-bottom: 16px;
-        }
-
-        @media (min-width: $breakpoint-md) {
-            font-size: 17px;
-            line-height: 24px;
-            margin-bottom: 17px;
-        }
-
-        @media (min-width: $breakpoint-lg) {
-            font-size: 18px;
-            line-height: 26px;
-            margin-bottom: 18px;
-        }
     }
 
     &--paragraph200 {
         font-size: 13px;
-        line-height: 20px;
+        line-height: 1.55;
         font-weight: 400;
-        margin-bottom: 14px;
-
-        @media (min-width: $breakpoint-sm) {
-            font-size: 14px;
-            line-height: 20px;
-            margin-bottom: 14px;
-        }
-
-        @media (min-width: $breakpoint-md) {
-            font-size: 15px;
-            line-height: 22px;
-            margin-bottom: 15px;
-        }
+        margin-bottom: 12px;
     }
 
     &--noBottomSpacing {
         margin-bottom: 0;
-
-        @media (min-width: $breakpoint-sm) {
-            margin-bottom: 0;
-        }
     }
 }

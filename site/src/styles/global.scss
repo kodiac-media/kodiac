@@ -3,6 +3,13 @@
 
 :root {
     @include global-theme-default;
+    @include global-theme-inverted;
+
+    color-scheme: dark;
+
+    --background: #060d09;
+    --font-family-heading: "Outfit Variable", arial, sans-serif;
+    --font-family-body: "Plus Jakarta Sans Variable", arial, sans-serif;
 
     --spacing-s100: 4px;
     --spacing-s200: 8px;
@@ -57,12 +64,13 @@ html {
 
 body {
     margin: 0;
-    font-family: Arial, sans-serif;
+    background-color: var(--background);
+    font-family: var(--font-family-body);
 
     /* Improve text rendering with font-smoothing */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    color: var(--brand-grey-900);
+    color: var(--text-primary);
 
     /* Make body take the height of the viewport to put footer at the bottom  */
     display: flex;
