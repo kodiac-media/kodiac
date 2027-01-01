@@ -2,6 +2,7 @@ import { MikroOrmModule } from "@mikro-orm/nestjs";
 import { Module } from "@nestjs/common";
 import { MediaModule } from "@src/media/media.module";
 import { SettingsModule } from "@src/settings/settings.module";
+import { TaskRunsModule } from "@src/tasks/task-runs.module";
 
 import { Episode } from "./entities/episode.entity";
 import { EpisodeTranslation } from "./entities/episode-translation.entity";
@@ -34,6 +35,7 @@ import { TitleListService } from "./title-list.service";
     imports: [
         MediaModule,
         SettingsModule,
+        TaskRunsModule,
         MikroOrmModule.forFeature([Library, Title, TitleTranslation, Season, Episode, EpisodeTranslation, MediaFile]),
     ],
     controllers: [TitleImagesController],

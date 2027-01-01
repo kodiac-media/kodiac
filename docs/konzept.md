@@ -119,6 +119,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 - Was regelmäßig im Hintergrund läuft, ist eine Aufgabe: Bibliotheken scannen und ungenutzte Bilder löschen. Zeitplan, letzter Lauf und Status stehen in der Datenbank, im Admin lassen sich Aufgaben starten und einstellen.
 - Jeder Lauf hat ein Protokoll, das der Admin anzeigt. Gespeichert werden je Aufgabe die letzten 100 Läufe mit bis zu 1000 Einträgen.
+- Der Scan einer einzelnen Bibliothek wird als eigener Lauf der Aufgabe gespeichert. Die Mediathek zeigt seinen Fortschritt, verweist auf das Protokoll und kann ihn stoppen. Läuft er innerhalb der Aufgabe, macht diese mit der nächsten Bibliothek weiter. Der Fortschritt steht nur im Speicher der API.
 - Beim Stoppen bricht eine Aufgabe nach dem aktuellen Schritt ab. Es gibt keine Transaktion: Erledigtes bleibt, den Rest macht der nächste Lauf.
 - Zeitpläne gelten in der Zeitzone aus den Einstellungen, voreingestellt ist `Europe/Vienna`.
 - War Kodiac zur geplanten Zeit aus, läuft die Aufgabe einmal beim nächsten Start.

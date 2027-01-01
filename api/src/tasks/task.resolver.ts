@@ -7,12 +7,14 @@ import { Task } from "./entities/task.entity";
 import { TaskName } from "./entities/task.enums";
 import { TaskRun } from "./entities/task-run.entity";
 import { TaskService } from "./task.service";
+import { TaskRunService } from "./task-run.service";
 
 @Resolver(() => Task)
 @RequiredPermission(["settings"], { skipScopeCheck: true })
 export class TaskResolver {
     constructor(
         private readonly settingsService: SettingsService,
+        private readonly taskRunService: TaskRunService,
         private readonly taskService: TaskService,
     ) {}
 
@@ -28,7 +30,7 @@ export class TaskResolver {
 
     @Query(() => TaskRun)
     taskRun(@Args("id", { type: () => ID }) id: string): Promise<TaskRun> {
-        return this.taskService.getRun(id);
+        return this.taskRunService.get(id);
     }
 
     @ResolveField(() => String, { description: "Time zone of `time` and `weekday`, for example Europe/Vienna" })
@@ -43,7 +45,7 @@ export class TaskResolver {
 
     @ResolveField(() => [TaskRun], { description: "The latest runs first. Their `entries` are only available in `taskRun`." })
     runs(@Parent() { name }: Task): Promise<TaskRun[]> {
-        return this.taskService.getRuns(name);
+        return this.taskRunService.getAll(name);
     }
 
     @Mutation(() => Task, { description: "Runs the task in the background. Does nothing if it is already running." })

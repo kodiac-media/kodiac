@@ -4,6 +4,9 @@ import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum
 import type { GQLLibraryScanError, GQLLibraryScanStatus } from "@src/graphql.generated";
 import { defineMessage, FormattedMessage } from "react-intl";
 
+import { LibraryScanProgress } from "./LibraryScanProgress";
+import type { GQLLibraryScanStateFragment } from "./LibraryScanProgress.generated";
+
 const { Component: LibraryScanStatus } = createTranslatableEnum<GQLLibraryScanStatus>({
     idle: defineMessage({ id: "library.libraryScanStatus.idle", defaultMessage: "Ready" }),
     running: defineMessage({ id: "library.libraryScanStatus.running", defaultMessage: "Scanning" }),
@@ -33,12 +36,17 @@ const colors: Record<GQLLibraryScanStatus, ChipProps["color"]> = {
 interface LibraryScanStatusChipProps {
     status: GQLLibraryScanStatus;
     error?: GQLLibraryScanError | null;
+    progress: GQLLibraryScanStateFragment["scanProgress"];
     problemCount: number;
 }
 
-export function LibraryScanStatusChip({ status, error, problemCount }: LibraryScanStatusChipProps) {
+export function LibraryScanStatusChip({ status, error, progress, problemCount }: LibraryScanStatusChipProps) {
     if (status === "idle" && problemCount > 0) {
         return <Chip color="warning" label={<LibraryProblemCount count={problemCount} />} />;
+    }
+
+    if (status === "running") {
+        return <Chip color={progress?.isStopping ? "warning" : colors.running} label={<LibraryScanProgress progress={progress} />} />;
     }
 
     const chip = <Chip color={colors[status]} label={<LibraryScanStatus value={status} />} />;

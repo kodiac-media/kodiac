@@ -27,6 +27,7 @@ const taskRunsQuery = gql`
     fragment TaskRunItem on TaskRun {
         id
         isManual
+        libraryName
         status
         startedAt
         finishedAt
@@ -53,6 +54,18 @@ export function TaskRuns({ name }: { name: GQLTaskName }) {
                 minWidth: 190,
                 renderCell: ({ row }) => intl.formatDate(row.startedAt, { dateStyle: "medium", timeStyle: "medium" }),
             },
+            ...(name === "scanLibraries"
+                ? [
+                      {
+                          field: "libraryName",
+                          headerName: intl.formatMessage({ id: "tasks.taskRuns.library", defaultMessage: "Library" }),
+                          flex: 1,
+                          minWidth: 140,
+                          renderCell: ({ row }: { row: GQLTaskRunItemFragment }) =>
+                              row.libraryName ?? <FormattedMessage id="tasks.taskRuns.allLibraries" defaultMessage="All" />,
+                      },
+                  ]
+                : []),
             {
                 field: "isManual",
                 headerName: intl.formatMessage({ id: "tasks.taskRuns.trigger", defaultMessage: "Trigger" }),

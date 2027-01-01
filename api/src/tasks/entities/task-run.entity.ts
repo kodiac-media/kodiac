@@ -37,6 +37,10 @@ export class TaskRun extends BaseEntity {
     @Field({ description: "Started by a user instead of the schedule" })
     isManual: boolean;
 
+    @Property({ columnType: "text", nullable: true })
+    @Field(() => String, { nullable: true, description: "Name of the library if only this one was scanned" })
+    libraryName?: string | null;
+
     @Enum({ items: () => TaskStatus })
     @Field(() => TaskStatus)
     status: TaskStatus = TaskStatus.running;

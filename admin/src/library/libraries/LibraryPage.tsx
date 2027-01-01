@@ -13,7 +13,8 @@ import {
     StackPageTitle,
     StackSwitch,
 } from "@dextinity/admin";
-import { Reload } from "@dextinity/admin-icons";
+import { Close, Reload } from "@dextinity/admin-icons";
+import { ActionsMenu } from "@src/common/ActionsMenu";
 import { CenteredContent } from "@src/common/CenteredContent";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
@@ -21,6 +22,7 @@ import { useEffect, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useLocation } from "react-router-dom";
 
+import { libraryScanStateFragment } from "../enums/LibraryScanProgress";
 import { LibraryScanStatusChip } from "../enums/LibraryScanStatusChip";
 import { LibraryType } from "../enums/LibraryType";
 import { TitlePage } from "../titles/TitlePage";
@@ -29,6 +31,8 @@ import { LibraryForm } from "./LibraryForm";
 import type { GQLLibraryPageItemFragment, GQLLibraryPageQuery, GQLLibraryPageQueryVariables } from "./LibraryPage.generated";
 import { ProblemFilesAlert } from "./ProblemFilesAlert";
 import { useScanLibrary } from "./useScanLibrary";
+import { useScanLogAction } from "./useScanLogAction";
+import { useStopLibraryScan } from "./useStopLibraryScan";
 
 const POLL_INTERVAL_MS = 2000;
 const SETTINGS_PATH = "/settings";
@@ -45,10 +49,10 @@ const libraryPageQuery = gql`
         id
         name
         type
-        scanStatus
-        scanError
         problemCount
+        ...LibraryScanState
     }
+    ${libraryScanStateFragment}
 `;
 
 export function LibraryPage({ id }: { id: string }) {
@@ -101,14 +105,16 @@ interface LibraryOverviewProps {
 }
 
 function LibraryOverview({ library, catalogScrollPosition }: LibraryOverviewProps) {
-    const { id, name, type, scanStatus, scanError, problemCount } = library;
+    const { id, name, type, scanStatus, scanError, scanProgress, scanRunId, problemCount } = library;
     const isSettingsTab = useLocation().pathname.endsWith(SETTINGS_PATH);
     // The form stays mounted for unsaved changes, but doesn't have to load before it is needed
     const [wasSettingsOpened, setWasSettingsOpened] = useState(isSettingsTab);
     if (isSettingsTab && !wasSettingsOpened) {
         setWasSettingsOpened(true);
     }
-    const { scan, loading } = useScanLibrary({ id, name });
+    const { scan, loading: isStarting } = useScanLibrary({ id, name });
+    const { stop, loading: isStopping } = useStopLibraryScan({ id, name });
+    const scanLogAction = useScanLogAction(scanRunId);
     const isScanning = scanStatus === "running";
     // Mounts the save button again, because it would show an error when the user cancels
     const [canceledSaves, setCanceledSaves] = useState(0);
@@ -117,14 +123,23 @@ function LibraryOverview({ library, catalogScrollPosition }: LibraryOverviewProp
         <SaveBoundary>
             <PageHeader
                 title={name}
-                status={<LibraryScanStatusChip status={scanStatus} error={scanError} problemCount={problemCount} />}
+                status={<LibraryScanStatusChip status={scanStatus} error={scanError} progress={scanProgress} problemCount={problemCount} />}
                 actions={
                     isSettingsTab ? (
                         <SaveBoundarySaveButton key={canceledSaves} />
                     ) : (
-                        <Button startIcon={<Reload />} disabled={loading || isScanning} onClick={scan}>
-                            <FormattedMessage id="library.scan" defaultMessage="Scan now" />
-                        </Button>
+                        <>
+                            {scanLogAction.length > 0 && <ActionsMenu hasLabel actions={scanLogAction} />}
+                            {isScanning ? (
+                                <Button responsive startIcon={<Close />} disabled={isStopping || scanProgress?.isStopping} onClick={stop}>
+                                    <FormattedMessage id="library.stopScan" defaultMessage="Stop scan" />
+                                </Button>
+                            ) : (
+                                <Button responsive startIcon={<Reload />} disabled={isStarting} onClick={scan}>
+                                    <FormattedMessage id="library.scan" defaultMessage="Scan now" />
+                                </Button>
+                            )}
+                        </>
                     )
                 }
             />

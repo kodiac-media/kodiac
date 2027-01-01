@@ -10,6 +10,7 @@ registerEnumType(TaskLogLevel, { name: "TaskLogLevel" });
 export enum TaskLogCode {
     libraryScanned = "libraryScanned",
     libraryScanFailed = "libraryScanFailed",
+    libraryScanStopped = "libraryScanStopped",
     libraryAlreadyScanning = "libraryAlreadyScanning",
     fileAdded = "fileAdded",
     fileChanged = "fileChanged",
@@ -30,6 +31,7 @@ registerEnumType(TaskLogCode, { name: "TaskLogCode" });
 interface TaskLogValues {
     libraryScanned: { library: string; files: number; added: number; changed: number; removed: number };
     libraryScanFailed: { library: string; error: string };
+    libraryScanStopped: { library: string };
     libraryAlreadyScanning: { library: string };
     fileAdded: { path: string };
     fileChanged: { path: string };
@@ -51,6 +53,8 @@ export interface TaskRunContext {
     log: WriteTaskLog;
     /** Aborted when a user stops the task. The task then throws, after it has finished what it cannot leave half done. */
     signal: AbortSignal;
+    /** Missing if the run is not saved */
+    runId?: string;
 }
 
 export interface StoredTaskLogEntry {
@@ -62,6 +66,7 @@ export interface StoredTaskLogEntry {
 
 const levels: Partial<Record<TaskLogCode, TaskLogLevel>> = {
     libraryScanFailed: TaskLogLevel.error,
+    libraryScanStopped: TaskLogLevel.warning,
     libraryAlreadyScanning: TaskLogLevel.warning,
     fileNotProcessed: TaskLogLevel.warning,
     metadataNotFound: TaskLogLevel.warning,
