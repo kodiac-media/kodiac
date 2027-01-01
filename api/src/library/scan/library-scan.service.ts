@@ -20,6 +20,7 @@ type MediaInfo = components["schemas"]["MediaInfo"];
 type ManualAssignment = Pick<MediaFile, "title" | "detectedSeason" | "detectedEpisodes" | "problem">;
 
 const FILES_PER_ANALYSIS = 16;
+const FILES_PER_ASSIGNMENT = 100;
 const PARALLEL_TITLES = 4;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_NOT_FOUND_AFTER_MS = DAY_MS;
@@ -207,11 +208,12 @@ export class LibraryScanService {
 
         if (library.scannedType !== library.type) {
             const changedPaths = new Set(changed.map(({ path }) => path));
-            await this.assignAgain(
-                library,
-                listed.filter(({ path }) => knownByPath.has(path) && !changedPaths.has(path)),
-                changedTitleIds,
-            );
+            const unchanged = listed.filter(({ path }) => knownByPath.has(path) && !changedPaths.has(path));
+            // Saving a file checks all loaded ones for changes, so that one large step would take very long
+            for (let start = 0; start < unchanged.length; start += FILES_PER_ASSIGNMENT) {
+                task?.signal.throwIfAborted();
+                await this.assignAgain(library, unchanged.slice(start, start + FILES_PER_ASSIGNMENT), changedTitleIds);
+            }
         }
 
         const listedPaths = new Set(listed.map(({ path }) => path));
@@ -332,13 +334,22 @@ export class LibraryScanService {
                 continue;
             }
             const title = detected ? await this.findOrCreateTitle(em, library, detected) : null;
-            for (const { id } of [file.title, title].filter((title) => title != null)) {
-                changedTitleIds.add(id);
+            const detectedSeason = detected?.season ?? null;
+            const detectedEpisodes = detected?.episodes ?? [];
+            // Loading the metadata of all titles again would take very long
+            const isChanged =
+                file.title?.id !== title?.id ||
+                (file.detectedSeason ?? null) !== detectedSeason ||
+                file.detectedEpisodes.join() !== detectedEpisodes.join();
+            if (isChanged) {
+                for (const { id } of [file.title, title].filter((title) => title != null)) {
+                    changedTitleIds.add(id);
+                }
             }
             em.assign(file, {
                 title,
-                detectedSeason: detected?.season ?? null,
-                detectedEpisodes: detected?.episodes ?? [],
+                detectedSeason,
+                detectedEpisodes,
                 problem: detected ? null : MediaFileProblem.notRecognized,
             });
             removeOldEpisodes(file, title);
