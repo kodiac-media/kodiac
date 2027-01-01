@@ -150,6 +150,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Poster, Hintergrund- und Szenenbilder werden im Blob Storage gespeichert, getrennt vom DAM: das Original und jede angezeigte Größe, die imgproxy daraus erzeugt. Beim ersten Anzeigen reicht die API das Bild sofort von TMDB durch und speichert es im Hintergrund, weil das Skalieren Sekunden dauert. Das lässt sich im Admin ausschalten. Bilder, die kein Titel, keine Staffel und keine Folge mehr verwendet, löscht eine Aufgabe, bei ausgeschaltetem Speichern alle außer den hochgeladenen. Jede neue Verwendung eines gespeicherten Bildes muss sie berücksichtigen. Browser laden Bilder nur von Kodiac.
 - Poster und Hintergrundbild lassen sich im Admin aus den Vorschlägen von TMDB wählen. Angeboten werden Bilder ohne Text, auf Deutsch, Englisch und in der Originalsprache. Eigene Bilder lassen sich hochladen, sie liegen im selben Ordner. Wird ein Titel neu zugeordnet, verfällt die Auswahl, weil sie den alten Eintrag zeigt. Hochgeladene Bilder bleiben.
 - Manuell geänderte Felder und gewählte Bilder werden von späteren Scans nicht überschrieben.
+- Offen: TMDB verlangt einen Hinweis und sein Logo in der Anwendung. Der Hinweis steht bisher nur im Dialog „Neu zuordnen“. Beides soll an eine zentrale Stelle, an der später auch andere Anbieter stehen.
 - Offen: TMDB erlaubt, Daten und Bilder höchstens 6 Monate zwischenzuspeichern. Gespeicherte Bilder werden noch nicht erneuert.
 
 ## Login

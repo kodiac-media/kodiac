@@ -168,9 +168,6 @@ function AvailableImages({ images: availableImages, error, onRetry, type, disabl
                         </div>
                     ))}
             </ImageOptions>
-            <Typography variant="body2" color="textSecondary" sx={{ marginTop: 4 }}>
-                <FormattedMessage id="library.tmdbNotice" defaultMessage="This product uses the TMDB API but is not endorsed or certified by TMDB." />
-            </Typography>
         </>
     );
 }
