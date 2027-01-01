@@ -9,6 +9,7 @@ const codeMessages: Record<GQLTaskLogCode, MessageDescriptor> = defineMessages({
         defaultMessage: "Library “{library}” read: {files, plural, one {# file} other {# files}}, {added} new, {changed} changed, {removed} removed",
     },
     libraryScanFailed: { id: "tasks.taskLog.libraryScanFailed", defaultMessage: "Library “{library}” could not be scanned: {error}" },
+    libraryScanStopped: { id: "tasks.taskLog.libraryScanStopped", defaultMessage: "Scan of library “{library}” stopped by hand" },
     libraryAlreadyScanning: {
         id: "tasks.taskLog.libraryAlreadyScanning",
         defaultMessage: "Library “{library}” skipped, because another scan was already running",

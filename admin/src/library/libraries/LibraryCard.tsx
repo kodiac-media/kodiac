@@ -1,6 +1,6 @@
 import { gql, useMutation } from "@apollo/client";
 import { LocalErrorScopeApolloContext, messages, PrettyBytes, StackLink, useStackSwitchApi } from "@dextinity/admin";
-import { Edit, Image, Reload } from "@dextinity/admin-icons";
+import { Close, Edit, Image, Reload } from "@dextinity/admin-icons";
 import { ButtonBase, Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { ActionsMenu, contextMenuArea } from "@src/common/ActionsMenu";
@@ -10,12 +10,15 @@ import type { GQLLibraryType } from "@src/graphql.generated";
 import { type ReactNode, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { libraryScanStateFragment } from "../enums/LibraryScanProgress";
 import { LibraryBanner, libraryBannerFragment } from "./LibraryBanner";
 import { LibraryBannerDialog } from "./LibraryBannerDialog";
 import type { GQLDeleteLibraryMutation, GQLDeleteLibraryMutationVariables, GQLLibraryCardFragment } from "./LibraryCard.generated";
 import { LIBRARY_SETTINGS_SUB_URL } from "./LibraryPage";
 import { LibraryScanInfo } from "./LibraryScanInfo";
 import { useScanLibrary } from "./useScanLibrary";
+import { useScanLogAction } from "./useScanLogAction";
+import { useStopLibraryScan } from "./useStopLibraryScan";
 
 export const libraryCardFragment = gql`
     fragment LibraryCard on Library {
@@ -25,11 +28,11 @@ export const libraryCardFragment = gql`
         titleCount
         fileSize
         problemCount
-        scanStatus
-        scanError
         scannedAt
+        ...LibraryScanState
         ...LibraryBanner
     }
+    ${libraryScanStateFragment}
     ${libraryBannerFragment}
 `;
 
@@ -40,7 +43,7 @@ const deleteLibraryMutation = gql`
 `;
 
 export function LibraryCard({ library }: { library: GQLLibraryCardFragment }) {
-    const { id, name, type, titleCount, fileSize, problemCount, scanStatus, scanError, scannedAt } = library;
+    const { id, name, type, titleCount, fileSize, problemCount, scanStatus, scanError, scanProgress, scannedAt } = library;
 
     return (
         <Root variant="outlined" {...contextMenuArea}>
@@ -52,7 +55,13 @@ export function LibraryCard({ library }: { library: GQLLibraryCardFragment }) {
                     <PrettyBytes value={fileSize} />
                 </Typography>
                 <Footer>
-                    <LibraryScanInfo status={scanStatus} error={scanError} problemCount={problemCount} scannedAt={scannedAt} />
+                    <LibraryScanInfo
+                        status={scanStatus}
+                        error={scanError}
+                        progress={scanProgress}
+                        problemCount={problemCount}
+                        scannedAt={scannedAt}
+                    />
                     <Menu>
                         <LibraryMenu library={library} />
                     </Menu>
@@ -63,10 +72,16 @@ export function LibraryCard({ library }: { library: GQLLibraryCardFragment }) {
     );
 }
 
-function LibraryMenu({ library: { id, name, type, titleCount, scanStatus, bannerTitle } }: { library: GQLLibraryCardFragment }) {
+function LibraryMenu({
+    library: { id, name, type, titleCount, scanStatus, scanProgress, scanRunId, bannerTitle },
+}: {
+    library: GQLLibraryCardFragment;
+}) {
     const stackSwitchApi = useStackSwitchApi();
     const { showSuccess } = useFeedbackSnackbar();
     const { scan } = useScanLibrary({ id, name });
+    const { stop } = useStopLibraryScan({ id, name });
+    const scanLogAction = useScanLogAction(scanRunId);
     const [deleteLibrary] = useMutation<GQLDeleteLibraryMutation, GQLDeleteLibraryMutationVariables>(deleteLibraryMutation, {
         variables: { id },
         context: LocalErrorScopeApolloContext,
@@ -84,12 +99,19 @@ function LibraryMenu({ library: { id, name, type, titleCount, scanStatus, banner
                         icon: <Edit />,
                         onClick: () => stackSwitchApi.activatePage("library", id, LIBRARY_SETTINGS_SUB_URL),
                     },
-                    {
-                        label: <FormattedMessage id="library.scan" defaultMessage="Scan now" />,
-                        icon: <Reload />,
-                        disabled: scanStatus === "running",
-                        onClick: scan,
-                    },
+                    scanStatus === "running"
+                        ? {
+                              label: <FormattedMessage id="library.stopScan" defaultMessage="Stop scan" />,
+                              icon: <Close />,
+                              disabled: scanProgress?.isStopping,
+                              onClick: stop,
+                          }
+                        : {
+                              label: <FormattedMessage id="library.scan" defaultMessage="Scan now" />,
+                              icon: <Reload />,
+                              onClick: scan,
+                          },
+                    ...scanLogAction,
                     {
                         label: <FormattedMessage id="library.changeBanner" defaultMessage="Change image" />,
                         icon: <Image />,

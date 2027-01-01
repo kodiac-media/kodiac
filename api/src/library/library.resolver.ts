@@ -4,6 +4,7 @@ import { Args, Field, Float, ID, Int, Mutation, ObjectType, Parent, Query, Resol
 import { MediaServiceClient, MediaServiceError } from "@src/media/media-service.client";
 
 import { LibraryInput } from "./dto/library.input";
+import { LibraryScanProgress } from "./dto/library-scan-progress.object";
 import { hasSameFiles, Library } from "./entities/library.entity";
 import { Language } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
@@ -105,6 +106,13 @@ export class LibraryResolver {
         return this.entityManager.refreshOrFail(library);
     }
 
+    @Mutation(() => Library, { description: "Keeps what the scan has done so far. Does nothing if the library is not being scanned." })
+    @AffectedEntity(Library)
+    async stopLibraryScan(@Args("id", { type: () => ID }) id: string): Promise<Library> {
+        await this.libraryScanService.stop(id);
+        return this.entityManager.findOneOrFail(Library, id);
+    }
+
     @Mutation(() => Library, { description: "Without a title, the banner follows the last added title" })
     @AffectedEntity(Library)
     async updateLibraryBanner(
@@ -115,6 +123,16 @@ export class LibraryResolver {
         library.bannerTitle = titleId ? ref(await this.entityManager.findOneOrFail(Title, { id: titleId, library })) : null;
         await this.entityManager.flush();
         return library;
+    }
+
+    @ResolveField(() => LibraryScanProgress, { nullable: true, description: "`null` if the library is not being scanned" })
+    scanProgress(@Parent() { id }: Library): LibraryScanProgress | null {
+        return this.libraryScanService.getProgress(id);
+    }
+
+    @ResolveField(() => ID, { nullable: true, description: "Task run with the log of the current or last scan" })
+    scanRunId(@Parent() { scanRun }: Library): string | null {
+        return scanRun?.id ?? null;
     }
 
     @ResolveField(() => Int)

@@ -6,6 +6,8 @@ import type { GQLLibraryScanError, GQLLibraryScanStatus } from "@src/graphql.gen
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { LibraryScanProgress } from "../enums/LibraryScanProgress";
+import type { GQLLibraryScanStateFragment } from "../enums/LibraryScanProgress.generated";
 import { LibraryProblemCount, LibraryScanError } from "../enums/LibraryScanStatusChip";
 
 const ICON_SIZE = 14;
@@ -13,18 +15,19 @@ const ICON_SIZE = 14;
 interface LibraryScanInfoProps {
     status: GQLLibraryScanStatus;
     error: GQLLibraryScanError | null;
+    progress: GQLLibraryScanStateFragment["scanProgress"];
     problemCount: number;
     scannedAt: string | null;
 }
 
 /** Shows a problem on the left and the last scan on the right, or only the last scan if there is no problem. */
-export function LibraryScanInfo({ status, error, problemCount, scannedAt }: LibraryScanInfoProps) {
+export function LibraryScanInfo({ status, error, progress, problemCount, scannedAt }: LibraryScanInfoProps) {
     if (status === "running") {
         return (
             <Item>
                 <CircularProgress size={ICON_SIZE} />
                 <SecondaryText>
-                    <FormattedMessage id="library.scanInfo.running" defaultMessage="Scanning" />
+                    <LibraryScanProgress progress={progress} />
                 </SecondaryText>
             </Item>
         );

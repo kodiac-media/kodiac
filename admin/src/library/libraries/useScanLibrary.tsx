@@ -3,16 +3,17 @@ import { LocalErrorScopeApolloContext } from "@dextinity/admin";
 import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
 import { FormattedMessage } from "react-intl";
 
+import { libraryScanStateFragment } from "../enums/LibraryScanProgress";
 import type { GQLScanLibraryMutation, GQLScanLibraryMutationVariables } from "./useScanLibrary.generated";
 
 const scanLibraryMutation = gql`
     mutation ScanLibrary($id: ID!) {
         scanLibrary(id: $id) {
             id
-            scanStatus
-            scanError
+            ...LibraryScanState
         }
     }
+    ${libraryScanStateFragment}
 `;
 
 export function useScanLibrary({ id, name }: { id: string; name: string }) {

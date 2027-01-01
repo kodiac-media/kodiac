@@ -1,5 +1,6 @@
 import { BaseEntity, Collection, Entity, Enum, Index, ManyToOne, OneToMany, OptionalProps, PrimaryKey, Property, Ref } from "@mikro-orm/postgresql";
 import { Field, ID, ObjectType } from "@nestjs/graphql";
+import { TaskRun } from "@src/tasks/entities/task-run.entity";
 import { randomUUID } from "crypto";
 
 import { LibraryScanError, LibraryScanStatus, LibraryType } from "./library.enums";
@@ -42,6 +43,10 @@ export class Library extends BaseEntity {
     @Property({ columnType: "timestamp with time zone", nullable: true })
     @Field(() => Date, { nullable: true, description: "End of the last successful scan" })
     scannedAt?: Date | null;
+
+    @Index()
+    @ManyToOne(() => TaskRun, { ref: true, nullable: true, deleteRule: "set null" })
+    scanRun?: Ref<TaskRun> | null;
 
     // The card of the library shows the backdrop of this title. Without it, the last added title is used.
     @Index()

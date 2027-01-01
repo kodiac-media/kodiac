@@ -513,6 +513,12 @@ type Library {
   """At most 500 files that could not be added"""
   problemFiles: [MediaFile!]!
   scanError: LibraryScanError
+
+  """`null` if the library is not being scanned"""
+  scanProgress: LibraryScanProgress
+
+  """Task run with the log of the current or last scan"""
+  scanRunId: ID
   scanStatus: LibraryScanStatus!
 
   """End of the last successful scan"""
@@ -558,6 +564,32 @@ enum LibraryScanError {
   interrupted
   mediaServiceUnavailable
   unknown
+}
+
+enum LibraryScanPhase {
+  """Analyzes new and changed files"""
+  files
+
+  """Searches the folders for files"""
+  listing
+
+  """Loads metadata"""
+  titles
+
+  """Starts after the scans of other libraries"""
+  waiting
+}
+
+type LibraryScanProgress {
+  """Finished files or titles of the phase"""
+  done: Int!
+
+  """The scan was stopped, but still finishes its current step"""
+  isStopping: Boolean!
+  phase: LibraryScanPhase!
+
+  """0 as long as the number is not known"""
+  total: Int!
 }
 
 enum LibraryScanStatus {
@@ -822,6 +854,11 @@ type Mutation {
   Runs the task in the background. Does nothing if it is already running.
   """
   startTask(name: TaskName!): Task!
+
+  """
+  Keeps what the scan has done so far. Does nothing if the library is not being scanned.
+  """
+  stopLibraryScan(id: ID!): Library!
 
   """
   Keeps what the task has done so far. Does nothing if it is not running.
@@ -1544,6 +1581,7 @@ enum TaskLogCode {
   imagesChecked
   libraryAlreadyScanning
   libraryScanFailed
+  libraryScanStopped
   libraryScanned
   metadataFailed
   metadataLoaded
@@ -1580,6 +1618,9 @@ type TaskRun {
 
   """Started by a user instead of the schedule"""
   isManual: Boolean!
+
+  """Name of the library if only this one was scanned"""
+  libraryName: String
 
   """Number of entries that were not saved, because there were too many"""
   omittedEntryCount: Int!
