@@ -11,6 +11,7 @@ Use these from `src/common/`, or the given folder, on every page:
 - `EmptyState`: every empty list or page.
 - `QueryError`: every failed query of a page or list, instead of `throw error`.
 - `EditRowAction` and `ActionsMenu`: end of a grid row. `ActionsMenu` is also for any other menu with three dots. "Delete" always comes last, in red.
+- `LoadingImage`: every image of the library. Shows a camera icon with a moving light until the image is loaded, `ImagePlaceholder` is the same without an image.
 - `OpenRowAction`: arrow at the end of a grid row, instead of the pencil, if the row opens a page that is mainly for reading.
 - `DeleteDialog`: every confirmation of a deletion. `onDelete` throws to keep the dialog open with the reason. Close it and call `showSuccess` yourself.
 - `feedback/useFeedbackSnackbar`: every snackbar after an action. `showError` is for a caught error, `showFailure` for a request that succeeds but reports a problem.
@@ -37,7 +38,7 @@ If you add a building block, add it here.
 
 ### Page states
 
-- Loading: `<Loading />` in `CenteredContent` for a page, `<Loading behavior="fillParent" />` for a dialog with a fixed height, `<Loading />` for an area, `Skeleton` for a cell. `CircularProgress` is only for the status of a process that runs on the server, such as a scan.
+- Loading: `<Loading />` in `CenteredContent` for a page, `<Loading behavior="fillParent" />` for a dialog with a fixed height, `<Loading />` for an area, `Skeleton` for a cell, `LoadingImage` for an image. `CircularProgress` is only for the status of a process that runs on the server, such as a scan.
 - Empty: icon, title ("No libraries yet"), one sentence and the add button. Never an empty table.
 - Error: in the middle of the content area (`CenteredContent`) while header and menu stay. Shows the reason, "Retry" and "Details".
 - Every `catch` shows the error or throws it again.

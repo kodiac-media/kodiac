@@ -19,7 +19,6 @@ export function NumbersAutocomplete({ label, options, getLabel, value, onChange,
             multiple={multiple}
             disabled={disabled}
             fullWidth
-            disableCloseOnSelect={multiple}
             filterSelectedOptions={multiple}
             options={options}
             value={multiple ? value : (value[0] ?? null)}

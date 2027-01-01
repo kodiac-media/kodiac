@@ -1,6 +1,7 @@
 import { Check } from "@dextinity/admin-icons";
 import { ButtonBase } from "@mui/material";
 import { styled } from "@mui/material/styles";
+import { LoadingImage } from "@src/common/LoadingImage";
 import type { ReactNode } from "react";
 
 const formats = {
@@ -32,7 +33,7 @@ export function ImageOption({ format, isSelected, disabled, onSelect, image, chi
     return (
         // The other props come from a surrounding `Tooltip`
         <Option {...props} format={format} disabled={disabled} aria-pressed={isSelected} onClick={onSelect}>
-            {image && <Image src={image.url} alt={image.alt} loading="lazy" />}
+            {image && <LoadingImage src={image.url} alt={image.alt} loading="lazy" />}
             {children}
             {isSelected && <SelectedIcon />}
         </Option>
@@ -50,15 +51,6 @@ const Option = styled(ButtonBase, { shouldForwardProp: (prop) => prop !== "forma
     outline: "2px solid transparent",
     "&:hover, &:focus-visible": { outlineColor: theme.palette.grey[300] },
     "&[aria-pressed=true]": { outlineColor: theme.palette.primary.main },
-}));
-
-const Image = styled("img")(({ theme }) => ({
-    position: "absolute",
-    width: "100%",
-    height: "100%",
-    borderRadius: "inherit",
-    backgroundColor: theme.palette.grey[100],
-    objectFit: "cover",
 }));
 
 const SelectedIcon = styled(Check)(({ theme }) => ({

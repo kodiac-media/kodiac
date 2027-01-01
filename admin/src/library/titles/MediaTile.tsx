@@ -1,8 +1,9 @@
 import { StackLink } from "@dextinity/admin";
-import { Invisible, Video } from "@dextinity/admin-icons";
-import { ButtonBase, Chip, Skeleton, Typography } from "@mui/material";
+import { Invisible } from "@dextinity/admin-icons";
+import { Box, ButtonBase, Chip, Skeleton, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { contextMenuArea } from "@src/common/ActionsMenu";
+import { ImagePlaceholder, LoadingImage } from "@src/common/LoadingImage";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
@@ -34,11 +35,7 @@ export function MediaTile({ format, name, pageName, id, imageUrl, placeholder, b
     return (
         <Root {...contextMenuArea}>
             <ImageLink component={StackLink} pageName={pageName} payload={id} aria-label={name} sx={{ aspectRatio: aspectRatios[format] }}>
-                {imageUrl ? (
-                    <Image src={imageUrl} alt="" loading="lazy" sx={{ opacity: isImagePale ? 0.35 : undefined }} />
-                ) : (
-                    placeholder || <Video color="disabled" fontSize="large" />
-                )}
+                {imageUrl ? <LoadingImage src={imageUrl} loading="lazy" isPale={isImagePale} /> : placeholder || <ImagePlaceholder />}
                 {badge && <Badge>{badge}</Badge>}
                 {hint && (
                     <Hint>
@@ -81,14 +78,16 @@ export function MissingMediaTile({ format, name, details }: MissingMediaTileProp
 export function LoadingMediaTile({ format }: { format: Format }) {
     return (
         <Root aria-hidden>
-            <Skeleton variant="rectangular" sx={{ height: "auto", aspectRatio: aspectRatios[format], borderRadius: 1 }} />
+            <Box sx={{ position: "relative", aspectRatio: aspectRatios[format], borderRadius: "4px" }}>
+                <ImagePlaceholder isLoading />
+            </Box>
             <Caption>
                 <Texts>
                     <Typography variant="body2">
-                        <Skeleton width="80%" />
+                        <Skeleton animation="wave" width="80%" />
                     </Typography>
                     <Typography variant="body2">
-                        <Skeleton width="50%" />
+                        <Skeleton animation="wave" width="50%" />
                     </Typography>
                 </Texts>
             </Caption>
@@ -137,12 +136,6 @@ const ImageLink = styled(ButtonBase)(({ theme }) => ({
     color: theme.palette.text.primary,
     "&:hover, &:focus-visible": { outline: `2px solid ${theme.palette.primary.main}` },
 })) as typeof ButtonBase;
-
-const Image = styled("img")({
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-});
 
 const Badge = styled("span")(({ theme }) => ({
     ...theme.typography.body2,

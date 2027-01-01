@@ -2,6 +2,7 @@ import { Button } from "@dextinity/admin";
 import { Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { ExpandableText } from "@src/common/ExpandableText";
+import { LoadingImage } from "@src/common/LoadingImage";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
@@ -32,14 +33,18 @@ export function MediaHead({ bannerUrls, bannerAction, posterUrl, facts, overview
         <Root variant="outlined">
             {bannerUrl && (
                 <>
-                    <Banner
-                        src={bannerUrl}
-                        srcSet={Object.entries(bannerUrls)
-                            .map(([width, url]) => `${url} ${width}w`)
-                            .join(", ")}
-                        sizes={bannerSizes}
-                        alt=""
-                    />
+                    <Banner>
+                        <LoadingImage
+                            isDark
+                            // Faces are mostly in the upper half
+                            objectPosition="50% 30%"
+                            src={bannerUrl}
+                            srcSet={Object.entries(bannerUrls)
+                                .map(([width, url]) => `${url} ${width}w`)
+                                .join(", ")}
+                            sizes={bannerSizes}
+                        />
+                    </Banner>
                     <BannerAction>{bannerAction}</BannerAction>
                 </>
             )}
@@ -70,13 +75,9 @@ const Root = styled(Paper)(({ theme }) => ({
     overflow: "hidden",
 }));
 
-const Banner = styled("img")(({ theme }) => ({
-    display: "block",
-    width: "100%",
+const Banner = styled("div")(({ theme }) => ({
+    position: "relative",
     aspectRatio: "16 / 9",
-    objectFit: "cover",
-    // Faces are mostly in the upper half
-    objectPosition: "50% 30%",
     backgroundColor: theme.palette.grey[900],
     [theme.breakpoints.up("md")]: {
         aspectRatio: "auto",

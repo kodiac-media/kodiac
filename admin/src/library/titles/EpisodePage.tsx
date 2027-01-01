@@ -9,6 +9,7 @@ import {
     StackMainContent,
     StackPageTitle,
     Tooltip,
+    useStackApi,
     useStackSwitchApi,
 } from "@dextinity/admin";
 import { ArrowLeft, ArrowRight, Image } from "@dextinity/admin-icons";
@@ -79,6 +80,7 @@ export function EpisodePage({ id }: { id: string }) {
     });
     const isDetailsTab = useLocation().pathname.endsWith(DETAILS_PATH);
 
+    const stackApi = useStackApi();
     const [isChangingStill, setIsChangingStill] = useState(false);
 
     // The list of episodes is often scrolled down when an episode is opened
@@ -124,7 +126,12 @@ export function EpisodePage({ id }: { id: string }) {
                                 id={episodeIds[index + 1]}
                                 isDetailsTab={isDetailsTab}
                             />
-                            <EpisodeActionsMenu hasLabel onChangeStill={() => setIsChangingStill(true)} />
+                            <EpisodeActionsMenu
+                                hasLabel
+                                files={files}
+                                onAssigned={() => stackApi?.goBack()}
+                                onChangeStill={() => setIsChangingStill(true)}
+                            />
                             {isDetailsTab && <SaveBoundarySaveButton />}
                         </>
                     }
