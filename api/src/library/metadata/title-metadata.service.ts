@@ -295,24 +295,26 @@ function findPlaces(title: Title): Map<MediaFile, EpisodePlace[]> {
             ? [{ file, season: place.season, path: file.path, number: place.episode, durationMs: file.durationMs }]
             : [];
     });
-    for (const season of title.seasons) {
-        const episodes = season.episodes
+    const episodes = title.seasons.getItems().flatMap((season) =>
+        season.episodes
             .getItems()
             .filter(({ isInMetadataSource }) => isInMetadataSource)
             .map(({ number, airDate, runtimeMinutes, translations }) => ({
+                season: season.number,
                 number,
                 airDate,
                 runtimeMinutes,
                 names: translations.getItems().flatMap(({ name }) => name ?? []),
-            }));
-        const files = numbered.filter((file) => file.season === season.number);
-        const assignedFiles = title.files.filter((file) => file.isAssignedManually && file.detectedSeason === season.number).length;
-        for (const [{ file }, numbers] of placeCombinedFiles(files, episodes, assignedFiles)) {
-            places.set(
-                file,
-                numbers.map((episode) => ({ season: season.number, episode })),
-            );
+            })),
+    );
+    const assignedFiles = new Map<number, number>();
+    for (const { isAssignedManually, detectedSeason } of title.files) {
+        if (isAssignedManually && detectedSeason != null) {
+            assignedFiles.set(detectedSeason, (assignedFiles.get(detectedSeason) ?? 0) + 1);
         }
+    }
+    for (const [{ file }, filePlaces] of placeCombinedFiles(numbered, episodes, assignedFiles)) {
+        places.set(file, filePlaces);
     }
     return places;
 }

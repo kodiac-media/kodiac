@@ -10,7 +10,7 @@ export function getEpisodeRuntime(files: File[], metadataRuntime: number | null 
 
 /** In minutes, for all episodes that are played together. */
 export function getFileRuntime(files: File[], episodes: { runtimeMinutes?: number | null }[]): number | null {
-    const file = files.find(({ durationMs, episodes: { length } }) => durationMs && length === episodes.length);
+    const [file] = files.filter(({ durationMs }) => durationMs).sort((a, b) => a.episodes.length - b.episodes.length);
     return file?.durationMs ? toMinutes(file.durationMs) : episodes.reduce((sum, { runtimeMinutes }) => sum + (runtimeMinutes ?? 0), 0) || null;
 }
 

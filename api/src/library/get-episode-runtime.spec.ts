@@ -20,9 +20,9 @@ describe("getEpisodeRuntime", () => {
 describe("getFileRuntime", () => {
     const episodes = [{ runtimeMinutes: 11 }, { runtimeMinutes: 12 }];
 
-    it("uses the length of the file with all episodes", () => {
+    it("uses the length of the file with the fewest episodes", () => {
         const files = [
-            { durationMs: 660_000, episodes: [1] },
+            { durationMs: 1_980_000, episodes: [1, 2, 3] },
             { durationMs: 1_440_000, episodes: [1, 2] },
         ];
         expect(getFileRuntime(files, episodes)).toBe(24);
