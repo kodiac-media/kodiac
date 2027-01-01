@@ -23,8 +23,8 @@ import { useLocation } from "react-router-dom";
 import { Fact } from "../Facts";
 import { EpisodeActionsMenu } from "./EpisodeActionsMenu";
 import { EpisodeForm, episodeFormFragment } from "./EpisodeForm";
-import { EpisodeImagesDialog, episodeImagesFragment } from "./EpisodeImagesDialog";
 import type { GQLEpisodePageQuery, GQLEpisodePageQueryVariables } from "./EpisodePage.generated";
+import { EpisodeStillDialog, episodeStillFragment } from "./EpisodeStillDialog";
 import { formatEpisodeCode } from "./formatEpisodeCode";
 import { getEpisodeName } from "./getEpisodeName";
 import { mediaFileFragment, MediaFiles } from "./MediaFiles";
@@ -42,7 +42,7 @@ const episodePageQuery = gql`
             number
             airDate
             runtimeMinutes
-            ...EpisodeImages
+            ...EpisodeStillImages
             ...EpisodeForm
             files {
                 ...MediaFileDetails
@@ -50,6 +50,7 @@ const episodePageQuery = gql`
             season {
                 id
                 number
+                posterUrl(width: 320)
                 title {
                     id
                     seasons {
@@ -62,7 +63,7 @@ const episodePageQuery = gql`
             }
         }
     }
-    ${episodeImagesFragment}
+    ${episodeStillFragment}
     ${episodeFormFragment}
     ${mediaFileFragment}
 `;
@@ -83,7 +84,7 @@ export function EpisodePage({ id }: { id: string }) {
     });
     const isDetailsTab = useLocation().pathname.endsWith(DETAILS_PATH);
 
-    const [isChangingImages, setIsChangingImages] = useState(false);
+    const [isChangingStill, setIsChangingStill] = useState(false);
 
     // The list of episodes is often scrolled down when an episode is opened
     useEffect(() => {
@@ -128,7 +129,7 @@ export function EpisodePage({ id }: { id: string }) {
                                 id={episodeIds[index + 1]}
                                 isDetailsTab={isDetailsTab}
                             />
-                            <EpisodeActionsMenu hasLabel onChangeImages={() => setIsChangingImages(true)} />
+                            <EpisodeActionsMenu hasLabel onChangeStill={() => setIsChangingStill(true)} />
                             {isDetailsTab && <SaveBoundarySaveButton />}
                         </>
                     }
@@ -142,11 +143,11 @@ export function EpisodePage({ id }: { id: string }) {
                             3840: episode.stillUrl3840,
                         }}
                         bannerAction={
-                            <BannerButton variant="textLight" startIcon={<Image />} onClick={() => setIsChangingImages(true)}>
-                                <FormattedMessage id="library.titleActions.changeImages" defaultMessage="Change images" />
+                            <BannerButton variant="textLight" startIcon={<Image />} onClick={() => setIsChangingStill(true)}>
+                                <FormattedMessage id="library.episodeActions.changeStill" defaultMessage="Change scene image" />
                             </BannerButton>
                         }
-                        posterUrl={episode.posterUrl}
+                        posterUrl={season.posterUrl}
                         facts={
                             <>
                                 {runtimeMinutes && (
@@ -177,7 +178,7 @@ export function EpisodePage({ id }: { id: string }) {
                         </RouterTab>
                     </RouterTabs>
                 </StackMainContent>
-                {isChangingImages && <EpisodeImagesDialog episode={{ id, name: fullName }} onClose={() => setIsChangingImages(false)} />}
+                {isChangingStill && <EpisodeStillDialog episode={{ id, name: fullName }} onClose={() => setIsChangingStill(false)} />}
             </SaveBoundary>
         </StackPageTitle>
     );

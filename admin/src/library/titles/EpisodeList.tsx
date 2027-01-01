@@ -1,23 +1,25 @@
 import { gql } from "@apollo/client";
 import { FieldSet, PrettyBytes, useStackSwitchApi } from "@dextinity/admin";
-import { Video } from "@dextinity/admin-icons";
+import { Image, Video } from "@dextinity/admin-icons";
 import { Stack, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { contextMenuArea } from "@src/common/ActionsMenu";
+import { ActionsMenu, contextMenuArea } from "@src/common/ActionsMenu";
 import { EditRowAction } from "@src/common/EditRowAction";
-import { type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
 import { dynamicRangeLabels } from "../dynamicRangeLabels";
 import { VideoQuality } from "../enums/VideoQuality";
 import { normalizeLanguages } from "../streamLanguages";
 import { EpisodeActionsMenu } from "./EpisodeActionsMenu";
-import { EpisodeImagesDialog } from "./EpisodeImagesDialog";
 import type { GQLEpisodeListItemFragment } from "./EpisodeList.generated";
+import { EpisodeStillDialog } from "./EpisodeStillDialog";
 import { formatEpisodeCode } from "./formatEpisodeCode";
 import { getEpisodeName } from "./getEpisodeName";
+import { getSeasonName } from "./getSeasonName";
 import { NoFiles } from "./NoFiles";
-import { SeasonName } from "./SeasonName";
+import { SeasonPosterDialog } from "./SeasonPosterDialog";
+import { TitlePoster } from "./TitlePoster";
 
 export const episodeListItemFragment = gql`
     fragment EpisodeListItem on Episode {
@@ -41,12 +43,14 @@ export const episodeListItemFragment = gql`
 `;
 
 interface EpisodeListProps {
-    seasons: { id: string; number: number; episodes: GQLEpisodeListItemFragment[] }[];
+    titleName: string;
+    seasons: { id: string; number: number; posterUrl: string | null; episodes: GQLEpisodeListItemFragment[] }[];
 }
 
-export function EpisodeList({ seasons }: EpisodeListProps) {
+export function EpisodeList({ titleName, seasons }: EpisodeListProps) {
     const intl = useIntl();
-    const [episodeToChangeImages, setEpisodeToChangeImages] = useState<{ id: string; name: string }>();
+    const [changedEpisode, setChangedEpisode] = useState<{ id: string; name: string }>();
+    const [changedSeason, setChangedSeason] = useState<{ id: string; name: string }>();
 
     if (seasons.length === 0) {
         return <NoFiles />;
@@ -54,47 +58,67 @@ export function EpisodeList({ seasons }: EpisodeListProps) {
 
     return (
         <Stack spacing={4}>
-            {seasons.map(({ id, number, episodes }) => (
-                <FieldSet
-                    key={id}
-                    initiallyExpanded
-                    disablePadding
-                    title={<SeasonName number={number} />}
-                    supportText={
-                        <FormattedMessage
-                            id="library.episodeList.count"
-                            defaultMessage="{count, plural, one {# episode} other {# episodes}}"
-                            values={{ count: episodes.length }}
+            {seasons.map(({ id, number, posterUrl, episodes }) => (
+                <SeasonRoot key={id}>
+                    <SeasonActions>
+                        <ActionsMenu
+                            actions={[
+                                {
+                                    label: <FormattedMessage id="library.seasonActions.changePoster" defaultMessage="Change poster" />,
+                                    icon: <Image />,
+                                    onClick: () => setChangedSeason({ id, name: `${titleName}, ${getSeasonName(intl, number)}` }),
+                                },
+                            ]}
                         />
-                    }
-                >
-                    <List>
-                        {episodes.map((episode) => (
-                            <EpisodeRow
-                                key={episode.id}
-                                episode={episode}
-                                onChangeImages={() =>
-                                    setEpisodeToChangeImages({
-                                        id: episode.id,
-                                        name: `${formatEpisodeCode(number, episode.number)} ${getEpisodeName(intl, episode)}`,
-                                    })
-                                }
-                            />
-                        ))}
-                    </List>
-                </FieldSet>
+                    </SeasonActions>
+                    <FieldSet
+                        initiallyExpanded
+                        disablePadding
+                        title={
+                            <SeasonTitle>
+                                <TitlePoster url={posterUrl} width={36} />
+                                <span>
+                                    {getSeasonName(intl, number)}
+                                    <EpisodeCount variant="body2" color="textSecondary">
+                                        <FormattedMessage
+                                            id="library.episodeList.count"
+                                            defaultMessage="{count, plural, one {# episode} other {# episodes}}"
+                                            values={{ count: episodes.length }}
+                                        />
+                                    </EpisodeCount>
+                                </span>
+                            </SeasonTitle>
+                        }
+                    >
+                        <List>
+                            {episodes.map((episode) => (
+                                <EpisodeRow
+                                    key={episode.id}
+                                    episode={episode}
+                                    onChangeStill={() =>
+                                        setChangedEpisode({
+                                            id: episode.id,
+                                            name: `${formatEpisodeCode(number, episode.number)} ${getEpisodeName(intl, episode)}`,
+                                        })
+                                    }
+                                />
+                            ))}
+                        </List>
+                    </FieldSet>
+                </SeasonRoot>
             ))}
-            {episodeToChangeImages && <EpisodeImagesDialog episode={episodeToChangeImages} onClose={() => setEpisodeToChangeImages(undefined)} />}
+            {changedEpisode && <EpisodeStillDialog episode={changedEpisode} onClose={() => setChangedEpisode(undefined)} />}
+            {changedSeason && <SeasonPosterDialog season={changedSeason} onClose={() => setChangedSeason(undefined)} />}
         </Stack>
     );
 }
 
 interface EpisodeRowProps {
     episode: GQLEpisodeListItemFragment;
-    onChangeImages: () => void;
+    onChangeStill: () => void;
 }
 
-function EpisodeRow({ episode: { id, number, name, airDate, stillUrl, files }, onChangeImages }: EpisodeRowProps) {
+function EpisodeRow({ episode: { id, number, name, airDate, stillUrl, files }, onChangeStill }: EpisodeRowProps) {
     const intl = useIntl();
     const { activatePage } = useStackSwitchApi();
     const [file] = files;
@@ -124,7 +148,7 @@ function EpisodeRow({ episode: { id, number, name, airDate, stillUrl, files }, o
             {/* Also stops clicks in the menu */}
             <Actions onClick={(event) => event.stopPropagation()}>
                 <EditRowAction pageName="episode" id={id} />
-                <EpisodeActionsMenu onChangeImages={onChangeImages} />
+                <EpisodeActionsMenu onChangeStill={onChangeStill} />
             </Actions>
         </Row>
     );
@@ -142,6 +166,33 @@ function Column({ label, children }: { label: ReactNode; children: ReactNode }) 
         </ColumnRoot>
     );
 }
+
+const SeasonRoot = styled("div")({
+    position: "relative",
+});
+
+const SeasonTitle = styled("span")(({ theme }) => ({
+    display: "flex",
+    alignItems: "center",
+    gap: theme.spacing(3),
+}));
+
+const EpisodeCount = styled((props: ComponentProps<typeof Typography>) => <Typography component="span" {...props} />)({
+    display: "block",
+    textTransform: "none",
+});
+
+/** Lies over the header of the `FieldSet`, because that is a button and must not contain another one. */
+const SeasonActions = styled("div")(({ theme }) => ({
+    position: "absolute",
+    zIndex: 1,
+    top: 0,
+    right: theme.spacing(4),
+    display: "flex",
+    alignItems: "center",
+    height: 60,
+    [theme.breakpoints.up("sm")]: { height: 80 },
+}));
 
 const List = styled("ul")({
     margin: 0,

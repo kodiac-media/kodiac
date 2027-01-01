@@ -15,7 +15,6 @@ import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
 import { randomUUID } from "crypto";
 
 import { EpisodeTranslation } from "./episode-translation.entity";
-import { EpisodeImageType } from "./library.enums";
 import { MediaFile } from "./media-file.entity";
 import { Season } from "./season.entity";
 
@@ -44,14 +43,11 @@ export class Episode extends BaseEntity {
     @Field(() => Int, { nullable: true })
     runtimeMinutes?: number | null;
 
-    /** Only set if it was chosen manually. Otherwise the episode has the poster of the season. */
-    @Property({ columnType: "text", nullable: true })
-    posterPath?: string | null;
-
     @Property({ columnType: "text", nullable: true })
     stillPath?: string | null;
 
     @Property({ columnType: "boolean" })
+    @Field({ description: "Chosen manually, therefore not overwritten by the metadata source" })
     isStillLocked: boolean = false;
 
     @OneToMany(() => EpisodeTranslation, (translation) => translation.episode)
@@ -64,29 +60,9 @@ export class Episode extends BaseEntity {
     @Field()
     updatedAt: Date = new Date();
 
-    getLockedImages(): EpisodeImageType[] {
-        return [...(this.posterPath ? [EpisodeImageType.poster] : []), ...(this.isStillLocked ? [EpisodeImageType.still] : [])];
-    }
-
-    /** Falls back to the poster of the season and the series. */
-    async loadImagePath(type: EpisodeImageType): Promise<string | null | undefined> {
-        if (type === EpisodeImageType.still) {
-            return this.stillPath;
-        }
-        if (this.posterPath) {
-            return this.posterPath;
-        }
-        const season = await this.season.loadOrFail({ populate: ["title"] });
-        return season.posterPath || season.title.$.posterPath;
-    }
-
     /** Scans keep the image. */
-    chooseImage(type: EpisodeImageType, path: string): void {
-        if (type === EpisodeImageType.poster) {
-            this.posterPath = path;
-        } else {
-            this.stillPath = path;
-            this.isStillLocked = true;
-        }
+    chooseStill(path: string): void {
+        this.stillPath = path;
+        this.isStillLocked = true;
     }
 }

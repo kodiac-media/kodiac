@@ -99,12 +99,6 @@ export enum TitleImageType {
 }
 registerEnumType(TitleImageType, { name: "TitleImageType" });
 
-export enum EpisodeImageType {
-    poster = "poster",
-    still = "still",
-}
-registerEnumType(EpisodeImageType, { name: "EpisodeImageType", valuesMap: { still: { description: "Image of a scene" } } });
-
 export enum MediaFileProblem {
     notRecognized = "notRecognized",
     unreadable = "unreadable",

@@ -330,14 +330,15 @@ type Episode {
   airDate: String
 
   """
-  Images in the metadata source, the best rated ones first. Posters are those of the season. `null` if the series has no entry there.
+  Scene images in the metadata source, the best rated ones first. `null` if the series has no entry there.
   """
-  availableImages(type: EpisodeImageType!): [TitleImage!]
+  availableStills: [TitleImage!]
   files: [MediaFile!]!
+  hasUploadedStill: Boolean!
   id: ID!
 
   """Chosen manually, therefore not overwritten by the metadata source"""
-  lockedImages: [EpisodeImageType!]!
+  isStillLocked: Boolean!
 
   """Falls back to English"""
   name(language: Language! = en): String
@@ -345,9 +346,6 @@ type Episode {
 
   """Falls back to English"""
   overview(language: Language! = en): String
-
-  """Falls back to the poster of the season and the series"""
-  posterUrl(width: Int!): String
   runtimeMinutes: Int
   season: Season!
 
@@ -355,22 +353,6 @@ type Episode {
   stillUrl(width: Int!): String
   translations: [EpisodeTranslation!]!
   updatedAt: DateTime!
-
-  """Images that were uploaded instead of coming from the metadata source"""
-  uploadedImages: [EpisodeImageType!]!
-}
-
-enum EpisodeImageType {
-  poster
-
-  """Image of a scene"""
-  still
-}
-
-input EpisodeImageUpdateInput {
-  """`path` of an available image. Uses the default image if empty."""
-  path: String
-  type: EpisodeImageType!
 }
 
 type EpisodeTranslation {
@@ -479,6 +461,13 @@ input ImageCropAreaInput {
   width: Float
   x: Float
   y: Float
+}
+
+input ImageUpdateInput {
+  """
+  `path` of an available image. Uses the image from the metadata source if empty.
+  """
+  path: String
 }
 
 """
@@ -789,8 +778,8 @@ type Mutation {
   updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput! = {}): DamSettings!
   updateEpisode(id: ID!, input: EpisodeUpdateInput!): Episode!
 
-  """Scans keep a chosen image"""
-  updateEpisodeImage(id: ID!, input: EpisodeImageUpdateInput!): Episode!
+  """Scans keep a chosen scene image"""
+  updateEpisodeStill(id: ID!, input: ImageUpdateInput!): Episode!
   updateGeneralSettings(input: GeneralSettingsInput!): GeneralSettings!
 
   """Starts a scan if the type or folders change"""
@@ -805,6 +794,9 @@ type Mutation {
   updatePageTreeNodeVisibility(id: ID!, input: PageTreeNodeUpdateVisibilityInput!): PageTreeNode!
   updateRedirect(id: ID!, input: RedirectInput!, lastUpdatedAt: DateTime): Redirect!
   updateRedirectActiveness(id: ID!, input: RedirectUpdateActivenessInput!): Redirect!
+
+  """Scans keep a chosen poster"""
+  updateSeasonPoster(id: ID!, input: ImageUpdateInput!): Season!
   updateTaskSchedule(input: TaskScheduleInput!, name: TaskName!): Task!
   updateTitle(id: ID!, input: TitleUpdateInput!): Title!
 
@@ -1190,6 +1182,7 @@ type Query {
   redirectBySource(scope: RedirectScopeInput!, source: String!, sourceType: RedirectSourceType!): Redirect
   redirectSourceAvailable(scope: RedirectScopeInput!, source: String!): Boolean!
   redirects(active: Boolean, query: String, scope: RedirectScopeInput!, sortColumnName: String, sortDirection: SortDirection! = ASC, type: RedirectGenerationType): [Redirect!]! @deprecated(reason: "Use paginatedRedirects instead. Will be removed in the next version.")
+  season(id: ID!): Season!
   sitePreviewJwt(includeInvisible: Boolean!, path: String!, scope: JSONObject!): String!
   task(name: TaskName!): Task!
   taskRun(id: ID!): TaskRun!
@@ -1319,11 +1312,22 @@ input RenewPlaybackInput {
 }
 
 type Season {
+  """
+  Posters in the metadata source, the best rated ones first. `null` if the series has no entry there.
+  """
+  availablePosters: [TitleImage!]
   episodes: [Episode!]!
+  hasUploadedPoster: Boolean!
   id: ID!
+
+  """Chosen manually, therefore not overwritten by the metadata source"""
+  isPosterLocked: Boolean!
 
   """0 for specials"""
   number: Int!
+
+  """Falls back to the poster of the series"""
+  posterUrl(width: Int!): String
   title: Title!
 }
 
