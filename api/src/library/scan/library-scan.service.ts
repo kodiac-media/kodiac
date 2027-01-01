@@ -268,7 +268,7 @@ export class LibraryScanService {
         const em = this.entityManager.fork();
         for (const { path, size, modifiedAt, detected: detectedFromPath } of files) {
             const file =
-                (await em.findOne(MediaFile, { library, path })) ??
+                (await em.findOne(MediaFile, { library, path }, { populate: ["episodes"] })) ??
                 em.create(MediaFile, { library: ref(library), path, size, modifiedAtMs: modifiedAt });
             if (file.title) {
                 changedTitleIds.add(file.title.id);
@@ -303,6 +303,9 @@ export class LibraryScanService {
                 ...getMediaInfo(info),
                 problem,
             });
+            if (!isAssignedManually) {
+                removeOldEpisodes(file, title);
+            }
             await em.flush();
         }
     }
@@ -310,7 +313,7 @@ export class LibraryScanService {
     /** Files that stay the same movie or episode keep their title with all manual changes. */
     private async assignAgain(library: Library, files: ListedFile[], changedTitleIds: Set<string>): Promise<void> {
         const em = this.entityManager.fork();
-        const known = await em.find(MediaFile, { library, path: { $in: files.map(({ path }) => path) } });
+        const known = await em.find(MediaFile, { library, path: { $in: files.map(({ path }) => path) } }, { populate: ["episodes"] });
         const knownByPath = new Map(known.map((file) => [file.path, file]));
         for (const { path, detected } of files) {
             const file = knownByPath.get(path);
@@ -327,6 +330,7 @@ export class LibraryScanService {
                 detectedEpisodes: detected?.episodes ?? [],
                 problem: detected ? null : MediaFileProblem.notRecognized,
             });
+            removeOldEpisodes(file, title);
             await em.flush();
         }
     }
@@ -385,6 +389,13 @@ export class LibraryScanService {
 
 function isBelow(path: string, parent: string): boolean {
     return path === parent || path.startsWith(`${parent}/`);
+}
+
+/** `TitleMetadataService` only sets the episodes of files that belong to a series. Needs the loaded episodes. */
+export function removeOldEpisodes(file: MediaFile, title: Title | null): void {
+    if (title?.type !== TitleType.series) {
+        file.episodes.removeAll();
+    }
 }
 
 function getManualAssignment({ title, detectedSeason, detectedEpisodes, problem }: ManualAssignment) {

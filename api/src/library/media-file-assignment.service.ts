@@ -9,7 +9,7 @@ import { MediaFileProblem, TitleType } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
 import { Title } from "./entities/title.entity";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
-import { LibraryScanService } from "./scan/library-scan.service";
+import { LibraryScanService, removeOldEpisodes } from "./scan/library-scan.service";
 import { suggestEpisode, suggestSeason } from "./suggest-episode";
 
 @Injectable()
@@ -22,7 +22,7 @@ export class MediaFileAssignmentService {
 
     async assign(fileId: string, { titleId, season, episodes }: MediaFileAssignmentInput): Promise<void> {
         const em = this.entityManager.fork();
-        const file = await em.findOneOrFail(MediaFile, fileId);
+        const file = await em.findOneOrFail(MediaFile, fileId, { populate: ["episodes"] });
         const title = await em.findOneOrFail(Title, { id: titleId, library: file.library });
         const isSeries = title.type === TitleType.series;
         const hasSeason = season !== null && season !== undefined;
@@ -38,6 +38,7 @@ export class MediaFileAssignmentService {
             isAssignedManually: true,
             problem: file.problem === MediaFileProblem.notRecognized ? null : file.problem,
         });
+        removeOldEpisodes(file, title);
         await em.flush();
 
         await this.titleMetadataService.refresh(titleId, { loadMetadata: false });
