@@ -5,20 +5,83 @@ export interface EpisodePlace {
     episode: number;
 }
 
-/** Files without a season are numbered across all seasons, which is common for anime: episode 30 can be episode 5 of season 2. */
-export function placeEpisode({ season, episode }: { season?: number | null; episode: number }, counts: SeasonEpisodeCount[]): EpisodePlace {
-    if (season !== null && season !== undefined) {
-        return { season, episode };
+export interface NumberedFile {
+    season?: number | null;
+    episodes: number[];
+}
+
+/** Returns the episodes of each file in the seasons of the metadata source, in the order of `files`. */
+export function placeEpisodes(files: NumberedFile[], counts: SeasonEpisodeCount[]): EpisodePlace[][] {
+    const isContinuous = hasContinuousNumbers(files, counts);
+    const firstNumbers = new Map(getRanges(files).map(({ season, first }) => [season, first]));
+    return files.map(({ season, episodes }) => {
+        // Specials always have their own numbers
+        if (season == null || (isContinuous && season !== 0)) {
+            return episodes.map((episode) => placeContinuousEpisode(episode, counts));
+        }
+        // Only the metadata source continues its numbers, the files start again in every season
+        const firstNumber = counts.find((count) => count.season === season)?.firstNumber ?? 1;
+        const offset = (firstNumbers.get(season) ?? firstNumber) < firstNumber ? firstNumber - 1 : 0;
+        return episodes.map((episode) => ({ season, episode: episode + offset }));
+    });
+}
+
+/**
+ * Files can have a season although their numbers continue across all seasons, for example episode 20 in the folder of season 2
+ * or all episodes as season 1. Returns `false` if the numbers fit into the seasons of the metadata source.
+ */
+export function hasContinuousNumbers(files: NumberedFile[], counts: SeasonEpisodeCount[]): boolean {
+    const known = getRegularSeasons(counts);
+    const ranges = getRanges(files);
+    const fits = ranges.every(({ season, last }) => {
+        const count = known.find((candidate) => candidate.season === season);
+        return count && last < (count.firstNumber ?? 1) + count.episodes;
+    });
+    if (known.length === 0 || fits) {
+        return false;
     }
 
-    const seasons = counts.filter((count) => count.season > 0).sort((a, b) => a.season - b.season);
+    if (ranges.length === 1) {
+        const [{ season, last }] = ranges;
+        const total = known.reduce((sum, { episodes }) => sum + episodes, 0);
+        // A few more episodes are bonus episodes that the metadata source does not know
+        const isInNextSeason = known.length > 1 && last >= known[0].episodes + known[1].episodes / 2;
+        return season === 1 && known[0].season === 1 && isInNextSeason && last <= total;
+    }
+    return ranges.every(({ first }, index) => index === 0 || first > ranges[index - 1].last);
+}
+
+/** Without a season, which is common for anime, episode 30 can be episode 5 of season 2. */
+function placeContinuousEpisode(episode: number, counts: SeasonEpisodeCount[]): EpisodePlace {
+    const seasons = getRegularSeasons(counts);
     let remaining = episode;
-    for (const [index, { season, episodes }] of seasons.entries()) {
+    for (const [index, { season, episodes, firstNumber = 1 }] of seasons.entries()) {
         const isLast = index === seasons.length - 1;
         if (remaining <= episodes || isLast) {
-            return { season, episode: remaining };
+            return { season, episode: firstNumber - 1 + remaining };
         }
         remaining -= episodes;
     }
     return { season: 1, episode };
+}
+
+function getRegularSeasons(counts: SeasonEpisodeCount[]): SeasonEpisodeCount[] {
+    return counts.filter(({ season }) => season > 0).sort((a, b) => a.season - b.season);
+}
+
+/** Returns the lowest and highest number in each season, without specials. */
+function getRanges(files: NumberedFile[]): { season: number; first: number; last: number }[] {
+    const numbers = new Map<number, number[]>();
+    for (const { season, episodes } of files) {
+        if (season && episodes.length > 0) {
+            numbers.set(season, [...(numbers.get(season) ?? []), ...episodes]);
+        }
+    }
+    return [...numbers]
+        .map(([season, episodes]) => ({
+            season,
+            first: episodes.reduce((a, b) => Math.min(a, b)),
+            last: episodes.reduce((a, b) => Math.max(a, b)),
+        }))
+        .sort((a, b) => a.season - b.season);
 }

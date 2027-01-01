@@ -1,28 +1,59 @@
 import { describe, expect, it } from "vitest";
 
-import { placeEpisode } from "./place-episodes";
+import { type NumberedFile, placeEpisodes } from "./place-episodes";
 
 const counts = [
     { season: 0, episodes: 3 },
     { season: 2, episodes: 12 },
     { season: 1, episodes: 25 },
 ];
+// The metadata source continues the numbers itself
+const continuousCounts = [
+    { season: 1, episodes: 62, firstNumber: 1 },
+    { season: 2, episodes: 74, firstNumber: 63 },
+];
 
-describe("placeEpisode", () => {
+const range = (first: number, last: number) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
+const createFiles = (season: number | null, first: number, last: number): NumberedFile[] =>
+    range(first, last).map((episode) => ({ season, episodes: [episode] }));
+const place = (files: NumberedFile[], seasons = counts) =>
+    placeEpisodes(files, seasons).map((places) => places.map(({ season, episode }) => `${season}x${episode}`).join());
+
+describe("placeEpisodes", () => {
     it("keeps the season of the file", () => {
-        expect(placeEpisode({ season: 0, episode: 30 }, counts)).toEqual({ season: 0, episode: 30 });
+        expect(place([{ season: 0, episodes: [30] }])).toEqual(["0x30"]);
+        expect(place([...createFiles(1, 1, 25), ...createFiles(2, 1, 13)]).at(-1)).toBe("2x13");
     });
 
-    it("converts numbers that continue across seasons", () => {
-        expect(placeEpisode({ episode: 25 }, counts)).toEqual({ season: 1, episode: 25 });
-        expect(placeEpisode({ season: null, episode: 26 }, counts)).toEqual({ season: 2, episode: 1 });
+    it("converts numbers without a season", () => {
+        expect(place([{ episodes: [25] }, { season: null, episodes: [26, 27] }])).toEqual(["1x25", "2x1,2x2"]);
     });
 
     it("puts episodes that are not known yet into the last season", () => {
-        expect(placeEpisode({ episode: 40 }, counts)).toEqual({ season: 2, episode: 15 });
+        expect(place([{ episodes: [40] }])).toEqual(["2x15"]);
     });
 
-    it("uses the first season without metadata", () => {
-        expect(placeEpisode({ episode: 5 }, [])).toEqual({ season: 1, episode: 5 });
+    it("uses the numbers of the files without metadata", () => {
+        expect(place([{ episodes: [5] }], [])).toEqual(["1x5"]);
+        expect(place(createFiles(2, 20, 21), [])).toEqual(["2x20", "2x21"]);
+    });
+
+    it("converts numbers that continue although the files have a season", () => {
+        const places = place([...createFiles(1, 1, 19), ...createFiles(2, 20, 37), { season: 0, episodes: [1] }]);
+        expect([places[19], places[24], places[25], places[36], places[37]]).toEqual(["1x20", "1x25", "2x1", "2x12", "0x1"]);
+    });
+
+    it("converts numbers of a series whose files are all in season 1", () => {
+        expect(place(createFiles(1, 1, 37)).slice(24, 26)).toEqual(["1x25", "2x1"]);
+    });
+
+    it("keeps bonus episodes at the end of season 1", () => {
+        expect(place(createFiles(1, 1, 26)).at(-1)).toBe("1x26");
+    });
+
+    it("supports a metadata source that continues the numbers", () => {
+        expect(place(createFiles(1, 1, 136), continuousCounts).slice(61, 64)).toEqual(["1x62", "2x63", "2x64"]);
+        expect(place([...createFiles(1, 1, 62), ...createFiles(2, 1, 74)], continuousCounts).slice(61, 63)).toEqual(["1x62", "2x63"]);
+        expect(place(createFiles(2, 63, 64), continuousCounts)).toEqual(["2x63", "2x64"]);
     });
 });

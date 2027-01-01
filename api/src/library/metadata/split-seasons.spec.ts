@@ -55,4 +55,39 @@ describe("splitSeasons", () => {
         expect(getLengths(splitSeasons(soloLeveling, [{ season: 3, episode: 1 }]))).toEqual(unchanged);
         expect(getLengths(splitSeasons(soloLeveling, [{ season: 2, episode: 14 }]))).toEqual(unchanged);
     });
+
+    it("splits like complete files if there are no breaks", () => {
+        const source = [createSeason(1, ["2004-10-05", 30]), createSeason(2, ["2022-10-11", 13])];
+        const files = [20, 4, 6].map((episode, index) => ({ season: index + 1, episode }));
+        const seasons = splitSeasons(source, files);
+        expect(getLengths(seasons)).toEqual([
+            [1, 20],
+            [2, 4],
+            [3, 6],
+            [4, 13],
+        ]);
+        expect(seasons[2].episodes[0]).toMatchObject({ number: 1, metadataSeason: 1, metadataNumber: 25 });
+        expect(getLengths(splitSeasons(source, files.slice(1)))).toEqual([
+            [1, 30],
+            [2, 13],
+        ]);
+    });
+
+    it("uses more breaks if the files only fit then or are complete", () => {
+        const source = [createSeason(1, ["2023-04-12", 11], ["2024-07-03", 13], ["2026-01-14", 11])];
+        const expected = [
+            [1, 11],
+            [2, 13],
+            [3, 11],
+        ];
+        expect(
+            getLengths(
+                splitSeasons(source, [
+                    { season: 1, episode: 11 },
+                    { season: 2, episode: 12 },
+                ]),
+            ),
+        ).toEqual(expected);
+        expect(getLengths(splitSeasons(source, [{ season: 2, episode: 13 }]))).toEqual(expected);
+    });
 });
