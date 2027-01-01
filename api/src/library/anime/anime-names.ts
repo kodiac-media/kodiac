@@ -6,6 +6,11 @@ export type AnimeNameData = Pick<AnimeName, "key" | "type" | "isOfficial" | "ani
 
 type AnimePlace = Pick<AnimeName, "type" | "metadataId" | "season" | "episodeOffset">;
 
+interface DetectedEpisodes {
+    season?: number | null;
+    episodes: number[];
+}
+
 // The others are synonyms, short names and names on trading cards
 const OFFICIAL_TYPES = ["main", "official"];
 
@@ -86,4 +91,30 @@ function decodeEntities(text: string): string {
 
 function getIds(value = ""): string[] {
     return value.split(",").filter((id) => /^\d+$/.test(id));
+}
+
+/** Official names take precedence, because short names often stand for several anime. */
+export function pickCertainNames<Name extends Pick<AnimeName, "isOfficial">>(names: Name[]): Name[] {
+    const official = names.filter(({ isOfficial }) => isOfficial);
+    return official.length > 0 ? official : names;
+}
+
+/**
+ * Converts the numbers of an anime that is a later season in the metadata source, for example `Kimetsu no Yaiba: Yuukaku Hen - 05`.
+ * Files with another season than the first one already have the numbers of the whole series.
+ */
+export function placeAnimeEpisodes<Detected extends DetectedEpisodes>(detected: Detected, names: AnimePlace[]): Detected {
+    const [first] = names;
+    const isSamePlace = names.every(
+        ({ metadataId, season, episodeOffset }) =>
+            metadataId === first.metadataId && season === first.season && episodeOffset === first.episodeOffset,
+    );
+    if (!first || !isSamePlace || first.season == null || (detected.season ?? 1) !== 1) {
+        return detected;
+    }
+    // Numbers without a season can continue across all seasons
+    if (first.season === 1 && first.episodeOffset === 0) {
+        return detected;
+    }
+    return { ...detected, season: first.season, episodes: detected.episodes.map((episode) => episode + first.episodeOffset) };
 }

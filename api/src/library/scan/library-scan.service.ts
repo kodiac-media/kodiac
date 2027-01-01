@@ -6,9 +6,11 @@ import { TaskName } from "@src/tasks/entities/task.enums";
 import type { TaskRunContext, WriteTaskLog } from "@src/tasks/task-log";
 import { TaskRunService } from "@src/tasks/task-run.service";
 
+import { AnimeListService } from "../anime/anime-list.service";
+import { placeAnimeEpisodes } from "../anime/anime-names";
 import { LibraryScanPhase, type LibraryScanProgress } from "../dto/library-scan-progress.object";
 import { hasSameFiles, Library } from "../entities/library.entity";
-import { LibraryScanError, LibraryScanStatus, MediaFileProblem, MetadataStatus, TitleType } from "../entities/library.enums";
+import { LibraryScanError, LibraryScanStatus, LibraryType, MediaFileProblem, MetadataStatus, TitleType } from "../entities/library.enums";
 import { MediaFile } from "../entities/media-file.entity";
 import { Title } from "../entities/title.entity";
 import { haveSharedFolder } from "../library.service";
@@ -16,8 +18,8 @@ import { hasSameTracks } from "../media-file-tracks";
 import { normalizeName } from "../metadata/pick-best-match";
 import { TitleMetadataService } from "../metadata/title-metadata.service";
 
-type ListedFile = components["schemas"]["ListedFile"];
-type Detected = components["schemas"]["Detected"];
+type ListedFile = Omit<components["schemas"]["ListedFile"], "detected"> & { detected?: Detected | null };
+type Detected = components["schemas"]["Detected"] & { anime?: DetectedAnime };
 type MediaInfo = components["schemas"]["MediaInfo"];
 
 type ManualAssignment = Pick<MediaFile, "title" | "detectedSeason" | "detectedEpisodes" | "problem">;
@@ -28,6 +30,13 @@ const PARALLEL_TITLES = 4;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_NOT_FOUND_AFTER_MS = DAY_MS;
 const RELOAD_METADATA_AFTER_MS = 30 * DAY_MS;
+
+interface DetectedAnime {
+    title: string;
+    year?: number | null;
+    /** Missing if several anime have this name */
+    metadataId?: string;
+}
 
 interface ActiveScan extends Pick<LibraryScanProgress, "phase" | "done" | "total"> {
     /** Stops only this scan */
@@ -59,6 +68,7 @@ export class LibraryScanService {
         private readonly mediaServiceClient: MediaServiceClient,
         private readonly taskRunService: TaskRunService,
         private readonly titleMetadataService: TitleMetadataService,
+        private readonly animeListService: AnimeListService,
     ) {}
 
     /** Starts a scan in the background. Without `task`, it is saved as a run of its own. Returns `false` if the library is already being scanned. */
@@ -207,6 +217,9 @@ export class LibraryScanService {
         try {
             context.scan.signal.throwIfAborted();
             const library = await this.entityManager.fork().findOneOrFail(Library, libraryId);
+            if (library.type === LibraryType.anime) {
+                await this.animeListService.ensureLoaded({ log: context.log, signal: context.scan.signal });
+            }
             await this.syncFiles(library, changedTitleIds, context);
             await this.refreshTitles(library, changedTitleIds, context);
 
@@ -287,6 +300,9 @@ export class LibraryScanService {
         const changedPaths = new Set(changed.map(({ path }) => path));
         const filesToAssign =
             library.scannedType === library.type ? [] : listed.filter(({ path }) => knownByPath.has(path) && !changedPaths.has(path));
+        if (library.type === LibraryType.anime) {
+            await this.recognizeAnime([...changed, ...filesToAssign]);
+        }
         setProgress(scan, LibraryScanPhase.files, changed.length + filesToAssign.length);
         for (let start = 0; start < changed.length; start += FILES_PER_ANALYSIS) {
             context.scan.signal.throwIfAborted();
@@ -446,15 +462,47 @@ export class LibraryScanService {
         }
     }
 
+    /** AniDB has an own entry for each season. They become one title with the seasons of the metadata source. */
+    private async recognizeAnime(files: ListedFile[]): Promise<void> {
+        const known = new Map<string, Awaited<ReturnType<AnimeListService["recognize"]>>>();
+        for (const file of files) {
+            const { detected } = file;
+            if (!detected) {
+                continue;
+            }
+            const key = [detected.type, detected.title, detected.alternativeTitle].join("|");
+            const anime = known.get(key) ?? (await this.animeListService.recognize(detected, TitleType[detected.type]));
+            known.set(key, anime);
+            if (anime.names.length > 0) {
+                const ids = new Set(anime.names.map(({ metadataId }) => metadataId));
+                file.detected = {
+                    ...placeAnimeEpisodes(detected, anime.names),
+                    anime: { title: anime.title, year: anime.year, metadataId: ids.size === 1 ? anime.names[0].metadataId : undefined },
+                };
+            }
+        }
+    }
+
     private async findOrCreateTitle(em: EntityManager, library: Library, detected: Detected): Promise<Title> {
         const type = TitleType[detected.type];
-        const detectedKey = [normalizeName(detected.title) || detected.title, detected.year].filter(Boolean).join("|");
-        const metadataId = detected.tmdbId ? String(detected.tmdbId) : undefined;
+        const tmdbId = detected.tmdbId ? String(detected.tmdbId) : undefined;
 
-        const existing = await em.findOne(Title, { library, type, detectedKey });
+        const byPath = await em.findOne(Title, { library, type, detectedKey: getDetectedKey(detected) });
+        // An ID in the path is always right, and titles that are already assigned or have manual changes keep their files
+        const anime = tmdbId || (byPath && !canJoinTitle(byPath)) ? undefined : detected.anime;
+        if (anime?.metadataId) {
+            const sameAnime = await em.findOne(Title, { library, type, metadataId: anime.metadataId }, { orderBy: { createdAt: "asc", id: "asc" } });
+            if (sameAnime) {
+                return sameAnime;
+            }
+        }
+
+        const { title: detectedName, year: detectedYear } = anime ?? detected;
+        const detectedKey = getDetectedKey({ title: detectedName, year: detectedYear });
+        const existing = anime ? await em.findOne(Title, { library, type, detectedKey }) : byPath;
         if (existing) {
-            if (metadataId && existing.metadataStatus !== MetadataStatus.matched) {
-                existing.metadataId = metadataId;
+            if (tmdbId && existing.metadataStatus !== MetadataStatus.matched) {
+                existing.metadataId = tmdbId;
             }
             return existing;
         }
@@ -462,10 +510,10 @@ export class LibraryScanService {
             library: ref(library),
             type,
             detectedKey,
-            detectedName: detected.title,
-            detectedYear: detected.year,
-            year: detected.year,
-            metadataId,
+            detectedName,
+            detectedYear,
+            year: detectedYear,
+            metadataId: tmdbId ?? anime?.metadataId,
         });
     }
 
@@ -513,6 +561,15 @@ export function removeOldEpisodes(file: MediaFile, title: Title | null): void {
     if (title?.type !== TitleType.series) {
         file.episodes.removeAll();
     }
+}
+
+function getDetectedKey({ title, year }: { title: string; year?: number | null }): string {
+    return [normalizeName(title) || title, year].filter(Boolean).join("|");
+}
+
+/** Titles that are already assigned or have manual changes stay on their own. */
+function canJoinTitle({ metadataStatus, lockedFields, lockedImages }: Title): boolean {
+    return metadataStatus !== MetadataStatus.matched && lockedFields.length === 0 && lockedImages.length === 0;
 }
 
 function getManualAssignment({ title, detectedSeason, detectedEpisodes, problem }: ManualAssignment) {

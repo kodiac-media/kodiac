@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { TitleType } from "../entities/library.enums";
-import { getAnimeKey, readAnimeNames } from "./anime-names";
+import { getAnimeKey, pickCertainNames, placeAnimeEpisodes, readAnimeNames } from "./anime-names";
 
 const names = `<?xml version="1.0" encoding="UTF-8"?>
 <animetitles>
@@ -26,6 +26,8 @@ const mappings = `<?xml version="1.0" encoding="utf-8"?>
   <anime anidbid="11829" tvdbid="movie" defaulttvdbseason="1" tmdbtv="" tmdbseason="" tmdboffset="" tmdbid="372058,5" imdbid="tt5311514"/>
   <anime anidbid="1" tvdbid="" defaulttvdbseason="" tmdbtv="" tmdbseason="" tmdboffset="" tmdbid="" imdbid=""/>
 </anime-list>`;
+
+const place = { type: TitleType.series, metadataId: "85937", episodeOffset: 0 };
 
 describe("getAnimeKey", () => {
     it("ignores spaces, years and articles", () => {
@@ -70,5 +72,44 @@ describe("names with a translation", () => {
             { key: "進撃の巨人attackontitan", isOfficial: true },
             { key: "進撃の巨人", isOfficial: false },
         ]);
+    });
+});
+
+describe("pickCertainNames", () => {
+    it("only uses short names without an official one", () => {
+        const official = { isOfficial: true };
+        const short = { isOfficial: false };
+
+        expect(pickCertainNames([short, official])).toEqual([official]);
+        expect(pickCertainNames([short])).toEqual([short]);
+    });
+});
+
+describe("placeAnimeEpisodes", () => {
+    it("converts the numbers of a later season", () => {
+        const names = [{ ...place, season: 3, episodeOffset: 7 }];
+
+        expect(placeAnimeEpisodes({ season: null, episodes: [5] }, names)).toEqual({ season: 3, episodes: [12] });
+        expect(placeAnimeEpisodes({ season: 1, episodes: [1, 2] }, names)).toEqual({ season: 3, episodes: [8, 9] });
+    });
+
+    it("keeps the numbers of the first season, of another season and of an unknown one", () => {
+        const withoutSeason = { season: null, episodes: [30] };
+
+        expect(placeAnimeEpisodes(withoutSeason, [{ ...place, season: 1 }])).toEqual(withoutSeason);
+        expect(placeAnimeEpisodes(withoutSeason, [{ ...place, season: null }])).toEqual(withoutSeason);
+        expect(placeAnimeEpisodes({ season: 2, episodes: [5] }, [{ ...place, season: 3 }])).toEqual({ season: 2, episodes: [5] });
+        expect(placeAnimeEpisodes(withoutSeason, [])).toEqual(withoutSeason);
+    });
+
+    it("keeps the numbers if the name stands for several seasons", () => {
+        const detected = { season: null, episodes: [5] };
+
+        expect(
+            placeAnimeEpisodes(detected, [
+                { ...place, season: 2 },
+                { ...place, season: 3 },
+            ]),
+        ).toEqual(detected);
     });
 });

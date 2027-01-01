@@ -2,9 +2,10 @@ import { EntityManager, ref } from "@mikro-orm/postgresql";
 import { Injectable, Logger } from "@nestjs/common";
 import type { WriteTaskLog } from "@src/tasks/task-log";
 
+import { AnimeListService } from "../anime/anime-list.service";
 import { Episode } from "../entities/episode.entity";
 import { EpisodeTranslation } from "../entities/episode-translation.entity";
-import { Language, languages, MetadataStatus, RatingSource, TitleField, TitleImageType, TitleType } from "../entities/library.enums";
+import { Language, languages, LibraryType, MetadataStatus, RatingSource, TitleField, TitleImageType, TitleType } from "../entities/library.enums";
 import type { MediaFile } from "../entities/media-file.entity";
 import { Season } from "../entities/season.entity";
 import { Title } from "../entities/title.entity";
@@ -26,13 +27,14 @@ export class TitleMetadataService {
     constructor(
         private readonly entityManager: EntityManager,
         private readonly metadataProvider: MetadataProvider,
+        private readonly animeListService: AnimeListService,
     ) {}
 
     /** Assigns the files of the title to episodes and optionally loads its metadata. Errors of the metadata source are only logged. */
     async refresh(titleId: string, { loadMetadata, log }: { loadMetadata: boolean; log?: WriteTaskLog }): Promise<void> {
         const em = this.entityManager.fork();
         const title = await em.findOne(Title, titleId, {
-            populate: ["translations", "ratings", "seasons.episodes.translations", "seasons.episodes.files", "files.episodes"],
+            populate: ["library", "translations", "ratings", "seasons.episodes.translations", "seasons.episodes.files", "files.episodes"],
         });
         if (!title) {
             return;
@@ -175,7 +177,7 @@ export class TitleMetadataService {
     }
 
     private async loadTitle(em: EntityManager, title: Title): Promise<void> {
-        const metadataId = title.metadataId ?? (await this.findMatch(title))?.id;
+        const metadataId = title.metadataId ?? (await this.findMatch(title));
         const metadata = metadataId ? await this.getMetadata(title.type, metadataId) : null;
         if (!metadataId || !metadata) {
             title.metadataStatus = MetadataStatus.notFound;
@@ -238,16 +240,28 @@ export class TitleMetadataService {
         return type === TitleType.movie ? this.metadataProvider.getMovie(metadataId) : this.metadataProvider.getSeries(metadataId);
     }
 
-    private async findMatch({ type, detectedName: name, detectedYear: year }: Title): Promise<MetadataCandidate | undefined> {
+    private async findMatch(title: Title): Promise<string | undefined> {
+        const { type, detectedName: name, detectedYear: year } = title;
+        const anime = (await title.library.loadOrFail()).type === LibraryType.anime ? await this.animeListService.find(name, type) : [];
+        const animeIds = new Set(anime.map(({ metadataId }) => metadataId));
+        if (animeIds.size === 1) {
+            return anime[0].metadataId;
+        }
+
         // The year in the file name can differ by one, for example because of a later release in another country
         const attempts = [...(year ? [year] : []), undefined].flatMap((searchYear) =>
             [Language.en, Language.de].map((language) => ({ searchYear, language })),
         );
         for (const { searchYear, language } of attempts) {
             const candidates = await this.search({ type, name, year: searchYear }, language);
-            const match = pickBestMatch(candidates, { name, year });
-            if (match) {
-                return match;
+            // Several anime can have the same name, then the metadata source knows which one is the most popular
+            const match = pickBestMatch(
+                candidates.filter(({ id }) => animeIds.has(id)).map((candidate) => ({ ...candidate, name })),
+                { name, year },
+            );
+            const bestMatch = match ?? pickBestMatch(candidates, { name, year });
+            if (bestMatch) {
+                return bestMatch.id;
             }
         }
         return undefined;

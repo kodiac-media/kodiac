@@ -7,7 +7,9 @@ import { promisify } from "util";
 import { gunzip } from "zlib";
 
 import { AnimeName } from "../entities/anime-name.entity";
-import { readAnimeNames } from "./anime-names";
+import type { TitleType } from "../entities/library.enums";
+import { normalizeName } from "../metadata/pick-best-match";
+import { getAnimeKey, pickCertainNames, readAnimeNames } from "./anime-names";
 
 const NAMES_URL = "https://anidb.net/api/anime-titles.xml.gz";
 const MAPPINGS_URL = "https://raw.githubusercontent.com/Anime-Lists/anime-lists/master/anime-list-master.xml";
@@ -15,6 +17,20 @@ const TIMEOUT_MS = 60_000;
 /** AniDB blocks clients that load the list more than once a day. A little shorter, so that a daily task never skips a day. */
 const MIN_AGE_MS = 23 * 60 * 60 * 1000;
 const NAMES_PER_INSERT = 2000;
+
+interface DetectedName {
+    title: string;
+    year?: number | null;
+    alternativeTitle?: string | null;
+    alternativeYear?: number | null;
+}
+
+interface RecognizedAnime {
+    title: string;
+    year?: number | null;
+    /** Empty if the anime is unknown */
+    names: AnimeName[];
+}
 
 /** Names of all anime in many languages, which are stored because AniDB has no search. */
 @Injectable()
@@ -51,6 +67,37 @@ export class AnimeListService {
             }
         });
         log("animeListUpdated", { names: names.length });
+    }
+
+    /** Loads the list before the first scan, because its task may run much later. Without it, anime are only searched in the metadata source. */
+    async ensureLoaded({ log, signal }: Pick<TaskRunContext, "log" | "signal">): Promise<void> {
+        if ((await this.entityManager.fork().count(AnimeName)) > 0) {
+            return;
+        }
+        try {
+            await this.update({ log, signal });
+        } catch (error) {
+            signal.throwIfAborted();
+            log("animeListFailed", { error: error instanceof Error ? error.message : String(error) });
+        }
+    }
+
+    /** Returns the anime with the name of the folder, or with the one of the files if it is more precise or only that one is known. */
+    async recognize(detected: DetectedName, type: TitleType): Promise<RecognizedAnime> {
+        const { title, year, alternativeTitle, alternativeYear } = detected;
+        const byFolder = { title, year, names: await this.find(title, type) };
+        if (!alternativeTitle) {
+            return byFolder;
+        }
+        const byFile = { title: alternativeTitle, year: alternativeYear, names: await this.find(alternativeTitle, type) };
+        // For example `Digimon/Digimon.Frontier.S01E01.mkv`
+        const isMorePrecise = normalizeName(alternativeTitle).startsWith(`${normalizeName(title)} `);
+        return byFile.names.length > 0 && (isMorePrecise || byFolder.names.length === 0) ? byFile : byFolder;
+    }
+
+    async find(name: string, type: TitleType): Promise<AnimeName[]> {
+        const key = getAnimeKey(name);
+        return key ? pickCertainNames(await this.entityManager.fork().find(AnimeName, { key, type }, { orderBy: { anidbId: "asc" } })) : [];
     }
 }
 
