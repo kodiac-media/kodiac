@@ -55,6 +55,16 @@
     }
 }
 
+/* The viewer is about to select a title or looks at the position */
+.list,
+.count {
+    @media (hover: hover) {
+        &:hover {
+            --play-state: paused !important;
+        }
+    }
+}
+
 .list {
     display: flex;
     flex: 1;
@@ -152,13 +162,6 @@
     padding: 5px;
     overflow-x: auto;
     scrollbar-width: none;
-
-    /* The viewer is about to select a title */
-    @media (hover: hover) {
-        &:hover {
-            --play-state: paused !important;
-        }
-    }
 
     li {
         flex: none;
