@@ -1,7 +1,7 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
-import { Button, CheckboxField, FieldContainer, FieldSet, FinalForm, LocalErrorScopeApolloContext, Tooltip } from "@dextinity/admin";
+import { CheckboxField, FieldContainer, FieldSet, FinalForm, LocalErrorScopeApolloContext, Tooltip } from "@dextinity/admin";
 import { Reload } from "@dextinity/admin-icons";
-import { Skeleton, Typography } from "@mui/material";
+import { IconButton, Skeleton, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { ApiErrorReason } from "@src/common/feedback/apiError";
 import { InfoTooltip } from "@src/common/InfoTooltip";
@@ -9,7 +9,7 @@ import { RelativeTime } from "@src/common/RelativeTime";
 import { TaskStatusChip } from "@src/tasks/enums/TaskStatusChip";
 import { useStartTask } from "@src/tasks/useStartTask";
 import { type ReactNode, useMemo } from "react";
-import { FormattedDate, FormattedMessage } from "react-intl";
+import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
 import type {
     GQLAnimeListStatusQuery,
@@ -109,6 +109,7 @@ export function AnimeSettingsForm({ settings: { isAnimeListUsed } }: AnimeSettin
 }
 
 function AnimeListStatus() {
+    const intl = useIntl();
     const { data, error, refetch } = useQuery<GQLAnimeListStatusQuery, GQLAnimeListStatusQueryVariables>(animeListStatusQuery, {
         context: LocalErrorScopeApolloContext,
         fetchPolicy: "cache-and-network",
@@ -121,6 +122,7 @@ function AnimeListStatus() {
 
     const { isAnimeListUsed, animeNameCount, animeListLoadedAt, nextAnimeListUpdateAt } = data.animeSettings;
     const isRunning = data.task.status === "running";
+    const updateLabel = intl.formatMessage({ id: "settings.anime.list.update", defaultMessage: "Update now" });
     return (
         <Row>
             <Typography variant="body2">
@@ -134,12 +136,10 @@ function AnimeListStatus() {
                     <FormattedMessage id="settings.anime.list.notLoaded" defaultMessage="Not loaded yet" />
                 )}
             </Typography>
-            {data.task.status === "failed" && <TaskStatusChip name="updateAnimeList" status="failed" />}
-            <Tooltip title={getDisabledReason({ isAnimeListUsed, nextAnimeListUpdateAt })}>
+            <Tooltip title={getDisabledReason({ isAnimeListUsed, nextAnimeListUpdateAt }) || updateLabel}>
                 <span>
-                    <Button
-                        variant="outlined"
-                        startIcon={<Reload />}
+                    <IconButton
+                        aria-label={updateLabel}
                         loading={isStarting || isRunning}
                         disabled={!isAnimeListUsed || Boolean(nextAnimeListUpdateAt)}
                         onClick={async () => {
@@ -147,10 +147,11 @@ function AnimeListStatus() {
                             await refetch();
                         }}
                     >
-                        <FormattedMessage id="settings.anime.list.update" defaultMessage="Update now" />
-                    </Button>
+                        <Reload />
+                    </IconButton>
                 </span>
             </Tooltip>
+            {data.task.status === "failed" && <TaskStatusChip name="updateAnimeList" status="failed" />}
         </Row>
     );
 }
@@ -177,5 +178,7 @@ const Row = styled("div")(({ theme }) => ({
     display: "flex",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: theme.spacing(2, 4),
+    gap: theme.spacing(2),
+    // As high as an input, so that the text is in line with the label
+    minHeight: 40,
 }));
