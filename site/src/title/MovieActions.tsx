@@ -4,9 +4,17 @@ import { FormattedMessage } from "react-intl";
 
 import { PlayActions } from "./PlayActions";
 
-export const MovieActions = ({ id, state }: { id: string; state?: PlaybackState }) => (
+interface MovieActionsProps {
+    id: string;
+    /** Empty for the normal edition */
+    edition?: string;
+    state?: PlaybackState;
+}
+
+export const MovieActions = ({ id, edition, state }: MovieActionsProps) => (
     <PlayActions
         itemId={id}
+        edition={edition}
         state={state}
         showWatched
         label={

@@ -12,6 +12,23 @@ use utoipa::ToSchema;
 
 const SECONDS_PER_YEAR: u64 = 31_556_952;
 const MAX_EPISODES_PER_FILE: u16 = 20;
+/// Start of the words in a file name and the name of the edition. Different spellings have to result in the same edition.
+const EDITION_NAMES: [(&str, &str); 14] = [
+    ("extended", "Extended Edition"),
+    ("langfassung", "Extended Edition"),
+    ("director", "Director's Cut"),
+    ("theatrical", "Theatrical Cut"),
+    ("kino", "Theatrical Cut"),
+    ("final", "Final Cut"),
+    ("ultimate", "Ultimate Edition"),
+    ("special", "Special Edition"),
+    ("imax", "IMAX"),
+    ("unrated", "Unrated"),
+    ("uncut", "Uncut"),
+    ("unge", "Uncut"),
+    ("rogue", "Rogue Cut"),
+    ("snyder", "Snyder Cut"),
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -44,6 +61,8 @@ pub struct Detected {
     pub episodes: Vec<u16>,
     /// ID from a tag like `[tmdbid-603]` or `{tmdb-603}`
     pub tmdb_id: Option<u32>,
+    /// Cut of a movie, for example `Extended Edition`. Missing for the normal one.
+    pub edition: Option<String>,
 }
 
 macro_rules! regex {
@@ -66,6 +85,14 @@ regex!(
     TRAILING_RELEASE_WORDS,
     r"(?i)(?:\s+(?:german|english|multi|dual|dl|web|uncut|extended|remastered|repack|proper|complete|internal))+$"
 );
+regex!(EDITION_TAG, r"(?i)\{edition-([^}]+)\}");
+regex!(
+    EDITION,
+    r"(?i)\b(?:(?:extended|director'?s|theatrical|ultimate|special|imax|unrated|uncut|final|rogue|snyder)[ .-]+(?:cut|edition|version)|kinofassung|kinoversion|langfassung)\b"
+);
+// Only valid behind the title, because titles can contain these words: `Uncut Gems`
+regex!(SHORT_EDITION, r"(?i)\b(?:extended|theatrical|imax|unrated|uncut|ungeschnitten|ungekürzt)\b");
+regex!(ARTICLE, r"(?i)^(?:the|an?|der|die|das|ein|eine)?$");
 regex!(SEASON_EPISODE, r"(?i)\bs(\d{1,4})[ .-]*e(\d{1,4})((?:-?e\d{1,4}|-\d{1,3})*)(?:v\d)?\b");
 regex!(SEASON_X_EPISODE, r"(?i)\b(\d{1,2})x(\d{2,3})\b");
 regex!(EPISODE, r"(?i)\b(?:e|ep|episode|folge)[ .-]*(\d{1,4})(?:v\d)?\b");
@@ -98,6 +125,7 @@ fn detect_movie(stem: &str, folders: &[String]) -> Option<Detected> {
     let from_file = parse_name(stem);
     let from_folder = folders.last().map(|folder| parse_name(folder)).filter(|name| name.year.is_some() && !name.title.is_empty());
 
+    let edition = from_file.edition.clone().or_else(|| from_folder.as_ref()?.edition.clone());
     let name = if from_file.year.is_some() && !from_file.title.is_empty() { from_file } else { from_folder.unwrap_or(from_file) };
     (!name.title.is_empty()).then_some(Detected {
         title_type: TitleType::Movie,
@@ -106,6 +134,7 @@ fn detect_movie(stem: &str, folders: &[String]) -> Option<Detected> {
         season: None,
         episodes: Vec::new(),
         tmdb_id: None,
+        edition,
     })
 }
 
@@ -126,6 +155,7 @@ fn detect_episode(stem: &str, folders: &[String], is_anime: bool) -> Option<Dete
         season,
         episodes: position.episodes,
         tmdb_id: None,
+        edition: None,
     })
 }
 
@@ -191,9 +221,11 @@ struct Name {
     title: String,
     year: Option<u16>,
     season: Option<u16>,
+    edition: Option<String>,
 }
 
 fn parse_name(name: &str) -> Name {
+    let original = name;
     let name = TMDB_ID.replace_all(name, " ");
     let name = BRACKETS.replace_all(&name, " ");
     let name = YEAR_RANGE.replace_all(&name, " ");
@@ -220,13 +252,39 @@ fn parse_name(name: &str) -> Name {
     let title = &name[..end];
     let title = if title.trim().contains(' ') { title.to_owned() } else { title.replace('.', " ") };
     let title = WHITESPACE.replace_all(title.trim_matches([' ', '-', '(', '.']), " ");
-    let title = if release_info.is_some() { TRAILING_RELEASE_WORDS.replace(&title, "") } else { title };
+    let without_release_words = if release_info.is_some() { TRAILING_RELEASE_WORDS.replace(&title, "") } else { title.clone() };
+    let title_end = EDITION.find(&without_release_words).map_or(without_release_words.len(), |found| found.start());
+    let without_edition = without_release_words[..title_end].trim_end_matches([' ', '-', '(', '.']);
+    let without_article = without_edition.strip_suffix(" the").or_else(|| without_edition.strip_suffix(" The"));
+    let without_edition = without_article.map_or(without_edition, |title| title.trim_end_matches([' ', '-', '(', '.']));
+    // `The Final Cut` is a title and not an edition of `The`
+    let clean_title = if ARTICLE.is_match(without_edition) { &without_release_words } else { without_edition };
 
     Name {
-        title: title.into_owned(),
+        edition: find_edition(original, &title[clean_title.len()..], &name[end..]),
+        title: clean_title.to_owned(),
         year: year.and_then(|captures| captures[1].parse().ok()),
         season: season.and_then(|captures| captures[1].parse().ok()),
     }
+}
+
+/// Text in brackets is always behind the title.
+fn find_edition(name: &str, end_of_title: &str, rest: &str) -> Option<String> {
+    if let Some(captures) = EDITION_TAG.captures(name) {
+        let edition = captures[1].trim();
+        let is_known =
+            [&*EDITION, &*SHORT_EDITION].iter().any(|regex| regex.find(edition).is_some_and(|found| found.len() == edition.len()));
+        return if is_known { get_edition_name(edition).map(str::to_owned) } else { Some(edition.to_owned()) };
+    }
+    let brackets = BRACKETS.find_iter(name).map(|found| found.as_str());
+    let texts: Vec<&str> = [end_of_title, rest].into_iter().chain(brackets).collect();
+    let found = texts.iter().find_map(|text| EDITION.find(text)).or_else(|| texts.iter().find_map(|text| SHORT_EDITION.find(text)))?;
+    get_edition_name(found.as_str()).map(str::to_owned)
+}
+
+fn get_edition_name(text: &str) -> Option<&'static str> {
+    let text = text.to_lowercase();
+    EDITION_NAMES.iter().find(|(start, _)| text.starts_with(start)).map(|(_, name)| *name)
 }
 
 /// Excludes titles like `Blade Runner 2049`
@@ -270,6 +328,36 @@ mod tests {
         ] {
             assert_eq!(movie(path), (title.to_owned(), year), "{path}");
         }
+    }
+
+    #[test]
+    fn detects_editions_of_movies() {
+        for (path, title, edition) in [
+            ("Heat (1995).mkv", "Heat", None),
+            ("Heat (1995) - Extended Edition.mkv", "Heat", Some("Extended Edition")),
+            ("Heat (1995)/Heat (1995) - Extended Cut 4K.mkv", "Heat", Some("Extended Edition")),
+            ("Heat (1995) [Extended].mkv", "Heat", Some("Extended Edition")),
+            ("Heat Extended Edition (1995).mkv", "Heat", Some("Extended Edition")),
+            ("Heat - The Director's Cut (1995).mkv", "Heat", Some("Director's Cut")),
+            ("Heat.Directors.Cut.1995.German.1080p.mkv", "Heat", Some("Director's Cut")),
+            ("Heat.1995.UNCUT.German.DL.1080p.mkv", "Heat", Some("Uncut")),
+            ("Heat.Extended.German.1080p.mkv", "Heat", Some("Extended Edition")),
+            ("Heat.Extended.Cut.German.1080p.mkv", "Heat", Some("Extended Edition")),
+            ("Heat (1995) {edition-Langfassung}.mkv", "Heat", Some("Extended Edition")),
+            ("Heat (1995) {edition-Final Battle}.mkv", "Heat", Some("Final Battle")),
+            ("Heat (1995) Kinofassung/heat-1080p.mkv", "Heat", Some("Theatrical Cut")),
+            ("Heat (1995) Extended/Heat (1995) Kinofassung.mkv", "Heat", Some("Theatrical Cut")),
+            ("Uncut Gems (2019).mkv", "Uncut Gems", None),
+            ("Uncut.Gems.2019.1080p.mkv", "Uncut Gems", None),
+            ("Uncut Gems (2019)/Uncut Gems.mkv", "Uncut Gems", None),
+            ("The Final Cut (2004).mkv", "The Final Cut", None),
+            ("Final Cut (2022).mkv", "Final Cut", None),
+            ("Blade Runner - The Final Cut (1982).mkv", "Blade Runner", Some("Final Cut")),
+        ] {
+            let detected = detect(Path::new(path), LibraryType::Movies).unwrap();
+            assert_eq!((detected.title.as_str(), detected.edition.as_deref()), (title, edition), "{path}");
+        }
+        assert_eq!(detect(Path::new("Dark/Dark S01E02 Extended.mkv"), LibraryType::Series).unwrap().edition, None);
     }
 
     #[test]

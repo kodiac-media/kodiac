@@ -11,13 +11,11 @@ import styles from "./Player.module.scss";
 import { PlayerController, type PlayerState } from "./PlayerController";
 import { PlayerControls, type PlayerMenu } from "./PlayerControls";
 import { PlayerErrorMessage } from "./PlayerErrorMessage";
+import { EDITION_PARAMETER, RESTART_PARAMETER } from "./playerParameters";
 import { SoundNotice } from "./SoundNotice";
 import { useControlsVisibility } from "./useControlsVisibility";
 import { useFullscreen } from "./useFullscreen";
 import { usePlayerShortcuts } from "./usePlayerShortcuts";
-
-/** Parameter of the URL that starts from the beginning instead of the last position */
-const RESTART_PARAMETER = "restart";
 
 export interface PlayerProps {
     itemId: string;
@@ -37,7 +35,11 @@ export const Player = (props: PlayerProps) => {
         (video: HTMLVideoElement) => {
             const url = new URL(window.location.href);
             startsFromBeginning.current ||= url.searchParams.has(RESTART_PARAMETER);
-            const newController = new PlayerController(video, itemId, startsFromBeginning.current);
+            const newController = new PlayerController(video, {
+                itemId,
+                edition: url.searchParams.get(EDITION_PARAMETER) ?? undefined,
+                startsFromBeginning: startsFromBeginning.current,
+            });
             setController(newController);
             // Reloading the page continues at the last position
             url.searchParams.delete(RESTART_PARAMETER);
@@ -65,6 +67,7 @@ const PlayerView = ({ controller, videoRef, title, subtitle, backHref, nextEpiso
     const { isFullscreen, toggleFullscreen } = useFullscreen(rootRef);
     const [openMenu, setOpenMenu] = useState<PlayerMenu | null>(null);
 
+    const details = subtitle ?? state?.file?.edition;
     const isFailed = state?.status === "failed";
     const mustShowControls = !state?.isPlaying || openMenu !== null;
     const { areControlsVisible, showControls, hideControls } = useControlsVisibility(mustShowControls);
@@ -117,7 +120,7 @@ const PlayerView = ({ controller, videoRef, title, subtitle, backHref, nextEpiso
                 </Link>
                 <div className={styles.names}>
                     <h1 className={styles.title}>{title}</h1>
-                    {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+                    {details && <p className={styles.subtitle}>{details}</p>}
                 </div>
             </div>
 

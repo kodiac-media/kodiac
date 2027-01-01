@@ -1,15 +1,17 @@
-import { EntityManager, type FilterQuery } from "@mikro-orm/postgresql";
+import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 import { Episode } from "@src/library/entities/episode.entity";
 import { isFirstInFile } from "@src/library/episodes-in-file";
 import { randomUUID } from "crypto";
 
 import { PlaybackState } from "./entities/playback-state.entity";
+import { findPlaybackStates } from "./find-playback-states";
 import { PlaybackService } from "./playback.service";
 import { hasReachedEnd, pickEpisodeToWatch } from "./playback-progress";
 
 interface Progress {
     itemId: string;
+    edition?: string;
     positionMs: number;
     durationMs: number;
 }
@@ -23,7 +25,7 @@ export class PlaybackStateService {
     ) {}
 
     /** Returns `null` if there is no movie or episode with this ID. */
-    async report(viewerId: string, { itemId, positionMs, durationMs }: Progress): Promise<PlaybackState | null> {
+    async report(viewerId: string, { itemId, edition = "", positionMs, durationMs }: Progress): Promise<PlaybackState | null> {
         const item = await this.playbackService.findItem(itemId);
         if (!item) {
             return null;
@@ -31,7 +33,7 @@ export class PlaybackStateService {
 
         const progress = { positionMs: Math.round(Math.min(positionMs, durationMs)), durationMs: Math.round(durationMs) };
         const { episode, title } = item;
-        const existing = await this.entityManager.findOne(PlaybackState, { viewerId, ...(episode ? { episode } : { title }) });
+        const existing = await findPlaybackStates(this.entityManager, viewerId, [itemId]);
         // Reports can arrive at the same time, for example when the viewer jumps and closes the player
         return this.entityManager.upsert(
             PlaybackState,
@@ -41,20 +43,27 @@ export class PlaybackStateService {
                 viewerId,
                 title: episode ? null : title,
                 episode: episode ?? null,
+                edition: episode ? "" : edition,
                 ...progress,
-                isWatched: existing?.isWatched || hasReachedEnd(progress),
+                isWatched: existing.some(({ isWatched }) => isWatched) || hasReachedEnd(progress),
                 lastWatchedAt: new Date(),
             },
             {
-                onConflictFields: ["viewerId", episode ? "episode" : "title"],
+                onConflictFields: episode ? ["viewerId", "episode"] : ["viewerId", "title", "edition"],
                 onConflictMergeFields: ["positionMs", "durationMs", "isWatched", "lastWatchedAt"],
             },
         );
     }
 
+    /** Returns one state for each item. For a movie, it is the one of the last watched edition. */
     async find(viewerId: string, itemIds: string[]): Promise<PlaybackState[]> {
-        const where: FilterQuery<PlaybackState> = { viewerId, $or: [{ title: { $in: itemIds } }, { episode: { $in: itemIds } }] };
-        return this.entityManager.find(PlaybackState, where);
+        const states = await findPlaybackStates(this.entityManager, viewerId, itemIds);
+        const knownIds = new Set<string>();
+        return states.filter(({ itemId }) => !knownIds.has(itemId) && knownIds.add(itemId));
+    }
+
+    async findOfEditions(viewerId: string, titleId: string): Promise<PlaybackState[]> {
+        return findPlaybackStates(this.entityManager, viewerId, [titleId]);
     }
 
     /** Returns the episode with which the viewer continues the series. */

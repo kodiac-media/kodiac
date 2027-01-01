@@ -8,13 +8,15 @@ import { CONFIG } from "@src/config/config.module";
 import { MetadataCandidate } from "./dto/metadata-candidate.object";
 import { PaginatedTitles } from "./dto/paginated-titles";
 import { TitleUpdateInput } from "./dto/title.input";
+import { TitleEdition } from "./dto/title-edition.object";
 import { TitleFileSummary } from "./dto/title-file-summary.object";
 import { TitleImageUpdateInput } from "./dto/title-image.input";
 import { TitleImage } from "./dto/title-image.object";
 import { TitlesArgs } from "./dto/titles.args";
+import { groupByEdition } from "./editions";
 import { Episode } from "./entities/episode.entity";
 import { Library } from "./entities/library.entity";
-import { Genre, Language, TitleImageType } from "./entities/library.enums";
+import { Genre, Language, TitleImageType, TitleType } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
@@ -26,6 +28,7 @@ import { isMissing } from "./missing-episodes";
 import { TitleService } from "./title.service";
 import { TitleListService } from "./title-list.service";
 import { isUploadedImage } from "./uploaded-image";
+import { getVideoQuality } from "./video-quality";
 
 @Resolver(() => Title)
 @RequiredPermission(["library"], { skipScopeCheck: true })
@@ -184,6 +187,18 @@ export class TitleResolver {
     @ResolveField(() => [MediaFile])
     async files(@Parent() title: Title): Promise<MediaFile[]> {
         return title.files.loadItems();
+    }
+
+    @ResolveField(() => [TitleEdition], { description: "Editions of a movie that can be played, the normal one first. Empty for series." })
+    async editions(@Parent() title: Title): Promise<TitleEdition[]> {
+        if (title.type === TitleType.series) {
+            return [];
+        }
+        return groupByEdition(await title.files.loadItems()).map(({ name, files: [{ durationMs, videoStreams }] }) => ({
+            name,
+            durationMs,
+            quality: videoStreams[0] ? getVideoQuality(videoStreams[0]) : null,
+        }));
     }
 
     @ResolveField(() => TitleFileSummary)

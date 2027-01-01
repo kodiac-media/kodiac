@@ -18,6 +18,7 @@ const graphQLFetch = createGraphQLFetch();
 
 interface StartOptions {
     itemId: string;
+    edition?: string;
     device: GQLPlaybackDeviceInput;
     fileId?: string;
     audioStreamIndex?: number;
@@ -30,6 +31,7 @@ export async function startPlayback({ signal, ...input }: StartOptions): Promise
             mutation StartPlayback($input: StartPlaybackInput!) {
                 startPlayback(input: $input) {
                     problem
+                    resumePositionMs
                     source {
                         method
                         url
@@ -48,6 +50,7 @@ export async function startPlayback({ signal, ...input }: StartOptions): Promise
                     }
                     file {
                         id
+                        edition
                         durationMs
                         videoStreams {
                             codec

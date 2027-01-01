@@ -7,6 +7,7 @@ import { createSitePath } from "@src/util/createSitePath";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { EditionActions } from "./EditionActions";
 import { MovieActions } from "./MovieActions";
 import { SeasonList } from "./SeasonList";
 import { SeriesActions } from "./SeriesActions";
@@ -15,7 +16,7 @@ import styles from "./TitleDetail.module.scss";
 
 export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
     const { locale } = useIntl();
-    const { id, type, name, overview, year, runtimeMinutes, posterSmall, posterLarge, library, seasons } = title;
+    const { id, type, name, overview, year, runtimeMinutes, posterSmall, posterLarge, library, seasons, editions } = title;
     const isMovie = type === "movie";
     const states = usePlaybackStates(isMovie ? [id] : seasons.flatMap(({ episodes }) => episodes.map((episode) => episode.id)));
 
@@ -53,7 +54,9 @@ export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
                         )}
                     </Typography>
                     <div className={styles.actions}>
-                        {isMovie ? <MovieActions id={id} state={states.get(id)} /> : <SeriesActions title={title} states={states} />}
+                        {!isMovie && <SeriesActions title={title} states={states} />}
+                        {isMovie &&
+                            (editions.length > 1 ? <EditionActions id={id} editions={editions} /> : <MovieActions id={id} state={states.get(id)} />)}
                     </div>
                     {overview && <Typography className={styles.overview}>{overview}</Typography>}
                 </div>

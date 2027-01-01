@@ -1,11 +1,12 @@
 import { Field, Float, ID, InputType, Int } from "@nestjs/graphql";
 import { Type } from "class-transformer";
-import { IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, Min, ValidateNested } from "class-validator";
+import { IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested } from "class-validator";
 
 import { PlaybackDeviceInput } from "./playback-device.input";
 
 // Highest value of the database column, more than 24 days
 const MAX_MILLISECONDS = 2 ** 31 - 1;
+const MAX_EDITION_LENGTH = 100;
 
 @InputType()
 export class StartPlaybackInput {
@@ -17,6 +18,15 @@ export class StartPlaybackInput {
     @ValidateNested()
     @Type(() => PlaybackDeviceInput)
     device: PlaybackDeviceInput;
+
+    @Field(() => String, {
+        nullable: true,
+        description: "Name of the edition of a movie, empty for the normal one. Defaults to the last watched edition.",
+    })
+    @IsOptional()
+    @IsString()
+    @MaxLength(MAX_EDITION_LENGTH)
+    edition?: string;
 
     @Field(() => ID, { nullable: true, description: "Keeps the file, for example when only the audio track changes" })
     @IsOptional()
@@ -41,6 +51,11 @@ export class PlaybackProgressInput {
     @Field(() => ID, { description: "ID of a movie or an episode" })
     @IsUUID()
     itemId: string;
+
+    @Field({ defaultValue: "", description: "Edition of the file that is played. Empty for the normal one and for episodes." })
+    @IsString()
+    @MaxLength(MAX_EDITION_LENGTH)
+    edition: string = "";
 
     @Field(() => Float)
     @IsNumber()

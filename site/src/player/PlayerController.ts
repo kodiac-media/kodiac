@@ -1,4 +1,4 @@
-import { fetchPlaybackStates, reportPlaybackProgress } from "@src/playback/playbackStates";
+import { reportPlaybackProgress, waitForPlaybackReports } from "@src/playback/playbackStates";
 import type Hls from "hls.js/light";
 
 import { detectDevice, type Device } from "./detectDevice";
@@ -27,6 +27,13 @@ export interface PlayerState {
     bufferedUntil: number;
     volume: number;
     isMuted: boolean;
+}
+
+interface PlayerOptions {
+    itemId: string;
+    /** Defaults to the edition that the viewer watched last */
+    edition?: string;
+    startsFromBeginning: boolean;
 }
 
 interface LoadOptions {
@@ -100,14 +107,13 @@ export class PlayerController {
 
     constructor(
         private readonly video: HTMLVideoElement,
-        private readonly itemId: string,
-        startsFromBeginning: boolean,
+        private readonly options: PlayerOptions,
     ) {
         this.device = detectDevice();
         this.subtitleTrack = new SubtitleTrack(video);
         this.restoreVolume();
         this.addListeners();
-        void this.load({ position: startsFromBeginning ? 0 : undefined });
+        void this.load({ position: options.startsFromBeginning ? 0 : undefined });
     }
 
     getState = (): PlayerState => this.state;
@@ -207,21 +213,22 @@ export class PlayerController {
         this.update({ status: "loading", error: undefined, isWaiting: true, hasEnded: false, bufferedUntil: 0, position: this.startPosition });
 
         try {
-            const [playback, resumePosition] = await Promise.all([
-                startPlayback({
-                    itemId: this.itemId,
-                    device: this.device.capabilities,
-                    fileId,
-                    audioStreamIndex: audioStreamIndex ?? undefined,
-                    signal,
-                }),
-                position ?? this.fetchResumePosition(),
-            ]);
+            if (position === undefined) {
+                await waitForPlaybackReports();
+            }
+            const playback = await startPlayback({
+                itemId: this.options.itemId,
+                edition: this.state.file ? (this.state.file.edition ?? "") : this.options.edition,
+                device: this.device.capabilities,
+                fileId,
+                audioStreamIndex: audioStreamIndex ?? undefined,
+                signal,
+            });
             if (signal.aborted) {
                 return;
             }
             // The viewer may have jumped in the meantime
-            this.startPosition ||= resumePosition;
+            this.startPosition ||= position ?? (playback.resumePositionMs ?? 0) / 1000;
             this.isResumePositionLoaded = true;
 
             const { file, source, problem } = playback;
@@ -241,11 +248,6 @@ export class PlayerController {
                 this.fail({ type: "unreachable" });
             }
         }
-    }
-
-    private async fetchResumePosition(): Promise<number> {
-        const states = await fetchPlaybackStates([this.itemId]);
-        return (states.get(this.itemId)?.resumePositionMs ?? 0) / 1000;
     }
 
     private async open({ method, url }: PlaybackSource, signal: AbortSignal): Promise<void> {
@@ -413,7 +415,12 @@ export class PlayerController {
     private report(): void {
         const { duration, position } = this.state;
         if (this.hasProgress && duration > 0) {
-            reportPlaybackProgress({ itemId: this.itemId, positionMs: position * 1000, durationMs: duration * 1000 });
+            reportPlaybackProgress({
+                itemId: this.options.itemId,
+                edition: this.state.file?.edition ?? "",
+                positionMs: position * 1000,
+                durationMs: duration * 1000,
+            });
         }
     }
 

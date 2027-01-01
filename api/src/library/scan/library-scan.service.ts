@@ -174,6 +174,7 @@ export class LibraryScanService {
                     "problem",
                     "title",
                     "trackSettings",
+                    "manualEdition",
                     "isAssignedManually",
                     "detectedSeason",
                     "detectedEpisodes",
@@ -226,7 +227,11 @@ export class LibraryScanService {
                 await em.nativeUpdate(
                     MediaFile,
                     { library, path: moved.path },
-                    { trackSettings: file.trackSettings, ...(file.isAssignedManually && file.title && getManualAssignment(file)) },
+                    {
+                        trackSettings: file.trackSettings,
+                        manualEdition: file.manualEdition,
+                        ...(file.isAssignedManually && file.title && getManualAssignment(file)),
+                    },
                 );
             }
         }
@@ -294,6 +299,7 @@ export class LibraryScanService {
             em.assign(file, {
                 size,
                 modifiedAtMs: modifiedAt,
+                detectedEdition: detectedFromPath?.edition ?? null,
                 ...(!isAssignedManually && {
                     title,
                     detectedSeason: detected?.season ?? null,
@@ -317,7 +323,12 @@ export class LibraryScanService {
         const knownByPath = new Map(known.map((file) => [file.path, file]));
         for (const { path, detected } of files) {
             const file = knownByPath.get(path);
-            if (!file || (file.isAssignedManually && file.title)) {
+            if (!file) {
+                continue;
+            }
+            file.detectedEdition = detected?.edition ?? null;
+            if (file.isAssignedManually && file.title) {
+                await em.flush();
                 continue;
             }
             const title = detected ? await this.findOrCreateTitle(em, library, detected) : null;

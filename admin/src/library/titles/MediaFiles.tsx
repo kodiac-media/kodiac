@@ -1,6 +1,6 @@
 import { gql } from "@apollo/client";
 import { Alert, PrettyBytes, useStackApi } from "@dextinity/admin";
-import { ChatCommunication, Link, LoudnessFull, Video } from "@dextinity/admin-icons";
+import { ChatCommunication, Cut, Link, LoudnessFull, Video } from "@dextinity/admin-icons";
 import { Chip, Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { ActionsMenu } from "@src/common/ActionsMenu";
@@ -14,6 +14,7 @@ import { MediaFileProblem } from "../enums/MediaFileProblem";
 import { VideoQuality } from "../enums/VideoQuality";
 import { Fact, FactsGrid } from "../Facts";
 import { formatDuration, getChannelName, getCodecName, getContainerName } from "../streamFormats";
+import { EditionDialog } from "./EditionDialog";
 import type { GQLMediaFileDetailsFragment } from "./MediaFiles.generated";
 import { NoFiles } from "./NoFiles";
 import { TrackList } from "./TrackList";
@@ -22,6 +23,8 @@ export const mediaFileFragment = gql`
     fragment MediaFileDetails on MediaFile {
         id
         path
+        edition
+        isEditionChangedManually
         size
         container
         durationMs
@@ -60,7 +63,13 @@ export const mediaFileFragment = gql`
     }
 `;
 
-export function MediaFiles({ files }: { files: GQLMediaFileDetailsFragment[] }) {
+interface MediaFilesProps {
+    files: GQLMediaFileDetailsFragment[];
+    /** Only movies have editions */
+    hasEditions?: boolean;
+}
+
+export function MediaFiles({ files, hasEditions = false }: MediaFilesProps) {
     if (files.length === 0) {
         return <NoFiles />;
     }
@@ -77,27 +86,35 @@ export function MediaFiles({ files }: { files: GQLMediaFileDetailsFragment[] }) 
                         />
                     </Typography>
                     <Typography color="textSecondary">
-                        <FormattedMessage id="library.mediaFiles.choice" defaultMessage="Kodiac plays the file that fits the device best." />
+                        {new Set(files.map(({ edition }) => edition)).size > 1 ? (
+                            <FormattedMessage
+                                id="library.mediaFiles.editionChoice"
+                                defaultMessage="Viewers choose the edition. If it has several files, Kodiac plays the one that fits the device best."
+                            />
+                        ) : (
+                            <FormattedMessage id="library.mediaFiles.choice" defaultMessage="Kodiac plays the file that fits the device best." />
+                        )}
                     </Typography>
                 </div>
             )}
-            {[...files].sort(compareQuality).map((file, index) => (
-                <FileCard key={file.id} file={file} number={files.length > 1 ? index + 1 : undefined} />
+            {[...files].sort(compareFiles).map((file, index) => (
+                <FileCard key={file.id} file={file} number={files.length > 1 ? index + 1 : undefined} hasEditions={hasEditions} />
             ))}
         </Files>
     );
 }
 
-/** Puts the best file first */
-function compareQuality(a: GQLMediaFileDetailsFragment, b: GQLMediaFileDetailsFragment): number {
+/** Puts the normal edition and its best file first */
+function compareFiles(a: GQLMediaFileDetailsFragment, b: GQLMediaFileDetailsFragment): number {
     const getPixels = ({ videoStreams: [video] }: GQLMediaFileDetailsFragment) => (video ? video.width * video.height : 0);
-    return getPixels(b) - getPixels(a) || b.size - a.size;
+    return (a.edition ?? "").localeCompare(b.edition ?? "") || getPixels(b) - getPixels(a) || b.size - a.size;
 }
 
-function FileCard({ file, number }: { file: GQLMediaFileDetailsFragment; number?: number }) {
+function FileCard({ file, number, hasEditions }: { file: GQLMediaFileDetailsFragment; number?: number; hasEditions: boolean }) {
     const stackApi = useStackApi();
     const [isAssigning, setIsAssigning] = useState(false);
-    const { path, size, quality, problem, audioStreams, subtitleStreams, videoStreams } = file;
+    const [isEditionDialogOpen, setIsEditionDialogOpen] = useState(false);
+    const { path, edition, size, quality, problem, audioStreams, subtitleStreams, videoStreams } = file;
     const nameStart = path.lastIndexOf("/") + 1;
     const dynamicRange = videoStreams[0] && dynamicRangeLabels[videoStreams[0].dynamicRange];
 
@@ -109,6 +126,7 @@ function FileCard({ file, number }: { file: GQLMediaFileDetailsFragment; number?
                     <Typography variant="subtitle1">{path.slice(nameStart)}</Typography>
                     <Folder>{path.slice(0, nameStart)}</Folder>
                 </FileName>
+                {edition && <Chip label={edition} />}
                 {quality && <Chip label={<VideoQuality value={quality} />} />}
                 {dynamicRange && <Chip label={dynamicRange} />}
                 <Typography variant="subtitle1">
@@ -116,6 +134,15 @@ function FileCard({ file, number }: { file: GQLMediaFileDetailsFragment; number?
                 </Typography>
                 <ActionsMenu
                     actions={[
+                        ...(hasEditions
+                            ? [
+                                  {
+                                      label: <FormattedMessage id="library.editionDialog.title" defaultMessage="Change edition" />,
+                                      icon: <Cut />,
+                                      onClick: () => setIsEditionDialogOpen(true),
+                                  },
+                              ]
+                            : []),
                         {
                             label: <FormattedMessage id="library.assignFileDialog.title" defaultMessage="Assign file" />,
                             icon: <Link />,
@@ -170,6 +197,7 @@ function FileCard({ file, number }: { file: GQLMediaFileDetailsFragment; number?
                     </div>
                 </Tracks>
             </Content>
+            {isEditionDialogOpen && <EditionDialog file={file} onClose={() => setIsEditionDialogOpen(false)} />}
             {isAssigning && (
                 <AssignFileDialog
                     fileId={file.id}
