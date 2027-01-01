@@ -1,4 +1,4 @@
-import { normalizeName } from "./pick-best-match";
+import { findEpisodesByName } from "./find-episodes-by-name";
 import type { EpisodePlace } from "./place-episodes";
 
 export interface NumberedFile {
@@ -6,6 +6,8 @@ export interface NumberedFile {
     season: number;
     /** Number of the episode in the file name */
     number: number;
+    /** For example `S01E01-E02` */
+    hasSeveralNumbers?: boolean;
     durationMs?: number | null;
 }
 
@@ -17,13 +19,6 @@ export interface KnownEpisode {
     /** In all languages */
     names: string[];
 }
-
-const NUMBER_IN_NAME = /\bs\d{1,4}[ ._-]*e\d{1,4}(?:v\d)?\b|\b\d{1,2}x\d{2,3}\b/i;
-const RELEASE_INFO =
-    /[[({]|\b(?:\d{3,4}[pi]|4k|uhd|blu-?ray|b[dr]-?rip|web(?:-?dl|-?rip)?|hdtv|dvd(?:-?rip)?|remux|[xh][ .]?26[45]|hevc|avc|av1|german|english|multi|dual|dl)\b/i;
-const NAME_SEPARATOR = /\s-+\s|[/&+,;]|\s(?:and|und)\s/i;
-const MIN_NAME_LENGTH = 3;
-const MIN_NAME_SHARE = 0.6;
 
 const MINUTE_MS = 60_000;
 /** A file with two episodes is at least this much longer than a single one. */
@@ -54,35 +49,47 @@ export function placeCombinedFiles<File extends NumberedFile>(
 
     for (const season of seasons) {
         for (const file of season.files) {
-            const found = findByName(file, sorted, isCombined(file, season.runtime));
-            if (found.length > 0) {
+            const found = findEpisodesByName(file, sorted, isCombined(file, season.runtime));
+            // Otherwise a file name like `S01E01-E02 - First name` would lose its second episode
+            if (found.length > 0 && (!file.hasSeveralNumbers || isSimilarLength(found, getMinutes(file), season.episodes))) {
                 result.set(file, found);
             }
         }
     }
+    const duplicates = removeDuplicates(result);
     completePairs(result, sorted);
 
-    const namedFiles = [...result];
+    const named = [...result];
     for (const season of seasons) {
         const slots = findSlots(season.files, season.episodes, assignedFiles.get(season.season) ?? 0);
         // The metadata source can have another order than the files, then their numbers say nothing
         const isSameOrder = season.files.every((file) => {
-            const named = result.get(file);
-            return !named || !slots || named.every((episode) => slots[file.number - 1]?.includes(episode));
+            const found = result.get(file);
+            return !found || !slots || found.every((episode) => slots[file.number - 1]?.includes(episode));
         });
         const lastNumber = season.episodes.at(-1)?.number ?? 0;
-        for (const file of season.files.filter((candidate) => !result.has(candidate))) {
+        const unknownFiles: File[] = [];
+        for (const file of season.files.filter((candidate) => !result.has(candidate) && !candidate.hasSeveralNumbers)) {
             const slot = isSameOrder ? slots?.[file.number - 1] : undefined;
-            const isTaken = namedFiles.some(
-                ([other, named]) =>
+            const isTaken = named.some(
+                ([other, found]) =>
                     (other.season !== file.season || other.number !== file.number) &&
-                    named.some((episode) => episode.season === file.season && episode.number === file.number),
+                    found.some((episode) => episode.season === file.season && episode.number === file.number),
             );
             if (slot) {
                 result.set(file, slot);
             } else if (slots && isSameOrder) {
                 places.set(file, [{ season: file.season, episode: lastNumber + file.number - slots.length }]);
-            } else if (slots || isTaken) {
+            } else if (slots || isTaken || duplicates.has(file)) {
+                unknownFiles.push(file);
+            }
+        }
+
+        const remaining = unknownFiles.length === 1 ? findOnlyGap(unknownFiles[0], season.episodes, [...result.values()].flat()) : undefined;
+        for (const file of unknownFiles) {
+            if (remaining) {
+                result.set(file, remaining);
+            } else {
                 // Behind the known episodes, the file stays visible and does not hide behind another one
                 places.set(file, [{ season: file.season, episode: lastNumber + file.number }]);
             }
@@ -98,50 +105,35 @@ export function placeCombinedFiles<File extends NumberedFile>(
     return places;
 }
 
-/** Names are more reliable than numbers, because the metadata source can have another order. */
-function findByName({ path, season }: NumberedFile, episodes: KnownEpisode[], isCombined: boolean): KnownEpisode[] {
-    const stem = path
-        .slice(path.lastIndexOf("/") + 1)
-        .replace(/\.[^.]+$/, "")
-        .replace(/[._]/g, " ");
-    const number = NUMBER_IN_NAME.exec(stem);
-    if (!number) {
-        return [];
-    }
-    const [afterNumber] = stem.slice(number.index + number[0].length).split(RELEASE_INFO);
-    const text = normalizeText(afterNumber);
-    const parts = new Set(afterNumber.split(NAME_SEPARATOR).map(normalizeText));
-
-    const names = episodes
-        // Names like "Pilot" can occur in each season
-        .filter((episode) => episode.season === season || isCombined)
-        .flatMap((episode) => [...new Set(episode.names.map(normalizeText))].map((name) => ({ name, episode })))
-        .filter(({ name }) => name.length >= MIN_NAME_LENGTH)
-        .sort((a, b) => b.name.length - a.name.length || Number(b.episode.season === season) - Number(a.episode.season === season));
-    let rest = ` ${text} `;
-    const found = new Set<KnownEpisode>();
-    const foundAsPart = new Set<KnownEpisode>();
-    for (const { name, episode } of names) {
-        const isAmbiguous = names.some(
-            (other) => other.name === name && other.episode !== episode && (other.episode.season === season || episode.season !== season),
-        );
-        if (!isAmbiguous && !found.has(episode) && rest.includes(` ${name} `)) {
-            found.add(episode);
-            rest = rest.replace(` ${name} `, "  ");
-            if (parts.has(name)) {
-                foundAsPart.add(episode);
-            }
+/**
+ * Removes files with the names of episodes that another file already has, because one of the file names must be wrong.
+ * Several versions of an episode have the same number.
+ */
+function removeDuplicates<File extends NumberedFile>(result: Map<File, KnownEpisode[]>): Set<File> {
+    const getScore = ([file, found]: [File, KnownEpisode[]]) => found.filter(({ season }) => season === file.season).length * 10 + found.length;
+    const owners = new Map<KnownEpisode, File>();
+    const duplicates = new Set<File>();
+    for (const [file, found] of [...result].sort((a, b) => getScore(b) - getScore(a))) {
+        const isDuplicate = found.every((episode) => {
+            const owner = owners.get(episode);
+            return owner && (owner.season !== file.season || owner.number !== file.number);
+        });
+        if (isDuplicate) {
+            duplicates.add(file);
+            result.delete(file);
+        } else {
+            found.filter((episode) => !owners.has(episode)).forEach((episode) => owners.set(episode, file));
         }
     }
-    const restLength = rest.replace(/ (?:and|und) /g, " ").replaceAll(" ", "").length;
-    const isMostlyNames = restLength <= text.replaceAll(" ", "").length * (1 - MIN_NAME_SHARE);
-    if (!isMostlyNames && !(isCombined && foundAsPart.size > 0)) {
-        return [];
-    }
-    return episodes.filter(
-        // `Name 3` also contains the episode `Name` of another season
-        (episode) => found.has(episode) && (episode.season === season || restLength === 0 || foundAsPart.has(episode)),
-    );
+    return duplicates;
+}
+
+/** Returns the episodes without a file if they are next to each other and as long as the only file that is left. */
+function findOnlyGap(file: NumberedFile, episodes: KnownEpisode[], used: KnownEpisode[]): KnownEpisode[] | undefined {
+    const today = new Date().toISOString().slice(0, 10);
+    const gap = episodes.filter((episode) => episode.airDate && episode.airDate <= today && !used.includes(episode));
+    const isConnected = gap.every((episode, index) => index === 0 || episode.number === gap[index - 1].number + 1);
+    return gap.length > 0 && isConnected && isSimilarLength(gap, getMinutes(file), episodes) ? gap : undefined;
 }
 
 /** If only one name of a pair is known, for example because of another translation, the other episode is from the same day. */
@@ -226,11 +218,6 @@ function getTypicalRuntime(episodes: KnownEpisode[]): number | undefined {
 
 function getMinutes({ durationMs }: NumberedFile): number {
     return (durationMs ?? 0) / MINUTE_MS;
-}
-
-/** File names often contain `ae` instead of `ä`. */
-function normalizeText(text: string): string {
-    return normalizeName(text).replace(/([aou])e/g, "$1");
 }
 
 function getMedian(values: number[]): number | undefined {

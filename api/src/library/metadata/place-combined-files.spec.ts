@@ -109,7 +109,7 @@ describe("placeCombinedFiles", () => {
         it("prefers the own season if a name contains one of another season", () => {
             const files = [...swapped, createFile(3, 23, " - Mermaid Man and Barnacle Boy 3 + Squirrel Jokes")];
             expect(place(files, episodes)[3]).toEqual([5, 6]);
-            expect(place([...swapped, createFile(3, 23, " - Mermaid Man and Barnacle Boy 3 + Unknown")], episodes)[3]).toEqual([9]);
+            expect(place([...swapped, createFile(3, 23, " - Mermaid Man and Barnacle Boy 3 + Unknown")], episodes)[3]).toEqual([5, 6]);
         });
 
         it("finds episodes that the metadata source has in another season", () => {
@@ -117,10 +117,26 @@ describe("placeCombinedFiles", () => {
         });
 
         it("does not hide unknown files behind others", () => {
-            expect(place([...swapped, createFile(3)], episodes)[3]).toEqual([9]);
+            expect(place([...swapped, createFile(3), createFile(4)], episodes)).toMatchObject({ 3: [9], 4: [10] });
             expect(
                 place([createFile(1, 11, " - Something Smells"), createFile(2, 11, " - Your Shoe's Untied"), createFile(3, 11)], episodes)[3],
             ).toEqual([9]);
+        });
+
+        it("gives the only file that is left to the only gap", () => {
+            expect(place([...swapped, createFile(3)], episodes)[3]).toEqual([5, 6]);
+            expect(place([...swapped, createFile(3, 45)], episodes)[3]).toEqual([9]);
+        });
+
+        it("does not put a file with the name of another one behind it", () => {
+            const files = [...swapped, createFile(3, 23, " - Mermaidman and Barnacleboy III Squirrel Jokes"), createFile(4, 23, " - Squirrel Jokes")];
+            expect(place(files, episodes)).toMatchObject({ 3: [5, 6], 4: [10] });
+        });
+
+        it("finds the episodes of a file with several numbers only if all of them are known", () => {
+            const numbered = (name: string) => ({ ...createFile(3, 23, name), hasSeveralNumbers: true });
+            expect(place([...swapped, numbered(" - Mermaid Man & Barnacle Boy III & Squirrel Jokes")], episodes)[3]).toEqual([5, 6]);
+            expect(place([...swapped, numbered(" - Squirrel Jokes")], episodes)[3]).toBeUndefined();
         });
 
         it("searches single episodes only in their own season", () => {

@@ -288,11 +288,19 @@ function findPlaces(title: Title): Map<MediaFile, EpisodePlace[]> {
                 file.detectedEpisodes.map((episode) => placeEpisode({ season: file.detectedSeason, episode }, title.seasonEpisodeCounts)),
             ]),
     );
-    // Files with several numbers and manual assignments are already certain
     const numbered = [...places].flatMap(([file, filePlaces]) => {
-        const [place] = filePlaces;
-        return filePlaces.length === 1 && !file.isAssignedManually
-            ? [{ file, season: place.season, path: file.path, number: place.episode, durationMs: file.durationMs }]
+        const place = filePlaces.at(0);
+        return place && !file.isAssignedManually
+            ? [
+                  {
+                      file,
+                      season: place.season,
+                      path: file.path,
+                      number: place.episode,
+                      hasSeveralNumbers: filePlaces.length > 1,
+                      durationMs: file.durationMs,
+                  },
+              ]
             : [];
     });
     const episodes = title.seasons.getItems().flatMap((season) =>
