@@ -138,7 +138,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Eine Serie zeigt ihre Staffeln als Poster wie im Katalog. Jede Staffel hat eine eigene Seite mit ihren Folgen, dort lässt sich auch das Poster ändern. Bei nur einer Staffel stehen die Folgen direkt bei der Serie.
 - Der Admin zeigt, welche Folgen fehlen: im Katalog, bei der Serie und als Lücke in der Staffel. Dafür speichert Kodiac alle Folgen, die TMDB kennt, auch ohne Datei. Ganz fehlende Staffeln stehen blass dabei. Nicht als fehlend gelten Specials, weil die meisten sie nicht wollen, und Folgen, die noch nicht ausgestrahlt wurden. Die Site zeigt nur Folgen mit Datei.
 - Für jede Datei lassen sich im Admin die Standardspuren für Ton und Untertitel festlegen und Spuren im Player ausblenden. Das steht nur in Kodiac, die Datei bleibt unverändert. Verschobene Dateien behalten diese Einstellungen. Ändern sich die Spuren einer Datei, verfallen sie.
-- Scans laufen als Aufgabe regelmäßig und lassen sich im Admin starten.
+- Scans laufen als Aufgabe regelmäßig und lassen sich im Admin starten. Der Scan einer Bibliothek startet auch die Scans der anderen, die denselben Ordner verwenden, damit umbenannte und gelöschte Dateien nirgends stehen bleiben.
 - Titel ohne Dateien werden beim Scan entfernt. Fehlt einer der Ordner oder ist er leer, bricht der Scan ab und alle Titel bleiben, weil dann vermutlich ein Laufwerk nicht eingehängt ist.
 - Verschobene Dateien behalten ihren Titel samt manuellen Änderungen und Wiedergabestand, solange Name und Jahr im Pfad gleich bleiben.
 

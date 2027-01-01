@@ -97,10 +97,12 @@ export class LibraryResolver {
         return true;
     }
 
-    @Mutation(() => Library, { description: "Starts a scan in the background" })
+    @Mutation(() => Library, { description: "Starts a scan in the background, also of other libraries with the same folders" })
     @AffectedEntity(Library)
     async scanLibrary(@Args("id", { type: () => ID }) id: string): Promise<Library> {
-        return this.startScan(await this.entityManager.findOneOrFail(Library, id));
+        const library = await this.entityManager.findOneOrFail(Library, id);
+        await this.libraryScanService.startWithSharedFolders(library);
+        return this.entityManager.refreshOrFail(library);
     }
 
     @Mutation(() => Library, { description: "Without a title, the banner follows the last added title" })

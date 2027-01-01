@@ -749,7 +749,9 @@ type Mutation {
   saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
   savePage(attachedPageTreeNodeId: ID, input: PageInput!, lastUpdatedAt: DateTime, pageId: ID!): Page!
 
-  """Starts a scan in the background"""
+  """
+  Starts a scan in the background, also of other libraries with the same folders
+  """
   scanLibrary(id: ID!): Library!
 
   """
