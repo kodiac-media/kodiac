@@ -97,7 +97,7 @@ export function EpisodePage({ id }: { id: string }) {
         return (
             <StackPageTitle title={title}>
                 <PageHeader title={title} />
-                <StackMainContent>
+                <StackMainContent fullHeight={Boolean(error)}>
                     {error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading behavior="fillPageHeight" />}
                 </StackMainContent>
             </StackPageTitle>

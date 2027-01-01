@@ -24,6 +24,7 @@ import { MetadataSourceMissingAlert } from "../MetadataSourceMissingAlert";
 import { EpisodeList, episodeListItemFragment } from "./EpisodeList";
 import { EpisodePage } from "./EpisodePage";
 import { mediaFileFragment, MediaFiles } from "./MediaFiles";
+import { seasonPosterFragment } from "./SeasonPosterDialog";
 import { TitleActionsMenu } from "./TitleActionsMenu";
 import { TitleForm } from "./TitleForm";
 import { TitleHead, titleHeadFragment } from "./TitleHead";
@@ -51,7 +52,7 @@ const titlePageQuery = gql`
             seasons {
                 id
                 number
-                posterUrl(width: 96)
+                ...SeasonPosterImages
                 episodes {
                     ...EpisodeListItem
                 }
@@ -61,6 +62,7 @@ const titlePageQuery = gql`
     ${titleHeadFragment}
     ${mediaFileFragment}
     ${episodeListItemFragment}
+    ${seasonPosterFragment}
 `;
 
 export function TitlePage({ id }: { id: string }) {
@@ -85,7 +87,7 @@ export function TitlePage({ id }: { id: string }) {
                     ) : (
                         <>
                             <PageHeader title={pageTitle} />
-                            <StackMainContent>
+                            <StackMainContent fullHeight={Boolean(error)}>
                                 {error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading behavior="fillPageHeight" />}
                             </StackMainContent>
                         </>

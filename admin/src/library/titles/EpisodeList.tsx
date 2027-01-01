@@ -1,11 +1,11 @@
 import { gql } from "@apollo/client";
-import { FieldSet, PrettyBytes, useStackSwitchApi } from "@dextinity/admin";
-import { Image, Video } from "@dextinity/admin-icons";
-import { Stack, Typography } from "@mui/material";
+import { PrettyBytes, useStackSwitchApi } from "@dextinity/admin";
+import { ChevronDown, Image, Video } from "@dextinity/admin-icons";
+import { ButtonBase, Paper, Stack, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { ActionsMenu, contextMenuArea } from "@src/common/ActionsMenu";
 import { EditRowAction } from "@src/common/EditRowAction";
-import { type ComponentProps, type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
 import { dynamicRangeLabels } from "../dynamicRangeLabels";
@@ -42,9 +42,16 @@ export const episodeListItemFragment = gql`
     }
 `;
 
+interface Season {
+    id: string;
+    number: number;
+    posterUrl: string | null;
+    episodes: GQLEpisodeListItemFragment[];
+}
+
 interface EpisodeListProps {
     titleName: string;
-    seasons: { id: string; number: number; posterUrl: string | null; episodes: GQLEpisodeListItemFragment[] }[];
+    seasons: Season[];
 }
 
 export function EpisodeList({ titleName, seasons }: EpisodeListProps) {
@@ -58,58 +65,86 @@ export function EpisodeList({ titleName, seasons }: EpisodeListProps) {
 
     return (
         <Stack spacing={4}>
-            {seasons.map(({ id, number, posterUrl, episodes }) => (
-                <SeasonRoot key={id}>
-                    <SeasonActions>
-                        <ActionsMenu
-                            actions={[
-                                {
-                                    label: <FormattedMessage id="library.seasonActions.changePoster" defaultMessage="Change poster" />,
-                                    icon: <Image />,
-                                    onClick: () => setChangedSeason({ id, name: `${titleName}, ${getSeasonName(intl, number)}` }),
-                                },
-                            ]}
+            {seasons.map((season) => (
+                <SeasonCard
+                    key={season.id}
+                    season={season}
+                    onChangePoster={(name) => setChangedSeason({ id: season.id, name: `${titleName}, ${name}` })}
+                >
+                    {season.episodes.map((episode) => (
+                        <EpisodeRow
+                            key={episode.id}
+                            episode={episode}
+                            onChangeStill={() =>
+                                setChangedEpisode({
+                                    id: episode.id,
+                                    name: `${formatEpisodeCode(season.number, episode.number)} ${getEpisodeName(intl, episode)}`,
+                                })
+                            }
                         />
-                    </SeasonActions>
-                    <FieldSet
-                        initiallyExpanded
-                        disablePadding
-                        title={
-                            <SeasonTitle>
-                                <TitlePoster url={posterUrl} width={36} />
-                                <span>
-                                    {getSeasonName(intl, number)}
-                                    <EpisodeCount variant="body2" color="textSecondary">
-                                        <FormattedMessage
-                                            id="library.episodeList.count"
-                                            defaultMessage="{count, plural, one {# episode} other {# episodes}}"
-                                            values={{ count: episodes.length }}
-                                        />
-                                    </EpisodeCount>
-                                </span>
-                            </SeasonTitle>
-                        }
-                    >
-                        <List>
-                            {episodes.map((episode) => (
-                                <EpisodeRow
-                                    key={episode.id}
-                                    episode={episode}
-                                    onChangeStill={() =>
-                                        setChangedEpisode({
-                                            id: episode.id,
-                                            name: `${formatEpisodeCode(number, episode.number)} ${getEpisodeName(intl, episode)}`,
-                                        })
-                                    }
-                                />
-                            ))}
-                        </List>
-                    </FieldSet>
-                </SeasonRoot>
+                    ))}
+                </SeasonCard>
             ))}
             {changedEpisode && <EpisodeStillDialog episode={changedEpisode} onClose={() => setChangedEpisode(undefined)} />}
             {changedSeason && <SeasonPosterDialog season={changedSeason} onClose={() => setChangedSeason(undefined)} />}
         </Stack>
+    );
+}
+
+interface SeasonCardProps {
+    season: Season;
+    onChangePoster: (seasonName: string) => void;
+    /** Rows of the episodes */
+    children: ReactNode;
+}
+
+function SeasonCard({ season: { number, posterUrl, episodes }, onChangePoster, children }: SeasonCardProps) {
+    const intl = useIntl();
+    const listId = useId();
+    const [isExpanded, setIsExpanded] = useState(true);
+    const name = getSeasonName(intl, number);
+    const year = episodes.find(({ airDate }) => airDate)?.airDate?.slice(0, 4);
+    // A file can contain several episodes
+    const sizes = new Map(episodes.flatMap(({ files }) => files.map(({ id, size }) => [id, size])));
+
+    return (
+        <SeasonRoot variant="outlined">
+            <SeasonPoster isExpanded={isExpanded}>
+                <TitlePoster url={posterUrl} width="100%" />
+            </SeasonPoster>
+            <SeasonHeader>
+                <SeasonToggle aria-expanded={isExpanded} aria-controls={listId} onClick={() => setIsExpanded(!isExpanded)}>
+                    <span>
+                        <Typography variant="h4" component="span" sx={{ display: "block" }}>
+                            {name}
+                        </Typography>
+                        <Typography component="span" color="textSecondary">
+                            <FormattedMessage
+                                id="library.episodeList.count"
+                                defaultMessage="{count, plural, one {# episode} other {# episodes}}"
+                                values={{ count: episodes.length }}
+                            />
+                            {year && ` · ${year}`}
+                            {" · "}
+                            <PrettyBytes value={[...sizes.values()].reduce((sum, size) => sum + size, 0)} />
+                        </Typography>
+                    </span>
+                    <ChevronDown sx={{ transform: isExpanded ? "rotate(180deg)" : undefined }} />
+                </SeasonToggle>
+                <ActionsMenu
+                    actions={[
+                        {
+                            label: <FormattedMessage id="library.seasonActions.changePoster" defaultMessage="Change poster" />,
+                            icon: <Image />,
+                            onClick: () => onChangePoster(name),
+                        },
+                    ]}
+                />
+            </SeasonHeader>
+            <List id={listId} hidden={!isExpanded}>
+                {children}
+            </List>
+        </SeasonRoot>
     );
 }
 
@@ -167,38 +202,54 @@ function Column({ label, children }: { label: ReactNode; children: ReactNode }) 
     );
 }
 
-const SeasonRoot = styled("div")({
-    position: "relative",
-});
-
-const SeasonTitle = styled("span")(({ theme }) => ({
-    display: "flex",
+const SeasonRoot = styled(Paper)(({ theme }) => ({
+    display: "grid",
+    gridTemplateColumns: "auto minmax(0, 1fr)",
+    gridTemplateRows: "auto 1fr",
+    gridTemplateAreas: `"poster header" "episodes episodes"`,
     alignItems: "center",
-    gap: theme.spacing(3),
+    [theme.breakpoints.up("md")]: {
+        gridTemplateAreas: `"poster header" "poster episodes"`,
+        alignItems: "start",
+    },
 }));
 
-const EpisodeCount = styled((props: ComponentProps<typeof Typography>) => <Typography component="span" {...props} />)({
-    display: "block",
-    textTransform: "none",
-});
-
-/** Lies over the header of the `FieldSet`, because that is a button and must not contain another one. */
-const SeasonActions = styled("div")(({ theme }) => ({
-    position: "absolute",
-    zIndex: 1,
-    top: 0,
-    right: theme.spacing(4),
-    display: "flex",
-    alignItems: "center",
-    height: 60,
-    [theme.breakpoints.up("sm")]: { height: 80 },
+const SeasonPoster = styled("div", { shouldForwardProp: (prop) => prop !== "isExpanded" })<{ isExpanded: boolean }>(({ theme, isExpanded }) => ({
+    gridArea: "poster",
+    width: 64,
+    margin: theme.spacing(4, 2, 4, 4),
+    [theme.breakpoints.up("md")]: {
+        width: isExpanded ? 200 : 64,
+        // Stays visible next to a long list, below the header of the page
+        position: "sticky",
+        top: 200,
+    },
 }));
 
-const List = styled("ul")({
+const SeasonHeader = styled("div")(({ theme }) => ({
+    gridArea: "header",
+    display: "flex",
+    alignItems: "center",
+    alignSelf: "center",
+    gap: theme.spacing(2),
+    padding: theme.spacing(4),
+}));
+
+const SeasonToggle = styled(ButtonBase)(({ theme }) => ({
+    flex: 1,
+    justifyContent: "space-between",
+    gap: theme.spacing(4),
+    textAlign: "left",
+    "&:focus-visible": { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: theme.spacing(1) },
+}));
+
+const List = styled("ul")(({ theme }) => ({
+    gridArea: "episodes",
     margin: 0,
     padding: 0,
+    borderTop: `1px solid ${theme.palette.divider}`,
     listStyle: "none",
-});
+}));
 
 const Row = styled("li")(({ theme }) => ({
     display: "flex",

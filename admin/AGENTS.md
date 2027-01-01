@@ -36,7 +36,7 @@ If you add a building block, add it here.
 
 - Loading: `<Loading behavior="fillPageHeight" />` for a page, `<Loading />` for an area, `Skeleton` for a cell. `CircularProgress` is only for the status of a process that runs on the server, such as a scan.
 - Empty: icon, title ("No libraries yet"), one sentence and the add button. Never an empty table.
-- Error: fills the content area while header and menu stay. Shows the reason, "Retry" and "Details".
+- Error: fills the content area (`StackMainContent fullHeight`) while header and menu stay. Shows the reason, "Retry" and "Details".
 - Every `catch` shows the error or throws it again.
 - Show problems where they occur and only if there are any, not in a separate tab.
 

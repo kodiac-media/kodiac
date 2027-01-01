@@ -17,7 +17,7 @@ import type {
 } from "./SeasonPosterDialog.generated";
 import { useUploadImage } from "./useUploadImage";
 
-const seasonPosterFragment = gql`
+export const seasonPosterFragment = gql`
     fragment SeasonPosterImages on Season {
         id
         isPosterLocked
