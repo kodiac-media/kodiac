@@ -139,6 +139,9 @@ export class EnvironmentVariables {
     @IsUrl({ require_tld: false })
     TMDB_IMAGE_URL: string = "https://image.tmdb.org/t/p";
 
+    @IsUrl({ require_tld: false })
+    MDBLIST_API_URL: string = "https://api.mdblist.com";
+
     @IsString()
     @MinLength(16)
     SITE_PREVIEW_SECRET: string;

@@ -85,6 +85,9 @@ describe("TmdbProvider", () => {
                     { season_number: 0, episode_count: 3 },
                     { season_number: 1, episode_count: 28 },
                 ],
+                vote_average: 8.8,
+                vote_count: 412,
+                external_ids: { imdb_id: "tt22248376" },
             },
         });
 
@@ -99,11 +102,30 @@ describe("TmdbProvider", () => {
                 { season: 0, episodes: 3 },
                 { season: 1, episodes: 28 },
             ],
+            imdbId: "tt22248376",
+            rating: { source: "tmdb", value: 8.8, scale: 10, voteCount: 412 },
             translations: {
                 de: { name: null, overview: null },
                 en: { name: "Frieren", overview: "An elf" },
             },
         });
+    });
+
+    it("loads a movie without an IMDb ID and votes", async () => {
+        respond = () => ({
+            body: {
+                title: "Home video",
+                original_title: "Home video",
+                original_language: "en",
+                genres: [],
+                vote_average: 0,
+                vote_count: 0,
+                external_ids: { imdb_id: "" },
+            },
+        });
+
+        await expect(provider.getMovie("1")).resolves.toMatchObject({ imdbId: null, rating: null });
+        expect(requests[0].searchParams.get("append_to_response")).toBe("external_ids");
     });
 
     it("only returns images in a used language", async () => {

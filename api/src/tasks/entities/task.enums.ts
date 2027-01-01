@@ -2,6 +2,7 @@ import { registerEnumType } from "@nestjs/graphql";
 
 export enum TaskName {
     scanLibraries = "scanLibraries",
+    updateRatings = "updateRatings",
     deleteUnusedImages = "deleteUnusedImages",
 }
 registerEnumType(TaskName, { name: "TaskName" });

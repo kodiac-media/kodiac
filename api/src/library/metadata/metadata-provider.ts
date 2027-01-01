@@ -1,5 +1,6 @@
 import type { Genre, Language } from "../entities/library.enums";
 import type { SeasonEpisodeCount } from "../entities/title.entity";
+import type { LoadedRating } from "../ratings/ratings-provider";
 
 export type ImageType = "poster" | "backdrop" | "still";
 
@@ -26,6 +27,9 @@ export interface TitleMetadata {
     backdropPath: string | null;
     /** Empty for movies, specials are season 0 */
     seasonEpisodeCounts: SeasonEpisodeCount[];
+    /** Other providers use it to find the title */
+    imdbId: string | null;
+    rating: LoadedRating | null;
     translations: Record<Language, TranslatedText>;
 }
 

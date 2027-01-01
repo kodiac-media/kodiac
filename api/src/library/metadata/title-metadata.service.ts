@@ -4,11 +4,13 @@ import type { WriteTaskLog } from "@src/tasks/task-log";
 
 import { Episode } from "../entities/episode.entity";
 import { EpisodeTranslation } from "../entities/episode-translation.entity";
-import { Language, languages, MetadataStatus, TitleField, TitleImageType, TitleType } from "../entities/library.enums";
+import { Language, languages, MetadataStatus, RatingSource, TitleField, TitleImageType, TitleType } from "../entities/library.enums";
 import type { MediaFile } from "../entities/media-file.entity";
 import { Season } from "../entities/season.entity";
 import { Title } from "../entities/title.entity";
+import { TitleRating } from "../entities/title-rating.entity";
 import { TitleTranslation } from "../entities/title-translation.entity";
+import type { LoadedRating } from "../ratings/ratings-provider";
 import { applyTranslation } from "../update-translations";
 import { isUploadedImage } from "../uploaded-image";
 import { type MetadataCandidate, MetadataProvider, type TitleImage, type TitleMetadata } from "./metadata-provider";
@@ -30,12 +32,13 @@ export class TitleMetadataService {
     async refresh(titleId: string, { loadMetadata, log }: { loadMetadata: boolean; log?: WriteTaskLog }): Promise<void> {
         const em = this.entityManager.fork();
         const title = await em.findOne(Title, titleId, {
-            populate: ["translations", "seasons.episodes.translations", "seasons.episodes.files", "files.episodes"],
+            populate: ["translations", "ratings", "seasons.episodes.translations", "seasons.episodes.files", "files.episodes"],
         });
         if (!title) {
             return;
         }
 
+        const previousImdbId = title.imdbId;
         const shouldLoad = loadMetadata && (await this.metadataProvider.isConfigured());
         const hasLoaded = shouldLoad && (await this.logErrors(title, () => this.loadTitle(em, title), log));
         if (title.metadataStatus !== MetadataStatus.matched) {
@@ -48,6 +51,9 @@ export class TitleMetadataService {
         // The length and the date of the episodes decide which files contain several ones
         this.placeFiles(em, title);
         await em.flush();
+        if (previousImdbId && previousImdbId !== title.imdbId) {
+            await em.nativeDelete(TitleRating, { title, source: { $ne: RatingSource.tmdb } });
+        }
 
         if (isMatched) {
             // Without a date, the next scan loads the metadata again
@@ -63,7 +69,8 @@ export class TitleMetadataService {
 
     async match(title: Title, metadataId: string): Promise<void> {
         const em = this.entityManager.fork();
-        if (metadataId !== title.metadataId) {
+        const isOtherEntry = metadataId !== title.metadataId;
+        if (isOtherEntry) {
             await resetChosenImages(em, title);
         }
         await em.nativeUpdate(
@@ -73,12 +80,18 @@ export class TitleMetadataService {
                 metadataId,
                 metadataStatus: MetadataStatus.pending,
                 metadataLoadedAt: null,
-                // Images of the previous entry don't fit anymore
-                ...(metadataId !== title.metadataId && {
+                // Images and ratings of the previous entry don't fit anymore
+                ...(isOtherEntry && {
+                    imdbId: null,
+                    ratingsLoadedAt: null,
                     lockedImages: title.lockedImages.filter((type) => isUploadedImage(title.getImagePath(type))),
                 }),
             },
         );
+        if (isOtherEntry) {
+            // After the update, so that a running task does not save them again
+            await em.nativeDelete(TitleRating, { title: title.id });
+        }
         await this.refresh(title.id, { loadMetadata: true });
     }
 
@@ -161,10 +174,14 @@ export class TitleMetadataService {
             title.metadataStatus = MetadataStatus.notFound;
             title.metadataId = null;
             title.metadataLoadedAt = new Date();
+            applyImdbId(title, null);
+            applyRating(em, title, null);
             return;
         }
 
-        const { translations, genres, year, posterPath, backdropPath, ...values } = metadata;
+        const { translations, genres, year, posterPath, backdropPath, imdbId, rating, ...values } = metadata;
+        applyImdbId(title, imdbId);
+        applyRating(em, title, rating);
         if (!title.lockedImages.includes(TitleImageType.poster)) {
             title.posterPath = posterPath;
         }
@@ -382,6 +399,28 @@ async function getPlace(episode: Episode): Promise<{ metadataId: string | null |
         season: episode.metadataSeason ?? season.number,
         number: episode.metadataNumber ?? episode.number,
     };
+}
+
+/** Ratings of the previous ID have to be deleted afterwards. */
+function applyImdbId(title: Title, imdbId: string | null): void {
+    if (imdbId !== (title.imdbId ?? null)) {
+        title.imdbId = imdbId;
+        title.ratingsLoadedAt = null;
+    }
+}
+
+/** Replaces the rating of the metadata source. */
+function applyRating(em: EntityManager, title: Title, rating: LoadedRating | null): void {
+    const existing = title.ratings.getItems().find(({ source }) => source === RatingSource.tmdb);
+    if (!rating) {
+        if (existing) {
+            em.remove(existing);
+        }
+    } else if (existing) {
+        em.assign(existing, { ...rating, loadedAt: new Date() });
+    } else {
+        em.create(TitleRating, { ...rating, title: ref(title), loadedAt: new Date() });
+    }
 }
 
 /** Chosen images of the previous entry don't fit anymore, uploaded ones stay. */

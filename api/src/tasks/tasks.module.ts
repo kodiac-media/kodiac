@@ -5,13 +5,14 @@ import { SettingsModule } from "@src/settings/settings.module";
 
 import { Task } from "./entities/task.entity";
 import { GeneralSettingsResolver } from "./general-settings.resolver";
+import { RatingSettingsResolver } from "./rating-settings.resolver";
 import { TaskResolver } from "./task.resolver";
 import { TaskService } from "./task.service";
 import { TaskRunsModule } from "./task-runs.module";
 
 @Module({
     imports: [LibraryModule, SettingsModule, MikroOrmModule.forFeature([Task]), TaskRunsModule],
-    providers: [GeneralSettingsResolver, TaskResolver, TaskService],
+    providers: [GeneralSettingsResolver, RatingSettingsResolver, TaskResolver, TaskService],
     exports: [TaskService],
 })
 export class TasksModule {}

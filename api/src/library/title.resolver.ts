@@ -7,6 +7,7 @@ import { CONFIG } from "@src/config/config.module";
 
 import { MetadataCandidate } from "./dto/metadata-candidate.object";
 import { PaginatedTitles } from "./dto/paginated-titles";
+import { RatingsProviderInfo } from "./dto/ratings-provider-info.object";
 import { TitleUpdateInput } from "./dto/title.input";
 import { TitleEdition } from "./dto/title-edition.object";
 import { TitleFileSummary } from "./dto/title-file-summary.object";
@@ -20,11 +21,13 @@ import { Genre, Language, TitleImageType, TitleType } from "./entities/library.e
 import { MediaFile } from "./entities/media-file.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
+import { TitleRating } from "./entities/title-rating.entity";
 import { TitleTranslation } from "./entities/title-translation.entity";
 import { getImageUrl } from "./get-image-url";
 import { MetadataProvider } from "./metadata/metadata-provider";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { isMissing } from "./missing-episodes";
+import { RatingsService } from "./ratings/ratings.service";
 import { TitleService } from "./title.service";
 import { TitleListService } from "./title-list.service";
 import { isUploadedImage } from "./uploaded-image";
@@ -37,6 +40,7 @@ export class TitleResolver {
         @Inject(CONFIG) private readonly config: Config,
         private readonly entityManager: EntityManager,
         private readonly metadataProvider: MetadataProvider,
+        private readonly ratingsService: RatingsService,
         private readonly titleListService: TitleListService,
         private readonly titleMetadataService: TitleMetadataService,
         private readonly titleService: TitleService,
@@ -143,6 +147,24 @@ export class TitleResolver {
     @ResolveField(() => [TitleTranslation])
     async translations(@Parent() title: Title): Promise<TitleTranslation[]> {
         return title.translations.loadItems();
+    }
+
+    @ResolveField(() => TitleRating, { nullable: true, description: "From the source that an admin chose, falls back to TMDB" })
+    async mainRating(@Parent() title: Title): Promise<TitleRating | null> {
+        return this.ratingsService.getMainRating(title);
+    }
+
+    @ResolveField(() => [TitleRating], { description: "From all sources, the main rating comes first" })
+    async ratings(@Parent() title: Title): Promise<TitleRating[]> {
+        return this.ratingsService.getRatings(title);
+    }
+
+    @ResolveField(() => RatingsProviderInfo, {
+        nullable: true,
+        description: "Must be named next to the ratings. `null` if all of them come from the metadata source.",
+    })
+    async ratingsProvider(@Parent() title: Title): Promise<RatingsProviderInfo | null> {
+        return this.ratingsService.getProviderInfo(title);
     }
 
     @ResolveField(() => [TitleImage], {

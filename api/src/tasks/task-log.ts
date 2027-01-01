@@ -22,6 +22,12 @@ export enum TaskLogCode {
     storingImagesIsOff = "storingImagesIsOff",
     imageDeleted = "imageDeleted",
     imagesChecked = "imagesChecked",
+    ratingsKeyMissing = "ratingsKeyMissing",
+    ratingsKeyRejected = "ratingsKeyRejected",
+    ratingsFailed = "ratingsFailed",
+    ratingsNotFound = "ratingsNotFound",
+    ratingsLimitReached = "ratingsLimitReached",
+    ratingsUpdated = "ratingsUpdated",
     stopped = "stopped",
     unexpectedError = "unexpectedError",
 }
@@ -43,6 +49,12 @@ interface TaskLogValues {
     storingImagesIsOff: Record<string, never>;
     imageDeleted: { file: string };
     imagesChecked: { checked: number; deleted: number };
+    ratingsKeyMissing: Record<string, never>;
+    ratingsKeyRejected: { provider: string };
+    ratingsFailed: { provider: string; error: string };
+    ratingsNotFound: { title: string };
+    ratingsLimitReached: { provider: string; waiting: number };
+    ratingsUpdated: { updated: number; notFound: number; withoutImdbId: number };
     stopped: Record<string, never>;
     unexpectedError: { error: string };
 }
@@ -71,10 +83,18 @@ const levels: Partial<Record<TaskLogCode, TaskLogLevel>> = {
     fileNotProcessed: TaskLogLevel.warning,
     metadataNotFound: TaskLogLevel.warning,
     metadataFailed: TaskLogLevel.error,
+    ratingsKeyRejected: TaskLogLevel.error,
+    ratingsFailed: TaskLogLevel.error,
     unexpectedError: TaskLogLevel.error,
 };
 
-const summaryCodes = [TaskLogCode.libraryScanned, TaskLogCode.imagesChecked, TaskLogCode.stopped];
+const summaryCodes = [
+    TaskLogCode.libraryScanned,
+    TaskLogCode.imagesChecked,
+    TaskLogCode.ratingsLimitReached,
+    TaskLogCode.ratingsUpdated,
+    TaskLogCode.stopped,
+];
 
 /** Collects what happens during a run. The first scan of a large library would have thousands of entries, so their number is limited. */
 export class TaskLog {

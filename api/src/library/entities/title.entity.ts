@@ -1,4 +1,17 @@
-import { BaseEntity, Collection, Entity, Enum, ManyToOne, OneToMany, OptionalProps, PrimaryKey, Property, Ref, Unique } from "@mikro-orm/postgresql";
+import {
+    BaseEntity,
+    Collection,
+    Entity,
+    Enum,
+    Index,
+    ManyToOne,
+    OneToMany,
+    OptionalProps,
+    PrimaryKey,
+    Property,
+    Ref,
+    Unique,
+} from "@mikro-orm/postgresql";
 import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
 import { randomUUID } from "crypto";
 
@@ -6,6 +19,7 @@ import { Library } from "./library.entity";
 import { Genre, MetadataStatus, TitleField, TitleImageType, TitleType } from "./library.enums";
 import { MediaFile } from "./media-file.entity";
 import { Season } from "./season.entity";
+import { TitleRating } from "./title-rating.entity";
 import { TitleTranslation } from "./title-translation.entity";
 
 export interface SeasonEpisodeCount {
@@ -91,6 +105,18 @@ export class Title extends BaseEntity {
     @Property({ columnType: "timestamp with time zone", nullable: true })
     @Field(() => Date, { nullable: true, description: "Last search or load in the metadata source" })
     metadataLoadedAt?: Date | null;
+
+    // Assigns the ratings of other providers
+    @Property({ columnType: "text", nullable: true })
+    @Index()
+    imdbId?: string | null;
+
+    // Last successful request to the ratings provider, also if it does not know the title
+    @Property({ columnType: "timestamp with time zone", nullable: true })
+    ratingsLoadedAt?: Date | null;
+
+    @OneToMany(() => TitleRating, (rating) => rating.title)
+    ratings = new Collection<TitleRating>(this);
 
     @OneToMany(() => TitleTranslation, (translation) => translation.title)
     translations = new Collection<TitleTranslation>(this);

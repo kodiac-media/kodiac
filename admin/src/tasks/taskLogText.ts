@@ -30,6 +30,23 @@ const codeMessages: Record<GQLTaskLogCode, MessageDescriptor> = defineMessages({
         id: "tasks.taskLog.imagesChecked",
         defaultMessage: "{checked, plural, one {# stored image} other {# stored images}} checked, {deleted} deleted",
     },
+    ratingsKeyMissing: {
+        id: "tasks.taskLog.ratingsKeyMissing",
+        defaultMessage: "No API key for MDBList is saved in the settings, so only the ratings of TMDB are shown",
+    },
+    ratingsKeyRejected: { id: "tasks.taskLog.ratingsKeyRejected", defaultMessage: "{provider} rejected the API key" },
+    ratingsFailed: { id: "tasks.taskLog.ratingsFailed", defaultMessage: "Ratings could not be loaded from {provider}: {error}" },
+    ratingsNotFound: { id: "tasks.taskLog.ratingsNotFound", defaultMessage: "No ratings found: {title}" },
+    ratingsLimitReached: {
+        id: "tasks.taskLog.ratingsLimitReached",
+        defaultMessage:
+            "Daily limit of {provider} reached. {waiting, plural, one {# title is} other {# titles are}} still waiting, the next run continues there.",
+    },
+    ratingsUpdated: {
+        id: "tasks.taskLog.ratingsUpdated",
+        defaultMessage:
+            "Ratings of {updated, plural, one {# title} other {# titles}} updated, {notFound} without ratings, {withoutImdbId} without an IMDb ID",
+    },
     stopped: {
         id: "tasks.taskLog.stopped",
         defaultMessage: "Stopped by hand. Everything up to this point is kept, the next run does the rest.",

@@ -69,6 +69,9 @@ export function createConfig(processEnv: NodeJS.ProcessEnv) {
             apiUrl: envVars.TMDB_API_URL,
             imageUrl: envVars.TMDB_IMAGE_URL,
         },
+        mdblist: {
+            apiUrl: envVars.MDBLIST_API_URL,
+        },
         cdn: {
             originCheckSecret: envVars.CDN_ORIGIN_CHECK_SECRET,
         },

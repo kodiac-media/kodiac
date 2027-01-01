@@ -4,7 +4,8 @@ import { CONFIG } from "@src/config/config.module";
 import { SettingsService } from "@src/settings/settings.service";
 import { setTimeout as sleep } from "timers/promises";
 
-import { Genre, Language, languages } from "../entities/library.enums";
+import { Genre, Language, languages, RatingSource } from "../entities/library.enums";
+import type { LoadedRating } from "../ratings/ratings-provider";
 import {
     type ImageType,
     type MetadataCandidate,
@@ -57,6 +58,7 @@ const genresById: Record<number, Genre[] | undefined> = {
 
 // TMDB returns names like `Folge 5` for episodes without a translated name
 const PLACEHOLDER_EPISODE_NAME = /^(episode|folge) \d+$/i;
+const IMDB_ID = /^tt\d+$/;
 const LATIN_TEXT = /\p{Script=Latin}|^[^\p{L}]*$/u;
 
 interface TmdbSearchResult {
@@ -79,6 +81,9 @@ interface TmdbTitle extends TmdbSearchResult {
     backdrop_path: string | null;
     genres: { id: number }[];
     seasons?: { season_number: number; episode_count: number }[];
+    vote_average?: number;
+    vote_count?: number;
+    external_ids?: { imdb_id?: string | null };
 }
 
 interface TmdbImage {
@@ -208,7 +213,7 @@ export class TmdbProvider extends MetadataProvider {
     }
 
     private async getTitle(path: string): Promise<TitleMetadata | null> {
-        const localized = await this.getForAllLanguages<TmdbTitle>(path);
+        const localized = await this.getForAllLanguages<TmdbTitle>(path, { append_to_response: "external_ids" });
         if (!localized) {
             return null;
         }
@@ -226,6 +231,8 @@ export class TmdbProvider extends MetadataProvider {
                 season: season_number,
                 episodes: episode_count,
             })),
+            imdbId: getImdbId(title),
+            rating: getRating(title),
             translations: mapLanguages((language) => {
                 const { title: movieName, name: seriesName, overview } = localized[language];
                 const name = movieName ?? seriesName;
@@ -244,8 +251,8 @@ export class TmdbProvider extends MetadataProvider {
         return title && images && { posters: mapUsedImages(images.posters, title), backdrops: mapUsedImages(images.backdrops, title) };
     }
 
-    private async getForAllLanguages<T>(path: string): Promise<Record<Language, T> | null> {
-        const responses = await Promise.all(languages.map((language) => this.get<T>(path, { language: locales[language] })));
+    private async getForAllLanguages<T>(path: string, params: Record<string, string> = {}): Promise<Record<Language, T> | null> {
+        const responses = await Promise.all(languages.map((language) => this.get<T>(path, { ...params, language: locales[language] })));
         if (responses.some((response) => response === null)) {
             return null;
         }
@@ -301,6 +308,16 @@ function mapImage({ file_path, iso_639_1, width, height }: TmdbImage): TitleImag
 
 function mapLanguages<T>(callback: (language: Language) => T): Record<Language, T> {
     return { [Language.de]: callback(Language.de), [Language.en]: callback(Language.en) };
+}
+
+function getImdbId({ external_ids }: TmdbTitle): string | null {
+    const imdbId = external_ids?.imdb_id;
+    return imdbId && IMDB_ID.test(imdbId) ? imdbId : null;
+}
+
+/** Without votes, TMDB returns 0 as the rating. */
+function getRating({ vote_average, vote_count }: TmdbTitle): LoadedRating | null {
+    return vote_average && vote_count ? { source: RatingSource.tmdb, value: vote_average, scale: 10, voteCount: vote_count } : null;
 }
 
 function parseYear(date: string | undefined): number | null {

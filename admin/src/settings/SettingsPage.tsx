@@ -8,6 +8,7 @@ import { FormattedMessage } from "react-intl";
 
 import { GeneralSettingsForm, generalSettingsFragment } from "./GeneralSettingsForm";
 import { MetadataSettingsForm, metadataSettingsFragment } from "./MetadataSettingsForm";
+import { RatingSettingsForm, ratingSettingsFragment } from "./RatingSettingsForm";
 import type { GQLSettingsPageQuery, GQLSettingsPageQueryVariables } from "./SettingsPage.generated";
 
 const settingsPageQuery = gql`
@@ -18,9 +19,13 @@ const settingsPageQuery = gql`
         metadataSettings {
             ...MetadataSettingsForm
         }
+        ratingSettings {
+            ...RatingSettingsForm
+        }
     }
     ${generalSettingsFragment}
     ${metadataSettingsFragment}
+    ${ratingSettingsFragment}
 `;
 
 export function SettingsPage() {
@@ -41,6 +46,7 @@ export function SettingsPage() {
                         <Sections>
                             <GeneralSettingsForm settings={data.generalSettings} />
                             <MetadataSettingsForm settings={data.metadataSettings} />
+                            <RatingSettingsForm settings={data.ratingSettings} />
                         </Sections>
                     ) : (
                         <CenteredContent>{error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading />}</CenteredContent>
