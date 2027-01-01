@@ -333,6 +333,14 @@ type Episode {
   Scene images in the metadata source, the best rated ones first. `null` if the series has no entry there.
   """
   availableStills: [TitleImage!]
+
+  """
+  All episodes of the file that contains this one, also itself. Clients play them together.
+  """
+  episodesInFile: [Episode!]!
+
+  """Length of all `episodesInFile` together"""
+  fileRuntimeMinutes: Int
   files: [MediaFile!]!
   hasUploadedStill: Boolean!
   id: ID!
@@ -1361,6 +1369,9 @@ type Season {
   episodes(
     """Also returns aired episodes without a file, except for specials"""
     includeMissing: Boolean! = false
+
+    """Leaves out episodes that are in the same file as a previous one"""
+    isOnePerFile: Boolean! = false
   ): [Episode!]!
   hasUploadedPoster: Boolean!
   id: ID!

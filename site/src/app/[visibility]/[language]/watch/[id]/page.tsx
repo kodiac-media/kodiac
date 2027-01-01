@@ -4,6 +4,7 @@ import { gql } from "@dextinity/site-nextjs";
 import { getContentLanguage } from "@src/library/getContentLanguage";
 import { libraryFetchOptions, validateLibraryPageParams } from "@src/library/libraryPage";
 import { PlayerLoader } from "@src/player/PlayerLoader";
+import { getEpisodeNumbers } from "@src/title/getEpisodeNumbers";
 import { createSitePath } from "@src/util/createSitePath";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import type { Metadata } from "next";
@@ -37,8 +38,10 @@ async function fetchItem(params: Props["params"]): Promise<Item> {
 
             fragment WatchPageEpisode on Episode {
                 id
-                number
-                name(language: $language)
+                episodesInFile {
+                    number
+                    name(language: $language)
+                }
                 season {
                     number
                 }
@@ -74,8 +77,9 @@ export default async function WatchPage({ params }: Props) {
 }
 
 /** Short form that is common in German and English, for example `S1 E2 · Pilot` */
-function getEpisodeName({ number, name, season }: NonNullable<Item["episode"]>): string {
-    return [`S${season.number} E${number}`, name].filter(Boolean).join(" · ");
+function getEpisodeName({ episodesInFile, season }: NonNullable<Item["episode"]>): string {
+    const names = episodesInFile.flatMap(({ name }) => name ?? []).join(" / ");
+    return [`S${season.number} E${getEpisodeNumbers(episodesInFile)}`, names].filter(Boolean).join(" · ");
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

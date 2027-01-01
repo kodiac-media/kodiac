@@ -30,7 +30,7 @@ const seasonPageQuery = gql`
             episodeCount
             missingEpisodeCount
             year
-            episodes(includeMissing: true) {
+            episodes(includeMissing: true, isOnePerFile: true) {
                 ...EpisodeTile
             }
             title {

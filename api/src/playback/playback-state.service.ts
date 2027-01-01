@@ -1,6 +1,7 @@
 import { EntityManager, type FilterQuery } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 import { Episode } from "@src/library/entities/episode.entity";
+import { isFirstInFile } from "@src/library/episodes-in-file";
 import { randomUUID } from "crypto";
 
 import { PlaybackState } from "./entities/playback-state.entity";
@@ -61,11 +62,12 @@ export class PlaybackStateService {
         const episodes = await this.entityManager.find(
             Episode,
             { season: { title: titleId }, files: { $some: { problem: null } } },
-            { orderBy: { season: { number: "asc" }, number: "asc" }, populate: ["season"] },
+            { orderBy: { season: { number: "asc" }, number: "asc" }, populate: ["season", "files.episodes"] },
         );
+        const playable = episodes.filter((episode) => isFirstInFile(episode, episode.files.getItems()));
         // Specials come after the other seasons
         const isSpecial = (episode: Episode) => episode.season.getEntity().number === 0;
-        const sorted = [...episodes.filter((episode) => !isSpecial(episode)), ...episodes.filter(isSpecial)];
+        const sorted = [...playable.filter((episode) => !isSpecial(episode)), ...playable.filter(isSpecial)];
 
         const states = await this.find(
             viewerId,

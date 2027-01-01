@@ -17,11 +17,14 @@ export const titleDetailFragment = gql`
         seasons {
             id
             number
-            episodes {
+            episodes(isOnePerFile: true) {
                 id
-                number
-                name(language: $language)
-                runtimeMinutes
+                fileRuntimeMinutes
+                episodesInFile {
+                    id
+                    number
+                    name(language: $language)
+                }
             }
         }
     }

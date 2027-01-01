@@ -22,6 +22,10 @@ export class Season extends BaseEntity {
     @Field(() => Int, { description: "0 for specials" })
     number: number;
 
+    // Differs if a season of the metadata source was split
+    @Property({ columnType: "integer", nullable: true })
+    metadataNumber?: number | null;
+
     @Property({ columnType: "text", nullable: true })
     posterPath?: string | null;
 

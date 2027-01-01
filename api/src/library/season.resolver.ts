@@ -10,6 +10,7 @@ import { TitleImage } from "./dto/title-image.object";
 import { Episode } from "./entities/episode.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
+import { isFirstInFile } from "./episodes-in-file";
 import { getImageUrl } from "./get-image-url";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { isMissing } from "./missing-episodes";
@@ -75,8 +76,10 @@ export class SeasonResolver {
         @Parent() season: Season,
         @Args("includeMissing", { defaultValue: false, description: "Also returns aired episodes without a file, except for specials" })
         includeMissing: boolean,
+        @Args("isOnePerFile", { defaultValue: false, description: "Leaves out episodes that are in the same file as a previous one" })
+        isOnePerFile: boolean,
     ): Promise<Episode[]> {
-        const episodes = await loadEpisodes(season);
+        const episodes = (await loadEpisodes(season)).filter((episode) => !isOnePerFile || isFirstInFile(episode, episode.files.getItems()));
         return episodes.filter((episode) => episode.files.length > 0 || (includeMissing && season.number > 0 && isMissing(episode)));
     }
 
@@ -99,5 +102,5 @@ export class SeasonResolver {
 
 /** Loads what the episodes need at once, because a series can have hundreds of them. */
 async function loadEpisodes(season: Season): Promise<Episode[]> {
-    return season.episodes.loadItems({ populate: ["files", "translations"] });
+    return season.episodes.loadItems({ populate: ["files.episodes", "translations"] });
 }

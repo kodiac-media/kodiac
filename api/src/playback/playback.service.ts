@@ -44,7 +44,7 @@ export class PlaybackService {
             return { id, title: movie };
         }
 
-        const episode = await this.entityManager.findOne(Episode, id, { populate: ["season.title"] });
+        const episode = await this.entityManager.findOne(Episode, id, { populate: ["season.title", "files"] });
         if (!episode) {
             return null;
         }
@@ -52,7 +52,8 @@ export class PlaybackService {
         const nextEpisode = await this.entityManager.findOne(
             Episode,
             {
-                files: { $some: { problem: null } },
+                // The same file can contain the following episodes
+                files: { $some: { problem: null, id: { $nin: episode.files.getIdentifiers() } } },
                 $or: [
                     { season: season.id, number: { $gt: episode.number } },
                     // Specials don't belong to the order of the other seasons

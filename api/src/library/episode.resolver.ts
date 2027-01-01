@@ -13,7 +13,8 @@ import { EpisodeTranslation } from "./entities/episode-translation.entity";
 import { Language, TranslatedField } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
 import { Season } from "./entities/season.entity";
-import { getEpisodeRuntime } from "./get-episode-runtime";
+import { getEpisodesInFile } from "./episodes-in-file";
+import { getEpisodeRuntime, getFileRuntime } from "./get-episode-runtime";
 import { getImageUrl } from "./get-image-url";
 import { getOrCreateEpisodeTranslation, TitleMetadataService } from "./metadata/title-metadata.service";
 import { updateTranslations } from "./update-translations";
@@ -96,7 +97,7 @@ export class EpisodeResolver {
 
     @ResolveField(() => Int, { nullable: true, description: "Length of the file. Falls back to the metadata source." })
     async runtimeMinutes(@Parent() episode: Episode): Promise<number | null> {
-        return getEpisodeRuntime(await episode.files.loadItems(), episode.runtimeMinutes);
+        return getEpisodeRuntime(await this.loadFiles(episode), episode.runtimeMinutes);
     }
 
     @ResolveField(() => String, { nullable: true, description: "Image of a scene" })
@@ -118,6 +119,19 @@ export class EpisodeResolver {
         return images && images.map((image) => ({ ...image, type: "still", isCurrent: image.path === episode.stillPath }));
     }
 
+    @ResolveField(() => [Episode], {
+        description: "All episodes of the file that contains this one, also itself. Clients play them together.",
+    })
+    async episodesInFile(@Parent() episode: Episode): Promise<Episode[]> {
+        return getEpisodesInFile(episode, await this.loadFiles(episode));
+    }
+
+    @ResolveField(() => Int, { nullable: true, description: "Length of all `episodesInFile` together" })
+    async fileRuntimeMinutes(@Parent() episode: Episode): Promise<number | null> {
+        const files = await this.loadFiles(episode);
+        return getFileRuntime(files, getEpisodesInFile(episode, files));
+    }
+
     @ResolveField(() => Season)
     async season(@Parent() episode: Episode): Promise<Season> {
         return episode.season.loadOrFail();
@@ -126,6 +140,12 @@ export class EpisodeResolver {
     @ResolveField(() => [MediaFile])
     async files(@Parent() episode: Episode): Promise<MediaFile[]> {
         return episode.files.loadItems();
+    }
+
+    private async loadFiles(episode: Episode): Promise<MediaFile[]> {
+        const files = await episode.files.loadItems();
+        await this.entityManager.populate(files, ["episodes"]);
+        return files;
     }
 
     private async getText(episode: Episode, field: TranslatedField, language: Language): Promise<string | null> {

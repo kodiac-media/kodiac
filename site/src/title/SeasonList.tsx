@@ -7,6 +7,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { getEpisodeNumbers } from "./getEpisodeNumbers";
 import styles from "./SeasonList.module.scss";
 import type { GQLTitleDetailFragment } from "./TitleDetail.fragment.generated";
 
@@ -17,7 +18,8 @@ interface SeasonListProps {
 }
 
 export const SeasonList = ({ seasons, states, className }: SeasonListProps) => {
-    const { locale } = useIntl();
+    const intl = useIntl();
+    const { locale } = intl;
     return (
         <div className={clsx(styles.root, className)}>
             {seasons.map(({ id, number, episodes }) => (
@@ -39,26 +41,29 @@ export const SeasonList = ({ seasons, states, className }: SeasonListProps) => {
                                         href={createSitePath({ language: locale, path: `/watch/${episode.id}` })}
                                         prefetch={false}
                                     >
-                                        <span className={styles.number}>{episode.number}</span>
+                                        <span className={styles.number}>{getEpisodeNumbers(episode.episodesInFile)}</span>
                                         <span className={styles.content}>
                                             <span className={styles.name}>
-                                                {episode.name ?? (
-                                                    <FormattedMessage
-                                                        id="title.episode"
-                                                        defaultMessage="Episode {number}"
-                                                        values={{ number: episode.number }}
-                                                    />
-                                                )}
+                                                {episode.episodesInFile
+                                                    .map(
+                                                        ({ number, name }) =>
+                                                            name ??
+                                                            intl.formatMessage(
+                                                                { id: "title.episode", defaultMessage: "Episode {number}" },
+                                                                { number },
+                                                            ),
+                                                    )
+                                                    .join(" / ")}
                                             </span>
                                             <PlaybackProgress state={state} />
                                         </span>
                                         <WatchedBadge state={state} />
-                                        {episode.runtimeMinutes && (
+                                        {episode.fileRuntimeMinutes && (
                                             <span className={styles.runtime}>
                                                 <FormattedMessage
                                                     id="title.runtime"
                                                     defaultMessage="{minutes} min"
-                                                    values={{ minutes: episode.runtimeMinutes }}
+                                                    values={{ minutes: episode.fileRuntimeMinutes }}
                                                 />
                                             </span>
                                         )}

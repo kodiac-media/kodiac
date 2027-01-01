@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+
+import { splitSeasons } from "./split-seasons";
+
+/** Weekly episodes from each start date */
+function createSeason(number: number, ...parts: [start: string, count: number][]) {
+    const dates = parts.flatMap(([start, count]) =>
+        Array.from({ length: count }, (_, week) => new Date(Date.parse(start) + week * 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)),
+    );
+    const episodes = dates.map((airDate, index) => ({
+        number: index + 1,
+        airDate,
+        runtimeMinutes: 24,
+        stillPath: null,
+        translations: { de: { name: null, overview: null }, en: { name: null, overview: null } },
+    }));
+    return { number, posterPath: `/${number}.jpg`, episodes };
+}
+
+const soloLeveling = [createSeason(0, ["2024-01-01", 1]), createSeason(1, ["2024-01-07", 12], ["2025-01-05", 13])];
+const getLengths = (seasons: ReturnType<typeof splitSeasons>) => seasons.map(({ number, episodes }) => [number, episodes.length]);
+
+describe("splitSeasons", () => {
+    it("splits a season at the break if the files have more seasons", () => {
+        const seasons = splitSeasons(soloLeveling, [
+            { season: 1, episode: 12 },
+            { season: 2, episode: 13 },
+        ]);
+        expect(getLengths(seasons)).toEqual([
+            [0, 1],
+            [1, 12],
+            [2, 13],
+        ]);
+        expect(seasons[2]).toMatchObject({ metadataNumber: 1, posterPath: "/1.jpg" });
+        expect(seasons[2].episodes[0]).toMatchObject({ number: 1, metadataSeason: 1, metadataNumber: 13, airDate: "2025-01-05" });
+    });
+
+    it("moves the following seasons", () => {
+        const source = [createSeason(1, ["2020-01-01", 10], ["2021-01-01", 10]), createSeason(2, ["2022-01-01", 8])];
+        const seasons = splitSeasons(source, [{ season: 3, episode: 8 }]);
+        expect(getLengths(seasons)).toEqual([
+            [1, 10],
+            [2, 10],
+            [3, 8],
+        ]);
+        expect(seasons[2].episodes[0]).toMatchObject({ metadataSeason: 2, metadataNumber: 1 });
+    });
+
+    it("keeps the seasons if the files don't need more, have no break or don't fit", () => {
+        const unchanged = [
+            [0, 1],
+            [1, 25],
+        ];
+        expect(getLengths(splitSeasons(soloLeveling, [{ season: 1, episode: 25 }]))).toEqual(unchanged);
+        expect(getLengths(splitSeasons(soloLeveling, [{ season: 3, episode: 1 }]))).toEqual(unchanged);
+        expect(getLengths(splitSeasons(soloLeveling, [{ season: 2, episode: 14 }]))).toEqual(unchanged);
+    });
+});

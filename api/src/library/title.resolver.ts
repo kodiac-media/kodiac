@@ -166,7 +166,7 @@ export class TitleResolver {
         })
         includeMissing: boolean,
     ): Promise<Season[]> {
-        const seasons = await title.seasons.loadItems({ populate: ["episodes.files", "episodes.translations"] });
+        const seasons = await title.seasons.loadItems({ populate: ["episodes.files.episodes", "episodes.translations"] });
         return seasons.filter(({ number, episodes }) =>
             episodes.getItems().some((episode) => episode.files.length > 0 || (includeMissing && number > 0 && isMissing(episode))),
         );

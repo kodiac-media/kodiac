@@ -10,7 +10,7 @@ import { EpisodeActionsMenu } from "./EpisodeActionsMenu";
 import { EpisodeStillDialog } from "./EpisodeStillDialog";
 import type { GQLEpisodeTileFragment } from "./EpisodeTiles.generated";
 import { formatEpisodeCode } from "./formatEpisodeCode";
-import { getEpisodeName } from "./getEpisodeName";
+import { getEpisodeName, getNumberedEpisodeName } from "./getEpisodeName";
 import { MediaTile, MediaTiles, MissingMediaTile } from "./MediaTile";
 import { Runtime } from "./Runtime";
 
@@ -20,7 +20,12 @@ export const episodeTileFragment = gql`
         number
         name(language: $language)
         airDate
-        runtimeMinutes
+        fileRuntimeMinutes
+        episodesInFile {
+            id
+            number
+            name(language: $language)
+        }
         stillUrl(width: 640)
         files {
             id
@@ -54,28 +59,28 @@ export function EpisodeTiles({ seasonNumber, episodes }: EpisodeTilesProps) {
         <>
             <MediaTiles format="still">
                 {episodes.map((episode) => {
-                    const { id, number, runtimeMinutes, stillUrl } = episode;
-                    const name = getEpisodeName(intl, episode);
+                    const { id, number, fileRuntimeMinutes, episodesInFile, stillUrl } = episode;
+                    const name = getNumberedEpisodeName(intl, episodesInFile);
                     if (episode.files.length === 0) {
-                        return (
-                            <MissingMediaTile key={id} format="still" name={`${number}. ${name}`} details={<EpisodeDetails episode={episode} />} />
-                        );
+                        return <MissingMediaTile key={id} format="still" name={name} details={<EpisodeDetails episode={episode} />} />;
                     }
                     return (
                         <MediaTile
                             key={id}
                             format="still"
-                            name={`${number}. ${name}`}
+                            name={name}
                             pageName="episode"
                             id={id}
                             imageUrl={stillUrl}
-                            badge={runtimeMinutes && <Runtime minutes={runtimeMinutes} />}
+                            badge={fileRuntimeMinutes && <Runtime minutes={fileRuntimeMinutes} />}
                             details={<EpisodeDetails episode={episode} />}
                             menu={
                                 <EpisodeActionsMenu
                                     files={episode.files}
                                     onAssigned={hasSingleEpisode ? () => stackApi?.goBack() : undefined}
-                                    onChangeStill={() => setChangedEpisode({ id, name: `${formatEpisodeCode(seasonNumber, number)} ${name}` })}
+                                    onChangeStill={() =>
+                                        setChangedEpisode({ id, name: `${formatEpisodeCode(seasonNumber, number)} ${getEpisodeName(intl, episode)}` })
+                                    }
                                 />
                             }
                         />

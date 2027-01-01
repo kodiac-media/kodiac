@@ -6,6 +6,7 @@ import {
     RouterTabs,
     SaveBoundary,
     SaveBoundarySaveButton,
+    StackLink,
     StackMainContent,
     StackPageTitle,
     Tooltip,
@@ -13,7 +14,7 @@ import {
     useStackSwitchApi,
 } from "@dextinity/admin";
 import { ArrowLeft, ArrowRight, Image } from "@dextinity/admin-icons";
-import { IconButton } from "@mui/material";
+import { IconButton, Link } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { CenteredContent } from "@src/common/CenteredContent";
 import { PageHeader } from "@src/common/PageHeader";
@@ -28,7 +29,7 @@ import { EpisodeForm, episodeFormFragment } from "./EpisodeForm";
 import type { GQLEpisodePageQuery, GQLEpisodePageQueryVariables } from "./EpisodePage.generated";
 import { EpisodeStillDialog, episodeStillFragment } from "./EpisodeStillDialog";
 import { formatEpisodeCode } from "./formatEpisodeCode";
-import { getEpisodeName } from "./getEpisodeName";
+import { getEpisodeName, getNumberedEpisodeName } from "./getEpisodeName";
 import { mediaFileFragment, MediaFiles } from "./MediaFiles";
 import { BannerButton, MediaHead } from "./MediaHead";
 import { Runtime } from "./Runtime";
@@ -44,6 +45,11 @@ const episodePageQuery = gql`
             number
             airDate
             runtimeMinutes
+            episodesInFile {
+                id
+                number
+                name(language: $language)
+            }
             ...EpisodeStillImages
             ...EpisodeForm
             files {
@@ -101,11 +107,12 @@ export function EpisodePage({ id }: { id: string }) {
         );
     }
 
-    const { number, name, overview, airDate, runtimeMinutes, season, files } = episode;
+    const { number, name, overview, airDate, runtimeMinutes, season, files, episodesInFile } = episode;
     // Has to be a string, because `StackPageTitle` updates endlessly with a new element in each render
     const fullName = `${formatEpisodeCode(season.number, number)} ${getEpisodeName(intl, { name, number })}`;
     const episodeIds = season.episodes.map((episode) => episode.id);
     const index = episodeIds.indexOf(id);
+    const otherEpisodesInFile = episodesInFile.filter((episode) => episode.id !== id);
 
     return (
         <StackPageTitle title={fullName}>
@@ -163,6 +170,17 @@ export function EpisodePage({ id }: { id: string }) {
                                     </Fact>
                                 )}
                                 <Fact label={<FormattedMessage id="library.title.files" defaultMessage="Files" />}>{files.length}</Fact>
+                                {otherEpisodesInFile.length > 0 && (
+                                    <Fact label={<FormattedMessage id="library.episode.inSameFile" defaultMessage="In the same file" />}>
+                                        {otherEpisodesInFile.map((episode) => (
+                                            <div key={episode.id}>
+                                                <Link component={StackLink} pageName="episode" payload={episode.id}>
+                                                    {getNumberedEpisodeName(intl, [episode])}
+                                                </Link>
+                                            </div>
+                                        ))}
+                                    </Fact>
+                                )}
                             </>
                         }
                         overview={overview}

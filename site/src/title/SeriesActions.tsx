@@ -4,6 +4,7 @@ import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { useEffect, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { getEpisodeNumbers } from "./getEpisodeNumbers";
 import { PlayActions } from "./PlayActions";
 import type { GQLEpisodeToWatchQuery, GQLEpisodeToWatchQueryVariables } from "./SeriesActions.generated";
 import type { GQLTitleDetailFragment } from "./TitleDetail.fragment.generated";
@@ -49,7 +50,7 @@ export const SeriesActions = ({ title: { id, seasons }, states }: SeriesActionsP
     }
 
     const state = states.get(episode.id);
-    const values = { season: season.number, episode: episode.number };
+    const values = { season: season.number, episode: getEpisodeNumbers(episode.episodesInFile) };
     return (
         <PlayActions
             itemId={episode.id}
