@@ -114,7 +114,7 @@ export function MetadataSettingsForm() {
                             <InfoTooltip>
                                 <FormattedMessage
                                     id="settings.metadata.info"
-                                    defaultMessage="Names, descriptions and images of titles come from TMDB. Without an access token, only the names from the file paths are shown."
+                                    defaultMessage="Names, descriptions and images of titles come from TMDB. Without an access token, only the names from the file paths are shown. A new token starts a scan of all libraries."
                                 />
                             </InfoTooltip>
                         </>
@@ -126,7 +126,7 @@ export function MetadataSettingsForm() {
                         helperText={
                             <FormattedMessage
                                 id="settings.metadata.tmdbAccessToken.helperText"
-                                defaultMessage="“API Read Access Token” from the <link>TMDB account</link>. A new token starts a scan of all libraries."
+                                defaultMessage="“API Read Access Token” from the <link>TMDB account</link>"
                                 values={{
                                     link: (chunks) => (
                                         <Link key="link" sx={{ fontSize: "inherit" }} href={TMDB_API_SETTINGS_URL} target="_blank" rel="noreferrer">
