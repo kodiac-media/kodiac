@@ -25,9 +25,10 @@ import probe from "probe-image-size";
 import { pipeline } from "stream/promises";
 
 import { Episode } from "./entities/episode.entity";
-import { TitleImageType } from "./entities/library.enums";
+import { Language, TitleImageType } from "./entities/library.enums";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
+import { TitleTranslation } from "./entities/title-translation.entity";
 import type { ImageType } from "./metadata/metadata-provider";
 import { type TitleImageContent, TitleImageStorageService } from "./title-image-storage.service";
 
@@ -36,7 +37,7 @@ const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
 // `IMGPROXY_MAX_SRC_RESOLUTION`
 const MAX_UPLOAD_PIXELS = 70_000_000;
 const uploadTypes = ["jpg", "png", "webp"];
-const imageTypes: Record<ImageType, ImageType> = { poster: "poster", backdrop: "backdrop", still: "still" };
+const imageTypes: Record<ImageType, ImageType> = { poster: "poster", backdrop: "backdrop", still: "still", logo: "logo" };
 const allowedWidths = [...dextinityConfig.images.imageSizes, ...dextinityConfig.images.deviceSizes];
 
 interface UploadedImage {
@@ -80,6 +81,18 @@ export class TitleImagesController {
     ): Promise<void> {
         const title = await this.entityManager.findOne(Title, id);
         await this.sendStoredImage(title?.getImagePath(type), type, { width, accept, response });
+    }
+
+    @Get(":id/logo/:language/:width")
+    async logo(
+        @Param("id", ParseUUIDPipe) id: string,
+        @Param("language", new ParseEnumPipe(Language)) language: Language,
+        @Param("width", ParseIntPipe) width: number,
+        @Headers("accept") accept: string | undefined,
+        @Res() response: Response,
+    ): Promise<void> {
+        const translation = await this.entityManager.findOne(TitleTranslation, { title: id, language });
+        await this.sendStoredImage(translation?.logoPath, "logo", { width, accept, response });
     }
 
     @Get("seasons/:id/poster/:width")

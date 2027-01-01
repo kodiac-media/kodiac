@@ -1048,6 +1048,95 @@
         ]
     },
     {
+        "name": "MediaBar",
+        "fields": [
+            {
+                "name": "selection",
+                "kind": "Block",
+                "block": "TitleSelection",
+                "nullable": false
+            },
+            {
+                "name": "changesAutomatically",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "secondsPerTitle",
+                "kind": "Number",
+                "nullable": false
+            },
+            {
+                "name": "showReason",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showRating",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showDetails",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showOverview",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showThumbnails",
+                "kind": "Boolean",
+                "nullable": false
+            }
+        ],
+        "inputFields": [
+            {
+                "name": "selection",
+                "kind": "Block",
+                "block": "TitleSelection",
+                "nullable": false
+            },
+            {
+                "name": "changesAutomatically",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "secondsPerTitle",
+                "kind": "Number",
+                "nullable": false
+            },
+            {
+                "name": "showReason",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showRating",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showDetails",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showOverview",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showThumbnails",
+                "kind": "Boolean",
+                "nullable": false
+            }
+        ]
+    },
+    {
         "name": "OptionalPixelImage",
         "description": "A block that can be turned off. `block` holds the props of the wrapped block, `visible` `false` hides it on the site. An empty block is `{\"visible\":false}` without `block`.",
         "fields": [
@@ -1108,6 +1197,7 @@
                                 "anchor": "Anchor",
                                 "heading": "Heading",
                                 "media": "StandaloneMedia",
+                                "mediaBar": "MediaBar",
                                 "richtext": "RichText",
                                 "space": "Space"
                             },
@@ -1146,6 +1236,7 @@
                                 "anchor": "Anchor",
                                 "heading": "Heading",
                                 "media": "StandaloneMedia",
+                                "mediaBar": "MediaBar",
                                 "richtext": "RichText",
                                 "space": "Space"
                             },
@@ -2128,6 +2219,127 @@
                 "name": "damFileId",
                 "kind": "String",
                 "nullable": true
+            }
+        ]
+    },
+    {
+        "name": "TitleSelection",
+        "fields": [
+            {
+                "name": "source",
+                "kind": "Enum",
+                "enum": [
+                    "newest",
+                    "bestRated",
+                    "random",
+                    "manual"
+                ],
+                "nullable": false
+            },
+            {
+                "name": "titleIds",
+                "kind": "String",
+                "nullable": false,
+                "array": true
+            },
+            {
+                "name": "libraryId",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "genre",
+                "kind": "Enum",
+                "enum": [
+                    "action",
+                    "adventure",
+                    "animation",
+                    "comedy",
+                    "crime",
+                    "documentary",
+                    "drama",
+                    "family",
+                    "fantasy",
+                    "history",
+                    "horror",
+                    "kids",
+                    "music",
+                    "mystery",
+                    "news",
+                    "reality",
+                    "romance",
+                    "scienceFiction",
+                    "soap",
+                    "talk",
+                    "thriller",
+                    "war",
+                    "western"
+                ],
+                "nullable": true
+            },
+            {
+                "name": "count",
+                "kind": "Number",
+                "nullable": false
+            }
+        ],
+        "inputFields": [
+            {
+                "name": "source",
+                "kind": "Enum",
+                "enum": [
+                    "newest",
+                    "bestRated",
+                    "random",
+                    "manual"
+                ],
+                "nullable": false
+            },
+            {
+                "name": "titleIds",
+                "kind": "String",
+                "nullable": false,
+                "array": true
+            },
+            {
+                "name": "libraryId",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "genre",
+                "kind": "Enum",
+                "enum": [
+                    "action",
+                    "adventure",
+                    "animation",
+                    "comedy",
+                    "crime",
+                    "documentary",
+                    "drama",
+                    "family",
+                    "fantasy",
+                    "history",
+                    "horror",
+                    "kids",
+                    "music",
+                    "mystery",
+                    "news",
+                    "reality",
+                    "romance",
+                    "scienceFiction",
+                    "soap",
+                    "talk",
+                    "thriller",
+                    "war",
+                    "western"
+                ],
+                "nullable": true
+            },
+            {
+                "name": "count",
+                "kind": "Number",
+                "nullable": false
             }
         ]
     },

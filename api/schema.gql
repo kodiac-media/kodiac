@@ -480,6 +480,20 @@ input ImageUpdateInput {
   path: String
 }
 
+type ItemToWatch {
+  """
+  Whether the viewer has started the movie or series without finishing it
+  """
+  canContinue: Boolean!
+
+  """Missing for movies"""
+  episode: Episode
+
+  """Missing if the viewer has not started the movie or episode"""
+  state: PlaybackState
+  title: Title!
+}
+
 """
 The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
 """
@@ -1258,6 +1272,11 @@ type Query {
 
   """Whether titles, descriptions and images can be loaded"""
   isMetadataSourceConfigured: Boolean!
+
+  """
+  What the current user watches next in each of the titles. Leaves out titles without a file that can be played.
+  """
+  itemsToWatch(titleIds: [ID!]!): [ItemToWatch!]!
   libraries: [Library!]!
   library(id: ID!): Library!
   link(id: ID!): Link
@@ -1317,6 +1336,11 @@ type Query {
     Whether aired episodes have no file. Movies and specials never have missing episodes.
     """
     hasMissingEpisodes: Boolean
+
+    """
+    Whether there is a file that can be read. Series need an episode with such a file.
+    """
+    isPlayable: Boolean
 
     """Used to sort by name"""
     language: Language! = en
@@ -1746,6 +1770,9 @@ type Title {
   """Chosen manually, therefore not overwritten by the metadata source"""
   lockedImages: [TitleImageType!]!
 
+  """Image with the name of the title in this language"""
+  logo(language: Language!): TitleLogo
+
   """From the source that an admin chose, falls back to TMDB"""
   mainRating: TitleRating
 
@@ -1869,6 +1896,12 @@ input TitleImageUpdateInput {
   type: TitleImageType!
 }
 
+type TitleLogo {
+  """Width divided by height"""
+  aspectRatio: Float!
+  url(width: Int!): String!
+}
+
 type TitleRating {
   id: ID!
   loadedAt: DateTime!
@@ -1890,6 +1923,14 @@ enum TitleSortField {
   id
   library_name
   metadataStatus
+
+  """Different for every request"""
+  random
+
+  """
+  Rating of TMDB, because all titles can have it. Few votes count less. Titles without a rating are last when sorting descending.
+  """
+  rating
 
   """Size of all files"""
   size

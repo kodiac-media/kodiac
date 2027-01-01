@@ -12,10 +12,20 @@ export enum TitleSortField {
     createdAt = "createdAt",
     updatedAt = "updatedAt",
     id = "id",
+    rating = "rating",
+    random = "random",
 }
 registerEnumType(TitleSortField, {
     name: "TitleSortField",
-    valuesMap: { sortName: { description: "Name in the requested language" }, size: { description: "Size of all files" } },
+    valuesMap: {
+        sortName: { description: "Name in the requested language" },
+        size: { description: "Size of all files" },
+        rating: {
+            description:
+                "Rating of TMDB, because all titles can have it. Few votes count less. Titles without a rating are last when sorting descending.",
+        },
+        random: { description: "Different for every request" },
+    },
 });
 
 @InputType()

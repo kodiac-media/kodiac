@@ -1,0 +1,125 @@
+"use client";
+import { PreviewSkeleton, type PropsWithData, withPreview } from "@dextinity/site-nextjs";
+import type { MediaBarBlockData } from "@src/blocks.generated";
+import { PageLayout } from "@src/layout/PageLayout";
+import { useItemsToWatch } from "@src/playback/useItemsToWatch";
+import { type CSSProperties, type TouchEvent, useRef, useState } from "react";
+import { useIntl } from "react-intl";
+
+import { MediaBarBackdrop } from "./MediaBarBackdrop";
+import type { GQLMediaBarTitleFragment } from "./MediaBarBlock.loader.generated";
+import styles from "./MediaBarBlock.module.scss";
+import { MediaBarControls } from "./MediaBarControls";
+import { MediaBarTitle } from "./MediaBarTitle";
+import { useIsPageHidden } from "./useIsPageHidden";
+import { usePreloadNext } from "./usePreloadNext";
+
+const SWIPE_DISTANCE_PX = 50;
+
+export const MediaBarBlock = withPreview(
+    ({ data: { loaded: titles, ...settings } }: PropsWithData<MediaBarBlockData & { loaded: GQLMediaBarTitleFragment[] }>) => {
+        const intl = useIntl();
+        return (
+            <PreviewSkeleton
+                hasContent={titles.length > 0}
+                title={intl.formatMessage({ id: "mediaBar.empty", defaultMessage: "No title to show" })}
+                height={400}
+            >
+                {titles.length > 0 && <MediaBar titles={titles} settings={settings} />}
+            </PreviewSkeleton>
+        );
+    },
+    { label: "Media bar" },
+);
+
+interface MediaBarProps {
+    titles: GQLMediaBarTitleFragment[];
+    settings: MediaBarBlockData;
+}
+
+/** Shows one title at a time. The next one follows when the animation in `MediaBarProgress` ends. */
+const MediaBar = ({ titles, settings }: MediaBarProps) => {
+    const intl = useIntl();
+    const [{ index: selectedIndex, previousIndex }, setSelection] = useState<{ index: number; previousIndex?: number }>({ index: 0 });
+    const [isPaused, setIsPaused] = useState(false);
+    const isPageHidden = useIsPageHidden();
+    const items = useItemsToWatch(titles.map(({ id }) => id));
+    const touchStart = useRef<{ x: number; y: number }>(undefined);
+
+    // The preview in the admin can remove titles while the block is shown
+    const index = Math.min(selectedIndex, titles.length - 1);
+    const title = titles[index];
+    const changesAutomatically = settings.changesAutomatically && titles.length > 1;
+    const isChanging = changesAutomatically && !isPaused && !isPageHidden;
+    const preloadedIndex = usePreloadNext({ index, count: titles.length, isActive: isChanging });
+    const [visitedIndexes, setVisitedIndexes] = useState([0]);
+
+    const select = (newIndex: number) => {
+        const nextIndex = (newIndex + titles.length) % titles.length;
+        if (nextIndex !== index) {
+            setVisitedIndexes((current) => [...current, nextIndex]);
+            setSelection({ index: nextIndex, previousIndex: index });
+        }
+    };
+
+    const handleTouchStart = ({ touches }: TouchEvent) => {
+        touchStart.current = touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : undefined;
+    };
+    const handleTouchEnd = ({ changedTouches }: TouchEvent) => {
+        if (touchStart.current) {
+            const x = changedTouches[0].clientX - touchStart.current.x;
+            const y = changedTouches[0].clientY - touchStart.current.y;
+            if (Math.abs(x) > SWIPE_DISTANCE_PX && Math.abs(x) > Math.abs(y) * 1.5) {
+                select(index + (x < 0 ? 1 : -1));
+            }
+        }
+        touchStart.current = undefined;
+    };
+
+    return (
+        <section
+            className={styles.root}
+            style={{ "--duration": `${settings.secondsPerTitle}s`, "--play-state": isChanging ? "running" : "paused" } as CSSProperties}
+            aria-roledescription={intl.formatMessage({ id: "mediaBar.carousel", defaultMessage: "carousel" })}
+            aria-label={intl.formatMessage({ id: "mediaBar.label", defaultMessage: "Featured titles" })}
+        >
+            {titles.map(
+                (backdropTitle, backdropIndex) =>
+                    (visitedIndexes.includes(backdropIndex) || backdropIndex === preloadedIndex) && (
+                        <MediaBarBackdrop
+                            key={backdropTitle.id}
+                            title={backdropTitle}
+                            isInitial={backdropIndex === 0}
+                            isSelected={backdropIndex === index}
+                            isPrevious={backdropIndex === previousIndex}
+                        />
+                    ),
+            )}
+            <PageLayout grid className={styles.layout} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+                <div className={styles.content}>
+                    {/* Screen readers announce a title that the viewer has selected, but not every automatic change */}
+                    <div className={styles.title} aria-live={isChanging ? "off" : "polite"}>
+                        <MediaBarTitle
+                            key={title.id}
+                            title={title}
+                            item={items?.get(title.id)}
+                            settings={settings}
+                            isInitial={previousIndex === undefined}
+                        />
+                    </div>
+                    {titles.length > 1 && (
+                        <MediaBarControls
+                            titles={titles}
+                            index={index}
+                            onSelect={select}
+                            showThumbnails={settings.showThumbnails}
+                            changesAutomatically={changesAutomatically}
+                            isPaused={isPaused}
+                            onPausedChange={setIsPaused}
+                        />
+                    )}
+                </div>
+            </PageLayout>
+        </section>
+    );
+};

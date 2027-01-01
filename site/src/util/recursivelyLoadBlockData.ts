@@ -3,11 +3,20 @@ import {
     type BlockLoaderDependencies,
     recursivelyLoadBlockData as dextinityRecursivelyLoadBlockData,
 } from "@dextinity/site-nextjs";
+import { loadMediaBar } from "@src/documents/pages/blocks/MediaBarBlock.loader";
 
-const blockLoaders: Record<string, BlockLoader> = {};
+interface Options extends BlockLoaderDependencies {
+    blockType: string;
+    blockData: unknown;
+    /** Language of the page, for the texts of the titles */
+    language: string;
+}
 
 //small wrapper for @dextinity/site-nextjs recursivelyLoadBlockData that injects blockMeta from block-meta.json
-export async function recursivelyLoadBlockData(options: { blockType: string; blockData: unknown } & BlockLoaderDependencies) {
+export async function recursivelyLoadBlockData({ language, ...options }: Options) {
     const blocksMeta = await import("../../block-meta.json"); //dynamic import to avoid this json in client bundle
-    return dextinityRecursivelyLoadBlockData({ ...options, blocksMeta: blocksMeta.default, loaders: blockLoaders });
+    const loaders: Record<string, BlockLoader> = {
+        MediaBar: (loaderOptions) => loadMediaBar(loaderOptions, language),
+    };
+    return dextinityRecursivelyLoadBlockData({ ...options, blocksMeta: blocksMeta.default, loaders });
 }

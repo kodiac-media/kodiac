@@ -2,7 +2,8 @@ export const dynamic = "error";
 
 import { gql } from "@dextinity/site-nextjs";
 import { getContentLanguage } from "@src/library/getContentLanguage";
-import { libraryFetchOptions, validateLibraryPageParams } from "@src/library/libraryPage";
+import { libraryFetchOptions } from "@src/library/libraryFetchOptions";
+import { validateLibraryPageParams } from "@src/library/libraryPage";
 import { PlayerLoader } from "@src/player/PlayerLoader";
 import { getEpisodeNumbers } from "@src/title/getEpisodeNumbers";
 import { createSitePath } from "@src/util/createSitePath";

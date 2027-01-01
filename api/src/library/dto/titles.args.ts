@@ -36,6 +36,11 @@ export class TitlesArgs extends OffsetBasedPaginationArgs {
     @IsBoolean()
     hasMissingEpisodes?: boolean;
 
+    @Field({ nullable: true, description: "Whether there is a file that can be read. Series need an episode with such a file." })
+    @IsOptional()
+    @IsBoolean()
+    isPlayable?: boolean;
+
     @Field(() => Language, { defaultValue: Language.en, description: "Used to sort by name" })
     @IsEnum(Language)
     language: Language;

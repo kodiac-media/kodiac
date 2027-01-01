@@ -21,8 +21,8 @@ export const titleOptionFragment = gql`
 `;
 
 const titleOptionsQuery = gql`
-    query TitleOptions($libraryId: ID!, $search: String, $language: Language!) {
-        titles(limit: 30, filter: { library: { equal: $libraryId } }, search: $search, language: $language) {
+    query TitleOptions($filter: TitleFilter, $isPlayable: Boolean, $search: String, $language: Language!) {
+        titles(limit: 30, filter: $filter, isPlayable: $isPlayable, search: $search, language: $language) {
             nodes {
                 ...TitleOption
             }
@@ -32,13 +32,19 @@ const titleOptionsQuery = gql`
 `;
 
 interface TitleAutocompleteProps {
-    libraryId: string;
+    /** Without it, the titles of all libraries can be chosen */
+    libraryId?: string;
+    /** Leaves out titles without a file that can be played */
+    isPlayable?: true;
+    /** Clears the field after a title is chosen, so that another one can be added */
+    clearsOnSelect?: boolean;
     label: string;
+    placeholder?: string;
     value: GQLTitleOptionFragment | null;
     onChange: (value: GQLTitleOptionFragment | null) => void;
 }
 
-export function TitleAutocomplete({ libraryId, label, value, onChange }: TitleAutocompleteProps) {
+export function TitleAutocomplete({ libraryId, isPlayable, clearsOnSelect = false, label, placeholder, value, onChange }: TitleAutocompleteProps) {
     const { language } = useAdminLanguage();
     const [open, setOpen] = useState(false);
     const [input, setInput] = useState("");
@@ -50,7 +56,12 @@ export function TitleAutocomplete({ libraryId, label, value, onChange }: TitleAu
 
     const { data, previousData, loading } = useQuery<GQLTitleOptionsQuery, GQLTitleOptionsQueryVariables>(titleOptionsQuery, {
         // The name of the chosen title is not a search
-        variables: { libraryId, search: (search !== value?.name && search.trim()) || undefined, language },
+        variables: {
+            filter: libraryId ? { library: { equal: libraryId } } : undefined,
+            isPlayable,
+            search: (search !== value?.name && search.trim()) || undefined,
+            language,
+        },
         context: LocalErrorScopeApolloContext,
         skip: !open,
     });
@@ -65,7 +76,8 @@ export function TitleAutocomplete({ libraryId, label, value, onChange }: TitleAu
             options={(data ?? previousData)?.titles.nodes ?? []}
             value={value}
             onChange={(_, nextValue) => onChange(nextValue)}
-            onInputChange={(_, nextInput) => setInput(nextInput)}
+            inputValue={input}
+            onInputChange={(_, nextInput, reason) => setInput(clearsOnSelect && reason === "selectOption" ? "" : nextInput)}
             getOptionLabel={({ name }) => name}
             isOptionEqualToValue={(option, { id }) => option.id === id}
             // The API already filters
@@ -86,7 +98,7 @@ export function TitleAutocomplete({ libraryId, label, value, onChange }: TitleAu
                 </li>
             )}
             renderInput={({ InputProps, inputProps, InputLabelProps: _, ...params }) => (
-                <InputBase {...params} {...InputProps} inputProps={{ ...inputProps, "aria-label": label }} />
+                <InputBase {...params} {...InputProps} placeholder={placeholder} inputProps={{ ...inputProps, "aria-label": label }} />
             )}
         />
     );

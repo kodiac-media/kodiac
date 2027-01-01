@@ -7,7 +7,7 @@ import { type TitleSort, TitleSortField } from "./dto/title.sort";
 import type { TitleFileSummary } from "./dto/title-file-summary.object";
 import type { TitlesArgs } from "./dto/titles.args";
 import type { Library } from "./entities/library.entity";
-import { type Genre, Language } from "./entities/library.enums";
+import { type Genre, Language, RatingSource } from "./entities/library.enums";
 import { DynamicRange } from "./entities/media-streams.object";
 import { Title } from "./entities/title.entity";
 import { countedMissingEpisodeSql } from "./missing-episodes";
@@ -19,6 +19,10 @@ const dynamicRange = `"videoStreams"->0->>'dynamicRange'`;
 
 // Titles are sorted without them
 const articles: Record<Language, string> = { de: "der|die|das|ein|eine", en: "the|a|an" };
+
+// Added to the votes of every title, so that a single vote with 10 points is not enough for the top
+const AVERAGE_RATING = 6.5;
+const ASSUMED_VOTE_COUNT = 50;
 
 interface FileSummaryRow {
     title: string;
@@ -51,6 +55,7 @@ export class TitleListService {
         qualities: wantedQualities,
         genres,
         hasMissingEpisodes,
+        isPlayable,
         language,
         sort,
         offset,
@@ -73,6 +78,9 @@ export class TitleListService {
                     `exists (select 1 from "Episode" as e join "Season" as s on s."id" = e."season" where s."title" = ${alias}."id" and ${countedMissingEpisodeSql})`,
             );
             conditions.push({ [isIncomplete]: hasMissingEpisodes });
+        }
+        if (isPlayable !== undefined) {
+            conditions.push({ [raw((alias) => getPlayableSql(alias))]: isPlayable });
         }
         // Titles of the same scan can have the same values, and pages need a fixed order
         const orderBy = [...sort.flatMap((item) => getOrderBy(item, language)), { id: "asc" as const }];
@@ -143,6 +151,11 @@ export class TitleListService {
     }
 }
 
+function getPlayableSql(alias: string): string {
+    return `exists (select 1 from "MediaFile" as f where f."title" = ${alias}."id" and f."problem" is null
+        and (${alias}."type" = 'movie' or exists (select 1 from "MediaFile_episodes" as fe where fe."mediaFile" = f."id")))`;
+}
+
 function getNameOrder(language: Language, direction: SortDirection): QueryOrderMap<Title> {
     const getName = (alias: string, wanted: Language) =>
         `(select nullif(regexp_replace("name", '^(${articles[wanted]})\\s+', '', 'i'), '')
@@ -169,6 +182,18 @@ function getOrderBy({ field, direction }: TitleSort, language: Language): QueryO
     }
     if (field === TitleSortField.year) {
         return { year: nullsLast };
+    }
+    if (field === TitleSortField.rating) {
+        return {
+            [raw(
+                (alias) =>
+                    `(select ("value" * "voteCount" + ${AVERAGE_RATING} * ${ASSUMED_VOTE_COUNT}) / ("voteCount" + ${ASSUMED_VOTE_COUNT})
+                    from "TitleRating" where "title" = ${alias}."id" and "source" = '${RatingSource.tmdb}')`,
+            )]: nullsLast,
+        };
+    }
+    if (field === TitleSortField.random) {
+        return { [raw("random()")]: nullsLast };
     }
     return gqlSortToMikroOrmOrderBy([{ field, direction }]) as QueryOrderMap<Title>[];
 }

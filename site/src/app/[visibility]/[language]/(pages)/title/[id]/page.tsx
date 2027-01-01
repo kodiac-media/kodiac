@@ -2,7 +2,8 @@ export const dynamic = "error";
 
 import { gql } from "@dextinity/site-nextjs";
 import { getContentLanguage } from "@src/library/getContentLanguage";
-import { libraryFetchOptions, validateLibraryPageParams } from "@src/library/libraryPage";
+import { libraryFetchOptions } from "@src/library/libraryFetchOptions";
+import { validateLibraryPageParams } from "@src/library/libraryPage";
 import { TitleDetail } from "@src/title/TitleDetail";
 import { titleDetailFragment } from "@src/title/TitleDetail.fragment";
 import { createGraphQLFetch } from "@src/util/graphQLClient";

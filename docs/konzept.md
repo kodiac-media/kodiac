@@ -95,7 +95,9 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 - Seiten entstehen im Admin über Seitenbaum und Blöcke.
 - Beim ersten Start wird eine Default-Site mit Startseite, Filmen, Serien und Anime angelegt.
-- Erste Blöcke: Hero, Medienreihe, Kategorien, Medien-Grid, Text, Bild.
+- Erste Blöcke: Media-Bar, Medienreihe, Kategorien, Medien-Grid, Text, Bild. Davon gibt es bisher Media-Bar, Text und Bild.
+- Die Media-Bar zeigt groß einen Titel der Mediathek und wechselt zwischen mehreren. Die Titel sind von Hand gewählt oder automatisch: neu hinzugefügt, am besten bewertet oder zufällig, auf Wunsch nur aus einer Bibliothek oder einem Genre. Der Block speichert nur die Auswahl, die Titel lädt die Site. Gelöschte und nicht abspielbare Titel fehlen deshalb von selbst.
+- Die Media-Bar wird im Admin selbst auf eine Seite gesetzt. Kodiac ändert dafür keine vorhandene Seite. Die Übersicht der Bibliotheken steht weiterhin unter den Blöcken.
 - Fest programmiert sind Detailseite, Player, Suche und Einstellungen. Ihre Pfade sind im Seitenbaum gesperrt.
 - Es gibt genau eine Site. Unterschiedliche Ansichten, z. B. für Kinder, kommen später über Profile.
 - Content Scopes werden nicht verwendet. Dextinity kommt aber nicht ganz ohne aus: Seitenbaum und Redirects laden nur, wenn der `PageTreeNode` einen Scope hat. Deshalb gibt es einen festen, rein technischen Scope. Er steht in `api/src/dextinity-config.json` und ist im Admin nur noch in der URL und in der Benutzerverwaltung von Dextinity zu sehen.
@@ -153,8 +155,10 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Genres sind eine feste Liste, unabhängig von der Sprache. Die Genres von TMDB werden ihr zugeordnet. Kombinierte wie „Sci-Fi & Fantasy“ bei Serien werden dabei zu zwei Genres.
 - Texte, Genres und Jahr lassen sich im Admin ändern. Scans überschreiben geänderte Werte nicht, ein geleertes Feld kommt wieder von TMDB.
 - Anime ist eine eigene Bibliothek, technisch aber wie Filme und Serien aufgebaut.
-- Poster, Hintergrund- und Szenenbilder werden im Blob Storage gespeichert, getrennt vom DAM: das Original und jede angezeigte Größe, die imgproxy daraus erzeugt. Beim ersten Anzeigen reicht die API das Bild sofort von TMDB durch und speichert es im Hintergrund, weil das Skalieren Sekunden dauert. Das lässt sich im Admin ausschalten. Bilder, die kein Titel, keine Staffel und keine Folge mehr verwendet, löscht eine Aufgabe, bei ausgeschaltetem Speichern alle außer den hochgeladenen. Jede neue Verwendung eines gespeicherten Bildes muss sie berücksichtigen. Browser laden Bilder nur von Kodiac.
+- Poster, Hintergrund- und Szenenbilder sowie Titel-Logos werden im Blob Storage gespeichert, getrennt vom DAM: das Original und jede angezeigte Größe, die imgproxy daraus erzeugt. Beim ersten Anzeigen reicht die API das Bild sofort von TMDB durch und speichert es im Hintergrund, weil das Skalieren Sekunden dauert. Das lässt sich im Admin ausschalten. Bilder, die kein Titel, keine Staffel und keine Folge mehr verwendet, löscht eine Aufgabe, bei ausgeschaltetem Speichern alle außer den hochgeladenen. Jede neue Verwendung eines gespeicherten Bildes muss sie berücksichtigen. Browser laden Bilder nur von Kodiac.
 - Poster und Hintergrundbild lassen sich im Admin aus den Vorschlägen von TMDB wählen. Angeboten werden Bilder ohne Text, auf Deutsch, Englisch und in der Originalsprache. Eigene Bilder lassen sich hochladen, sie liegen im selben Ordner. Wird ein Titel neu zugeordnet, verfällt die Auswahl, weil sie den alten Eintrag zeigt. Hochgeladene Bilder bleiben.
+- Titel-Logos kommen von TMDB, pro Sprache eines. Fehlt es, gilt das der anderen Sprache nur, wenn der Titel dort gleich heißt. Ohne Logo oder bei einem im Admin geänderten Namen zeigt die Site den Namen als Text.
+- Die Bewertung kommt von TMDB. Beim Sortieren zählen Titel mit wenigen Stimmen weniger, damit eine einzelne Höchstwertung nicht oben steht.
 - Manuell geänderte Felder und gewählte Bilder werden von späteren Scans nicht überschrieben.
 - Offen: TMDB verlangt einen Hinweis und sein Logo in der Anwendung. Beides fehlt noch und soll an eine zentrale Stelle, an der später auch andere Anbieter stehen.
 - Offen: TMDB erlaubt, Daten und Bilder höchstens 6 Monate zwischenzuspeichern. Gespeicherte Bilder werden noch nicht erneuert.

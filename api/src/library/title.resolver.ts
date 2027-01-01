@@ -13,11 +13,12 @@ import { TitleEdition } from "./dto/title-edition.object";
 import { TitleFileSummary } from "./dto/title-file-summary.object";
 import { TitleImageUpdateInput } from "./dto/title-image.input";
 import { TitleImage } from "./dto/title-image.object";
+import { TitleLogo } from "./dto/title-logo.object";
 import { TitlesArgs } from "./dto/titles.args";
 import { groupByEdition } from "./editions";
 import { Episode } from "./entities/episode.entity";
 import { Library } from "./entities/library.entity";
-import { Genre, Language, TitleImageType, TitleType } from "./entities/library.enums";
+import { Genre, Language, TitleImageType, TitleType, TranslatedField } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
@@ -246,6 +247,15 @@ export class TitleResolver {
     @ResolveField(() => String, { nullable: true })
     backdropUrl(@Parent() title: Title, @Args("width", { type: () => Int }) width: number): string | null {
         return this.getImageUrl(title, TitleImageType.backdrop, title.backdropPath, width);
+    }
+
+    @ResolveField(() => TitleLogo, { nullable: true, description: "Image with the name of the title in this language" })
+    async logo(@Parent() title: Title, @Args("language", { type: () => Language }) language: Language): Promise<TitleLogo | null> {
+        const translations = await title.translations.loadItems();
+        const { logoPath, logoAspectRatio, lockedFields = [] } = translations.find((translation) => translation.language === language) ?? {};
+        // The logo does not show a name that was changed manually
+        const isRenamed = lockedFields.includes(TranslatedField.name);
+        return logoPath && logoAspectRatio && !isRenamed ? { titleId: title.id, language, path: logoPath, aspectRatio: logoAspectRatio } : null;
     }
 
     private getImageUrl({ id }: Title, type: TitleImageType, path: string | null | undefined, width: number): string | null {

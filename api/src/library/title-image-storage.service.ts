@@ -11,6 +11,7 @@ import { Readable } from "stream";
 import { Episode } from "./entities/episode.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
+import { TitleTranslation } from "./entities/title-translation.entity";
 import { type ImageType, MetadataProvider } from "./metadata/metadata-provider";
 import { createUploadedImagePath, isUploadedImage } from "./uploaded-image";
 
@@ -129,10 +130,12 @@ export class TitleImageStorageService {
         const titles = await em.findAll(Title, { fields: ["posterPath", "backdropPath"] });
         const episodes = await em.findAll(Episode, { fields: ["stillPath"] });
         const seasons = await em.findAll(Season, { fields: ["posterPath"] });
+        const translations = await em.findAll(TitleTranslation, { fields: ["logoPath"] });
         const paths = [
             ...titles.flatMap(({ posterPath, backdropPath }) => [posterPath, backdropPath]),
             ...episodes.map(({ stillPath }) => stillPath),
             ...seasons.map(({ posterPath }) => posterPath),
+            ...translations.map(({ logoPath }) => logoPath),
         ];
         return new Set(paths.filter((path) => path != null).map((path) => basename(path)));
     }

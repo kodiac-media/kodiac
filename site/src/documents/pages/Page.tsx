@@ -123,18 +123,21 @@ export async function Page({ pageTreeNodeId, language }: DocumentProps) {
             blockData: document.content,
             graphQLFetch,
             fetch,
+            language,
         }),
         recursivelyLoadBlockData({
             blockType: "Seo",
             blockData: document.seo,
             graphQLFetch,
             fetch,
+            language,
         }),
         recursivelyLoadBlockData({
             blockType: "Stage",
             blockData: document.stage,
             graphQLFetch,
             fetch,
+            language,
         }),
     ]);
 

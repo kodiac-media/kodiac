@@ -1,0 +1,192 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.fadesIn {
+    @media (prefers-reduced-motion: no-preference) {
+        animation: fade-in 0.45s ease both;
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.reason {
+    margin-bottom: var(--spacing-s300);
+    padding: 6px 12px;
+    border-radius: var(--radius-small);
+    background-color: var(--brand-grey-050);
+    color: var(--background);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+
+    @media (min-width: $breakpoint-md) {
+        margin-bottom: 22px;
+        font-size: 14px;
+    }
+}
+
+.name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    max-width: 100%;
+    margin-bottom: var(--spacing-s400);
+    padding-bottom: 0.08em;
+    font-family: var(--font-family-heading);
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+
+    @media (min-width: $breakpoint-md) {
+        font-size: 72px;
+    }
+
+    /* A logo has no text that could be cut off */
+    &:has(.logo) {
+        display: block;
+        width: 100%;
+        padding: 0;
+        line-height: 0;
+    }
+}
+
+.isLong {
+    -webkit-line-clamp: 4;
+    font-size: 28px;
+    line-height: 1.1;
+
+    @media (min-width: $breakpoint-md) {
+        font-size: 44px;
+    }
+}
+
+/* The size is known before the image is loaded, so nothing moves */
+.logo {
+    width: min(100%, 290px, 130px * var(--aspect-ratio));
+    aspect-ratio: var(--aspect-ratio);
+
+    @media (min-width: $breakpoint-md) {
+        width: min(100%, 480px, 210px * var(--aspect-ratio));
+    }
+}
+
+/* Cuts off the dot in front of the first entry of each line */
+.details {
+    --gap: 8px;
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-s100) 0;
+    margin: 0 0 14px calc(-2 * var(--gap) - 4px);
+    clip-path: inset(0 0 0 calc(2 * var(--gap) + 2px));
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+
+    @media (min-width: $breakpoint-md) {
+        --gap: 12px;
+
+        font-size: 17px;
+    }
+
+    > * {
+        display: inline-flex;
+        align-items: center;
+
+        &::before {
+            flex: none;
+            width: 4px;
+            height: 4px;
+            margin: 0 var(--gap);
+            border-radius: 50%;
+            background-color: var(--brand-grey-300);
+            content: "";
+        }
+    }
+}
+
+.overview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    max-width: 54ch;
+    color: var(--brand-grey-100);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.55;
+    text-wrap: pretty;
+
+    @media (min-width: $breakpoint-md) {
+        font-size: 18px;
+    }
+}
+
+.buttons {
+    --cta-outlined-default-border: rgb(255 255 255 / 20%);
+
+    display: flex;
+    gap: var(--spacing-s300);
+    width: 100%;
+    margin-top: 20px;
+
+    @media (min-width: $breakpoint-md) {
+        margin-top: 28px;
+    }
+
+    > a {
+        flex: 1;
+        min-height: 54px;
+        border-radius: var(--radius-control);
+        box-sizing: border-box;
+        white-space: nowrap;
+
+        @media (min-width: $breakpoint-md) {
+            flex: none;
+            min-height: 58px;
+            padding-inline: 28px;
+        }
+    }
+
+    svg {
+        flex: none;
+    }
+}
+
+/* Has the same width for both labels, because the progress is loaded later */
+.watchButton {
+    @media (min-width: $breakpoint-md) {
+        min-width: 190px;
+    }
+}
+
+/* Keeps its height without progress for the same reason */
+.progress {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    width: min(360px, 100%);
+    height: 42px;
+}
+
+.progressText {
+    display: flex;
+    gap: var(--spacing-s300);
+    color: var(--brand-grey-200);
+    font-size: 14px;
+    line-height: 1.35;
+}

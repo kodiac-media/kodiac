@@ -1,0 +1,152 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--spacing-s200);
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: var(--spacing-s200);
+    border-radius: var(--radius-dock);
+    background-color: var(--dock-background);
+
+    @media (min-width: $breakpoint-md) {
+        gap: 14px;
+        padding: var(--spacing-s300);
+        border-radius: 26px;
+    }
+}
+
+.button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    transition:
+        background-color 0.2s ease-out,
+        color 0.2s ease-out;
+
+    &:hover {
+        background-color: #fff;
+        color: var(--brand-grey-900);
+    }
+}
+
+/* Nothing changes automatically then */
+.pauseButton {
+    @media (prefers-reduced-motion: reduce) {
+        display: none;
+    }
+}
+
+.count {
+    flex: none;
+    min-width: 38px;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.thumbnails {
+    position: relative;
+    display: flex;
+    gap: var(--spacing-s200);
+
+    /* Leaves space for the outline */
+    margin: -5px 0;
+    padding: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    list-style: none;
+
+    li {
+        flex: none;
+    }
+}
+
+.thumbnail {
+    position: relative;
+    display: block;
+    width: 76px;
+    aspect-ratio: 16 / 11;
+    border-radius: 14px;
+    background-color: var(--brand-grey-800);
+
+    @media (min-width: $breakpoint-md) {
+        width: 84px;
+    }
+
+    @media (min-width: $breakpoint-xl) {
+        width: 100px;
+    }
+
+    img {
+        width: 100%;
+        height: 100%;
+        border-radius: 14px;
+        object-fit: cover;
+        filter: brightness(0.62);
+        transition: filter 0.2s ease-out;
+    }
+
+    &:hover img,
+    &[aria-current="true"] img {
+        filter: none;
+    }
+
+    &[aria-current="true"]:not(:focus-visible) {
+        outline: 2px solid var(--brand-primary-main);
+        outline-offset: 2px;
+    }
+}
+
+/* Its animation decides when the next title follows. Without the animation, the titles don't change automatically. */
+.progress {
+    position: absolute;
+    right: 8px;
+    bottom: 7px;
+    left: 8px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: rgb(6 13 9 / 70%);
+
+    &::after {
+        display: block;
+        height: 100%;
+        background-color: #fff;
+        transform-origin: left;
+        content: "";
+        transform: scaleX(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        display: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        &::after {
+            animation: progress var(--duration) linear both;
+            animation-play-state: var(--play-state);
+        }
+    }
+
+    .root > & {
+        right: var(--radius-dock);
+        bottom: 3px;
+        left: var(--radius-dock);
+        height: 3px;
+    }
+}
+
+@keyframes progress {
+    to {
+        transform: scaleX(1);
+    }
+}
