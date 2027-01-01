@@ -19,13 +19,14 @@ import { TitlesArgs } from "./dto/titles.args";
 import { groupByEdition } from "./editions";
 import { Episode } from "./entities/episode.entity";
 import { Library } from "./entities/library.entity";
-import { Genre, Language, TitleBadge, TitleImageType, TitleType, TranslatedField } from "./entities/library.enums";
+import { Genre, Language, TitleBadge, TitleImageType, TitleType } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
 import { TitleRating } from "./entities/title-rating.entity";
 import { TitleTranslation } from "./entities/title-translation.entity";
 import { getImageUrl } from "./get-image-url";
+import { getTitleLogo } from "./get-title-logo";
 import { MetadataProvider } from "./metadata/metadata-provider";
 import { getOrCreateTranslation, TitleMetadataService } from "./metadata/title-metadata.service";
 import { isMissing } from "./missing-episodes";
@@ -279,25 +280,8 @@ export class TitleResolver {
 
     @ResolveField(() => TitleLogo, { nullable: true, description: "Image with the name of the title in this language" })
     async logo(@Parent() title: Title, @Args("language", { type: () => Language }) language: Language): Promise<TitleLogo | null> {
-        const translations = await title.translations.loadItems();
-        const {
-            logoPath,
-            logoAspectRatio,
-            isLogoLocked = false,
-            lockedFields = [],
-        } = translations.find((translation) => translation.language === language) ?? {};
-        // A logo that nobody chose does not show a name that was changed manually
-        const isOutdated = lockedFields.includes(TranslatedField.name) && !isLogoLocked;
-        return logoPath && logoAspectRatio && !isOutdated
-            ? {
-                  titleId: title.id,
-                  language,
-                  path: logoPath,
-                  aspectRatio: logoAspectRatio,
-                  isChosen: isLogoLocked,
-                  isUploaded: isUploadedImage(logoPath),
-              }
-            : null;
+        const logo = getTitleLogo(await title.translations.loadItems(), language);
+        return logo && { ...logo, titleId: title.id, isUploaded: logo.isChosen && isUploadedImage(logo.path) };
     }
 
     @ResolveField(() => TitleBadge, { nullable: true, description: "Why the title stands out. `null` for most titles." })

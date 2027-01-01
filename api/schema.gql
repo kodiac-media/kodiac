@@ -1931,10 +1931,12 @@ type TitleLogo {
   """Width divided by height"""
   aspectRatio: Float!
 
-  """Whether it was chosen or uploaded, therefore scans keep it"""
+  """
+  Whether it was chosen or uploaded for this language, therefore scans keep it
+  """
   isChosen: Boolean!
 
-  """Whether it was uploaded instead of coming from the metadata source"""
+  """Whether it was uploaded for this language"""
   isUploaded: Boolean!
   url(width: Int!): String!
 }

@@ -1,9 +1,15 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
-import { Loading, LocalErrorScopeApolloContext } from "@dextinity/admin";
+import { FieldContainer, Loading, LocalErrorScopeApolloContext } from "@dextinity/admin";
+import { MenuItem, Select } from "@mui/material";
+import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { ApiErrorReason } from "@src/common/feedback/apiError";
 import { QueryError } from "@src/common/QueryError";
 import type { GQLLanguage } from "@src/graphql.generated";
+import { useState } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 
+import { contentLanguages } from "../contentLanguages";
+import { getLanguageName } from "../streamLanguages";
 import { ImageSelection } from "./ImageSelection";
 import type {
     GQLAvailableTitleLogosQuery,
@@ -55,12 +61,41 @@ const updateTitleLogoMutation = gql`
 
 interface TitleLogoSelectionProps {
     titleId: string;
-    /** Language of the site that shows the logo */
-    language: GQLLanguage;
     onSelected: () => void;
 }
 
-export function TitleLogoSelection({ titleId, language, onSelected }: TitleLogoSelectionProps) {
+export function TitleLogoSelection({ titleId, onSelected }: TitleLogoSelectionProps) {
+    const intl = useIntl();
+    const { language: adminLanguage } = useAdminLanguage();
+    const [language, setLanguage] = useState<GQLLanguage>(adminLanguage);
+    const options = contentLanguages
+        .map((value) => ({ value, name: getLanguageName(value, adminLanguage) }))
+        .sort((a, b) => a.name.localeCompare(b.name, adminLanguage));
+
+    return (
+        <>
+            <FieldContainer label={<FormattedMessage id="library.titleImages.logoLanguage" defaultMessage="Language on the site" />}>
+                <Select
+                    value={language}
+                    onChange={({ target }) => setLanguage(target.value)}
+                    inputProps={{
+                        "aria-label": intl.formatMessage({ id: "library.titleImages.logoLanguage", defaultMessage: "Language on the site" }),
+                    }}
+                    sx={{ minWidth: 220 }}
+                >
+                    {options.map(({ value, name }) => (
+                        <MenuItem key={value} value={value}>
+                            {name}
+                        </MenuItem>
+                    ))}
+                </Select>
+            </FieldContainer>
+            <LogoOfLanguageSelection key={language} titleId={titleId} language={language} onSelected={onSelected} />
+        </>
+    );
+}
+
+function LogoOfLanguageSelection({ titleId, language, onSelected }: TitleLogoSelectionProps & { language: GQLLanguage }) {
     const variables = { id: titleId, language };
     const { data, error, refetch } = useQuery<GQLTitleLogoQuery, GQLTitleLogoQueryVariables>(titleLogoQuery, {
         variables,

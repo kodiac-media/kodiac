@@ -11,9 +11,9 @@ export class TitleLogo {
     @Field(() => Float, { description: "Width divided by height" })
     aspectRatio: number;
 
-    @Field({ description: "Whether it was chosen or uploaded, therefore scans keep it" })
+    @Field({ description: "Whether it was chosen or uploaded for this language, therefore scans keep it" })
     isChosen: boolean;
 
-    @Field({ description: "Whether it was uploaded instead of coming from the metadata source" })
+    @Field({ description: "Whether it was uploaded for this language" })
     isUploaded: boolean;
 }

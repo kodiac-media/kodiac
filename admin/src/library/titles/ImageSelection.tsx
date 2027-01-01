@@ -77,7 +77,7 @@ export function ImageSelection({
                         {type === "logo" ? (
                             <FormattedMessage
                                 id="library.titleImages.automaticLogo.description"
-                                defaultMessage="The logo from TMDB, if it fits the title"
+                                defaultMessage="A logo chosen for another language if the title is the same, otherwise the one from TMDB"
                             />
                         ) : (
                             <FormattedMessage id="library.titleImages.automatic.description" defaultMessage="Always the image from TMDB" />
@@ -147,7 +147,8 @@ function AvailableImages({ images: availableImages, error, onRetry, type, disabl
 
     return (
         <>
-            {filterValues.length > 1 && (
+            {/* Logos are already sorted by the selected language */}
+            {type !== "logo" && filterValues.length > 1 && (
                 <ToggleButtonGroup
                     exclusive
                     size="small"

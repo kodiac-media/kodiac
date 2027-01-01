@@ -5,11 +5,11 @@ import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext
 import { ApiErrorReason } from "@src/common/feedback/apiError";
 import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
 import { QueryError } from "@src/common/QueryError";
-import type { GQLLanguage, GQLTitleImageType } from "@src/graphql.generated";
+import type { GQLTitleImageType } from "@src/graphql.generated";
 import { type ReactNode, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { getLanguageName } from "../streamLanguages";
+import type { ImageFormat } from "../ImageOptions";
 import { ImageSelection } from "./ImageSelection";
 import type {
     GQLAvailableTitleImagesQuery,
@@ -75,9 +75,6 @@ const uploadedTitleQuery = gql`
     ${titleMetadataFragment}
 `;
 
-// The site shows the logo of its language
-const logoLanguages: GQLLanguage[] = ["en", "de"];
-
 const previewWidths: Record<GQLTitleImageType, number> = { poster: 320, backdrop: 640 };
 
 interface TitleImagesDialogProps {
@@ -87,8 +84,7 @@ interface TitleImagesDialogProps {
 
 export function TitleImagesDialog({ title: { id, name }, onClose }: TitleImagesDialogProps) {
     const { showSuccess } = useFeedbackSnackbar();
-    const { language: adminLanguage } = useAdminLanguage();
-    const [tab, setTab] = useState<GQLTitleImageType | GQLLanguage>("poster");
+    const [tab, setTab] = useState<ImageFormat>("poster");
 
     const handleSelected = (message: ReactNode) => {
         onClose();
@@ -107,21 +103,9 @@ export function TitleImagesDialog({ title: { id, name }, onClose }: TitleImagesD
                 <Tabs value={tab} onChange={(_, value) => setTab(value)} sx={{ marginBottom: 4 }}>
                     <Tab value="poster" label={<FormattedMessage id="library.titleImages.poster" defaultMessage="Poster" />} />
                     <Tab value="backdrop" label={<FormattedMessage id="library.titleImages.backdrop" defaultMessage="Background" />} />
-                    {logoLanguages.map((language) => (
-                        <Tab
-                            key={language}
-                            value={language}
-                            label={
-                                <FormattedMessage
-                                    id="library.titleImages.logo"
-                                    defaultMessage="Logo ({language})"
-                                    values={{ language: getLanguageName(language, adminLanguage) }}
-                                />
-                            }
-                        />
-                    ))}
+                    <Tab value="logo" label={<FormattedMessage id="library.titleImages.logo" defaultMessage="Logo" />} />
                 </Tabs>
-                {tab === "poster" || tab === "backdrop" ? (
+                {tab !== "logo" ? (
                     <TitleImageSelection
                         key={tab}
                         titleId={id}
@@ -146,9 +130,7 @@ export function TitleImagesDialog({ title: { id, name }, onClose }: TitleImagesD
                     />
                 ) : (
                     <TitleLogoSelection
-                        key={tab}
                         titleId={id}
-                        language={tab}
                         onSelected={() =>
                             handleSelected(
                                 <FormattedMessage id="library.titleImages.logoSaved" defaultMessage="Logo of “{name}” changed" values={{ name }} />,
