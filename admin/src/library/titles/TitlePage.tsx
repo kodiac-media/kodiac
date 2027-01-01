@@ -158,6 +158,8 @@ function TitleOverview({ title, isMetadataSourceConfigured, onReload }: TitleOve
                         label={
                             isMovie ? (
                                 <FormattedMessage id="library.title.files" defaultMessage="Files" />
+                            ) : title.seasons.length > 1 ? (
+                                <FormattedMessage id="library.title.seasons" defaultMessage="Seasons" />
                             ) : (
                                 <FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />
                             )

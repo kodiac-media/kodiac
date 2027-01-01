@@ -346,6 +346,8 @@ type Episode {
 
   """Falls back to English"""
   overview(language: Language! = en): String
+
+  """Length of the file. Falls back to the metadata source."""
   runtimeMinutes: Int
   season: Season!
 

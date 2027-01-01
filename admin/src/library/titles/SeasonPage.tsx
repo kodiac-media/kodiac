@@ -1,7 +1,7 @@
 import { gql, useQuery } from "@apollo/client";
 import { Loading, LocalErrorScopeApolloContext, PrettyBytes, StackMainContent, StackPage, StackPageTitle, StackSwitch } from "@dextinity/admin";
 import { Image } from "@dextinity/admin-icons";
-import { Paper } from "@mui/material";
+import { Paper, Typography } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
@@ -112,6 +112,9 @@ function SeasonOverview({ season, name }: { season: GQLSeasonPageQuery["season"]
                     }
                 />
                 <Paper variant="outlined">
+                    <Typography variant="h5" sx={{ padding: 4, paddingBottom: 0 }}>
+                        <FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />
+                    </Typography>
                     <EpisodeTiles seasonNumber={number} episodes={episodes} />
                 </Paper>
             </StackMainContent>
