@@ -28,6 +28,9 @@ export enum TaskLogCode {
     ratingsNotFound = "ratingsNotFound",
     ratingsLimitReached = "ratingsLimitReached",
     ratingsUpdated = "ratingsUpdated",
+    animeListUpdated = "animeListUpdated",
+    animeListUpToDate = "animeListUpToDate",
+    animeListFailed = "animeListFailed",
     stopped = "stopped",
     unexpectedError = "unexpectedError",
 }
@@ -55,6 +58,9 @@ interface TaskLogValues {
     ratingsNotFound: { title: string };
     ratingsLimitReached: { provider: string; waiting: number };
     ratingsUpdated: { updated: number; notFound: number; withoutImdbId: number };
+    animeListUpdated: { names: number };
+    animeListUpToDate: Record<string, never>;
+    animeListFailed: { error: string };
     stopped: Record<string, never>;
     unexpectedError: { error: string };
 }
@@ -85,6 +91,7 @@ const levels: Partial<Record<TaskLogCode, TaskLogLevel>> = {
     metadataFailed: TaskLogLevel.error,
     ratingsKeyRejected: TaskLogLevel.error,
     ratingsFailed: TaskLogLevel.error,
+    animeListFailed: TaskLogLevel.warning,
     unexpectedError: TaskLogLevel.error,
 };
 

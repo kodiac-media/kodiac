@@ -47,6 +47,18 @@ const codeMessages: Record<GQLTaskLogCode, MessageDescriptor> = defineMessages({
         defaultMessage:
             "Ratings of {updated, plural, one {# title} other {# titles}} updated, {notFound} without ratings, {withoutImdbId} without an IMDb ID",
     },
+    animeListUpdated: {
+        id: "tasks.taskLog.animeListUpdated",
+        defaultMessage: "Anime list updated: {names, plural, one {# name} other {# names}}",
+    },
+    animeListUpToDate: {
+        id: "tasks.taskLog.animeListUpToDate",
+        defaultMessage: "Anime list not loaded, because AniDB allows this only once a day",
+    },
+    animeListFailed: {
+        id: "tasks.taskLog.animeListFailed",
+        defaultMessage: "Anime list could not be loaded, so anime are only searched on TMDB: {error}",
+    },
     stopped: {
         id: "tasks.taskLog.stopped",
         defaultMessage: "Stopped by hand. Everything up to this point is kept, the next run does the rest.",

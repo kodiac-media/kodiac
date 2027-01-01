@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+
+import { TitleType } from "../entities/library.enums";
+import { getAnimeKey, readAnimeNames } from "./anime-names";
+
+const names = `<?xml version="1.0" encoding="UTF-8"?>
+<animetitles>
+  <anime aid="9541">
+    <title type="main" xml:lang="x-jat">Shingeki no Kyojin</title>
+    <title type="official" xml:lang="es">Ataque a los Titanes</title>
+    <title type="official" xml:lang="ja">進撃の巨人</title>
+    <title type="short" xml:lang="en">AoT</title>
+  </anime>
+  <anime aid="11829">
+    <title type="main" xml:lang="x-jat">Kimi &amp; Na wa.</title>
+  </anime>
+  <anime aid="1">
+    <title type="main" xml:lang="en">Not in TMDB</title>
+  </anime>
+</animetitles>`;
+const mappings = `<?xml version="1.0" encoding="utf-8"?>
+<anime-list>
+  <anime anidbid="9541" tvdbid="267440" defaulttvdbseason="1" tmdbtv="1429" tmdbseason="1" tmdboffset="" tmdbid="" imdbid="">
+    <name>Shingeki no Kyojin</name>
+  </anime>
+  <anime anidbid="11829" tvdbid="movie" defaulttvdbseason="1" tmdbtv="" tmdbseason="" tmdboffset="" tmdbid="372058,5" imdbid="tt5311514"/>
+  <anime anidbid="1" tvdbid="" defaulttvdbseason="" tmdbtv="" tmdbseason="" tmdboffset="" tmdbid="" imdbid=""/>
+</anime-list>`;
+
+describe("getAnimeKey", () => {
+    it("ignores spaces, years and articles", () => {
+        expect(getAnimeKey("Dragonball")).toBe(getAnimeKey("Dragon Ball"));
+        expect(getAnimeKey("Hunter x Hunter (2011)")).toBe(getAnimeKey("Hunter X Hunter"));
+        expect(getAnimeKey("The Promised Neverland")).toBe(getAnimeKey("Promised Neverland"));
+    });
+
+    it("keeps names that consist of a year or an article", () => {
+        expect(getAnimeKey("86")).toBe("86");
+        expect(getAnimeKey("A")).toBe("a");
+    });
+});
+
+describe("readAnimeNames", () => {
+    it("joins the names with their entry in TMDB", () => {
+        const result = readAnimeNames(names, mappings);
+
+        expect(result.map(({ key }) => key)).toEqual(["shingekinokyojin", "ataquealostitanes", "進撃の巨人", "aot", "kimiandnawa", "kimiandnawa"]);
+        expect(result[1]).toEqual({
+            key: "ataquealostitanes",
+            type: TitleType.series,
+            isOfficial: true,
+            anidbId: 9541,
+            metadataId: "1429",
+            season: 1,
+            episodeOffset: 0,
+        });
+        expect(result[3].isOfficial).toBe(false);
+        expect(result.slice(4)).toMatchObject([
+            { type: TitleType.movie, metadataId: "372058", season: null },
+            { type: TitleType.movie, metadataId: "5" },
+        ]);
+    });
+});
+
+describe("names with a translation", () => {
+    it("also finds the original name alone, but less certain", () => {
+        const result = readAnimeNames(names.replace("進撃の巨人", "進撃の巨人 Attack on Titan"), mappings);
+
+        expect(result.filter(({ key }) => key.startsWith("進"))).toMatchObject([
+            { key: "進撃の巨人attackontitan", isOfficial: true },
+            { key: "進撃の巨人", isOfficial: false },
+        ]);
+    });
+});

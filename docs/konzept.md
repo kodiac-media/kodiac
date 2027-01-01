@@ -137,7 +137,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 ## Aufgaben
 
-- Was regelmäßig im Hintergrund läuft, ist eine Aufgabe: Bibliotheken scannen, Bewertungen aktualisieren und ungenutzte Bilder löschen. Zeitplan, letzter Lauf und Status stehen in der Datenbank, im Admin lassen sich Aufgaben starten und einstellen.
+- Was regelmäßig im Hintergrund läuft, ist eine Aufgabe: Bibliotheken scannen, Bewertungen und die Anime-Liste aktualisieren und ungenutzte Bilder löschen. Zeitplan, letzter Lauf und Status stehen in der Datenbank, im Admin lassen sich Aufgaben starten und einstellen.
 - Jeder Lauf hat ein Protokoll, das der Admin anzeigt. Gespeichert werden je Aufgabe die letzten 100 Läufe mit bis zu 1000 Einträgen.
 - Der Scan einer einzelnen Bibliothek wird als eigener Lauf der Aufgabe gespeichert. Die Mediathek zeigt seinen Fortschritt, verweist auf das Protokoll und kann ihn stoppen. Läuft er innerhalb der Aufgabe, macht diese mit der nächsten Bibliothek weiter. Der Fortschritt steht nur im Speicher der API.
 - Beim Stoppen bricht eine Aufgabe nach dem aktuellen Schritt ab. Es gibt keine Transaktion: Erledigtes bleibt, den Rest macht der nächste Lauf.
@@ -170,6 +170,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 ## Metadaten
 
 - Quelle zum Start ist TMDB. Die Anbindung ist austauschbar, damit z. B. AniList für Anime dazukommen kann. Ohne Zugriffstoken verwendet Kodiac die Namen aus den Dateipfaden.
+- Die Namen stehen in der Datenbank, weil AniDB keine Suche anbietet. Der erste Scan lädt sie, danach eine Aufgabe einmal pro Woche. AniDB sperrt, wer die Liste öfter als einmal am Tag lädt, deshalb gilt diese Grenze auch nach einem Fehler und beim Start von Hand. Beide Listen werden nur geladen und nicht mitgeliefert, weil Anime-Lists keine Lizenz nennt.
 - Genres sind eine feste Liste, unabhängig von der Sprache. Die Genres von TMDB werden ihr zugeordnet. Kombinierte wie „Sci-Fi & Fantasy“ bei Serien werden dabei zu zwei Genres.
 - Texte, Genres und Jahr lassen sich im Admin ändern. Scans überschreiben geänderte Werte nicht, ein geleertes Feld kommt wieder von TMDB.
 - Anime ist eine eigene Bibliothek, technisch aber wie Filme und Serien aufgebaut.

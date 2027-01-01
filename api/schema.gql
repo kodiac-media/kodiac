@@ -1455,6 +1455,9 @@ enum TaskFrequency {
 }
 
 enum TaskLogCode {
+  animeListFailed
+  animeListUpToDate
+  animeListUpdated
   fileAdded
   fileChanged
   fileNotProcessed
@@ -1497,6 +1500,7 @@ enum TaskLogLevel {
 enum TaskName {
   deleteUnusedImages
   scanLibraries
+  updateAnimeList
   updateRatings
 }
 
