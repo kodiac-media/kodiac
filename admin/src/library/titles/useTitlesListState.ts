@@ -1,10 +1,11 @@
-import type { GQLGenre, GQLMetadataStatus, GQLTitleSortField, GQLTitleType, GQLVideoQuality } from "@src/graphql.generated";
+import type { GQLGenre, GQLMatchSource, GQLMetadataStatus, GQLTitleSortField, GQLTitleType, GQLVideoQuality } from "@src/graphql.generated";
 import { useHistory, useLocation } from "react-router-dom";
 
 export interface TitlesFilter {
     quality: GQLVideoQuality[];
     genre: GQLGenre[];
     metadataStatus: GQLMetadataStatus[];
+    matchSource: GQLMatchSource[];
     type: GQLTitleType[];
     episodes: "missing"[];
 }
@@ -17,8 +18,8 @@ export interface TitlesListState {
     pageSize: number;
 }
 
-const filterNames = ["quality", "genre", "metadataStatus", "type", "episodes"] as const;
-export const emptyTitlesFilter: TitlesFilter = { quality: [], genre: [], metadataStatus: [], type: [], episodes: [] };
+const filterNames = ["quality", "genre", "metadataStatus", "matchSource", "type", "episodes"] as const;
+export const emptyTitlesFilter: TitlesFilter = { quality: [], genre: [], metadataStatus: [], matchSource: [], type: [], episodes: [] };
 const DEFAULT_PAGE_SIZE = 25;
 
 /** The state is in the URL, so that it stays when the user switches the view or comes back from a title. */

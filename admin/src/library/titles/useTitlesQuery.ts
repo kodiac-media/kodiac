@@ -77,13 +77,14 @@ export function useTitlesQuery({
 }: TitlesQueryOptions): QueryResult<GQLTitlesListQuery, GQLTitlesListQueryVariables> {
     const { language } = useAdminLanguage();
     const { search, filter, sort } = state;
-    const { quality, genre, metadataStatus, type, episodes } = filter;
+    const { quality, genre, metadataStatus, matchSource, type, episodes } = filter;
 
     return useQuery<GQLTitlesListQuery, GQLTitlesListQueryVariables>(titlesListQuery, {
         variables: {
             filter: {
                 library: { equal: libraryId },
                 ...(metadataStatus.length > 0 && { metadataStatus: { isAnyOf: metadataStatus } }),
+                ...(matchSource.length > 0 && { matchSource: { isAnyOf: matchSource } }),
                 ...(type.length > 0 && { type: { isAnyOf: type } }),
             },
             search: search.trim() || undefined,
