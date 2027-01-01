@@ -5,6 +5,7 @@ import { SettingsModule } from "@src/settings/settings.module";
 import { TaskRunsModule } from "@src/tasks/task-runs.module";
 
 import { AnimeListService } from "./anime/anime-list.service";
+import { AnimeSettingsResolver } from "./anime/anime-settings.resolver";
 import { AnimeName } from "./entities/anime-name.entity";
 import { Episode } from "./entities/episode.entity";
 import { EpisodeTranslation } from "./entities/episode-translation.entity";
@@ -49,6 +50,7 @@ import { TitleLogoResolver } from "./title-logo.resolver";
     providers: [
         { provide: MetadataProvider, useExisting: TmdbProvider },
         AnimeListService,
+        AnimeSettingsResolver,
         { provide: RatingsProvider, useExisting: MdblistProvider },
         EpisodeResolver,
         LibraryResolver,
