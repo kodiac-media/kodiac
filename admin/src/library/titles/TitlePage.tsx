@@ -59,7 +59,7 @@ const titlePageQuery = gql`
                 missingEpisodeCount
                 year
                 ...SeasonPosterImages
-                episodes(includeMissing: true) {
+                episodes(includeMissing: true, isOnePerFile: true) {
                     ...EpisodeTile
                 }
             }

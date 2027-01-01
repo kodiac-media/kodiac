@@ -80,6 +80,8 @@
     "library.entityName": "Bibliothek",
     "library.episode.airDate": "Erstausstrahlung",
     "library.episode.fallbackName": "Folge {number}",
+    "library.episode.fileCount": "{count, plural, one {# Datei} other {# Dateien}}",
+    "library.episode.inSameFile": "In derselben Datei",
     "library.episodeActions.changeStill": "Szenenbild ändern",
     "library.episodePage.next": "Nächste Folge",
     "library.episodePage.previous": "Vorherige Folge",

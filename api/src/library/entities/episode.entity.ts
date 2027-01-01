@@ -39,6 +39,13 @@ export class Episode extends BaseEntity {
     @Property({ columnType: "boolean" })
     isInMetadataSource: boolean = false;
 
+    // Place in the metadata source, which differs if its season was split
+    @Property({ columnType: "integer", nullable: true })
+    metadataSeason?: number | null;
+
+    @Property({ columnType: "integer", nullable: true })
+    metadataNumber?: number | null;
+
     @Property({ columnType: "date", type: "date", nullable: true })
     @Field(() => String, { nullable: true, description: "Date in the format `YYYY-MM-DD`" })
     airDate?: string | null;
