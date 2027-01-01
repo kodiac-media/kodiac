@@ -95,7 +95,10 @@ describe("TmdbProvider", () => {
             runtimeMinutes: 24,
             posterPath: "/poster.jpg",
             backdropPath: null,
-            seasonEpisodeCounts: [{ season: 1, episodes: 28 }],
+            seasonEpisodeCounts: [
+                { season: 0, episodes: 3 },
+                { season: 1, episodes: 28 },
+            ],
             translations: {
                 de: { name: null, overview: null },
                 en: { name: "Frieren", overview: "An elf" },

@@ -5,6 +5,7 @@ import { FormattedMessage } from "react-intl";
 import { Fact } from "../Facts";
 import { useGenreNames } from "../useGenreNames";
 import { BannerButton, MediaHead } from "./MediaHead";
+import { EpisodeCount } from "./MissingEpisodes";
 import { Runtime } from "./Runtime";
 import type { GQLTitleHeadFragment } from "./TitleHead.generated";
 
@@ -27,6 +28,7 @@ export const titleHeadFragment = gql`
         ...TitleBackdrop
         genres
         episodeCount
+        missingEpisodeCount
         files {
             id
         }
@@ -40,7 +42,7 @@ interface TitleHeadProps {
 }
 
 export function TitleHead({ title, onChangeImages }: TitleHeadProps) {
-    const { type, originalName, overview, runtimeMinutes, posterUrl, backdropUrl, genres, episodeCount, files } = title;
+    const { type, originalName, overview, runtimeMinutes, posterUrl, backdropUrl, genres, episodeCount, missingEpisodeCount, files } = title;
     const isMovie = type === "movie";
     const genreNames = useGenreNames(genres);
 
@@ -77,7 +79,9 @@ export function TitleHead({ title, onChangeImages }: TitleHeadProps) {
                     {isMovie ? (
                         <Fact label={<FormattedMessage id="library.title.files" defaultMessage="Files" />}>{files.length}</Fact>
                     ) : (
-                        <Fact label={<FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />}>{episodeCount}</Fact>
+                        <Fact label={<FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />}>
+                            <EpisodeCount episodeCount={episodeCount} missingEpisodeCount={missingEpisodeCount} />
+                        </Fact>
                     )}
                 </>
             }

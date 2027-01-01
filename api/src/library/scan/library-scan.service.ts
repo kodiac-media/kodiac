@@ -8,6 +8,7 @@ import { hasSameFiles, Library } from "../entities/library.entity";
 import { LibraryScanError, LibraryScanStatus, MediaFileProblem, MetadataStatus, TitleType } from "../entities/library.enums";
 import { MediaFile } from "../entities/media-file.entity";
 import { Title } from "../entities/title.entity";
+import { haveSharedFolder } from "../library.service";
 import { hasSameTracks } from "../media-file-tracks";
 import { normalizeName } from "../metadata/pick-best-match";
 import { TitleMetadataService } from "../metadata/title-metadata.service";
@@ -53,6 +54,15 @@ export class LibraryScanService {
             this.queue = this.queue.then(() => this.run(library, task));
         }
         return startedScans > 0;
+    }
+
+    /** Also scans the other libraries that use the same folders, otherwise they would still contain moved or deleted files. */
+    async startWithSharedFolders(library: Library): Promise<void> {
+        await this.start(library);
+        const others = await this.entityManager.fork().find(Library, { id: { $ne: library.id } });
+        for (const other of others.filter(({ folders }) => haveSharedFolder(folders, library.folders))) {
+            await this.start(other);
+        }
     }
 
     async startAll(): Promise<void> {

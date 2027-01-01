@@ -12,6 +12,7 @@ import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
 import { getImageUrl } from "./get-image-url";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
+import { isMissing } from "./missing-episodes";
 import { isUploadedImage } from "./uploaded-image";
 
 @Resolver(() => Season)
@@ -70,7 +71,33 @@ export class SeasonResolver {
     }
 
     @ResolveField(() => [Episode])
-    async episodes(@Parent() season: Season): Promise<Episode[]> {
-        return season.episodes.loadItems();
+    async episodes(
+        @Parent() season: Season,
+        @Args("includeMissing", { defaultValue: false, description: "Also returns aired episodes without a file, except for specials" })
+        includeMissing: boolean,
+    ): Promise<Episode[]> {
+        const episodes = await loadEpisodes(season);
+        return episodes.filter((episode) => episode.files.length > 0 || (includeMissing && season.number > 0 && isMissing(episode)));
     }
+
+    @ResolveField(() => Int, { description: "Episodes with a file" })
+    async episodeCount(@Parent() season: Season): Promise<number> {
+        return (await loadEpisodes(season)).filter(({ files }) => files.length > 0).length;
+    }
+
+    @ResolveField(() => Int, { description: "Aired episodes without a file. Always 0 for specials." })
+    async missingEpisodeCount(@Parent() season: Season): Promise<number> {
+        return season.number === 0 ? 0 : (await loadEpisodes(season)).filter((episode) => isMissing(episode)).length;
+    }
+
+    @ResolveField(() => Int, { nullable: true, description: "Year in which the season started" })
+    async year(@Parent() season: Season): Promise<number | null> {
+        const airDate = (await loadEpisodes(season)).find((episode) => episode.airDate)?.airDate;
+        return airDate ? Number(airDate.slice(0, 4)) : null;
+    }
+}
+
+/** Loads what the episodes need at once, because a series can have hundreds of them. */
+async function loadEpisodes(season: Season): Promise<Episode[]> {
+    return season.episodes.loadItems({ populate: ["files", "translations"] });
 }

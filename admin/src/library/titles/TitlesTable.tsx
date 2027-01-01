@@ -12,6 +12,7 @@ import { TitleType } from "../enums/TitleType";
 import { VideoQuality } from "../enums/VideoQuality";
 import { getLanguageName, normalizeLanguages } from "../streamLanguages";
 import { useGenreNames } from "../useGenreNames";
+import { MissingEpisodeCount } from "./MissingEpisodes";
 import { TitleActionsMenu } from "./TitleActionsMenu";
 import { TitlePoster } from "./TitlePoster";
 import type { TitlesViewProps } from "./TitlesList";
@@ -66,7 +67,16 @@ export function TitlesTable({ libraryType, titles, loading, state, onChange, emp
                           headerName: intl.formatMessage({ id: "library.title.episodes", defaultMessage: "Episodes" }),
                           sortable: false,
                           width: 100,
-                          renderCell: ({ row }) => (row.type === "movie" ? <TitleType value="movie" /> : row.episodeCount),
+                          display: "flex",
+                          renderCell: ({ row }) =>
+                              row.type === "movie" ? (
+                                  <TitleType value="movie" />
+                              ) : (
+                                  <TwoLines
+                                      first={row.episodeCount}
+                                      second={row.missingEpisodeCount > 0 && <MissingEpisodeCount count={row.missingEpisodeCount} />}
+                                  />
+                              ),
                       },
                   ] satisfies GridColDef<GQLTitlesListItemFragment>[])),
             {

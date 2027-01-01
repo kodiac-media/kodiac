@@ -1,7 +1,7 @@
 import { OffsetBasedPaginationArgs, SortDirection } from "@dextinity/cms-api";
 import { ArgsType, Field } from "@nestjs/graphql";
 import { Type } from "class-transformer";
-import { IsEnum, IsOptional, IsString, ValidateNested } from "class-validator";
+import { IsBoolean, IsEnum, IsOptional, IsString, ValidateNested } from "class-validator";
 
 import { Genre, Language } from "../entities/library.enums";
 import { TitleFilter } from "./title.filter";
@@ -30,6 +30,11 @@ export class TitlesArgs extends OffsetBasedPaginationArgs {
     @IsOptional()
     @IsEnum(Genre, { each: true })
     genres?: Genre[];
+
+    @Field({ nullable: true, description: "Whether aired episodes have no file. Movies and specials never have missing episodes." })
+    @IsOptional()
+    @IsBoolean()
+    hasMissingEpisodes?: boolean;
 
     @Field(() => Language, { defaultValue: Language.en, description: "Used to sort by name" })
     @IsEnum(Language)

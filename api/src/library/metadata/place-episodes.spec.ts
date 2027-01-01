@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { placeEpisode } from "./place-episodes";
 
 const counts = [
+    { season: 0, episodes: 3 },
     { season: 2, episodes: 12 },
     { season: 1, episodes: 25 },
 ];

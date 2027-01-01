@@ -1,7 +1,19 @@
 import { gql, useQuery } from "@apollo/client";
 import { Button, FillSpace, LocalErrorScopeApolloContext, Tooltip } from "@dextinity/admin";
 import { Filter, Grid, List, Reset } from "@dextinity/admin-icons";
-import { Checkbox, FormControl, FormLabel, ListItemText, MenuItem, Popover, Select, Stack, ToggleButton, ToggleButtonGroup } from "@mui/material";
+import {
+    Checkbox,
+    FormControl,
+    FormControlLabel,
+    FormLabel,
+    ListItemText,
+    MenuItem,
+    Popover,
+    Select,
+    Stack,
+    ToggleButton,
+    ToggleButtonGroup,
+} from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { messageDescriptorMapToValueOptions } from "@src/common/enums/messageDescriptorMapToValueOptions";
 import { SearchField } from "@src/common/SearchField";
@@ -163,6 +175,17 @@ function FilterButton({ libraryId, libraryType, filter, onChange }: FilterButton
                         "metadataStatus",
                         <FormattedMessage id="library.title.metadata" defaultMessage="Metadata" />,
                         messageDescriptorMapToValueOptions(metadataStatusMessageDescriptorMap, intl),
+                    )}
+                    {libraryType !== "movies" && (
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={filter.episodes.length > 0}
+                                    onChange={(_, checked) => onChange({ ...filter, episodes: checked ? ["missing"] : [] })}
+                                />
+                            }
+                            label={<FormattedMessage id="library.titlesToolbar.missingEpisodes" defaultMessage="Only with missing episodes" />}
+                        />
                     )}
                     <Button variant="textDark" startIcon={<Reset />} disabled={count === 0} onClick={() => onChange(emptyTitlesFilter)}>
                         <FormattedMessage id="library.titlesToolbar.resetFilter" defaultMessage="Reset filter" />

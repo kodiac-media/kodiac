@@ -51,11 +51,14 @@ const titlePageQuery = gql`
             files {
                 ...MediaFileDetails
             }
-            seasons {
+            seasons(includeMissing: true) {
                 id
                 number
+                episodeCount
+                missingEpisodeCount
+                year
                 ...SeasonPosterImages
-                episodes {
+                episodes(includeMissing: true) {
                     ...EpisodeTile
                 }
             }

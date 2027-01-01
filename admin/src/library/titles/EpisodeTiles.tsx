@@ -10,7 +10,7 @@ import { EpisodeStillDialog } from "./EpisodeStillDialog";
 import type { GQLEpisodeTileFragment } from "./EpisodeTiles.generated";
 import { formatEpisodeCode } from "./formatEpisodeCode";
 import { getEpisodeName } from "./getEpisodeName";
-import { MediaTile, MediaTiles } from "./MediaTile";
+import { MediaTile, MediaTiles, MissingMediaTile } from "./MediaTile";
 import { Runtime } from "./Runtime";
 
 export const episodeTileFragment = gql`
@@ -51,6 +51,11 @@ export function EpisodeTiles({ seasonNumber, episodes }: EpisodeTilesProps) {
                 {episodes.map((episode) => {
                     const { id, number, runtimeMinutes, stillUrl } = episode;
                     const name = getEpisodeName(intl, episode);
+                    if (episode.files.length === 0) {
+                        return (
+                            <MissingMediaTile key={id} format="still" name={`${number}. ${name}`} details={<EpisodeDetails episode={episode} />} />
+                        );
+                    }
                     return (
                         <MediaTile
                             key={id}

@@ -222,9 +222,10 @@ export class TmdbProvider extends MetadataProvider {
             runtimeMinutes: title.runtime || title.episode_run_time?.[0] || null,
             posterPath: title.poster_path,
             backdropPath: title.backdrop_path,
-            seasonEpisodeCounts: (title.seasons ?? [])
-                .filter(({ season_number }) => season_number > 0)
-                .map(({ season_number, episode_count }) => ({ season: season_number, episodes: episode_count })),
+            seasonEpisodeCounts: (title.seasons ?? []).map(({ season_number, episode_count }) => ({
+                season: season_number,
+                episodes: episode_count,
+            })),
             translations: mapLanguages((language) => {
                 const { title: movieName, name: seriesName, overview } = localized[language];
                 const name = movieName ?? seriesName;

@@ -76,7 +76,7 @@ export class Title extends BaseEntity {
     @Field(() => [TitleImageType], { description: "Chosen manually, therefore not overwritten by the metadata source" })
     lockedImages: TitleImageType[] = [];
 
-    // Episodes per season in the metadata source, for files that are numbered across all seasons
+    // Episodes per season in the metadata source, including specials
     @Property({ type: "json", columnType: "jsonb" })
     seasonEpisodeCounts: SeasonEpisodeCount[] = [];
 

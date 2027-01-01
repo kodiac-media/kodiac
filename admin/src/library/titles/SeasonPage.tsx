@@ -13,10 +13,11 @@ import { EpisodePage } from "./EpisodePage";
 import { episodeTileFragment, EpisodeTiles } from "./EpisodeTiles";
 import { getSeasonName } from "./getSeasonName";
 import { BannerButton, MediaHead } from "./MediaHead";
+import { EpisodeCount } from "./MissingEpisodes";
 import { SeasonActionsMenu } from "./SeasonActionsMenu";
 import type { GQLSeasonPageQuery, GQLSeasonPageQueryVariables } from "./SeasonPage.generated";
 import { SeasonPosterDialog, seasonPosterFragment } from "./SeasonPosterDialog";
-import { getSeasonSize, getSeasonYear } from "./seasonSummary";
+import { getSeasonSize } from "./seasonSummary";
 import { titleBackdropFragment } from "./TitleHead";
 
 const seasonPageQuery = gql`
@@ -25,7 +26,10 @@ const seasonPageQuery = gql`
             id
             number
             ...SeasonPosterImages
-            episodes {
+            episodeCount
+            missingEpisodeCount
+            year
+            episodes(includeMissing: true) {
                 ...EpisodeTile
             }
             title {
@@ -85,9 +89,8 @@ export function SeasonPage({ id }: { id: string }) {
 }
 
 function SeasonOverview({ season, name }: { season: GQLSeasonPageQuery["season"]; name: string }) {
-    const { id, number, posterUrl, episodes, title } = season;
+    const { id, number, posterUrl, episodeCount, missingEpisodeCount, year, episodes, title } = season;
     const [isChangingPoster, setIsChangingPoster] = useState(false);
-    const year = getSeasonYear(episodes);
 
     return (
         <>
@@ -103,11 +106,15 @@ function SeasonOverview({ season, name }: { season: GQLSeasonPageQuery["season"]
                     posterUrl={posterUrl}
                     facts={
                         <>
-                            <Fact label={<FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />}>{episodes.length}</Fact>
-                            {year && <Fact label={<FormattedMessage id="library.season.year" defaultMessage="Year" />}>{year}</Fact>}
-                            <Fact label={<FormattedMessage id="library.season.size" defaultMessage="Size" />}>
-                                <PrettyBytes value={getSeasonSize(episodes)} />
+                            <Fact label={<FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />}>
+                                <EpisodeCount episodeCount={episodeCount} missingEpisodeCount={missingEpisodeCount} />
                             </Fact>
+                            {year && <Fact label={<FormattedMessage id="library.season.year" defaultMessage="Year" />}>{year}</Fact>}
+                            {episodeCount > 0 && (
+                                <Fact label={<FormattedMessage id="library.season.size" defaultMessage="Size" />}>
+                                    <PrettyBytes value={getSeasonSize(episodes)} />
+                                </Fact>
+                            )}
                         </>
                     }
                 />

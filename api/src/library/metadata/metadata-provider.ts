@@ -24,7 +24,7 @@ export interface TitleMetadata {
     runtimeMinutes: number | null;
     posterPath: string | null;
     backdropPath: string | null;
-    /** Empty for movies, without specials */
+    /** Empty for movies, specials are season 0 */
     seasonEpisodeCounts: SeasonEpisodeCount[];
     translations: Record<Language, TranslatedText>;
 }

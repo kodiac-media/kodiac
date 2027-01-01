@@ -9,9 +9,11 @@ import type { TitlesArgs } from "./dto/titles.args";
 import { type Genre, Language } from "./entities/library.enums";
 import { DynamicRange } from "./entities/media-streams.object";
 import { Title } from "./entities/title.entity";
+import { countedMissingEpisodeSql } from "./missing-episodes";
 import { TitleService } from "./title.service";
 import { videoQualities, videoQualityRankSql } from "./video-quality";
 
+const hasFileSql = `exists (select 1 from "MediaFile_episodes" as me where me."episode" = e."id")`;
 const dynamicRange = `"videoStreams"->0->>'dynamicRange'`;
 
 // Titles are sorted without them
@@ -29,7 +31,13 @@ interface FileSummaryRow {
 export class TitleListService {
     // Without a cache, because the service lives longer than a request
     private readonly fileSummaryLoader = new DataLoader((titleIds: readonly string[]) => this.loadFileSummaries([...titleIds]), { cache: false });
-    private readonly episodeCountLoader = new DataLoader((titleIds: readonly string[]) => this.loadEpisodeCounts([...titleIds]), { cache: false });
+    private readonly episodeCountLoader = new DataLoader((titleIds: readonly string[]) => this.countEpisodes([...titleIds], hasFileSql), {
+        cache: false,
+    });
+    private readonly missingEpisodeCountLoader = new DataLoader(
+        (titleIds: readonly string[]) => this.countEpisodes([...titleIds], countedMissingEpisodeSql),
+        { cache: false },
+    );
 
     constructor(
         private readonly entityManager: EntityManager,
@@ -41,6 +49,7 @@ export class TitleListService {
         filter,
         qualities: wantedQualities,
         genres,
+        hasMissingEpisodes,
         language,
         sort,
         offset,
@@ -56,6 +65,13 @@ export class TitleListService {
         }
         if (genres) {
             conditions.push({ genres: { $overlap: genres } });
+        }
+        if (hasMissingEpisodes !== undefined) {
+            const isIncomplete = raw(
+                (alias) =>
+                    `exists (select 1 from "Episode" as e join "Season" as s on s."id" = e."season" where s."title" = ${alias}."id" and ${countedMissingEpisodeSql})`,
+            );
+            conditions.push({ [isIncomplete]: hasMissingEpisodes });
         }
         // Titles of the same scan can have the same values, and pages need a fixed order
         const orderBy = [...sort.flatMap((item) => getOrderBy(item, language)), { id: "asc" as const }];
@@ -76,6 +92,10 @@ export class TitleListService {
 
     async getEpisodeCount(title: Title): Promise<number> {
         return this.episodeCountLoader.load(title.id);
+    }
+
+    async getMissingEpisodeCount(title: Title): Promise<number> {
+        return this.missingEpisodeCountLoader.load(title.id);
     }
 
     private async loadFileSummaries(titleIds: string[]): Promise<TitleFileSummary[]> {
@@ -104,10 +124,10 @@ export class TitleListService {
         });
     }
 
-    private async loadEpisodeCounts(titleIds: string[]): Promise<number[]> {
+    private async countEpisodes(titleIds: string[], condition: string): Promise<number[]> {
         const rows = await this.entityManager.fork().execute<{ title: string; count: number }[]>(
-            `select "Season"."title", count(*)::int as "count" from "Episode"
-            join "Season" on "Season"."id" = "Episode"."season" where "Season"."title" in (?) group by "Season"."title"`,
+            `select s."title", count(*)::int as "count" from "Episode" as e
+            join "Season" as s on s."id" = e."season" where s."title" in (?) and ${condition} group by s."title"`,
             [titleIds],
         );
         return titleIds.map((id) => rows.find(({ title }) => title === id)?.count ?? 0);
