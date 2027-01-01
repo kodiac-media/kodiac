@@ -28,7 +28,8 @@ export function placeEpisodes(files: NumberedFile[], counts: SeasonEpisodeCount[
 
 /**
  * Files can have a season although their numbers continue across all seasons, for example episode 20 in the folder of season 2
- * or all episodes as season 1. Returns `false` if the numbers fit into the seasons of the metadata source.
+ * or all episodes as season 1. Returns `false` if the numbers fit into the seasons of the metadata source, or if the last file is
+ * not the end of a season: then the files can count differently, and a wrong episode is worse than an unknown one.
  */
 export function hasContinuousNumbers(files: NumberedFile[], counts: SeasonEpisodeCount[]): boolean {
     const known = getRegularSeasons(counts);
@@ -37,18 +38,23 @@ export function hasContinuousNumbers(files: NumberedFile[], counts: SeasonEpisod
         const count = known.find((candidate) => candidate.season === season);
         return count && last < (count.firstNumber ?? 1) + count.episodes;
     });
-    if (known.length === 0 || fits) {
+    if (known.length === 0 || fits || !endsWithSeason(ranges, known)) {
         return false;
     }
 
     if (ranges.length === 1) {
         const [{ season, last }] = ranges;
-        const total = known.reduce((sum, { episodes }) => sum + episodes, 0);
         // A few more episodes are bonus episodes that the metadata source does not know
         const isInNextSeason = known.length > 1 && last >= known[0].episodes + known[1].episodes / 2;
-        return season === 1 && known[0].season === 1 && isInNextSeason && last <= total;
+        return season === 1 && known[0].season === 1 && isInNextSeason;
     }
     return ranges.every(({ first }, index) => index === 0 || first > ranges[index - 1].last);
+}
+
+function endsWithSeason(ranges: { last: number }[], known: SeasonEpisodeCount[]): boolean {
+    const lastNumber = Math.max(...ranges.map(({ last }) => last));
+    let end = 0;
+    return known.some(({ episodes }) => (end += episodes) === lastNumber);
 }
 
 /** Without a season, which is common for anime, episode 30 can be episode 5 of season 2. */

@@ -47,6 +47,12 @@ describe("placeEpisodes", () => {
         expect(place(createFiles(1, 1, 37)).slice(24, 26)).toEqual(["1x25", "2x1"]);
     });
 
+    it("keeps the numbers if the files don't end with a season", () => {
+        // Somewhere the files count an episode that the metadata source does not have, so all later ones would be wrong
+        expect(place([...createFiles(1, 1, 19), ...createFiles(2, 20, 36)]).at(-1)).toBe("2x36");
+        expect(place(createFiles(1, 1, 36)).at(-1)).toBe("1x36");
+    });
+
     it("keeps bonus episodes at the end of season 1", () => {
         expect(place(createFiles(1, 1, 26)).at(-1)).toBe("1x26");
     });

@@ -19,7 +19,7 @@ import {
 } from "../entities/library.enums";
 import { MediaFile } from "../entities/media-file.entity";
 import { Season } from "../entities/season.entity";
-import { Title } from "../entities/title.entity";
+import { type SeasonEpisodeCount, Title } from "../entities/title.entity";
 import { TitleRating } from "../entities/title-rating.entity";
 import { TitleTranslation } from "../entities/title-translation.entity";
 import type { LoadedRating } from "../ratings/ratings-provider";
@@ -29,7 +29,7 @@ import { type MetadataCandidate, MetadataProvider, type TitleImage, type TitleIm
 import { moveEpisodeData } from "./move-episode-data";
 import { pickBestMatch } from "./pick-best-match";
 import { placeCombinedFiles } from "./place-combined-files";
-import { type EpisodePlace, placeEpisode } from "./place-episodes";
+import { type EpisodePlace, hasContinuousNumbers, placeEpisodes } from "./place-episodes";
 import { type NumberedSeason, type SplitSeason, splitSeasons } from "./split-seasons";
 
 /** Season and episodes of the files with the numbers of the metadata source */
@@ -415,9 +415,13 @@ export class TitleMetadataService {
         const files = [...numbers.values()].flatMap(({ season, episodes }) =>
             season == null ? [] : episodes.map((episode) => ({ season, episode })),
         );
-        const seasons = splitSeasons(loaded, files);
+        const isContinuous = hasContinuousNumbers(
+            getAutomaticNumbers(numbers).map(([, fileNumbers]) => fileNumbers),
+            countEpisodes(loaded),
+        );
+        const seasons = splitSeasons(loaded, isContinuous ? [] : files);
 
-        title.seasonEpisodeCounts = seasons.map(({ number, episodes }) => ({ season: number, episodes: episodes.length }));
+        title.seasonEpisodeCounts = countEpisodes(seasons);
         for (const season of title.seasons) {
             const known = seasons.find(({ number }) => number === season.number)?.episodes ?? [];
             for (const episode of season.episodes) {
@@ -450,13 +454,31 @@ export function getOrCreateEpisodeTranslation(em: EntityManager, episode: Episod
     return translation;
 }
 
+function countEpisodes(seasons: NumberedSeason[]): SeasonEpisodeCount[] {
+    return seasons.map(({ number, episodes }) => ({ season: number, episodes: episodes.length, firstNumber: episodes.at(0)?.number }));
+}
+
+/** Without manual assignments, because they always mean the seasons that Kodiac shows. */
+function getAutomaticNumbers(numbers: FileNumbers) {
+    return [...numbers].filter(([{ isAssignedManually }]) => !isAssignedManually);
+}
+
 function findPlaces(title: Title, numbers: FileNumbers): Map<MediaFile, EpisodePlace[]> {
-    const places = new Map(
-        [...numbers].map(([file, { season, episodes }]) => [
-            file,
-            episodes.map((episode) => placeEpisode({ season, episode }, title.seasonEpisodeCounts)),
-        ]),
+    const places = new Map<MediaFile, EpisodePlace[]>();
+    for (const [file, { season, episodes }] of numbers) {
+        if (file.isAssignedManually) {
+            places.set(
+                file,
+                episodes.map((episode) => ({ season: season ?? 1, episode })),
+            );
+        }
+    }
+    const automatic = getAutomaticNumbers(numbers);
+    const placed = placeEpisodes(
+        automatic.map(([, fileNumbers]) => fileNumbers),
+        title.seasonEpisodeCounts,
     );
+    automatic.forEach(([file], index) => places.set(file, placed[index]));
     const numbered = [...places].flatMap(([file, filePlaces]) => {
         const place = filePlaces.at(0);
         return place && !file.isAssignedManually

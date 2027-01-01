@@ -25,6 +25,8 @@ import { TitleTranslation } from "./title-translation.entity";
 export interface SeasonEpisodeCount {
     season: number;
     episodes: number;
+    /** Not 1 if the metadata source numbers the episodes across all seasons */
+    firstNumber?: number;
 }
 
 @Entity()
