@@ -2,6 +2,7 @@ import { gql } from "@apollo/client";
 import { Video } from "@dextinity/admin-icons";
 import { Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
+import { LoadingImage } from "@src/common/LoadingImage";
 import { displayFontFamily } from "@src/theme";
 
 import type { GQLLibraryBannerFragment } from "./LibraryBanner.generated";
@@ -19,7 +20,12 @@ export const libraryBannerFragment = gql`
 export function LibraryBanner({ library: { name, bannerTitle } }: { library: GQLLibraryBannerFragment }) {
     return (
         <Root>
-            {bannerTitle?.backdropUrl ? <Backdrop src={bannerTitle.backdropUrl} alt="" loading="lazy" /> : <Placeholder />}
+            {bannerTitle?.backdropUrl ? (
+                // Faces are mostly in the upper half
+                <LoadingImage isDark src={bannerTitle.backdropUrl} loading="lazy" objectPosition="50% 30%" />
+            ) : (
+                <Placeholder />
+            )}
             <Name variant="h2">{name}</Name>
         </Root>
     );
@@ -34,15 +40,6 @@ const Root = styled("div")(({ theme }) => ({
     aspectRatio: "21 / 9",
     backgroundColor: theme.palette.grey[900],
 }));
-
-const Backdrop = styled("img")({
-    position: "absolute",
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-    // Faces are mostly in the upper half
-    objectPosition: "50% 30%",
-});
 
 const Placeholder = styled(Video)(({ theme }) => ({
     position: "absolute",

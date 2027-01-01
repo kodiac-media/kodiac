@@ -6,6 +6,7 @@ import DataLoader from "dataloader";
 import { type TitleSort, TitleSortField } from "./dto/title.sort";
 import type { TitleFileSummary } from "./dto/title-file-summary.object";
 import type { TitlesArgs } from "./dto/titles.args";
+import type { Library } from "./entities/library.entity";
 import { type Genre, Language } from "./entities/library.enums";
 import { DynamicRange } from "./entities/media-streams.object";
 import { Title } from "./entities/title.entity";
@@ -78,6 +79,14 @@ export class TitleListService {
         return this.entityManager.findAndCount(Title, { $and: conditions }, { offset, limit, orderBy });
     }
 
+    async findWithBackdrop(library: Library, { search, language }: { search?: string; language: Language }): Promise<Title[]> {
+        return this.entityManager.find(
+            Title,
+            { $and: [{ library, backdropPath: { $ne: null } }, ...(search ? [this.titleService.getSearchQuery(search)] : [])] },
+            { orderBy: [getNameOrder(language, SortDirection.ASC), { id: "asc" }] },
+        );
+    }
+
     async getGenres(libraryId: string): Promise<Genre[]> {
         const rows = await this.entityManager.execute<{ genre: Genre }[]>(
             `select distinct unnest("genres") as "genre" from "Title" where "library" = ? order by "genre"`,
@@ -134,18 +143,26 @@ export class TitleListService {
     }
 }
 
+function getNameOrder(language: Language, direction: SortDirection): QueryOrderMap<Title> {
+    const getName = (alias: string, wanted: Language) =>
+        `(select nullif(regexp_replace("name", '^(${articles[wanted]})\\s+', '', 'i'), '')
+        from "TitleTranslation" where "title" = ${alias}."id" and "language" = '${wanted}')`;
+    // The same order of languages as in the field `name`
+    const name = raw(
+        (alias) =>
+            `coalesce(${alias}."sortName", ${getName(alias, language)}, ${getName(alias, Language.en)}, ${alias}."originalName", ${alias}."detectedName") collate "und-x-icu"`,
+    );
+    return { [name]: getDirection(direction) };
+}
+
+function getDirection(direction: SortDirection): "desc nulls last" | "asc nulls last" {
+    return direction === SortDirection.DESC ? "desc nulls last" : "asc nulls last";
+}
+
 function getOrderBy({ field, direction }: TitleSort, language: Language): QueryOrderMap<Title> | QueryOrderMap<Title>[] {
-    const nullsLast = direction === SortDirection.DESC ? "desc nulls last" : "asc nulls last";
+    const nullsLast = getDirection(direction);
     if (field === TitleSortField.sortName) {
-        const getName = (alias: string, wanted: Language) =>
-            `(select nullif(regexp_replace("name", '^(${articles[wanted]})\\s+', '', 'i'), '')
-            from "TitleTranslation" where "title" = ${alias}."id" and "language" = '${wanted}')`;
-        // The same order of languages as in the field `name`
-        const name = raw(
-            (alias) =>
-                `coalesce(${alias}."sortName", ${getName(alias, language)}, ${getName(alias, Language.en)}, ${alias}."originalName", ${alias}."detectedName") collate "und-x-icu"`,
-        );
-        return { [name]: nullsLast };
+        return getNameOrder(language, direction);
     }
     if (field === TitleSortField.size) {
         return { [raw((alias) => `(select sum("size") from "MediaFile" where "title" = ${alias}."id")`)]: nullsLast };

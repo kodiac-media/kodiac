@@ -11,6 +11,7 @@ Use these from `src/common/`, or the given folder, on every page:
 - `EmptyState`: every empty list or page.
 - `QueryError`: every failed query of a page or list, instead of `throw error`.
 - `EditRowAction` and `ActionsMenu`: end of a grid row. `ActionsMenu` is also for any other menu with three dots. "Delete" always comes last, in red.
+- `LoadingImage`: every image of the library. Shows a camera icon with a moving light until the image is loaded, `ImagePlaceholder` is the same without an image.
 - `OpenRowAction`: arrow at the end of a grid row, instead of the pencil, if the row opens a page that is mainly for reading.
 - `DeleteDialog`: every confirmation of a deletion. `onDelete` throws to keep the dialog open with the reason. Close it and call `showSuccess` yourself.
 - `feedback/useFeedbackSnackbar`: every snackbar after an action. `showError` is for a caught error, `showFailure` for a request that succeeds but reports a problem.
@@ -20,6 +21,7 @@ Use these from `src/common/`, or the given folder, on every page:
 - `InfoTooltip`: explanation of a section, as an icon after the title of its `FieldSet`.
 - `library/ImageOptions`: every selection of an image in a dialog. One click applies it and closes the dialog. The first option is "Automatic", if there is a default.
 - `library/titles/MediaTile`: tile with an image, a name, details and a menu, for titles, seasons and episodes. `MissingMediaTile` keeps the place of something without a file.
+- `LoadMore`: at the end of a list with images, such as the catalog, which loads more while scrolling. Tables have pages instead.
 - `RelativeTime`: times such as "2 hours ago".
 
 Requests that show their error in a snackbar or dialog set `context: LocalErrorScopeApolloContext`, otherwise the global error dialog opens too.
@@ -36,7 +38,7 @@ If you add a building block, add it here.
 
 ### Page states
 
-- Loading: `<Loading />` in `CenteredContent` for a page, `<Loading behavior="fillParent" />` for a dialog with a fixed height, `<Loading />` for an area, `Skeleton` for a cell. `CircularProgress` is only for the status of a process that runs on the server, such as a scan.
+- Loading: `<Loading />` in `CenteredContent` for a page, `<Loading behavior="fillParent" />` for a dialog with a fixed height, `<Loading />` for an area, `Skeleton` for a cell, `LoadingImage` for an image. `CircularProgress` is only for the status of a process that runs on the server, such as a scan.
 - Empty: icon, title ("No libraries yet"), one sentence and the add button. Never an empty table.
 - Error: in the middle of the content area (`CenteredContent`) while header and menu stay. Shows the reason, "Retry" and "Details".
 - Every `catch` shows the error or throws it again.
@@ -46,10 +48,10 @@ If you add a building block, add it here.
 
 - Toolbar (`DataGridToolbar`): `GridToolbarQuickFilter` and `GridFilterButton` on the left, filters in the URL. On the right, `ActionsMenu` if needed, then one `responsive` button "Add X".
 - A list with several views, such as `TitlesList`, has its own toolbar and pagination, so that search, filters and page are the same in all views.
-- Clicking a row opens the object. At the end of the row comes the pencil, then the menu with the three dots. If the page is mainly for reading, such as the runs of a task, an arrow (`OpenRowAction`) replaces the pencil. Never use both. All other actions are in the menu, also if there is only one.
+- Clicking a row opens the object. At the end of the row comes the pencil, then the menu with the three dots. If the page is mainly for reading, such as the runs of a task, an arrow (`OpenRowAction`) replaces the pencil. Never use both. All other actions are in the menu, also if there is only one. In a list of problems, such as `ProblemFilesGrid`, a button with text that solves the problem replaces the pencil.
 - Cards, such as `LibraryCard`, have no pencil. If the object has a settings tab, their menu starts with "Edit", which opens it.
 - A right-click on a row or card opens the same menu. Grid rows do this on their own, cards need `contextMenuArea`. The circle that the button shows on hover stays inside the card.
-- Badges instead of checkmarks or raw values, at most 3 different values. Green is good, gray is off, orange needs attention, red is only for errors. Add a tooltip if the meaning is unclear.
+- Badges (`Chip` without own styles, `size="small"` on images) instead of checkmarks or raw values, at most 3 different values. Green is good, gray is off, orange needs attention, red is only for errors. Add a tooltip if the meaning is unclear.
 - Grids with server pagination pass `rowCount` from `useBufferedRowCount`. Otherwise the count is unknown while the next page loads, and the grid goes back to the first page.
 - No columns for IDs, indexes or sort keys. Truncate long texts and show the full text in a tooltip.
 

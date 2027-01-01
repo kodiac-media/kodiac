@@ -1,12 +1,14 @@
 import { gql } from "@apollo/client";
-import { Alert, PrettyBytes } from "@dextinity/admin";
-import { ChatCommunication, LoudnessFull, Video } from "@dextinity/admin-icons";
+import { Alert, PrettyBytes, useStackApi } from "@dextinity/admin";
+import { ChatCommunication, Link, LoudnessFull, Video } from "@dextinity/admin-icons";
 import { Chip, Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
+import { ActionsMenu } from "@src/common/ActionsMenu";
 import { MonospaceText } from "@src/common/MonospaceText";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
+import { AssignFileDialog } from "../AssignFileDialog";
 import { dynamicRangeLabels } from "../dynamicRangeLabels";
 import { MediaFileProblem } from "../enums/MediaFileProblem";
 import { VideoQuality } from "../enums/VideoQuality";
@@ -27,6 +29,7 @@ export const mediaFileFragment = gql`
         quality
         problem
         createdAt
+        libraryId
         videoStreams {
             codec
             profile
@@ -92,6 +95,8 @@ function compareQuality(a: GQLMediaFileDetailsFragment, b: GQLMediaFileDetailsFr
 }
 
 function FileCard({ file, number }: { file: GQLMediaFileDetailsFragment; number?: number }) {
+    const stackApi = useStackApi();
+    const [isAssigning, setIsAssigning] = useState(false);
     const { path, size, quality, problem, audioStreams, subtitleStreams, videoStreams } = file;
     const nameStart = path.lastIndexOf("/") + 1;
     const dynamicRange = videoStreams[0] && dynamicRangeLabels[videoStreams[0].dynamicRange];
@@ -109,6 +114,15 @@ function FileCard({ file, number }: { file: GQLMediaFileDetailsFragment; number?
                 <Typography variant="subtitle1">
                     <PrettyBytes value={size} />
                 </Typography>
+                <ActionsMenu
+                    actions={[
+                        {
+                            label: <FormattedMessage id="library.assignFileDialog.title" defaultMessage="Assign file" />,
+                            icon: <Link />,
+                            onClick: () => setIsAssigning(true),
+                        },
+                    ]}
+                />
             </Header>
             <Content>
                 {problem && (
@@ -156,6 +170,15 @@ function FileCard({ file, number }: { file: GQLMediaFileDetailsFragment; number?
                     </div>
                 </Tracks>
             </Content>
+            {isAssigning && (
+                <AssignFileDialog
+                    fileId={file.id}
+                    libraryId={file.libraryId}
+                    onClose={() => setIsAssigning(false)}
+                    // The file is on another page now, and this one may not exist anymore
+                    onAssigned={() => stackApi?.goBack()}
+                />
+            )}
         </Paper>
     );
 }

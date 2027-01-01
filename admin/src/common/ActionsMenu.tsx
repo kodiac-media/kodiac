@@ -29,6 +29,11 @@ export function ActionsMenu({ actions, onDelete, hasLabel = false }: ActionsMenu
     const [open, setOpen] = useState(false);
     // Stays set while the menu fades out, otherwise it would jump to the button
     const [pointerPosition, setPointerPosition] = useState<{ left: number; top: number }>();
+    // Lists contain hundreds of menus, so they are only rendered when they are needed
+    const [wasOpened, setWasOpened] = useState(false);
+    if (open && !wasOpened) {
+        setWasOpened(true);
+    }
     const close = () => setOpen(false);
     const label = useIntl().formatMessage({ id: "common.actionsMenu.moreActions", defaultMessage: "More actions" });
 
@@ -71,42 +76,44 @@ export function ActionsMenu({ actions, onDelete, hasLabel = false }: ActionsMenu
                     </IconButton>
                 </Tooltip>
             )}
-            <Menu
-                id={menuId}
-                open={open}
-                onClose={close}
-                {...(pointerPosition
-                    ? { anchorReference: "anchorPosition", anchorPosition: pointerPosition }
-                    : {
-                          anchorEl: () => buttonRef.current,
-                          anchorOrigin: { vertical: "bottom", horizontal: "right" },
-                          transformOrigin: { vertical: "top", horizontal: "right" },
-                      })}
-                onContextMenu={(event) => {
-                    event.preventDefault();
-                    close();
-                }}
-                // The menu is in a portal, but React still passes its clicks on to the grid row, which would open the object
-                onClick={(event) => event.stopPropagation()}
-            >
-                {actions.map(({ label, icon, onClick, disabled }, index) => (
-                    <MenuItem key={index} disabled={disabled} onClick={closeAndRun(onClick)}>
-                        <ListItemIcon>{icon}</ListItemIcon>
-                        <ListItemText>{label}</ListItemText>
-                    </MenuItem>
-                ))}
-                {onDelete && <Divider />}
-                {onDelete && (
-                    <MenuItem sx={{ "&, .MuiListItemIcon-root": { color: "error.main" } }} onClick={closeAndRun(onDelete)}>
-                        <ListItemIcon>
-                            <Delete />
-                        </ListItemIcon>
-                        <ListItemText>
-                            <FormattedMessage {...messages.delete} />
-                        </ListItemText>
-                    </MenuItem>
-                )}
-            </Menu>
+            {wasOpened && (
+                <Menu
+                    id={menuId}
+                    open={open}
+                    onClose={close}
+                    {...(pointerPosition
+                        ? { anchorReference: "anchorPosition", anchorPosition: pointerPosition }
+                        : {
+                              anchorEl: () => buttonRef.current,
+                              anchorOrigin: { vertical: "bottom", horizontal: "right" },
+                              transformOrigin: { vertical: "top", horizontal: "right" },
+                          })}
+                    onContextMenu={(event) => {
+                        event.preventDefault();
+                        close();
+                    }}
+                    // The menu is in a portal, but React still passes its clicks on to the grid row, which would open the object
+                    onClick={(event) => event.stopPropagation()}
+                >
+                    {actions.map(({ label, icon, onClick, disabled }, index) => (
+                        <MenuItem key={index} disabled={disabled} onClick={closeAndRun(onClick)}>
+                            <ListItemIcon>{icon}</ListItemIcon>
+                            <ListItemText>{label}</ListItemText>
+                        </MenuItem>
+                    ))}
+                    {onDelete && <Divider />}
+                    {onDelete && (
+                        <MenuItem sx={{ "&, .MuiListItemIcon-root": { color: "error.main" } }} onClick={closeAndRun(onDelete)}>
+                            <ListItemIcon>
+                                <Delete />
+                            </ListItemIcon>
+                            <ListItemText>
+                                <FormattedMessage {...messages.delete} />
+                            </ListItemText>
+                        </MenuItem>
+                    )}
+                </Menu>
+            )}
         </>
     );
 }

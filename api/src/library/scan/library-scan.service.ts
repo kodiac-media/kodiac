@@ -17,6 +17,8 @@ type ListedFile = components["schemas"]["ListedFile"];
 type Detected = components["schemas"]["Detected"];
 type MediaInfo = components["schemas"]["MediaInfo"];
 
+type ManualAssignment = Pick<MediaFile, "title" | "detectedSeason" | "detectedEpisodes" | "problem">;
+
 const FILES_PER_ANALYSIS = 16;
 const PARALLEL_TITLES = 4;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -165,7 +167,17 @@ export class LibraryScanService {
             MediaFile,
             { library },
             {
-                fields: ["path", "size", "modifiedAtMs", "problem", "title", "trackSettings"],
+                fields: [
+                    "path",
+                    "size",
+                    "modifiedAtMs",
+                    "problem",
+                    "title",
+                    "trackSettings",
+                    "isAssignedManually",
+                    "detectedSeason",
+                    "detectedEpisodes",
+                ],
             },
         );
         const isAnyFolderEmpty = library.folders.some(
@@ -211,7 +223,11 @@ export class LibraryScanService {
             // Moving or renaming a file keeps its size and date
             const moved = added.find(({ size, modifiedAt }) => size === file.size && modifiedAt === file.modifiedAtMs);
             if (moved) {
-                await em.nativeUpdate(MediaFile, { library, path: moved.path }, { trackSettings: file.trackSettings });
+                await em.nativeUpdate(
+                    MediaFile,
+                    { library, path: moved.path },
+                    { trackSettings: file.trackSettings, ...(file.isAssignedManually && file.title && getManualAssignment(file)) },
+                );
             }
         }
         await em.nativeDelete(MediaFile, { id: { $in: removed.map(({ id }) => id) } });
@@ -250,15 +266,17 @@ export class LibraryScanService {
         const infoByPath = new Map(analyzed.map(({ path, info }) => [path, info]));
 
         const em = this.entityManager.fork();
-        for (const { path, size, modifiedAt, detected } of files) {
+        for (const { path, size, modifiedAt, detected: detectedFromPath } of files) {
             const file =
-                (await em.findOne(MediaFile, { library, path })) ??
+                (await em.findOne(MediaFile, { library, path }, { populate: ["episodes"] })) ??
                 em.create(MediaFile, { library: ref(library), path, size, modifiedAtMs: modifiedAt });
             if (file.title) {
                 changedTitleIds.add(file.title.id);
             }
 
             const info = infoByPath.get(path);
+            const isAssignedManually = file.isAssignedManually && Boolean(file.title);
+            const detected = isAssignedManually ? null : detectedFromPath;
             // Without tracks, the file could not be read last time and may be the same as before
             const hadTracks = file.audioStreams.length > 0 || file.subtitleStreams.length > 0;
             if (info && hadTracks && !hasSameTracks(file, getMediaInfo(info))) {
@@ -269,19 +287,25 @@ export class LibraryScanService {
             if (title) {
                 changedTitleIds.add(title.id);
             }
-            const problem = getProblem(detected, info);
+            const problem = getProblem(info, isAssignedManually || Boolean(detected));
             if (problem) {
                 task?.log("fileNotProcessed", { path, problem });
             }
             em.assign(file, {
                 size,
                 modifiedAtMs: modifiedAt,
-                title,
-                detectedSeason: detected?.season ?? null,
-                detectedEpisodes: detected?.episodes ?? [],
+                ...(!isAssignedManually && {
+                    title,
+                    detectedSeason: detected?.season ?? null,
+                    detectedEpisodes: detected?.episodes ?? [],
+                    isAssignedManually: false,
+                }),
                 ...getMediaInfo(info),
                 problem,
             });
+            if (!isAssignedManually) {
+                removeOldEpisodes(file, title);
+            }
             await em.flush();
         }
     }
@@ -289,11 +313,11 @@ export class LibraryScanService {
     /** Files that stay the same movie or episode keep their title with all manual changes. */
     private async assignAgain(library: Library, files: ListedFile[], changedTitleIds: Set<string>): Promise<void> {
         const em = this.entityManager.fork();
-        const known = await em.find(MediaFile, { library, path: { $in: files.map(({ path }) => path) } });
+        const known = await em.find(MediaFile, { library, path: { $in: files.map(({ path }) => path) } }, { populate: ["episodes"] });
         const knownByPath = new Map(known.map((file) => [file.path, file]));
         for (const { path, detected } of files) {
             const file = knownByPath.get(path);
-            if (!file) {
+            if (!file || (file.isAssignedManually && file.title)) {
                 continue;
             }
             const title = detected ? await this.findOrCreateTitle(em, library, detected) : null;
@@ -306,6 +330,7 @@ export class LibraryScanService {
                 detectedEpisodes: detected?.episodes ?? [],
                 problem: detected ? null : MediaFileProblem.notRecognized,
             });
+            removeOldEpisodes(file, title);
             await em.flush();
         }
     }
@@ -366,11 +391,22 @@ function isBelow(path: string, parent: string): boolean {
     return path === parent || path.startsWith(`${parent}/`);
 }
 
-function getProblem(detected: Detected | null | undefined, info: MediaInfo | null | undefined): MediaFileProblem | null {
+/** `TitleMetadataService` only sets the episodes of files that belong to a series. Needs the loaded episodes. */
+export function removeOldEpisodes(file: MediaFile, title: Title | null): void {
+    if (title?.type !== TitleType.series) {
+        file.episodes.removeAll();
+    }
+}
+
+function getManualAssignment({ title, detectedSeason, detectedEpisodes, problem }: ManualAssignment) {
+    return { title: title?.id, detectedSeason, detectedEpisodes, problem, isAssignedManually: true };
+}
+
+function getProblem(info: MediaInfo | null | undefined, isRecognized: boolean): MediaFileProblem | null {
     if (!info) {
         return MediaFileProblem.unreadable;
     }
-    return detected ? null : MediaFileProblem.notRecognized;
+    return isRecognized ? null : MediaFileProblem.notRecognized;
 }
 
 function getMediaInfo(info: MediaInfo | null | undefined) {

@@ -1,79 +1,24 @@
-import { gql, useQuery } from "@apollo/client";
-import { Button, LocalErrorScopeApolloContext, useBufferedRowCount, useStoredState } from "@dextinity/admin";
+import { useApolloClient } from "@apollo/client";
+import { Button, useStoredState } from "@dextinity/admin";
 import { Reset, Video } from "@dextinity/admin-icons";
 import { Paper } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { EmptyState } from "@src/common/EmptyState";
 import { QueryError } from "@src/common/QueryError";
 import type { GQLLibraryType } from "@src/graphql.generated";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { TitleImagesDialog } from "./TitleImagesDialog";
 import { TitleMatchDialog } from "./TitleMatchDialog";
-import { TitlesCatalog } from "./TitlesCatalog";
-import type { GQLTitlesListItemFragment, GQLTitlesListQuery, GQLTitlesListQueryVariables } from "./TitlesList.generated";
-import { TitlesPagination } from "./TitlesPagination";
+import { CATALOG_PAGE_SIZE, TitlesCatalog } from "./TitlesCatalog";
+import { TitleCount, TitlesPagination } from "./TitlesPagination";
 import { TitlesTable } from "./TitlesTable";
 import { TitlesToolbar, type TitlesView } from "./TitlesToolbar";
 import { useRefreshTitle } from "./useRefreshTitle";
 import { emptyTitlesFilter, type TitlesListState, useTitlesListState } from "./useTitlesListState";
-
-const POLL_INTERVAL_MS = 2000;
-
-const titlesListQuery = gql`
-    query TitlesList(
-        $offset: Int!
-        $limit: Int!
-        $sort: [TitleSort!]!
-        $search: String
-        $filter: TitleFilter
-        $qualities: [VideoQuality!]
-        $genres: [Genre!]
-        $hasMissingEpisodes: Boolean
-        $language: Language!
-    ) {
-        isMetadataSourceConfigured
-        titles(
-            offset: $offset
-            limit: $limit
-            sort: $sort
-            search: $search
-            filter: $filter
-            qualities: $qualities
-            genres: $genres
-            hasMissingEpisodes: $hasMissingEpisodes
-            language: $language
-        ) {
-            nodes {
-                ...TitlesListItem
-            }
-            totalCount
-        }
-    }
-    fragment TitlesListItem on Title {
-        id
-        name(language: $language)
-        type
-        year
-        metadataStatus
-        metadataLoadedAt
-        createdAt
-        smallPosterUrl: posterUrl(width: 96)
-        posterUrl(width: 320)
-        genres
-        episodeCount
-        missingEpisodeCount
-        fileSummary {
-            count
-            size
-            quality
-            dynamicRange
-            audioLanguages
-        }
-    }
-`;
+import { titlesListQuery, useTitlesQuery } from "./useTitlesQuery";
+import type { GQLTitlesListItemFragment } from "./useTitlesQuery.generated";
 
 export interface TitlesViewProps {
     libraryType: GQLLibraryType;
@@ -88,53 +33,50 @@ export interface TitlesViewProps {
     onMatch: (title: GQLTitlesListItemFragment) => void;
 }
 
+export interface CatalogScrollPosition {
+    current: number;
+}
+
 interface TitlesListProps {
+    /** Keeps the position while a title is open */
+    catalogScrollPosition: CatalogScrollPosition;
     libraryId: string;
     libraryType: GQLLibraryType;
     isScanning: boolean;
 }
 
-export function TitlesList({ libraryId, libraryType, isScanning }: TitlesListProps) {
-    const { language } = useAdminLanguage();
+export function TitlesList({ libraryId, libraryType, isScanning, catalogScrollPosition }: TitlesListProps) {
+    const client = useApolloClient();
     const [view, setView] = useStoredState<TitlesView>("TitlesListView", "catalog");
     const [state, changeState] = useTitlesListState();
     const [titleToChangeImages, setTitleToChangeImages] = useState<GQLTitlesListItemFragment>();
     const [titleToMatch, setTitleToMatch] = useState<GQLTitlesListItemFragment>();
 
-    const { search, filter, sort, page, pageSize } = state;
-    const { quality, genre, metadataStatus, type, episodes } = filter;
-    const { data, previousData, loading, error, refetch } = useQuery<GQLTitlesListQuery, GQLTitlesListQueryVariables>(titlesListQuery, {
-        variables: {
-            filter: {
-                library: { equal: libraryId },
-                ...(metadataStatus.length > 0 && { metadataStatus: { isAnyOf: metadataStatus } }),
-                ...(type.length > 0 && { type: { isAnyOf: type } }),
-            },
-            search: search.trim() || undefined,
-            qualities: quality.length > 0 ? quality : undefined,
-            genres: genre.length > 0 ? genre : undefined,
-            hasMissingEpisodes: episodes.includes("missing") || undefined,
-            language,
-            sort: [{ field: sort.field, direction: sort.direction === "asc" ? "ASC" : "DESC" }],
-            offset: page * pageSize,
-            limit: pageSize,
-        },
-        context: LocalErrorScopeApolloContext,
-        fetchPolicy: "cache-and-network",
-        pollInterval: isScanning ? POLL_INTERVAL_MS : 0,
+    const { search, filter, page, pageSize } = state;
+    const isCatalog = view === "catalog";
+    const { data, previousData, loading, error, refetch } = useTitlesQuery({
+        libraryId,
+        isScanning,
+        state,
+        // The catalog loads its other titles itself
+        ...(isCatalog ? { offset: 0, limit: CATALOG_PAGE_SIZE } : { offset: page * pageSize, limit: pageSize }),
     });
+    // Also the titles that the catalog loaded while scrolling
+    const refetchAll = useCallback(async () => {
+        await client.refetchQueries({ include: [titlesListQuery] }).catch(() => {
+            // Shown with `error`
+        });
+    }, [client]);
     useEffect(() => {
         if (!isScanning) {
-            refetch().catch(() => {
-                // Shown with `error`
-            });
+            refetchAll();
         }
-    }, [isScanning, refetch]);
-    const totalCount = useBufferedRowCount(data?.titles.totalCount) ?? 0;
-    const refreshTitle = useRefreshTitle({ onRefreshed: refetch });
+    }, [isScanning, refetchAll]);
+    const refreshTitle = useRefreshTitle({ onRefreshed: refetchAll });
 
     const hasFilter = Boolean(search.trim()) || Object.values(filter).some((values) => values.length > 0);
     const visibleData = data ?? previousData;
+    const totalCount = visibleData?.titles.totalCount ?? 0;
     const viewProps: TitlesViewProps = {
         libraryType,
         titles: visibleData?.titles.nodes ?? [],
@@ -149,19 +91,41 @@ export function TitlesList({ libraryId, libraryType, isScanning }: TitlesListPro
 
     return (
         <Root variant="outlined">
-            <TitlesToolbar libraryId={libraryId} libraryType={libraryType} state={state} onChange={changeState} view={view} onViewChange={setView} />
+            <TitlesToolbar
+                libraryId={libraryId}
+                libraryType={libraryType}
+                state={state}
+                onChange={changeState}
+                view={view}
+                onViewChange={(nextView) => {
+                    setView(nextView);
+                    // Pages have another size in the other view
+                    changeState({ page: 0 });
+                }}
+            />
             <Content>
                 {error ? (
                     <QueryError error={error} onRetry={() => refetch()} />
-                ) : view === "table" ? (
-                    <TitlesTable {...viewProps} />
+                ) : isCatalog ? (
+                    <TitlesCatalog
+                        {...viewProps}
+                        libraryId={libraryId}
+                        isScanning={isScanning}
+                        totalCount={totalCount}
+                        scrollPosition={catalogScrollPosition}
+                    />
                 ) : (
-                    <TitlesCatalog {...viewProps} />
+                    <TitlesTable {...viewProps} />
                 )}
             </Content>
-            {totalCount > 0 && <TitlesPagination totalCount={totalCount} state={state} onChange={changeState} />}
+            {totalCount > 0 &&
+                (isCatalog ? (
+                    <TitleCount totalCount={totalCount} />
+                ) : (
+                    <TitlesPagination totalCount={totalCount} state={state} onChange={changeState} />
+                ))}
             {titleToChangeImages && <TitleImagesDialog title={titleToChangeImages} onClose={() => setTitleToChangeImages(undefined)} />}
-            {titleToMatch && <TitleMatchDialog title={titleToMatch} onClose={() => setTitleToMatch(undefined)} onMatched={refetch} />}
+            {titleToMatch && <TitleMatchDialog title={titleToMatch} onClose={() => setTitleToMatch(undefined)} onMatched={refetchAll} />}
         </Root>
     );
 }

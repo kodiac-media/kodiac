@@ -30,7 +30,7 @@ type Schemas = components["schemas"];
 @ObjectType()
 @Unique({ properties: ["library", "path"] })
 export class MediaFile extends BaseEntity {
-    [OptionalProps]?: "detectedEpisodes" | "videoStreams" | "audioStreams" | "subtitleStreams" | "trackSettings" | "createdAt";
+    [OptionalProps]?: "detectedEpisodes" | "videoStreams" | "audioStreams" | "subtitleStreams" | "trackSettings" | "isAssignedManually" | "createdAt";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -63,6 +63,10 @@ export class MediaFile extends BaseEntity {
 
     @Property({ type: "json", columnType: "jsonb" })
     detectedEpisodes: number[] = [];
+
+    @Property()
+    @Field({ description: "Scans keep the title and the episodes" })
+    isAssignedManually: boolean = false;
 
     @ManyToMany(() => Episode, (episode) => episode.files, { owner: true })
     episodes = new Collection<Episode>(this);

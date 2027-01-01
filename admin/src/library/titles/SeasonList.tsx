@@ -1,14 +1,14 @@
 import { PrettyBytes } from "@dextinity/admin";
-import { Chip, Paper, Typography } from "@mui/material";
+import { Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { EpisodeTiles } from "./EpisodeTiles";
 import type { GQLEpisodeTileFragment } from "./EpisodeTiles.generated";
 import { getSeasonName } from "./getSeasonName";
 import { MediaTile, MediaTiles } from "./MediaTile";
-import { EpisodeCountWithUnit, MissingEpisodesChip } from "./MissingEpisodes";
+import { EpisodeCountWithUnit, MissingEpisodeCount } from "./MissingEpisodes";
 import { NoFiles } from "./NoFiles";
 import { SeasonActionsMenu } from "./SeasonActionsMenu";
 import { SeasonPosterDialog } from "./SeasonPosterDialog";
@@ -70,7 +70,7 @@ export function SeasonList({ titleName, seasons }: SeasonListProps) {
                             id={season.id}
                             imageUrl={season.posterUrl}
                             isImagePale={season.episodeCount === 0}
-                            warning={<SeasonWarning season={season} />}
+                            hint={getMissingHint(season)}
                             details={<SeasonTileDetails season={season} />}
                             menu={<SeasonActionsMenu onChangePoster={() => changePoster(season)} />}
                         />
@@ -82,11 +82,11 @@ export function SeasonList({ titleName, seasons }: SeasonListProps) {
     );
 }
 
-function SeasonWarning({ season: { episodeCount, missingEpisodeCount } }: { season: Season }) {
+function getMissingHint({ episodeCount, missingEpisodeCount }: Season): ReactNode {
     if (episodeCount === 0) {
-        return <Chip color="warning" size="small" label={<FormattedMessage id="library.seasonList.missing" defaultMessage="Missing" />} />;
+        return <FormattedMessage id="library.seasonList.missing" defaultMessage="Missing" />;
     }
-    return missingEpisodeCount > 0 && <MissingEpisodesChip count={missingEpisodeCount} />;
+    return missingEpisodeCount > 0 && <MissingEpisodeCount count={missingEpisodeCount} />;
 }
 
 function SeasonTileDetails({ season }: { season: Season }) {

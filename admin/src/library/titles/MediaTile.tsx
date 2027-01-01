@@ -1,8 +1,9 @@
 import { StackLink } from "@dextinity/admin";
-import { Invisible, Video } from "@dextinity/admin-icons";
-import { ButtonBase, Typography } from "@mui/material";
+import { Invisible } from "@dextinity/admin-icons";
+import { Box, ButtonBase, Chip, Skeleton, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { contextMenuArea } from "@src/common/ActionsMenu";
+import { ImagePlaceholder, LoadingImage } from "@src/common/LoadingImage";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
@@ -19,8 +20,8 @@ interface MediaTileProps {
     placeholder?: ReactNode;
     /** Shown on the image */
     badge?: ReactNode;
-    /** Shown at the top of the image, for a problem */
-    warning?: ReactNode;
+    /** Shown at the top of the image, such as missing episodes */
+    hint?: ReactNode;
     /** For a season without any file */
     isImagePale?: boolean;
     /** Line below the name */
@@ -30,17 +31,17 @@ interface MediaTileProps {
 }
 
 /** Titles, seasons and episodes look the same. Has to be inside `MediaTiles`. */
-export function MediaTile({ format, name, pageName, id, imageUrl, placeholder, badge, warning, isImagePale, details, menu }: MediaTileProps) {
+export function MediaTile({ format, name, pageName, id, imageUrl, placeholder, badge, hint, isImagePale, details, menu }: MediaTileProps) {
     return (
         <Root {...contextMenuArea}>
             <ImageLink component={StackLink} pageName={pageName} payload={id} aria-label={name} sx={{ aspectRatio: aspectRatios[format] }}>
-                {imageUrl ? (
-                    <Image src={imageUrl} alt="" loading="lazy" sx={{ opacity: isImagePale ? 0.35 : undefined }} />
-                ) : (
-                    placeholder || <Video color="disabled" fontSize="large" />
-                )}
+                {imageUrl ? <LoadingImage src={imageUrl} loading="lazy" isPale={isImagePale} /> : placeholder || <ImagePlaceholder />}
                 {badge && <Badge>{badge}</Badge>}
-                {warning && <Warning>{warning}</Warning>}
+                {hint && (
+                    <Hint>
+                        <Chip size="small" label={hint} />
+                    </Hint>
+                )}
             </ImageLink>
             <Caption>
                 <CaptionTexts name={name} details={details} />
@@ -68,6 +69,27 @@ export function MissingMediaTile({ format, name, details }: MissingMediaTileProp
             </Gap>
             <Caption>
                 <CaptionTexts name={name} details={details} />
+            </Caption>
+        </Root>
+    );
+}
+
+/** Keeps the place of a tile while it is loading. */
+export function LoadingMediaTile({ format }: { format: Format }) {
+    return (
+        <Root aria-hidden>
+            <Box sx={{ position: "relative", aspectRatio: aspectRatios[format], borderRadius: "4px" }}>
+                <ImagePlaceholder isLoading />
+            </Box>
+            <Caption>
+                <Texts>
+                    <Typography variant="body2">
+                        <Skeleton animation="wave" width="80%" />
+                    </Typography>
+                    <Typography variant="body2">
+                        <Skeleton animation="wave" width="50%" />
+                    </Typography>
+                </Texts>
             </Caption>
         </Root>
     );
@@ -115,12 +137,6 @@ const ImageLink = styled(ButtonBase)(({ theme }) => ({
     "&:hover, &:focus-visible": { outline: `2px solid ${theme.palette.primary.main}` },
 })) as typeof ButtonBase;
 
-const Image = styled("img")({
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-});
-
 const Badge = styled("span")(({ theme }) => ({
     ...theme.typography.body2,
     position: "absolute",
@@ -132,7 +148,7 @@ const Badge = styled("span")(({ theme }) => ({
     color: theme.palette.common.white,
 }));
 
-const Warning = styled("span")(({ theme }) => ({
+const Hint = styled("span")(({ theme }) => ({
     position: "absolute",
     top: theme.spacing(2),
     right: theme.spacing(2),

@@ -5,14 +5,14 @@ import { MediaServiceClient, MediaServiceError } from "@src/media/media-service.
 
 import { LibraryInput } from "./dto/library.input";
 import { hasSameFiles, Library } from "./entities/library.entity";
+import { Language } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
 import { Title } from "./entities/title.entity";
 import { LibraryMutationError, LibraryService } from "./library.service";
 import { LibraryScanService } from "./scan/library-scan.service";
-import { TitleService } from "./title.service";
+import { TitleListService } from "./title-list.service";
 
 const MAX_PROBLEM_FILES = 500;
-const MAX_BANNER_TITLES = 60;
 
 @ObjectType()
 class LibraryPayload {
@@ -31,7 +31,7 @@ export class LibraryResolver {
         private readonly libraryService: LibraryService,
         private readonly libraryScanService: LibraryScanService,
         private readonly mediaServiceClient: MediaServiceClient,
-        private readonly titleService: TitleService,
+        private readonly titleListService: TitleListService,
     ) {}
 
     @Query(() => Library)
@@ -138,8 +138,7 @@ export class LibraryResolver {
         if (chosenTitle?.backdropPath) {
             return chosenTitle;
         }
-        const [lastTitle] = await this.findBannerTitles(library, { limit: 1 });
-        return lastTitle ?? null;
+        return this.entityManager.findOne(Title, { library, backdropPath: { $ne: null } }, { orderBy: { createdAt: "desc", id: "asc" } });
     }
 
     @ResolveField(() => Boolean)
@@ -147,9 +146,13 @@ export class LibraryResolver {
         return Boolean(library.bannerTitle);
     }
 
-    @ResolveField(() => [Title], { description: `At most ${MAX_BANNER_TITLES} titles with a backdrop, the last added first` })
-    async bannerTitles(@Parent() library: Library, @Args("search", { nullable: true }) search?: string): Promise<Title[]> {
-        return this.findBannerTitles(library, { search, limit: MAX_BANNER_TITLES });
+    @ResolveField(() => [Title], { description: "All titles with a backdrop, sorted by name" })
+    async bannerTitles(
+        @Parent() library: Library,
+        @Args("language", { type: () => Language }) language: Language,
+        @Args("search", { nullable: true }) search?: string,
+    ): Promise<Title[]> {
+        return this.titleListService.findWithBackdrop(library, { search, language });
     }
 
     @ResolveField(() => Int)
@@ -160,14 +163,6 @@ export class LibraryResolver {
     @ResolveField(() => [MediaFile], { description: `At most ${MAX_PROBLEM_FILES} files that could not be added` })
     async problemFiles(@Parent() library: Library): Promise<MediaFile[]> {
         return this.entityManager.find(MediaFile, { library, problem: { $ne: null } }, { orderBy: { path: "asc" }, limit: MAX_PROBLEM_FILES });
-    }
-
-    private async findBannerTitles(library: Library, { search, limit }: { search?: string; limit: number }): Promise<Title[]> {
-        return this.entityManager.find(
-            Title,
-            { $and: [{ library, backdropPath: { $ne: null } }, ...(search ? [this.titleService.getSearchQuery(search)] : [])] },
-            { orderBy: { createdAt: "desc", id: "asc" }, limit },
-        );
     }
 
     private async startScan(library: Library): Promise<Library> {

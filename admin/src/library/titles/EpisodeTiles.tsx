@@ -1,4 +1,5 @@
 import { gql } from "@apollo/client";
+import { useStackApi } from "@dextinity/admin";
 import { Fragment, useState } from "react";
 import { FormattedDate, useIntl } from "react-intl";
 
@@ -23,6 +24,7 @@ export const episodeTileFragment = gql`
         stillUrl(width: 640)
         files {
             id
+            libraryId
             size
             quality
             videoStreams {
@@ -43,6 +45,9 @@ interface EpisodeTilesProps {
 /** The surrounding `StackSwitch` needs a page `episode`. */
 export function EpisodeTiles({ seasonNumber, episodes }: EpisodeTilesProps) {
     const intl = useIntl();
+    const stackApi = useStackApi();
+    // Without its last file, the season may not exist anymore
+    const hasSingleEpisode = episodes.filter(({ files }) => files.length > 0).length === 1;
     const [changedEpisode, setChangedEpisode] = useState<{ id: string; name: string }>();
 
     return (
@@ -68,6 +73,8 @@ export function EpisodeTiles({ seasonNumber, episodes }: EpisodeTilesProps) {
                             details={<EpisodeDetails episode={episode} />}
                             menu={
                                 <EpisodeActionsMenu
+                                    files={episode.files}
+                                    onAssigned={hasSingleEpisode ? () => stackApi?.goBack() : undefined}
                                     onChangeStill={() => setChangedEpisode({ id, name: `${formatEpisodeCode(seasonNumber, number)} ${name}` })}
                                 />
                             }

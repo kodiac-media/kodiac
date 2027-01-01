@@ -1,11 +1,12 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
 import { Alert, Loading, LocalErrorScopeApolloContext, Tooltip } from "@dextinity/admin";
-import { Check, Search, Video } from "@dextinity/admin-icons";
+import { Check, Search } from "@dextinity/admin-icons";
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { EmptyState } from "@src/common/EmptyState";
 import { ApiErrorReason } from "@src/common/feedback/apiError";
+import { ImagePlaceholder, LoadingImage } from "@src/common/LoadingImage";
 import { QueryError } from "@src/common/QueryError";
 import { SearchField } from "@src/common/SearchField";
 import { type ComponentProps, useState } from "react";
@@ -168,9 +169,6 @@ function CandidateSearch({ id, detectedName, currentMetadataId, onMatched }: Can
                     ))}
                 </Candidates>
             )}
-            <Typography variant="body2" color="textSecondary">
-                <FormattedMessage id="library.tmdbNotice" defaultMessage="This product uses the TMDB API but is not endorsed or certified by TMDB." />
-            </Typography>
         </Stack>
     );
 }
@@ -209,7 +207,7 @@ function CandidateTile({
         >
             <Tile disabled={disabled || isAssigned} onClick={onAssign}>
                 <Poster>
-                    {posterUrl ? <PosterImage src={posterUrl} alt="" loading="lazy" /> : <Video color="disabled" fontSize="large" />}
+                    {posterUrl ? <LoadingImage src={posterUrl} loading="lazy" /> : <ImagePlaceholder />}
                     {isSaving && (
                         <Saving>
                             <Loading behavior="fillParent" />
@@ -267,12 +265,6 @@ const Poster = styled((props: ComponentProps<"span">) => <span {...props} classN
     borderRadius: 4,
     backgroundColor: theme.palette.grey[100],
 }));
-
-const PosterImage = styled("img")({
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-});
 
 const Action = styled("span")(({ theme }) => ({
     ...theme.typography.subtitle2,

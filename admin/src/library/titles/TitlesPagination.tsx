@@ -68,6 +68,21 @@ export function TitlesPagination({ totalCount, state: { page, pageSize }, onChan
     );
 }
 
+/** Instead of the pages in a view that loads more titles while scrolling */
+export function TitleCount({ totalCount }: { totalCount: number }) {
+    return (
+        <Root>
+            <Typography variant="body2">
+                <FormattedMessage
+                    id="library.titlesPagination.count"
+                    defaultMessage="{count, plural, one {# title} other {# titles}}"
+                    values={{ count: totalCount }}
+                />
+            </Typography>
+        </Root>
+    );
+}
+
 interface PageButtonProps {
     label: string;
     icon: ReactNode;
