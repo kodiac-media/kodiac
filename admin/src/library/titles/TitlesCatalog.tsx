@@ -1,4 +1,3 @@
-import { Loading } from "@dextinity/admin";
 import { StatusWarningSolid } from "@dextinity/admin-icons";
 import { Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
@@ -16,7 +15,9 @@ import { hasMetadataProblem } from "./TitleStatusHint";
 import { useTitlesQuery } from "./useTitlesQuery";
 import type { GQLTitlesListItemFragment } from "./useTitlesQuery.generated";
 
-export const CATALOG_PAGE_SIZE = 100;
+export const CATALOG_PAGE_SIZE = 40;
+/** Fills the screen. More would only delay the titles. */
+const LOADING_TILE_COUNT = 18;
 
 interface TitlesCatalogProps extends TitlesViewProps {
     libraryId: string;
@@ -91,7 +92,11 @@ export function TitlesCatalog({
                     {(page + 1) * CATALOG_PAGE_SIZE < totalCount && <LoadMore key={page} onVisible={() => onChange({ page: page + 1 })} />}
                 </>
             ) : loading ? (
-                <Loading behavior="fillParent" />
+                <MediaTiles format="poster">
+                    {Array.from({ length: LOADING_TILE_COUNT }, (_, index) => (
+                        <LoadingMediaTile key={index} format="poster" />
+                    ))}
+                </MediaTiles>
             ) : (
                 emptyState
             )}

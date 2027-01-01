@@ -1,6 +1,6 @@
 import { StackLink } from "@dextinity/admin";
 import { Invisible, Video } from "@dextinity/admin-icons";
-import { ButtonBase, Skeleton, Typography } from "@mui/material";
+import { ButtonBase, Chip, Skeleton, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { contextMenuArea } from "@src/common/ActionsMenu";
 import type { ReactNode } from "react";
@@ -40,7 +40,11 @@ export function MediaTile({ format, name, pageName, id, imageUrl, placeholder, b
                     placeholder || <Video color="disabled" fontSize="large" />
                 )}
                 {badge && <Badge>{badge}</Badge>}
-                {hint && <Hint>{hint}</Hint>}
+                {hint && (
+                    <Hint>
+                        <Chip size="small" label={hint} />
+                    </Hint>
+                )}
             </ImageLink>
             <Caption>
                 <CaptionTexts name={name} details={details} />
@@ -152,15 +156,10 @@ const Badge = styled("span")(({ theme }) => ({
 }));
 
 const Hint = styled("span")(({ theme }) => ({
-    ...theme.typography.body2,
     position: "absolute",
     top: theme.spacing(2),
     right: theme.spacing(2),
-    padding: theme.spacing(0, 2),
-    borderRadius: 10,
-    // Readable on dark and bright images
-    backgroundColor: theme.palette.grey[100],
-    boxShadow: "0 0 0 1px rgba(0, 0, 0, 0.25), 0 1px 4px rgba(0, 0, 0, 0.4)",
+    display: "flex",
 }));
 
 const Gap = styled("div")(({ theme }) => ({

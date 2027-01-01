@@ -14,6 +14,12 @@ export const createApolloClient = (apiUrl: string) => {
         possibleTypes: fragmentTypes.possibleTypes,
         typePolicies: {
             Task: { keyFields: ["name"] },
+            Query: {
+                fields: {
+                    // Opens a library with the data of its card, instead of waiting for the same data again
+                    library: (_, { args, toReference }) => toReference({ __typename: "Library", id: args?.id }),
+                },
+            },
         },
     });
 

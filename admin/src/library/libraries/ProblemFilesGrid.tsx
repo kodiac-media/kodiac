@@ -1,11 +1,12 @@
 import { gql, useQuery } from "@apollo/client";
-import { type GridColDef, LocalErrorScopeApolloContext } from "@dextinity/admin";
+import { Button, type GridColDef, LocalErrorScopeApolloContext } from "@dextinity/admin";
 import { DataGrid } from "@mui/x-data-grid";
 import { MonospaceText } from "@src/common/MonospaceText";
 import { QueryError } from "@src/common/QueryError";
-import { useMemo } from "react";
-import { useIntl } from "react-intl";
+import { useMemo, useState } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 
+import { AssignFileDialog } from "../AssignFileDialog";
 import { MediaFileProblem } from "../enums/MediaFileProblem";
 import type { GQLProblemFilesGridItemFragment, GQLProblemFilesGridQuery, GQLProblemFilesGridQueryVariables } from "./ProblemFilesGrid.generated";
 
@@ -33,6 +34,8 @@ export function ProblemFilesGrid({ libraryId }: { libraryId: string }) {
         fetchPolicy: "cache-and-network",
     });
 
+    const [assignedFileId, setAssignedFileId] = useState<string>();
+
     const columns = useMemo<GridColDef<GQLProblemFilesGridItemFragment>[]>(
         () => [
             {
@@ -47,6 +50,19 @@ export function ProblemFilesGrid({ libraryId }: { libraryId: string }) {
                 renderCell: ({ row }) => row.problem && <MediaFileProblem value={row.problem} />,
                 flex: 1,
             },
+            {
+                field: "actions",
+                headerName: "",
+                sortable: false,
+                align: "right",
+                width: 130,
+                renderCell: ({ row }) =>
+                    row.problem === "notRecognized" && (
+                        <Button size="small" variant="outlined" onClick={() => setAssignedFileId(row.id)}>
+                            <FormattedMessage id="library.problemFiles.assign" defaultMessage="Assign" />
+                        </Button>
+                    ),
+            },
         ],
         [intl],
     );
@@ -56,23 +72,26 @@ export function ProblemFilesGrid({ libraryId }: { libraryId: string }) {
     }
 
     return (
-        <DataGrid
-            rows={data?.library.problemFiles ?? []}
-            columns={columns}
-            loading={loading}
-            getRowHeight={() => "auto"}
-            sx={{
-                "& .MuiDataGrid-cell": {
-                    display: "flex",
-                    alignItems: "center",
-                    minHeight: 52,
-                    paddingBlock: 2,
-                    whiteSpace: "normal",
-                    overflowWrap: "anywhere",
-                },
-            }}
-            disableColumnFilter
-            disableRowSelectionOnClick
-        />
+        <>
+            <DataGrid
+                rows={data?.library.problemFiles ?? []}
+                columns={columns}
+                loading={loading}
+                getRowHeight={() => "auto"}
+                sx={{
+                    "& .MuiDataGrid-cell": {
+                        display: "flex",
+                        alignItems: "center",
+                        minHeight: 52,
+                        paddingBlock: 2,
+                        whiteSpace: "normal",
+                        overflowWrap: "anywhere",
+                    },
+                }}
+                disableColumnFilter
+                disableRowSelectionOnClick
+            />
+            {assignedFileId && <AssignFileDialog fileId={assignedFileId} libraryId={libraryId} onClose={() => setAssignedFileId(undefined)} />}
+        </>
     );
 }

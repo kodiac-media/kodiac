@@ -610,6 +610,8 @@ type MappedFile {
 }
 
 type MediaFile {
+  """Title and episodes of the file. A suggestion if the file has no title."""
+  assignment: MediaFileAssignment
   audioStreams: [AudioStream!]!
 
   """In bits per second"""
@@ -618,6 +620,10 @@ type MediaFile {
   createdAt: DateTime!
   durationMs: Float
   id: ID!
+
+  """Scans keep the title and the episodes"""
+  isAssignedManually: Boolean!
+  libraryId: ID!
 
   """Relative to the media root"""
   path: String!
@@ -628,6 +634,21 @@ type MediaFile {
   size: Float!
   subtitleStreams: [SubtitleStream!]!
   videoStreams: [VideoStream!]!
+}
+
+type MediaFileAssignment {
+  episodes: [Int!]!
+  season: Int
+  title: Title!
+}
+
+input MediaFileAssignmentInput {
+  """At least one for series, empty for movies"""
+  episodes: [Int!]! = []
+
+  """Required for series"""
+  season: Int
+  titleId: ID!
 }
 
 enum MediaFileProblem {
@@ -705,6 +726,11 @@ input MovePageTreeNodesByPosInput {
 type Mutation {
   archiveDamFile(id: ID!): DamFile!
   archiveDamFiles(ids: [ID!]!): [DamFile!]!
+
+  """
+  Assigns the file to a title of its library. Scans keep this. A title without other files is deleted.
+  """
+  assignMediaFile(id: ID!, input: MediaFileAssignmentInput!): Boolean!
   copyFilesToScope(fileIds: [ID!]!, inboxFolderId: ID!): CopyFilesResponse!
   createDamFolder(input: CreateDamFolderInput!, scope: DamScopeInput! = {}): DamFolder!
   createDamMediaAlternative(alternative: ID!, for: ID!, input: DamMediaAlternativeInput!): DamMediaAlternative!
@@ -744,6 +770,9 @@ type Mutation {
 
   """Null if the movie or episode does not exist anymore"""
   reportPlaybackProgress(input: PlaybackProgressInput!): PlaybackState
+
+  """Starts a scan that assigns the file according to its path again"""
+  resetMediaFileAssignment(id: ID!): Boolean!
   restoreDamFile(id: ID!): DamFile!
   restoreDamFiles(ids: [ID!]!): [DamFile!]!
   saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
@@ -1154,6 +1183,7 @@ type Query {
   library(id: ID!): Library!
   link(id: ID!): Link
   mainMenu: [PageTreeNode!]!
+  mediaFile(id: ID!): MediaFile!
 
   """
   Names of the folders in a folder below the media root. Empty if the folder does not exist, `null` if the media service cannot be reached.
@@ -1552,6 +1582,11 @@ type Title {
   files: [MediaFile!]!
   genres: [Genre!]!
   id: ID!
+
+  """
+  All episodes of a series, also without a file, specials and those that have not aired yet
+  """
+  knownEpisodes: [Episode!]!
   library: Library!
 
   """Changed manually, therefore not overwritten by the metadata source"""

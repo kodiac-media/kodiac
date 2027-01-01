@@ -12,6 +12,7 @@ import { TitleFileSummary } from "./dto/title-file-summary.object";
 import { TitleImageUpdateInput } from "./dto/title-image.input";
 import { TitleImage } from "./dto/title-image.object";
 import { TitlesArgs } from "./dto/titles.args";
+import { Episode } from "./entities/episode.entity";
 import { Library } from "./entities/library.entity";
 import { Genre, Language, TitleImageType } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
@@ -168,6 +169,15 @@ export class TitleResolver {
         const seasons = await title.seasons.loadItems({ populate: ["episodes.files", "episodes.translations"] });
         return seasons.filter(({ number, episodes }) =>
             episodes.getItems().some((episode) => episode.files.length > 0 || (includeMissing && number > 0 && isMissing(episode))),
+        );
+    }
+
+    @ResolveField(() => [Episode], { description: "All episodes of a series, also without a file, specials and those that have not aired yet" })
+    async knownEpisodes(@Parent() title: Title): Promise<Episode[]> {
+        return this.entityManager.find(
+            Episode,
+            { season: { title } },
+            { populate: ["season", "translations"], orderBy: { season: { number: "asc" }, number: "asc" } },
         );
     }
 

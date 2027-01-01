@@ -1,18 +1,47 @@
 import { AffectedEntity, RequiredPermission } from "@dextinity/cms-api";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { BadRequestException } from "@nestjs/common";
-import { Args, ID, Int, Mutation, Parent, ResolveField, Resolver } from "@nestjs/graphql";
+import { Args, ID, Int, Mutation, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
 
+import { MediaFileAssignmentInput } from "./dto/media-file-assignment.input";
+import { MediaFileAssignment } from "./dto/media-file-assignment.object";
 import { VideoQuality } from "./dto/title-file-summary.object";
 import { MediaFile } from "./entities/media-file.entity";
 import { AudioStream, SubtitleStream } from "./entities/media-streams.object";
+import { MediaFileAssignmentService } from "./media-file-assignment.service";
 import { getDefaultAudioIndex, getDefaultSubtitleIndex, isTrackHidden, setDefaultTrack, setTrackHidden } from "./media-file-tracks";
 import { getVideoQuality } from "./video-quality";
 
 @Resolver(() => MediaFile)
 @RequiredPermission(["library"], { skipScopeCheck: true })
 export class MediaFileResolver {
-    constructor(private readonly entityManager: EntityManager) {}
+    constructor(
+        private readonly entityManager: EntityManager,
+        private readonly assignmentService: MediaFileAssignmentService,
+    ) {}
+
+    @Query(() => MediaFile)
+    @AffectedEntity(MediaFile)
+    async mediaFile(@Args("id", { type: () => ID }) id: string): Promise<MediaFile> {
+        return this.entityManager.findOneOrFail(MediaFile, id);
+    }
+
+    @Mutation(() => Boolean, { description: "Assigns the file to a title of its library. Scans keep this. A title without other files is deleted." })
+    @AffectedEntity(MediaFile)
+    async assignMediaFile(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("input", { type: () => MediaFileAssignmentInput }) input: MediaFileAssignmentInput,
+    ): Promise<boolean> {
+        await this.assignmentService.assign(id, input);
+        return true;
+    }
+
+    @Mutation(() => Boolean, { description: "Starts a scan that assigns the file according to its path again" })
+    @AffectedEntity(MediaFile)
+    async resetMediaFileAssignment(@Args("id", { type: () => ID }) id: string): Promise<boolean> {
+        await this.assignmentService.reset(id);
+        return true;
+    }
 
     @Mutation(() => MediaFile, { description: "Plays or shows the audio or subtitle track by default. The file itself stays the same." })
     @AffectedEntity(MediaFile)
@@ -47,6 +76,19 @@ export class MediaFileResolver {
         }
         await this.entityManager.flush();
         return file;
+    }
+
+    @ResolveField(() => ID)
+    libraryId(@Parent() { library }: MediaFile): string {
+        return library.id;
+    }
+
+    @ResolveField(() => MediaFileAssignment, {
+        nullable: true,
+        description: "Title and episodes of the file. A suggestion if the file has no title.",
+    })
+    async assignment(@Parent() file: MediaFile): Promise<MediaFileAssignment | null> {
+        return this.assignmentService.getAssignment(file);
     }
 
     @ResolveField(() => VideoQuality, { nullable: true })

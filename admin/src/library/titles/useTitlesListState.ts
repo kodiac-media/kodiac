@@ -25,7 +25,7 @@ const DEFAULT_PAGE_SIZE = 25;
 export function useTitlesListState(): [TitlesListState, (change: Partial<TitlesListState>) => void] {
     const history = useHistory();
     const params = new URLSearchParams(useLocation().search);
-    const [field, direction] = (params.get("sort") ?? "createdAt:desc").split(":");
+    const [field, direction] = (params.get("sort") ?? "sortName:asc").split(":");
 
     const state: TitlesListState = {
         search: params.get("search") ?? "",

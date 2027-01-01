@@ -103,6 +103,11 @@ interface LibraryOverviewProps {
 function LibraryOverview({ library, catalogScrollPosition }: LibraryOverviewProps) {
     const { id, name, type, scanStatus, scanError, problemCount } = library;
     const isSettingsTab = useLocation().pathname.endsWith(SETTINGS_PATH);
+    // The form stays mounted for unsaved changes, but doesn't have to load before it is needed
+    const [wasSettingsOpened, setWasSettingsOpened] = useState(isSettingsTab);
+    if (isSettingsTab && !wasSettingsOpened) {
+        setWasSettingsOpened(true);
+    }
     const { scan, loading } = useScanLibrary({ id, name });
     const isScanning = scanStatus === "running";
     // Mounts the save button again, because it would show an error when the user cancels
@@ -146,7 +151,7 @@ function LibraryOverview({ library, catalogScrollPosition }: LibraryOverviewProp
                         path={SETTINGS_PATH}
                         label={<FormattedMessage id="library.libraryPage.settings" defaultMessage="Settings" />}
                     >
-                        <LibraryForm id={id} onSaveCanceled={() => setCanceledSaves((count) => count + 1)} />
+                        {wasSettingsOpened && <LibraryForm id={id} onSaveCanceled={() => setCanceledSaves((count) => count + 1)} />}
                     </RouterTab>
                 </RouterTabs>
             </StackMainContent>
