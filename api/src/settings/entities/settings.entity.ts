@@ -23,7 +23,14 @@ export class Settings extends BaseEntity {
     @Property({ columnType: "boolean", default: true })
     storeImages: boolean = true;
 
-    // Last download from AniDB, which allows only one per day
+    @Property({ columnType: "boolean", default: true })
+    isAnimeListUsed: boolean = true;
+
+    // Last request to AniDB, also if it failed, because only one per day is allowed
+    @Property({ columnType: "timestamp with time zone", nullable: true })
+    animeListRequestedAt?: Date | null;
+
+    // Last successful update
     @Property({ columnType: "timestamp with time zone", nullable: true })
     animeListLoadedAt?: Date | null;
 

@@ -65,6 +65,10 @@ export class MediaFile extends BaseEntity {
     @Property({ type: "json", columnType: "jsonb" })
     detectedEpisodes: number[] = [];
 
+    // Name in the list of anime. Converts the detected season and episodes, because AniDB has an own entry for each season.
+    @Property({ columnType: "text", nullable: true })
+    animeKey?: string | null;
+
     @Property()
     @Field({ description: "Scans keep the title and the episodes" })
     isAssignedManually: boolean = false;

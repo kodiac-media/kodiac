@@ -16,7 +16,7 @@ import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
 import { randomUUID } from "crypto";
 
 import { Library } from "./library.entity";
-import { Genre, MetadataStatus, TitleField, TitleImageType, TitleType } from "./library.enums";
+import { Genre, MatchSource, MetadataStatus, TitleField, TitleImageType, TitleType } from "./library.enums";
 import { MediaFile } from "./media-file.entity";
 import { Season } from "./season.entity";
 import { TitleRating } from "./title-rating.entity";
@@ -32,15 +32,7 @@ export interface SeasonEpisodeCount {
 @Unique({ properties: ["library", "type", "detectedKey"] })
 export class Title extends BaseEntity {
     [OptionalProps]?:
-        | "genres"
-        | "isMatchedManually"
-        | "isMatchOutdated"
-        | "lockedFields"
-        | "lockedImages"
-        | "metadataStatus"
-        | "seasonEpisodeCounts"
-        | "createdAt"
-        | "updatedAt";
+        "genres" | "isMatchOutdated" | "lockedFields" | "lockedImages" | "metadataStatus" | "seasonEpisodeCounts" | "createdAt" | "updatedAt";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -111,9 +103,9 @@ export class Title extends BaseEntity {
     @Field(() => String, { nullable: true, description: "ID in the metadata source" })
     metadataId?: string | null;
 
-    // Keeps its entry in the metadata source when the library is recognized again
-    @Property({ columnType: "boolean" })
-    isMatchedManually: boolean = false;
+    @Enum({ items: () => MatchSource, nullable: true })
+    @Field(() => MatchSource, { nullable: true, description: "Missing without an entry in the metadata source" })
+    matchSource?: MatchSource | null;
 
     // The next refresh searches for the entry in the metadata source again
     @Property({ columnType: "boolean" })

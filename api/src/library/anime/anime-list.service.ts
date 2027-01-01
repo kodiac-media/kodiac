@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/postgresql";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
+import { Settings, SETTINGS_ID } from "@src/settings/entities/settings.entity";
 import { SettingsService } from "@src/settings/settings.service";
 import type { TaskRunContext } from "@src/tasks/task-log";
 import { randomUUID } from "crypto";
@@ -7,8 +8,9 @@ import { promisify } from "util";
 import { gunzip } from "zlib";
 
 import { AnimeName } from "../entities/anime-name.entity";
-import type { TitleType } from "../entities/library.enums";
-import { normalizeName } from "../metadata/pick-best-match";
+import { TitleType } from "../entities/library.enums";
+import { MetadataProvider } from "../metadata/metadata-provider";
+import { MAX_YEAR_DIFFERENCE, normalizeName } from "../metadata/pick-best-match";
 import { getAnimeKey, pickCertainNames, readAnimeNames } from "./anime-names";
 
 const NAMES_URL = "https://anidb.net/api/anime-titles.xml.gz";
@@ -18,41 +20,177 @@ const TIMEOUT_MS = 60_000;
 const MIN_AGE_MS = 23 * 60 * 60 * 1000;
 const NAMES_PER_INSERT = 2000;
 
-interface DetectedName {
+export interface DetectedName {
+    type: keyof typeof TitleType;
     title: string;
     year?: number | null;
     alternativeTitle?: string | null;
     alternativeYear?: number | null;
 }
 
-interface RecognizedAnime {
+export interface RecognizedAnime {
+    /** Key of the names in the list */
+    key: string;
     title: string;
     year?: number | null;
-    /** Empty if the anime is unknown */
-    names: AnimeName[];
+    /** Missing if several anime have this name, or if the year cannot be checked */
+    metadataId?: string;
 }
 
 /** Names of all anime in many languages, which are stored because AniDB has no search. */
 @Injectable()
 export class AnimeListService {
+    private readonly logger = new Logger(AnimeListService.name);
+    // A scan and the task can need the list at the same time
+    private isLoading = false;
+
     constructor(
         private readonly entityManager: EntityManager,
         private readonly settingsService: SettingsService,
+        private readonly metadataProvider: MetadataProvider,
     ) {}
+
+    /** Changes when scans have to recognize all anime again. `null` if they don't use the list. */
+    async getVersion(): Promise<Date | null> {
+        const { isAnimeListUsed, animeListLoadedAt } = await this.settingsService.get();
+        return (isAnimeListUsed && animeListLoadedAt) || null;
+    }
+
+    /** Returns `null` if the list can already be updated. */
+    async getNextUpdateAt(): Promise<Date | null> {
+        const { animeListRequestedAt } = await this.settingsService.get();
+        const nextUpdateAt = new Date((animeListRequestedAt?.getTime() ?? 0) + MIN_AGE_MS);
+        return nextUpdateAt.getTime() > Date.now() ? nextUpdateAt : null;
+    }
+
+    countNames(): Promise<number> {
+        return this.entityManager.fork().count(AnimeName);
+    }
 
     /** Throws if a list cannot be loaded. The previous names then stay. */
     async update({ log, signal }: Pick<TaskRunContext, "log" | "signal">): Promise<void> {
-        const { animeListLoadedAt } = await this.settingsService.get();
-        if (animeListLoadedAt && Date.now() - animeListLoadedAt.getTime() < MIN_AGE_MS) {
+        if (!(await this.settingsService.get()).isAnimeListUsed) {
+            log("animeListIsOff", {});
+            return;
+        }
+        if (this.isLoading) {
             log("animeListUpToDate", {});
             return;
         }
+        this.isLoading = true;
+        try {
+            if (await this.getNextUpdateAt()) {
+                log("animeListUpToDate", {});
+                return;
+            }
+            await this.load({ log, signal });
+        } finally {
+            this.isLoading = false;
+        }
+    }
 
-        // AniDB comes last, so that nothing is loaded from there again if the other list fails
-        const mappings = (await load(MAPPINGS_URL, signal)).toString();
-        const compressedNames = await load(NAMES_URL, signal);
-        // Also counts if the list cannot be read or saved, otherwise every scan would load it again
-        await this.settingsService.update({ animeListLoadedAt: new Date() });
+    /** Loads the list before the first scan, because its task may run much later. Without it, anime are only searched in the metadata source. */
+    async ensureLoaded({ log, signal }: Pick<TaskRunContext, "log" | "signal">): Promise<void> {
+        if (!(await this.settingsService.get()).isAnimeListUsed || (await this.countNames()) > 0) {
+            return;
+        }
+        try {
+            await this.update({ log, signal });
+        } catch (error) {
+            signal.throwIfAborted();
+            log("animeListFailed", { error: error instanceof Error ? error.message : String(error) });
+        }
+    }
+
+    /** Contains only anime that are in the list. `isComplete` is `false` if the year of an anime could not be checked. */
+    async recognizeAll<Detected extends DetectedName>(
+        files: Detected[],
+        signal: AbortSignal,
+    ): Promise<{ results: Map<Detected, RecognizedAnime>; isComplete: boolean }> {
+        const results = new Map<Detected, RecognizedAnime>();
+        const known = new Map<string, RecognizedAnime | null>();
+        let isComplete = true;
+        for (const detected of files) {
+            signal.throwIfAborted();
+            const { type, title, year, alternativeTitle, alternativeYear } = detected;
+            const key = JSON.stringify([type, title, year, alternativeTitle, alternativeYear]);
+            let anime = known.get(key);
+            if (anime === undefined) {
+                const result = await this.recognize(detected);
+                anime = result.anime;
+                isComplete &&= result.isCertain;
+                known.set(key, anime);
+            }
+            if (anime) {
+                results.set(detected, anime);
+            }
+        }
+        return { results, isComplete };
+    }
+
+    /** Returns the anime with this name, except for those from another year. Throws if the year cannot be checked. */
+    async find(name: string, year: number | null | undefined, type: TitleType): Promise<AnimeName[]> {
+        return this.filterByYear(await this.findByKey(getAnimeKey(name), type), year, type);
+    }
+
+    async findByKey(key: string, type: TitleType): Promise<AnimeName[]> {
+        if (!key || !(await this.settingsService.get()).isAnimeListUsed) {
+            return [];
+        }
+        return this.entityManager.fork().find(AnimeName, { key, type }, { orderBy: { anidbId: "asc" } });
+    }
+
+    /** Uses the name of the folder, or the one of the files if it is more precise or only that one is known. */
+    private async recognize(detected: DetectedName): Promise<{ anime: RecognizedAnime | null; isCertain: boolean }> {
+        const type = TitleType[detected.type];
+        const byFolder = { title: detected.title, year: detected.year, names: await this.findByKey(getAnimeKey(detected.title), type) };
+        const byFile = detected.alternativeTitle
+            ? {
+                  title: detected.alternativeTitle,
+                  year: detected.alternativeYear,
+                  names: await this.findByKey(getAnimeKey(detected.alternativeTitle), type),
+              }
+            : byFolder;
+        // For example `Digimon/Digimon.Frontier.S01E01.mkv`
+        const isMorePrecise = normalizeName(byFile.title).startsWith(`${normalizeName(byFolder.title)} `);
+        const { title, year, names } = byFile.names.length > 0 && (isMorePrecise || byFolder.names.length === 0) ? byFile : byFolder;
+        if (names.length === 0) {
+            return { anime: null, isCertain: true };
+        }
+
+        const anime = { key: getAnimeKey(title), title, year };
+        try {
+            const ids = new Set((await this.filterByYear(names, year ?? detected.year, type)).map(({ metadataId }) => metadataId));
+            return { anime: ids.size > 0 ? { ...anime, metadataId: ids.size === 1 ? [...ids][0] : undefined } : null, isCertain: true };
+        } catch (error) {
+            this.logger.warn(`Cannot check the year of the anime ${title}`, error);
+            return { anime: { ...anime, metadataId: undefined }, isCertain: false };
+        }
+    }
+
+    /** AniDB does not publish the years. Without this check, a remake would become the old series with the same name. */
+    private async filterByYear(names: AnimeName[], year: number | null | undefined, type: TitleType): Promise<AnimeName[]> {
+        if (!year) {
+            return pickCertainNames(names);
+        }
+        const differences = new Map<string, number>();
+        for (const metadataId of new Set(names.map((name) => name.metadataId))) {
+            const release = await this.metadataProvider.getReleaseYears(type, metadataId);
+            // Folders contain the year of the series or the one of the season
+            const seasons = names.filter((name) => name.metadataId === metadataId).map(({ season }) => season);
+            const years = [release?.year, ...(release?.seasons ?? []).filter(({ season }) => seasons.includes(season)).map(({ year }) => year)];
+            differences.set(metadataId, Math.min(...years.map((releaseYear) => (releaseYear ? Math.abs(releaseYear - year) : Infinity))));
+        }
+        const smallest = Math.min(...differences.values());
+        return smallest <= MAX_YEAR_DIFFERENCE ? pickCertainNames(names.filter(({ metadataId }) => differences.get(metadataId) === smallest)) : [];
+    }
+
+    private async load({ log, signal }: Pick<TaskRunContext, "log" | "signal">): Promise<void> {
+        // AniDB comes last, so that nothing is requested there if the other list fails
+        const mappings = (await download(MAPPINGS_URL, signal)).toString();
+        // Before the request, because AniDB also counts the ones that fail
+        await this.settingsService.update({ animeListRequestedAt: new Date() });
+        const compressedNames = await download(NAMES_URL, signal);
         const names = readAnimeNames((await promisify(gunzip)(compressedNames)).toString(), mappings);
         if (names.length === 0) {
             throw new Error("The list of anime contains no names");
@@ -65,43 +203,13 @@ export class AnimeListService {
                 const data = names.slice(start, start + NAMES_PER_INSERT).map((name) => ({ id: randomUUID(), ...name }));
                 await em.insertMany(AnimeName, data);
             }
+            await em.upsert(Settings, { id: SETTINGS_ID, animeListLoadedAt: new Date() });
         });
         log("animeListUpdated", { names: names.length });
     }
-
-    /** Loads the list before the first scan, because its task may run much later. Without it, anime are only searched in the metadata source. */
-    async ensureLoaded({ log, signal }: Pick<TaskRunContext, "log" | "signal">): Promise<void> {
-        if ((await this.entityManager.fork().count(AnimeName)) > 0) {
-            return;
-        }
-        try {
-            await this.update({ log, signal });
-        } catch (error) {
-            signal.throwIfAborted();
-            log("animeListFailed", { error: error instanceof Error ? error.message : String(error) });
-        }
-    }
-
-    /** Returns the anime with the name of the folder, or with the one of the files if it is more precise or only that one is known. */
-    async recognize(detected: DetectedName, type: TitleType): Promise<RecognizedAnime> {
-        const { title, year, alternativeTitle, alternativeYear } = detected;
-        const byFolder = { title, year, names: await this.find(title, type) };
-        if (!alternativeTitle) {
-            return byFolder;
-        }
-        const byFile = { title: alternativeTitle, year: alternativeYear, names: await this.find(alternativeTitle, type) };
-        // For example `Digimon/Digimon.Frontier.S01E01.mkv`
-        const isMorePrecise = normalizeName(alternativeTitle).startsWith(`${normalizeName(title)} `);
-        return byFile.names.length > 0 && (isMorePrecise || byFolder.names.length === 0) ? byFile : byFolder;
-    }
-
-    async find(name: string, type: TitleType): Promise<AnimeName[]> {
-        const key = getAnimeKey(name);
-        return key ? pickCertainNames(await this.entityManager.fork().find(AnimeName, { key, type }, { orderBy: { anidbId: "asc" } })) : [];
-    }
 }
 
-async function load(url: string, signal: AbortSignal): Promise<Buffer> {
+async function download(url: string, signal: AbortSignal): Promise<Buffer> {
     const response = await fetch(url, {
         headers: { "user-agent": "Kodiac" },
         signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),

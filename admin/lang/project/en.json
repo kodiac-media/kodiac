@@ -517,6 +517,7 @@
     "tasks.taskLog.metadataFailed": "Metadata could not be loaded: {title} ({error})",
     "tasks.taskLog.metadataLoaded": "Metadata loaded: {title}",
     "tasks.taskLog.metadataNotFound": "No metadata found: {title}",
+    "tasks.taskLog.animeListIsOff": "Anime list not loaded, because recognition with AniDB is turned off in the settings",
     "tasks.taskLog.ratingsFailed": "Ratings could not be loaded from {provider}: {error}",
     "tasks.taskLog.ratingsKeyMissing": "No API key for MDBList is saved in the settings, so only the ratings of TMDB are shown",
     "tasks.taskLog.ratingsKeyRejected": "{provider} rejected the API key",

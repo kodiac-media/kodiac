@@ -59,6 +59,10 @@ const codeMessages: Record<GQLTaskLogCode, MessageDescriptor> = defineMessages({
         id: "tasks.taskLog.animeListFailed",
         defaultMessage: "Anime list could not be loaded, so anime are only searched on TMDB: {error}",
     },
+    animeListIsOff: {
+        id: "tasks.taskLog.animeListIsOff",
+        defaultMessage: "Anime list not loaded, because recognition with AniDB is turned off in the settings",
+    },
     stopped: {
         id: "tasks.taskLog.stopped",
         defaultMessage: "Stopped by hand. Everything up to this point is kept, the next run does the rest.",

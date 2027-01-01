@@ -504,6 +504,27 @@ input ManyToOneFilter {
   notEqual: ID
 }
 
+"""How the entry in the metadata source was found"""
+enum MatchSource {
+  """AniDB knows the name"""
+  anidb
+
+  """Chosen by an admin. Scans keep it."""
+  manual
+
+  """The path of the files contains the ID"""
+  path
+
+  """Search in the metadata source"""
+  search
+}
+
+input MatchSourceEnumFilter {
+  equal: MatchSource
+  isAnyOf: [MatchSource!]
+  notEqual: MatchSource
+}
+
 type MediaFile {
   """Title and episodes of the file. A suggestion if the file has no title."""
   assignment: MediaFileAssignment
@@ -1461,6 +1482,7 @@ enum TaskFrequency {
 
 enum TaskLogCode {
   animeListFailed
+  animeListIsOff
   animeListUpToDate
   animeListUpdated
   fileAdded
@@ -1604,6 +1626,9 @@ type Title {
   """From the source that an admin chose, falls back to TMDB"""
   mainRating: TitleRating
 
+  """Missing without an entry in the metadata source"""
+  matchSource: MatchSource
+
   """ID in the metadata source"""
   metadataId: String
 
@@ -1697,6 +1722,7 @@ input TitleFilter {
   createdAt: DateTimeFilter
   id: IdFilter
   library: ManyToOneFilter
+  matchSource: MatchSourceEnumFilter
   metadataStatus: MetadataStatusEnumFilter
   or: [TitleFilter!]
   type: TitleTypeEnumFilter

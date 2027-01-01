@@ -3,6 +3,7 @@ import { Field, InputType } from "@nestjs/graphql";
 import { Type } from "class-transformer";
 import { IsOptional, ValidateNested } from "class-validator";
 
+import { MatchSourceEnumFilter } from "./match-source.enum-filter";
 import { MetadataStatusEnumFilter } from "./metadata-status.enum-filter";
 import { TitleTypeEnumFilter } from "./title-type.enum-filter";
 
@@ -37,6 +38,12 @@ export class TitleFilter {
     @IsOptional()
     @Type(() => MetadataStatusEnumFilter)
     metadataStatus?: MetadataStatusEnumFilter;
+
+    @Field(() => MatchSourceEnumFilter, { nullable: true })
+    @ValidateNested()
+    @IsOptional()
+    @Type(() => MatchSourceEnumFilter)
+    matchSource?: MatchSourceEnumFilter;
 
     @Field(() => DateTimeFilter, { nullable: true })
     @ValidateNested()

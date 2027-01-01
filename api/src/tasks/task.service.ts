@@ -50,7 +50,7 @@ export class TaskService implements OnApplicationShutdown {
                 defaultFrequency: TaskFrequency.daily,
                 run: (context) => titleImageStorageService.removeUnused(context),
             },
-            [TaskName.updateAnimeList]: { defaultFrequency: TaskFrequency.weekly, run: (context) => animeListService.update(context) },
+            [TaskName.updateAnimeList]: { defaultFrequency: TaskFrequency.daily, run: (context) => animeListService.update(context) },
         };
     }
 

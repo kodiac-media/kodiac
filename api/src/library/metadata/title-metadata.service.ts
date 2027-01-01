@@ -3,9 +3,20 @@ import { Injectable, Logger } from "@nestjs/common";
 import type { WriteTaskLog } from "@src/tasks/task-log";
 
 import { AnimeListService } from "../anime/anime-list.service";
+import { findAnimePlace, placeAnimeEpisodes } from "../anime/anime-names";
 import { Episode } from "../entities/episode.entity";
 import { EpisodeTranslation } from "../entities/episode-translation.entity";
-import { Language, languages, LibraryType, MetadataStatus, RatingSource, TitleField, TitleImageType, TitleType } from "../entities/library.enums";
+import {
+    Language,
+    languages,
+    LibraryType,
+    MatchSource,
+    MetadataStatus,
+    RatingSource,
+    TitleField,
+    TitleImageType,
+    TitleType,
+} from "../entities/library.enums";
 import type { MediaFile } from "../entities/media-file.entity";
 import { Season } from "../entities/season.entity";
 import { Title } from "../entities/title.entity";
@@ -19,6 +30,14 @@ import { pickBestMatch } from "./pick-best-match";
 import { placeCombinedFiles } from "./place-combined-files";
 import { type EpisodePlace, placeEpisode } from "./place-episodes";
 import { type NumberedSeason, type SplitSeason, splitSeasons } from "./split-seasons";
+
+/** Season and episodes of the files with the numbers of the metadata source */
+type FileNumbers = Map<MediaFile, { season?: number | null; episodes: number[] }>;
+
+interface Match {
+    metadataId: string;
+    source: MatchSource;
+}
 
 @Injectable()
 export class TitleMetadataService {
@@ -49,9 +68,10 @@ export class TitleMetadataService {
             }
         }
         const isMatched = hasLoaded && title.metadataStatus === MetadataStatus.matched;
-        const hasLoadedSeasons = isMatched && (await this.logErrors(title, () => this.loadSeasons(em, title), log));
+        const numbers = await this.getNumbers(title);
+        const hasLoadedSeasons = isMatched && (await this.logErrors(title, () => this.loadSeasons(em, title, numbers), log));
         // The length and the date of the episodes decide which files contain several ones
-        this.placeFiles(em, title);
+        this.placeFiles(em, title, numbers);
         await em.flush();
         if (previousImdbId && previousImdbId !== title.imdbId) {
             await em.nativeDelete(TitleRating, { title, source: { $ne: RatingSource.tmdb } });
@@ -80,7 +100,7 @@ export class TitleMetadataService {
             { id: title.id },
             {
                 metadataId,
-                isMatchedManually: true,
+                matchSource: MatchSource.manual,
                 isMatchOutdated: false,
                 metadataStatus: MetadataStatus.pending,
                 metadataLoadedAt: null,
@@ -99,9 +119,10 @@ export class TitleMetadataService {
         await this.refresh(title.id, { loadMetadata: true });
     }
 
-    /** Assigns another entry after a scan has found it in the path. The next refresh loads its metadata. */
-    async changeEntry(em: EntityManager, title: Title, metadataId: string): Promise<void> {
+    /** Assigns another entry after a scan has found it with the path. The next refresh loads its metadata. */
+    async changeEntry(em: EntityManager, title: Title, { metadataId, source }: Match): Promise<void> {
         title.isMatchOutdated = false;
+        title.matchSource = source;
         if (title.metadataId === metadataId) {
             return;
         }
@@ -194,13 +215,14 @@ export class TitleMetadataService {
     }
 
     private async loadTitle(em: EntityManager, title: Title): Promise<void> {
-        const metadataId = await this.getMetadataId(title);
+        const { metadataId, source } = await this.getMatch(title);
         const metadata = metadataId ? await this.getMetadata(title.type, metadataId) : null;
         // Not earlier, so that the next scan searches again after an error
         title.isMatchOutdated = false;
         if (!metadataId || !metadata) {
             title.metadataStatus = MetadataStatus.notFound;
             title.metadataId = null;
+            title.matchSource = null;
             title.metadataLoadedAt = new Date();
             applyImdbId(title, null);
             applyRating(em, title, null);
@@ -227,11 +249,7 @@ export class TitleMetadataService {
         if (!title.lockedFields.includes(TitleField.year)) {
             title.year = year ?? title.detectedYear;
         }
-        em.assign(title, {
-            ...values,
-            metadataId,
-            metadataStatus: MetadataStatus.matched,
-        });
+        em.assign(title, { ...values, metadataId, matchSource: source, metadataStatus: MetadataStatus.matched });
         for (const language of languages) {
             const translation = getOrCreateTranslation(em, title, language);
             applyTranslation(translation, translations[language]);
@@ -265,16 +283,17 @@ export class TitleMetadataService {
     }
 
     /** Keeps the previous entry if a new search finds nothing. */
-    private async getMetadataId(title: Title): Promise<string | null | undefined> {
-        return title.metadataId && !title.isMatchOutdated ? title.metadataId : ((await this.findMatch(title)) ?? title.metadataId);
+    private async getMatch(title: Title): Promise<{ metadataId?: string | null; source?: MatchSource | null }> {
+        const current = { metadataId: title.metadataId, source: title.matchSource };
+        return title.metadataId && !title.isMatchOutdated ? current : ((await this.findMatch(title)) ?? current);
     }
 
-    private async findMatch(title: Title): Promise<string | undefined> {
+    private async findMatch(title: Title): Promise<Match | undefined> {
         const { type, detectedName: name, detectedYear: year } = title;
-        const anime = (await title.library.loadOrFail()).type === LibraryType.anime ? await this.animeListService.find(name, type) : [];
+        const anime = (await title.library.loadOrFail()).type === LibraryType.anime ? await this.animeListService.find(name, year, type) : [];
         const animeIds = new Set(anime.map(({ metadataId }) => metadataId));
         if (animeIds.size === 1) {
-            return anime[0].metadataId;
+            return { metadataId: anime[0].metadataId, source: MatchSource.anidb };
         }
 
         // The year in the file name can differ by one, for example because of a later release in another country
@@ -288,20 +307,41 @@ export class TitleMetadataService {
                 candidates.filter(({ id }) => animeIds.has(id)).map((candidate) => ({ ...candidate, name })),
                 { name, year },
             );
-            const bestMatch = match ?? pickBestMatch(candidates, { name, year });
-            if (bestMatch) {
-                return bestMatch.id;
+            if (match) {
+                return { metadataId: match.id, source: MatchSource.anidb };
+            }
+            const otherMatch = pickBestMatch(candidates, { name, year });
+            if (otherMatch) {
+                return { metadataId: otherMatch.id, source: MatchSource.search };
             }
         }
         return undefined;
     }
 
-    private placeFiles(em: EntityManager, title: Title): void {
+    /** Anime only get other numbers in the entry that AniDB assigns them to, so that an entry chosen by hand or by the path is never wrong. */
+    private async getNumbers({ type, metadataId, files }: Title): Promise<FileNumbers> {
+        const places = new Map<string, ReturnType<typeof findAnimePlace>>();
+        const numbers: FileNumbers = new Map();
+        for (const file of files) {
+            const { animeKey, detectedSeason: season, detectedEpisodes: episodes, isAssignedManually } = file;
+            if (!animeKey || isAssignedManually) {
+                numbers.set(file, { season, episodes });
+                continue;
+            }
+            if (!places.has(animeKey)) {
+                places.set(animeKey, findAnimePlace(await this.animeListService.findByKey(animeKey, type), metadataId));
+            }
+            numbers.set(file, placeAnimeEpisodes({ season, episodes }, places.get(animeKey)));
+        }
+        return numbers;
+    }
+
+    private placeFiles(em: EntityManager, title: Title, numbers: FileNumbers): void {
         if (title.type !== TitleType.series) {
             return;
         }
 
-        const placesByFile = findPlaces(title);
+        const placesByFile = findPlaces(title, numbers);
         for (const file of title.files) {
             const places = placesByFile.get(file) ?? [];
             file.episodes.set(places.map((place) => getOrCreateEpisode(em, title, place)));
@@ -319,7 +359,7 @@ export class TitleMetadataService {
         }
     }
 
-    private async loadSeasons(em: EntityManager, title: Title): Promise<void> {
+    private async loadSeasons(em: EntityManager, title: Title, numbers: FileNumbers): Promise<void> {
         const { metadataId } = title;
         if (title.type !== TitleType.series || !metadataId) {
             return;
@@ -332,11 +372,9 @@ export class TitleMetadataService {
                 loaded.push({ ...metadata, number });
             }
         }
-        const files = title.files
-            .getItems()
-            .flatMap(({ detectedSeason, detectedEpisodes }) =>
-                detectedSeason == null ? [] : detectedEpisodes.map((episode) => ({ season: detectedSeason, episode })),
-            );
+        const files = [...numbers.values()].flatMap(({ season, episodes }) =>
+            season == null ? [] : episodes.map((episode) => ({ season, episode })),
+        );
         const seasons = splitSeasons(loaded, files);
 
         title.seasonEpisodeCounts = seasons.map(({ number, episodes }) => ({ season: number, episodes: episodes.length }));
@@ -372,14 +410,12 @@ export function getOrCreateEpisodeTranslation(em: EntityManager, episode: Episod
     return translation;
 }
 
-function findPlaces(title: Title): Map<MediaFile, EpisodePlace[]> {
+function findPlaces(title: Title, numbers: FileNumbers): Map<MediaFile, EpisodePlace[]> {
     const places = new Map(
-        title.files
-            .getItems()
-            .map((file) => [
-                file,
-                file.detectedEpisodes.map((episode) => placeEpisode({ season: file.detectedSeason, episode }, title.seasonEpisodeCounts)),
-            ]),
+        [...numbers].map(([file, { season, episodes }]) => [
+            file,
+            episodes.map((episode) => placeEpisode({ season, episode }, title.seasonEpisodeCounts)),
+        ]),
     );
     const numbered = [...places].flatMap(([file, filePlaces]) => {
         const place = filePlaces.at(0);

@@ -99,22 +99,26 @@ export function pickCertainNames<Name extends Pick<AnimeName, "isOfficial">>(nam
     return official.length > 0 ? official : names;
 }
 
+/** Returns the place of the anime in an entry of the metadata source, or nothing if the anime is not part of it or if the name stands for several seasons. */
+export function findAnimePlace<Name extends AnimePlace & Pick<AnimeName, "isOfficial">>(
+    names: Name[],
+    metadataId: string | null | undefined,
+): Name | undefined {
+    const [first, ...others] = pickCertainNames(names.filter((name) => name.metadataId === metadataId));
+    return others.every(({ season, episodeOffset }) => season === first.season && episodeOffset === first.episodeOffset) ? first : undefined;
+}
+
 /**
  * Converts the numbers of an anime that is a later season in the metadata source, for example `Kimetsu no Yaiba: Yuukaku Hen - 05`.
  * Files with another season than the first one already have the numbers of the whole series.
  */
-export function placeAnimeEpisodes<Detected extends DetectedEpisodes>(detected: Detected, names: AnimePlace[]): Detected {
-    const [first] = names;
-    const isSamePlace = names.every(
-        ({ metadataId, season, episodeOffset }) =>
-            metadataId === first.metadataId && season === first.season && episodeOffset === first.episodeOffset,
-    );
-    if (!first || !isSamePlace || first.season == null || (detected.season ?? 1) !== 1) {
+export function placeAnimeEpisodes<Detected extends DetectedEpisodes>(detected: Detected, place: AnimePlace | undefined): Detected {
+    if (place?.season == null || (detected.season ?? 1) !== 1) {
         return detected;
     }
     // Numbers without a season can continue across all seasons
-    if (first.season === 1 && first.episodeOffset === 0) {
+    if (place.season === 1 && place.episodeOffset === 0) {
         return detected;
     }
-    return { ...detected, season: first.season, episodes: detected.episodes.map((episode) => episode + first.episodeOffset) };
+    return { ...detected, season: place.season, episodes: detected.episodes.map((episode) => episode + place.episodeOffset) };
 }

@@ -31,6 +31,7 @@ export enum TaskLogCode {
     animeListUpdated = "animeListUpdated",
     animeListUpToDate = "animeListUpToDate",
     animeListFailed = "animeListFailed",
+    animeListIsOff = "animeListIsOff",
     stopped = "stopped",
     unexpectedError = "unexpectedError",
 }
@@ -61,6 +62,7 @@ interface TaskLogValues {
     animeListUpdated: { names: number };
     animeListUpToDate: Record<string, never>;
     animeListFailed: { error: string };
+    animeListIsOff: Record<string, never>;
     stopped: Record<string, never>;
     unexpectedError: { error: string };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { TitleType } from "../entities/library.enums";
-import { getAnimeKey, pickCertainNames, placeAnimeEpisodes, readAnimeNames } from "./anime-names";
+import { findAnimePlace, getAnimeKey, pickCertainNames, placeAnimeEpisodes, readAnimeNames } from "./anime-names";
 
 const names = `<?xml version="1.0" encoding="UTF-8"?>
 <animetitles>
@@ -85,31 +85,45 @@ describe("pickCertainNames", () => {
     });
 });
 
+describe("findAnimePlace", () => {
+    const names = [
+        { ...place, season: 3, isOfficial: true },
+        { ...place, metadataId: "5", season: 2, isOfficial: true },
+    ];
+
+    it("returns the place in the entry that the title is assigned to", () => {
+        expect(findAnimePlace(names, "85937")).toBe(names[0]);
+        expect(findAnimePlace(names, "5")).toBe(names[1]);
+    });
+
+    it("returns nothing for a title that is assigned to another entry", () => {
+        expect(findAnimePlace(names, "999")).toBeUndefined();
+        expect(findAnimePlace(names, null)).toBeUndefined();
+    });
+
+    it("returns nothing if the name stands for several seasons", () => {
+        expect(findAnimePlace([names[0], { ...names[0], season: 2 }], "85937")).toBeUndefined();
+    });
+
+    it("prefers official names of this entry", () => {
+        expect(findAnimePlace([{ ...names[0], season: 2, isOfficial: false }, names[0]], "85937")).toBe(names[0]);
+    });
+});
+
 describe("placeAnimeEpisodes", () => {
     it("converts the numbers of a later season", () => {
-        const names = [{ ...place, season: 3, episodeOffset: 7 }];
+        const laterSeason = { ...place, season: 3, episodeOffset: 7 };
 
-        expect(placeAnimeEpisodes({ season: null, episodes: [5] }, names)).toEqual({ season: 3, episodes: [12] });
-        expect(placeAnimeEpisodes({ season: 1, episodes: [1, 2] }, names)).toEqual({ season: 3, episodes: [8, 9] });
+        expect(placeAnimeEpisodes({ season: null, episodes: [5] }, laterSeason)).toEqual({ season: 3, episodes: [12] });
+        expect(placeAnimeEpisodes({ season: 1, episodes: [1, 2] }, laterSeason)).toEqual({ season: 3, episodes: [8, 9] });
     });
 
     it("keeps the numbers of the first season, of another season and of an unknown one", () => {
         const withoutSeason = { season: null, episodes: [30] };
 
-        expect(placeAnimeEpisodes(withoutSeason, [{ ...place, season: 1 }])).toEqual(withoutSeason);
-        expect(placeAnimeEpisodes(withoutSeason, [{ ...place, season: null }])).toEqual(withoutSeason);
-        expect(placeAnimeEpisodes({ season: 2, episodes: [5] }, [{ ...place, season: 3 }])).toEqual({ season: 2, episodes: [5] });
-        expect(placeAnimeEpisodes(withoutSeason, [])).toEqual(withoutSeason);
-    });
-
-    it("keeps the numbers if the name stands for several seasons", () => {
-        const detected = { season: null, episodes: [5] };
-
-        expect(
-            placeAnimeEpisodes(detected, [
-                { ...place, season: 2 },
-                { ...place, season: 3 },
-            ]),
-        ).toEqual(detected);
+        expect(placeAnimeEpisodes(withoutSeason, { ...place, season: 1 })).toEqual(withoutSeason);
+        expect(placeAnimeEpisodes(withoutSeason, { ...place, season: null })).toEqual(withoutSeason);
+        expect(placeAnimeEpisodes({ season: 2, episodes: [5] }, { ...place, season: 3 })).toEqual({ season: 2, episodes: [5] });
+        expect(placeAnimeEpisodes(withoutSeason, undefined)).toEqual(withoutSeason);
     });
 });
