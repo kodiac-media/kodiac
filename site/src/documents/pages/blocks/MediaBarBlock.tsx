@@ -1,5 +1,5 @@
 "use client";
-import { PreviewSkeleton, type PropsWithData, withPreview } from "@dextinity/site-nextjs";
+import { PreviewSkeleton, type PropsWithData, usePreview, withPreview } from "@dextinity/site-nextjs";
 import type { MediaBarBlockData } from "@src/blocks.generated";
 import { PageLayout } from "@src/layout/PageLayout";
 import { useItemsToWatch } from "@src/playback/useItemsToWatch";
@@ -44,6 +44,8 @@ const MediaBar = ({ titles, settings }: MediaBarProps) => {
     const [{ index: selectedIndex, previousIndex }, setSelection] = useState<{ index: number; previousIndex?: number }>({ index: 0 });
     const [isPaused, setIsPaused] = useState(false);
     const isPageHidden = useIsPageHidden();
+    // As in `AnimateBoxInOnLoad`
+    const hasEntrance = usePreview().previewType !== "BlockPreview";
     const items = useItemsToWatch(titles.map(({ id }) => id));
     const touchStart = useRef<{ x: number; y: number }>(undefined);
 
@@ -91,6 +93,7 @@ const MediaBar = ({ titles, settings }: MediaBarProps) => {
                             key={backdropTitle.id}
                             title={backdropTitle}
                             isInitial={backdropIndex === 0}
+                            hasEntrance={hasEntrance && backdropIndex === 0}
                             isSelected={backdropIndex === index}
                             isPrevious={backdropIndex === previousIndex}
                         />
@@ -109,6 +112,7 @@ const MediaBar = ({ titles, settings }: MediaBarProps) => {
                             item={items?.get(title.id)}
                             settings={settings}
                             isInitial={previousIndex === undefined}
+                            hasEntrance={hasEntrance && previousIndex === undefined}
                         />
                     </div>
                     {titles.length > 1 && (
@@ -120,6 +124,7 @@ const MediaBar = ({ titles, settings }: MediaBarProps) => {
                             changesAutomatically={changesAutomatically}
                             isPaused={isPaused}
                             onPausedChange={setIsPaused}
+                            hasEntrance={hasEntrance}
                         />
                     )}
                 </div>

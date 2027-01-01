@@ -19,6 +19,26 @@
     }
 }
 
+/* Moves like `AnimateBoxInOnLoad`, also one line after the other */
+.hasEntrance > * {
+    @media screen and (prefers-reduced-motion: no-preference) {
+        animation: fly-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+
+        @for $index from 1 through 6 {
+            &:nth-child(#{$index}) {
+                animation-delay: #{100 + ($index - 1) * 90}ms;
+            }
+        }
+    }
+}
+
+@keyframes fly-in {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+}
+
 @keyframes fade-in {
     from {
         opacity: 0;

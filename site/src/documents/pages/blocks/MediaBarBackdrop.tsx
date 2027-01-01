@@ -10,13 +10,15 @@ interface MediaBarBackdropProps {
     title: GQLMediaBarTitleFragment;
     /** Part of the page from the server */
     isInitial: boolean;
+    /** Appears with an animation when the page opens */
+    hasEntrance: boolean;
     isSelected: boolean;
     /** Stays visible until the selected one is loaded */
     isPrevious: boolean;
 }
 
 /** The image behind a title. Without a backdrop, it is the poster, which is blurred to fill the whole width. */
-export const MediaBarBackdrop = ({ title, isInitial, isSelected, isPrevious }: MediaBarBackdropProps) => {
+export const MediaBarBackdrop = ({ title, isInitial, hasEntrance, isSelected, isPrevious }: MediaBarBackdropProps) => {
     const { backdrop828, backdrop1200, backdrop1920, backdrop2560, poster64, poster256, poster384, poster640 } = title;
     const hasBackdrop = backdrop828 && backdrop1200 && backdrop1920 && backdrop2560;
     const hasPoster = poster64 && poster256 && poster384 && poster640;
@@ -31,7 +33,15 @@ export const MediaBarBackdrop = ({ title, isInitial, isSelected, isPrevious }: M
     } as const;
 
     return (
-        <div className={clsx(styles.root, isSelected && isLoaded && styles.isSelected, isPrevious && isLoaded && styles.isPrevious)} aria-hidden>
+        <div
+            className={clsx(
+                styles.root,
+                hasEntrance && styles.hasEntrance,
+                isSelected && isLoaded && styles.isSelected,
+                isPrevious && isLoaded && styles.isPrevious,
+            )}
+            aria-hidden
+        >
             {hasBackdrop ? (
                 <img
                     {...imageProps}

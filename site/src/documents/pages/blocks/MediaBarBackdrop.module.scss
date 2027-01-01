@@ -100,6 +100,29 @@
     }
 }
 
+/* Only `backwards`, so that the styles for the change of titles apply afterwards */
+.hasEntrance {
+    @media screen and (prefers-reduced-motion: no-preference) {
+        animation: appear 1s ease-out backwards;
+
+        .backdrop {
+            animation: zoom-out 1.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        }
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes zoom-out {
+    from {
+        transform: scale(1.08);
+    }
+}
+
 .blurredPoster {
     position: absolute;
     inset: -60px;

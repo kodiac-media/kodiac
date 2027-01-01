@@ -22,6 +22,20 @@
     }
 }
 
+/* After the lines of the title */
+.hasEntrance {
+    @media screen and (prefers-reduced-motion: no-preference) {
+        animation: fly-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 550ms backwards;
+    }
+}
+
+@keyframes fly-in {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+}
+
 /* Only the icon, so that the image stays visible */
 .button {
     display: grid;

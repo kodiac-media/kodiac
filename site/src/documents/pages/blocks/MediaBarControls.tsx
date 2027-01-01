@@ -19,6 +19,8 @@ interface MediaBarControlsProps {
     changesAutomatically: boolean;
     isPaused: boolean;
     onPausedChange: (isPaused: boolean) => void;
+    /** Appear with an animation when the page opens */
+    hasEntrance: boolean;
 }
 
 export const MediaBarControls = ({
@@ -29,6 +31,7 @@ export const MediaBarControls = ({
     changesAutomatically,
     isPaused,
     onPausedChange,
+    hasEntrance,
 }: MediaBarControlsProps) => {
     const intl = useIntl();
     const canSelectDirectly = showThumbnails || titles.length <= MAX_BARS;
@@ -59,7 +62,7 @@ export const MediaBarControls = ({
     });
 
     return (
-        <div className={styles.root}>
+        <div className={clsx(styles.root, hasEntrance && styles.hasEntrance)}>
             <button
                 type="button"
                 className={clsx(styles.button, canSelectDirectly && styles.isHiddenOnPhone)}
