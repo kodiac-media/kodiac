@@ -1,3 +1,4 @@
+import { SelectField } from "@dextinity/admin";
 import {
     BlockCategory,
     BlocksFinalForm,
@@ -6,10 +7,19 @@ import {
     createCompositeBlockSwitchField,
 } from "@dextinity/cms-admin";
 import type { MediaBarBlockData } from "@src/blocks.generated";
+import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum";
 import { SliderField } from "@src/common/SliderField";
 import { defineMessage, FormattedMessage } from "react-intl";
 
 import { TitleSelectionBlock } from "./TitleSelectionBlock";
+
+type TextPosition = NonNullable<MediaBarBlockData["textPosition"]>;
+
+const { options: textPositionOptions } = createTranslatableEnum<TextPosition>({
+    top: defineMessage({ id: "mediaBarBlock.textPosition.top", defaultMessage: "Top" }),
+    middle: defineMessage({ id: "mediaBarBlock.textPosition.middle", defaultMessage: "Middle" }),
+    bottom: defineMessage({ id: "mediaBarBlock.textPosition.bottom", defaultMessage: "Bottom" }),
+});
 
 export const MediaBarBlock = createCompositeBlock({
     name: "MediaBar",
@@ -66,6 +76,32 @@ export const MediaBarBlock = createCompositeBlock({
             title: <FormattedMessage id="mediaBarBlock.content" defaultMessage="Content" />,
             paper: true,
             blocks: {
+                textPosition: {
+                    block: createCompositeBlockField<TextPosition | undefined>({
+                        defaultValue: "bottom",
+                        AdminComponent: ({ state, updateState }) => (
+                            <BlocksFinalForm<{ value: TextPosition }>
+                                initialValues={{ value: state ?? "bottom" }}
+                                onSubmit={({ value }) => updateState(value)}
+                            >
+                                <SelectField
+                                    name="value"
+                                    required
+                                    fullWidth
+                                    variant="horizontal"
+                                    label={<FormattedMessage id="mediaBarBlock.textPosition" defaultMessage="Text position" />}
+                                    helperText={
+                                        <FormattedMessage
+                                            id="mediaBarBlock.textPosition.helperText"
+                                            defaultMessage="On phones, the text is always at the bottom"
+                                        />
+                                    }
+                                    options={textPositionOptions}
+                                />
+                            </BlocksFinalForm>
+                        ),
+                    }),
+                },
                 showReason: {
                     block: createCompositeBlockSwitchField({
                         defaultValue: true,

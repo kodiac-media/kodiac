@@ -9,9 +9,15 @@ import {
     createBlock,
     ExtractBlockInput,
 } from "@dextinity/cms-api";
-import { IsBoolean, IsInt, Max, Min } from "class-validator";
+import { IsBoolean, IsEnum, IsInt, IsOptional, Max, Min } from "class-validator";
 
 import { TitleSelectionBlock } from "./title-selection.block";
+
+export enum MediaBarTextPosition {
+    top = "top",
+    middle = "middle",
+    bottom = "bottom",
+}
 
 class MediaBarBlockData extends BlockData {
     @ChildBlock(TitleSelectionBlock)
@@ -37,6 +43,10 @@ class MediaBarBlockData extends BlockData {
 
     @BlockField()
     showThumbnails: boolean;
+
+    // Without a value, it is `bottom`
+    @BlockField({ type: "enum", enum: MediaBarTextPosition, nullable: true })
+    textPosition?: MediaBarTextPosition;
 }
 
 class MediaBarBlockInput extends BlockInput {
@@ -72,6 +82,11 @@ class MediaBarBlockInput extends BlockInput {
     @BlockField()
     @IsBoolean()
     showThumbnails: boolean;
+
+    @BlockField({ type: "enum", enum: MediaBarTextPosition, nullable: true })
+    @IsOptional()
+    @IsEnum(MediaBarTextPosition)
+    textPosition?: MediaBarTextPosition;
 
     transformToBlockData(): MediaBarBlockData {
         return blockInputToData(MediaBarBlockData, this);

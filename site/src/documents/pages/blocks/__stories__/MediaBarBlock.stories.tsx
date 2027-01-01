@@ -61,4 +61,8 @@ export const Default: Story = {};
 
 export const WithThumbnails: Story = { args: { data: { ...data, showThumbnails: true } } };
 
+export const TextAtTop: Story = { args: { data: { ...data, textPosition: "top" } } };
+
+export const TextInMiddle: Story = { args: { data: { ...data, textPosition: "middle" } } };
+
 export const SingleTitle: Story = { args: { data: { ...data, loaded: data.loaded.slice(0, 1) } } };

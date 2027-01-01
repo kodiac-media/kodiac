@@ -15,7 +15,9 @@
     /* Darkens the image behind the text and the controls */
     &::after {
         position: absolute;
-        inset: 0;
+
+        /* Without the extra pixel, the image shows as a thin line if the height is not a whole number */
+        inset: 0 0 -1px;
         background: linear-gradient(
             to top,
             var(--background) 0,
@@ -29,6 +31,7 @@
 
         @media (min-width: $breakpoint-md) {
             background:
+                linear-gradient(to right, rgb(16 16 18 / var(--side-shade)) 46%, rgb(16 16 18 / 0%) 72%),
                 linear-gradient(
                     to right,
                     rgb(16 16 18 / 90%) 0,
@@ -43,10 +46,12 @@
             background-repeat: no-repeat;
             background-position:
                 left,
+                left,
                 bottom;
 
             /* The text does not get smaller with the window, so neither does the dark area behind it */
             background-size:
+                max(100%, 1700px) 100%,
                 max(100%, 1700px) 100%,
                 100% max(100%, 800px);
         }

@@ -4,6 +4,7 @@
     --radius-small: 10px;
     --radius-control: 18px;
     --radius-image: 18px;
+    --side-shade: 0%;
 
     position: relative;
     display: flex;
@@ -21,9 +22,14 @@
         --play-state: paused !important;
     }
 
+    /* Above the lower part of the image, which is dark anyway, the text needs a darker side */
+    &:has(.title--top, .title--middle) {
+        --side-shade: 50%;
+    }
+
     @media (min-width: $breakpoint-md) {
-        /* Fills the window except for the start of the next section, but never gets higher than the whole image */
-        min-height: clamp(540px, calc(var(--full-viewport-height) - 72px), max(56.25vw, 640px));
+        /* Leaves space for the start of the first row of posters below, but never gets higher than the whole image */
+        min-height: clamp(540px, calc(var(--full-viewport-height) * 0.75), max(56.25vw, 640px));
     }
 }
 
@@ -46,7 +52,7 @@
         align-items: flex-end;
         justify-content: space-between;
         gap: var(--spacing-s600);
-        padding-bottom: var(--spacing-s500);
+        padding-block: clamp(32px, calc(var(--full-viewport-height) * 0.06), 72px);
     }
 }
 
@@ -62,4 +68,27 @@
         flex-basis: 720px;
         max-width: 720px;
     }
+}
+
+/* On phones, the text stays below the image. The controls are always at the bottom. */
+.title--top,
+.title--middle {
+    @media (min-width: $breakpoint-md) {
+        margin-bottom: auto;
+    }
+
+    /* Leaves space for the poster, which is next to the text without a backdrop */
+    @media (min-width: $breakpoint-md) and (width < $breakpoint-lg) {
+        max-width: 60%;
+    }
+}
+
+.title--middle {
+    @media (min-width: $breakpoint-md) {
+        margin-top: auto;
+    }
+}
+
+.title--bottom {
+    margin-top: auto;
 }

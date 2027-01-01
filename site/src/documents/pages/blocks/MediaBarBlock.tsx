@@ -3,6 +3,7 @@ import { PreviewSkeleton, type PropsWithData, withPreview } from "@dextinity/sit
 import type { MediaBarBlockData } from "@src/blocks.generated";
 import { PageLayout } from "@src/layout/PageLayout";
 import { useItemsToWatch } from "@src/playback/useItemsToWatch";
+import clsx from "clsx";
 import { type CSSProperties, type TouchEvent, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
@@ -98,7 +99,10 @@ const MediaBar = ({ titles, settings }: MediaBarProps) => {
             <PageLayout grid className={styles.layout} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
                 <div className={styles.content}>
                     {/* Screen readers announce a title that the viewer has selected, but not every automatic change */}
-                    <div className={styles.title} aria-live={isChanging ? "off" : "polite"}>
+                    <div
+                        className={clsx(styles.title, settings.textPosition && styles[`title--${settings.textPosition}`])}
+                        aria-live={isChanging ? "off" : "polite"}
+                    >
                         <MediaBarTitle
                             key={title.id}
                             title={title}

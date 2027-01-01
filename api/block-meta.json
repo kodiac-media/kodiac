@@ -1090,6 +1090,16 @@
                 "name": "showThumbnails",
                 "kind": "Boolean",
                 "nullable": false
+            },
+            {
+                "name": "textPosition",
+                "kind": "Enum",
+                "enum": [
+                    "top",
+                    "middle",
+                    "bottom"
+                ],
+                "nullable": true
             }
         ],
         "inputFields": [
@@ -1133,6 +1143,16 @@
                 "name": "showThumbnails",
                 "kind": "Boolean",
                 "nullable": false
+            },
+            {
+                "name": "textPosition",
+                "kind": "Enum",
+                "enum": [
+                    "top",
+                    "middle",
+                    "bottom"
+                ],
+                "nullable": true
             }
         ]
     },

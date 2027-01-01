@@ -153,6 +153,13 @@
     overflow-x: auto;
     scrollbar-width: none;
 
+    /* The viewer is about to select a title */
+    @media (hover: hover) {
+        &:hover {
+            --play-state: paused !important;
+        }
+    }
+
     li {
         flex: none;
     }
