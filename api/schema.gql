@@ -887,6 +887,7 @@ type Mutation {
   updatePageTreeNodeCategory(category: String!, id: ID!): PageTreeNode!
   updatePageTreeNodeSlug(id: ID!, slug: String!): PageTreeNode!
   updatePageTreeNodeVisibility(id: ID!, input: PageTreeNodeUpdateVisibilityInput!): PageTreeNode!
+  updateRatingSettings(input: RatingSettingsInput!): UpdateRatingSettingsPayload!
   updateRedirect(id: ID!, input: RedirectInput!, lastUpdatedAt: DateTime): Redirect!
   updateRedirectActiveness(id: ID!, input: RedirectUpdateActivenessInput!): Redirect!
 
@@ -1292,6 +1293,7 @@ type Query {
     """IDs of movies and episodes"""
     itemIds: [ID!]!
   ): [PlaybackState!]!
+  ratingSettings: RatingSettings!
   redirect(id: ID!): Redirect!
   redirectBySource(scope: RedirectScopeInput!, source: String!, sourceType: RedirectSourceType!): Redirect
   redirectSourceAvailable(scope: RedirectScopeInput!, source: String!): Boolean!
@@ -1334,6 +1336,51 @@ type Query {
   userPermissionsPermissionList(userId: String!): [UserPermission!]!
   userPermissionsUserById(id: String!): UserPermissionsUser!
   userPermissionsUsers(filter: UserPermissionsUserFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [UserPermissionsUserSort!]): UserPermissionPaginatedUserList!
+}
+
+type RatingSettings {
+  """The key itself cannot be read"""
+  hasMdblistApiKey: Boolean!
+
+  """Titles without this rating use the one of TMDB"""
+  mainRatingSource: RatingSource!
+}
+
+input RatingSettingsInput {
+  mainRatingSource: RatingSource!
+
+  """`null` removes the key, without a value it stays the same"""
+  mdblistApiKey: String
+}
+
+type RatingSettingsMutationError {
+  code: RatingSettingsMutationErrorCode!
+  field: String
+}
+
+enum RatingSettingsMutationErrorCode {
+  keyRejected
+  providerUnavailable
+}
+
+enum RatingSource {
+  imdb
+  letterboxd
+  metacritic
+  myAnimeList
+
+  """Ratings of critics"""
+  rottenTomatoes
+
+  """Ratings of the audience"""
+  rottenTomatoesAudience
+  tmdb
+  trakt
+}
+
+type RatingsProviderInfo {
+  name: String!
+  url: String!
 }
 
 type Redirect {
@@ -1586,6 +1633,12 @@ enum TaskLogCode {
   metadataFailed
   metadataLoaded
   metadataNotFound
+  ratingsFailed
+  ratingsKeyMissing
+  ratingsKeyRejected
+  ratingsLimitReached
+  ratingsNotFound
+  ratingsUpdated
   stopped
   storingImagesIsOff
   unexpectedError
@@ -1609,6 +1662,7 @@ enum TaskLogLevel {
 enum TaskName {
   deleteUnusedImages
   scanLibraries
+  updateRatings
 }
 
 type TaskRun {
@@ -1692,6 +1746,9 @@ type Title {
   """Chosen manually, therefore not overwritten by the metadata source"""
   lockedImages: [TitleImageType!]!
 
+  """From the source that an admin chose, falls back to TMDB"""
+  mainRating: TitleRating
+
   """ID in the metadata source"""
   metadataId: String
 
@@ -1709,6 +1766,14 @@ type Title {
   """Falls back to English"""
   overview(language: Language! = en): String
   posterUrl(width: Int!): String
+
+  """From all sources, the main rating comes first"""
+  ratings: [TitleRating!]!
+
+  """
+  Must be named next to the ratings. `null` if all of them come from the metadata source.
+  """
+  ratingsProvider: RatingsProviderInfo
   runtimeMinutes: Int
   seasons(
     """
@@ -1804,6 +1869,17 @@ input TitleImageUpdateInput {
   type: TitleImageType!
 }
 
+type TitleRating {
+  id: ID!
+  loadedAt: DateTime!
+
+  """Best possible value"""
+  scale: Int!
+  source: RatingSource!
+  value: Float!
+  voteCount: Int
+}
+
 input TitleSort {
   direction: SortDirection! = ASC
   field: TitleSortField!
@@ -1895,6 +1971,10 @@ input UpdateImageFileInput {
 
 type UpdateMetadataSettingsPayload {
   errors: [MetadataSettingsMutationError!]!
+}
+
+type UpdateRatingSettingsPayload {
+  errors: [RatingSettingsMutationError!]!
 }
 
 input UserContentScopesInput {

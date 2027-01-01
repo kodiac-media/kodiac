@@ -112,12 +112,12 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 ## Einstellungen
 
-- Was sich im Betrieb ändern lässt, z. B. das Zugriffstoken für TMDB, steht in der Datenbank und wird im Admin unter „Einstellungen“ gepflegt. In der `.env` steht nur, was Kodiac zum Starten braucht, z. B. ob der Blob Storage ein Ordner oder S3 ist.
+- Was sich im Betrieb ändern lässt, z. B. das Zugriffstoken für TMDB und der API-Key für MDBList, steht in der Datenbank und wird im Admin unter „Einstellungen“ gepflegt. In der `.env` steht nur, was Kodiac zum Starten braucht, z. B. ob der Blob Storage ein Ordner oder S3 ist.
 - Zugangsdaten lassen sich im Admin setzen und entfernen, aber nicht auslesen. In der Datenbank und ihren Backups stehen sie im Klartext.
 
 ## Aufgaben
 
-- Was regelmäßig im Hintergrund läuft, ist eine Aufgabe: Bibliotheken scannen und ungenutzte Bilder löschen. Zeitplan, letzter Lauf und Status stehen in der Datenbank, im Admin lassen sich Aufgaben starten und einstellen.
+- Was regelmäßig im Hintergrund läuft, ist eine Aufgabe: Bibliotheken scannen, Bewertungen aktualisieren und ungenutzte Bilder löschen. Zeitplan, letzter Lauf und Status stehen in der Datenbank, im Admin lassen sich Aufgaben starten und einstellen.
 - Jeder Lauf hat ein Protokoll, das der Admin anzeigt. Gespeichert werden je Aufgabe die letzten 100 Läufe mit bis zu 1000 Einträgen.
 - Der Scan einer einzelnen Bibliothek wird als eigener Lauf der Aufgabe gespeichert. Die Mediathek zeigt seinen Fortschritt, verweist auf das Protokoll und kann ihn stoppen. Läuft er innerhalb der Aufgabe, macht diese mit der nächsten Bibliothek weiter. Der Fortschritt steht nur im Speicher der API.
 - Beim Stoppen bricht eine Aufgabe nach dem aktuellen Schritt ab. Es gibt keine Transaktion: Erledigtes bleibt, den Rest macht der nächste Lauf.
@@ -158,6 +158,18 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Manuell geänderte Felder und gewählte Bilder werden von späteren Scans nicht überschrieben.
 - Offen: TMDB verlangt einen Hinweis und sein Logo in der Anwendung. Beides fehlt noch und soll an eine zentrale Stelle, an der später auch andere Anbieter stehen.
 - Offen: TMDB erlaubt, Daten und Bilder höchstens 6 Monate zwischenzuspeichern. Gespeicherte Bilder werden noch nicht erneuert.
+
+## Bewertungen
+
+- Die Bewertung von TMDB kommt mit den Metadaten. Weitere liefert MDBList, wenn im Admin ein API-Key eingetragen ist: IMDb, Rotten Tomatoes (Kritiker und Publikum), Metacritic, Letterboxd, Trakt und MyAnimeList. Ohne Key gibt es nur die von TMDB. Der Anbieter ist austauschbar wie bei den Metadaten.
+- MDBList statt OMDb: OMDb liefert seit Ende November 2026 offenbar kein Rotten Tomatoes mehr und hatte es bei Serien schon davor nicht. Außerdem nimmt MDBList viele Titel in einer Anfrage an und kennt MyAnimeList.
+- Den kostenlosen Key gibt es nach der Anmeldung auf [mdblist.com](https://mdblist.com/preferences/#api) unter „Preferences“ im Bereich „API“. Er erlaubt 1000 Anfragen pro Tag. Kodiac fragt bis zu 100 Titel auf einmal ab. Offen ist, ob MDBList das als eine Anfrage zählt.
+- Zugeordnet wird nur über die IMDb-ID von TMDB. Titel ohne IMDb-ID zeigen nur die Bewertung von TMDB. Wird ein Titel neu zugeordnet, werden seine Bewertungen gelöscht.
+- Eine Aufgabe lädt die Bewertungen täglich in die Datenbank, neue Titel zuerst, dann die ältesten. Ist das Tageslimit erreicht, macht der nächste Lauf dort weiter. Site und Admin warten nie auf MDBList.
+- MDBList erlaubt, Bewertungen privat bis zu 7 Tage zu speichern. Kodiac erneuert sie nach 6 Tagen. Nach 7 Tagen zeigt es sie nicht mehr an, und die Aufgabe löscht sie. Wird der Key entfernt, werden sie sofort gelöscht.
+- Im Admin lässt sich wählen, welche Quelle die Hauptbewertung ist, voreingestellt ist IMDb. Fehlt sie bei einem Titel, gilt TMDB. Die API liefert die Hauptbewertung und alle Quellen fertig aus.
+- Die Detailseite zeigt alle Bewertungen mit dem Namen der Quelle und dem Hinweis „Daten über MDBList“. Logos verwendet Kodiac nicht, weil z. B. Rotten Tomatoes sie nur auf Antrag freigibt.
+- Kostenlos ist MDBList nur für die private Nutzung im eigenen Haushalt. Ist die Site öffentlich, verlangt MDBList einen bezahlten Zugang, und die Regeln der einzelnen Quellen sind zu prüfen.
 
 ## Login
 

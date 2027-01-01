@@ -1,0 +1,54 @@
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-s300);
+}
+
+.list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-s300) var(--spacing-s500);
+    margin: 0;
+}
+
+.rating {
+    display: flex;
+    flex-direction: column-reverse;
+}
+
+.source {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.value {
+    margin: 0;
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+
+    .rating--main & {
+        color: var(--brand-primary-main);
+    }
+}
+
+.scale {
+    color: var(--text-secondary);
+    font-weight: 400;
+    font-size: 13px;
+}
+
+.provider {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+
+    a {
+        color: inherit;
+
+        &:hover {
+            color: var(--brand-primary-main);
+        }
+    }
+}

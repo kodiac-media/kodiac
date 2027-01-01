@@ -47,18 +47,20 @@ export class FixturesCommand extends CommandRunner {
         await this.libraryFixtureService.create(libraries);
     }
 
-    /** Keeps the TMDB token, because it cannot be created again and has to be copied from the TMDB account. */
+    /** Keeps the TMDB token and the MDBList key, because they have to be copied from the accounts. */
     private async resetDatabase(): Promise<void> {
         const connection = this.orm.em.getConnection();
         const [{ hasSettings }] = await connection.execute(`SELECT to_regclass('public."Settings"') IS NOT NULL AS "hasSettings"`);
-        const [settings] = hasSettings ? await connection.execute(`SELECT "tmdbAccessToken" FROM "Settings"`) : [];
+        // All columns, because the database can be older than the one for the key
+        const [settings] = hasSettings ? await connection.execute(`SELECT * FROM "Settings"`) : [];
 
         // Also removes functions and extensions, which the migrations create again
         await connection.execute(`DROP SCHEMA public CASCADE; CREATE SCHEMA public;`);
         await this.orm.getMigrator().up();
 
-        if (settings?.tmdbAccessToken) {
-            await this.settingsService.update({ tmdbAccessToken: settings.tmdbAccessToken });
+        const { tmdbAccessToken, mdblistApiKey } = settings ?? {};
+        if (tmdbAccessToken || mdblistApiKey) {
+            await this.settingsService.update({ tmdbAccessToken, mdblistApiKey });
         }
     }
 }

@@ -10,6 +10,18 @@ export const titleDetailFragment = gql`
         runtimeMinutes
         posterSmall: posterUrl(width: 256)
         posterLarge: posterUrl(width: 384)
+        mainRating {
+            source
+        }
+        ratings {
+            source
+            value
+            scale
+        }
+        ratingsProvider {
+            name
+            url
+        }
         editions {
             name
             durationMs

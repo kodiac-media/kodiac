@@ -10,6 +10,7 @@ import { Library } from "./entities/library.entity";
 import { MediaFile } from "./entities/media-file.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
+import { TitleRating } from "./entities/title-rating.entity";
 import { TitleTranslation } from "./entities/title-translation.entity";
 import { EpisodeResolver } from "./episode.resolver";
 import { LibraryResolver } from "./library.resolver";
@@ -22,6 +23,9 @@ import { MetadataSettingsResolver } from "./metadata/metadata-settings.resolver"
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TmdbProvider } from "./metadata/tmdb.provider";
 import { MetadataCandidateResolver } from "./metadata-candidate.resolver";
+import { MdblistProvider } from "./ratings/mdblist.provider";
+import { RatingsService } from "./ratings/ratings.service";
+import { RatingsProvider } from "./ratings/ratings-provider";
 import { LibraryScanService } from "./scan/library-scan.service";
 import { SeasonResolver } from "./season.resolver";
 import { TitleResolver } from "./title.resolver";
@@ -36,20 +40,23 @@ import { TitleListService } from "./title-list.service";
         MediaModule,
         SettingsModule,
         TaskRunsModule,
-        MikroOrmModule.forFeature([Library, Title, TitleTranslation, Season, Episode, EpisodeTranslation, MediaFile]),
+        MikroOrmModule.forFeature([Library, Title, TitleRating, TitleTranslation, Season, Episode, EpisodeTranslation, MediaFile]),
     ],
     controllers: [TitleImagesController],
     providers: [
         { provide: MetadataProvider, useExisting: TmdbProvider },
+        { provide: RatingsProvider, useExisting: MdblistProvider },
         EpisodeResolver,
         LibraryResolver,
         LibraryScanService,
         LibraryService,
+        MdblistProvider,
         MediaFileAssignmentService,
         MediaFileEditionService,
         MediaFileResolver,
         MetadataCandidateResolver,
         MetadataSettingsResolver,
+        RatingsService,
         SeasonResolver,
         TitleImageResolver,
         TitleImageStorageService,
@@ -59,6 +66,6 @@ import { TitleListService } from "./title-list.service";
         TitleService,
         TmdbProvider,
     ],
-    exports: [LibraryScanService, TitleImageStorageService],
+    exports: [LibraryScanService, RatingsProvider, RatingsService, TitleImageStorageService],
 })
 export class LibraryModule {}

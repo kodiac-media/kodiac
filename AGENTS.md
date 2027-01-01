@@ -18,6 +18,7 @@ Self-hosted media server for movies, series and anime. Decisions and the order o
 - The site takes the language from the URL.
 - Work that runs regularly is a task in `api/src/tasks`, so that admins can start and schedule it. Don't add other timers. It writes what it does to its log with a code from `api/src/tasks/task-log.ts`, and `admin/src/tasks/taskLogText.ts` contains the texts. It ends soon after its `signal` is aborted and leaves nothing half done.
 - The task `deleteUnusedImages` deletes every stored title image that `TitleImageStorageService` does not know as used. Extend `getUsedFiles` when something else uses these images.
+- Ratings of other websites come from a `RatingsProvider` and are deleted after 7 days, because MDBList does not allow to keep them longer. Only the task `updateRatings` requests them.
 
 ## Settings
 

@@ -9,6 +9,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { EditionActions } from "./EditionActions";
 import { MovieActions } from "./MovieActions";
+import { Ratings } from "./Ratings";
 import { SeasonList } from "./SeasonList";
 import { SeriesActions } from "./SeriesActions";
 import type { GQLTitleDetailFragment } from "./TitleDetail.fragment.generated";
@@ -16,7 +17,22 @@ import styles from "./TitleDetail.module.scss";
 
 export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
     const { locale } = useIntl();
-    const { id, type, name, overview, year, runtimeMinutes, posterSmall, posterLarge, library, seasons, editions } = title;
+    const {
+        id,
+        type,
+        name,
+        overview,
+        year,
+        runtimeMinutes,
+        posterSmall,
+        posterLarge,
+        library,
+        seasons,
+        editions,
+        mainRating,
+        ratings,
+        ratingsProvider,
+    } = title;
     const isMovie = type === "movie";
     const states = usePlaybackStates(isMovie ? [id] : seasons.flatMap(({ episodes }) => episodes.map((episode) => episode.id)));
 
@@ -53,6 +69,7 @@ export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
                             </span>
                         )}
                     </Typography>
+                    <Ratings mainRating={mainRating} ratings={ratings} ratingsProvider={ratingsProvider} />
                     <div className={styles.actions}>
                         {!isMovie && <SeriesActions title={title} states={states} />}
                         {isMovie &&

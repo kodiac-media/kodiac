@@ -110,3 +110,19 @@ registerEnumType(MediaFileProblem, {
         unreadable: { description: "ffprobe cannot read the file" },
     },
 });
+
+/** In the order in which clients show them */
+export enum RatingSource {
+    imdb = "imdb",
+    rottenTomatoes = "rottenTomatoes",
+    rottenTomatoesAudience = "rottenTomatoesAudience",
+    metacritic = "metacritic",
+    letterboxd = "letterboxd",
+    trakt = "trakt",
+    myAnimeList = "myAnimeList",
+    tmdb = "tmdb",
+}
+registerEnumType(RatingSource, {
+    name: "RatingSource",
+    valuesMap: { rottenTomatoes: { description: "Ratings of critics" }, rottenTomatoesAudience: { description: "Ratings of the audience" } },
+});

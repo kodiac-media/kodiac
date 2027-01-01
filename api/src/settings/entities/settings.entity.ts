@@ -1,4 +1,5 @@
-import { BaseEntity, Entity, PrimaryKey, Property } from "@mikro-orm/postgresql";
+import { BaseEntity, Entity, Enum, PrimaryKey, Property } from "@mikro-orm/postgresql";
+import { RatingSource } from "@src/library/entities/library.enums";
 
 export const SETTINGS_ID = "settings";
 
@@ -11,6 +12,13 @@ export class Settings extends BaseEntity {
     // Must never be part of a response of the API
     @Property({ columnType: "text", nullable: true })
     tmdbAccessToken?: string | null;
+
+    // Must never be part of a response of the API
+    @Property({ columnType: "text", nullable: true })
+    mdblistApiKey?: string | null;
+
+    @Enum({ items: () => RatingSource, default: RatingSource.imdb })
+    mainRatingSource: RatingSource = RatingSource.imdb;
 
     @Property({ columnType: "boolean", default: true })
     storeImages: boolean = true;
