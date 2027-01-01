@@ -111,7 +111,7 @@ export function RatingSettingsForm({ settings }: RatingSettingsFormProps) {
                             <InfoTooltip>
                                 <FormattedMessage
                                     id="settings.ratings.info"
-                                    defaultMessage="Ratings of other websites come from MDBList. Without a key, and for titles without the main rating, the site shows the one of TMDB. A new key starts the task “Update ratings”."
+                                    defaultMessage="Ratings of other websites come from MDBList. Without a key, the site only shows the one of TMDB. A new key starts the task “Update ratings”."
                                 />
                             </InfoTooltip>
                         </>
@@ -146,6 +146,12 @@ export function RatingSettingsForm({ settings }: RatingSettingsFormProps) {
                         variant="horizontal"
                         name="mainRatingSource"
                         label={<FormattedMessage id="settings.ratings.mainRatingSource" defaultMessage="Main rating" />}
+                        helperText={
+                            <FormattedMessage
+                                id="settings.ratings.mainRatingSource.helperText"
+                                defaultMessage="Shown first on the site. Titles without it use the one of TMDB."
+                            />
+                        }
                         options={ratingSourceOptions}
                     />
                 </FieldSet>
