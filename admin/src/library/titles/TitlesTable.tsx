@@ -16,8 +16,8 @@ import { MissingEpisodeCount } from "./MissingEpisodes";
 import { TitleActionsMenu } from "./TitleActionsMenu";
 import { TitlePoster } from "./TitlePoster";
 import type { TitlesViewProps } from "./TitlesList";
-import type { GQLTitlesListItemFragment } from "./TitlesList.generated";
 import { hasMetadataProblem, TitleStatusHint } from "./TitleStatusHint";
+import type { GQLTitlesListItemFragment } from "./useTitlesQuery.generated";
 
 const POSTER_WIDTH = 32;
 const ROW_HEIGHT = 64;

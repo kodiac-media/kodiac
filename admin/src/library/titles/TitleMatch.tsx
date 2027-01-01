@@ -168,9 +168,6 @@ function CandidateSearch({ id, detectedName, currentMetadataId, onMatched }: Can
                     ))}
                 </Candidates>
             )}
-            <Typography variant="body2" color="textSecondary">
-                <FormattedMessage id="library.tmdbNotice" defaultMessage="This product uses the TMDB API but is not endorsed or certified by TMDB." />
-            </Typography>
         </Stack>
     );
 }

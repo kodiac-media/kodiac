@@ -1,6 +1,6 @@
 import { StackLink } from "@dextinity/admin";
 import { Invisible, Video } from "@dextinity/admin-icons";
-import { ButtonBase, Typography } from "@mui/material";
+import { ButtonBase, Skeleton, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { contextMenuArea } from "@src/common/ActionsMenu";
 import type { ReactNode } from "react";
@@ -19,8 +19,8 @@ interface MediaTileProps {
     placeholder?: ReactNode;
     /** Shown on the image */
     badge?: ReactNode;
-    /** Shown at the top of the image, for a problem */
-    warning?: ReactNode;
+    /** Shown at the top of the image, such as missing episodes */
+    hint?: ReactNode;
     /** For a season without any file */
     isImagePale?: boolean;
     /** Line below the name */
@@ -30,7 +30,7 @@ interface MediaTileProps {
 }
 
 /** Titles, seasons and episodes look the same. Has to be inside `MediaTiles`. */
-export function MediaTile({ format, name, pageName, id, imageUrl, placeholder, badge, warning, isImagePale, details, menu }: MediaTileProps) {
+export function MediaTile({ format, name, pageName, id, imageUrl, placeholder, badge, hint, isImagePale, details, menu }: MediaTileProps) {
     return (
         <Root {...contextMenuArea}>
             <ImageLink component={StackLink} pageName={pageName} payload={id} aria-label={name} sx={{ aspectRatio: aspectRatios[format] }}>
@@ -40,7 +40,7 @@ export function MediaTile({ format, name, pageName, id, imageUrl, placeholder, b
                     placeholder || <Video color="disabled" fontSize="large" />
                 )}
                 {badge && <Badge>{badge}</Badge>}
-                {warning && <Warning>{warning}</Warning>}
+                {hint && <Hint>{hint}</Hint>}
             </ImageLink>
             <Caption>
                 <CaptionTexts name={name} details={details} />
@@ -68,6 +68,25 @@ export function MissingMediaTile({ format, name, details }: MissingMediaTileProp
             </Gap>
             <Caption>
                 <CaptionTexts name={name} details={details} />
+            </Caption>
+        </Root>
+    );
+}
+
+/** Keeps the place of a tile while it is loading. */
+export function LoadingMediaTile({ format }: { format: Format }) {
+    return (
+        <Root aria-hidden>
+            <Skeleton variant="rectangular" sx={{ height: "auto", aspectRatio: aspectRatios[format], borderRadius: 1 }} />
+            <Caption>
+                <Texts>
+                    <Typography variant="body2">
+                        <Skeleton width="80%" />
+                    </Typography>
+                    <Typography variant="body2">
+                        <Skeleton width="50%" />
+                    </Typography>
+                </Texts>
             </Caption>
         </Root>
     );
@@ -132,11 +151,16 @@ const Badge = styled("span")(({ theme }) => ({
     color: theme.palette.common.white,
 }));
 
-const Warning = styled("span")(({ theme }) => ({
+const Hint = styled("span")(({ theme }) => ({
+    ...theme.typography.body2,
     position: "absolute",
     top: theme.spacing(2),
     right: theme.spacing(2),
-    display: "flex",
+    padding: theme.spacing(0, 2),
+    borderRadius: 10,
+    // Readable on dark and bright images
+    backgroundColor: theme.palette.grey[100],
+    boxShadow: "0 0 0 1px rgba(0, 0, 0, 0.25), 0 1px 4px rgba(0, 0, 0, 0.4)",
 }));
 
 const Gap = styled("div")(({ theme }) => ({

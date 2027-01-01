@@ -6,6 +6,7 @@ import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext
 import { EmptyState } from "@src/common/EmptyState";
 import { ApiErrorReason } from "@src/common/feedback/apiError";
 import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
+import { LoadMore } from "@src/common/LoadMore";
 import { QueryError } from "@src/common/QueryError";
 import { SearchField } from "@src/common/SearchField";
 import { useState } from "react";
@@ -28,7 +29,7 @@ const libraryBannerTitlesQuery = gql`
             bannerTitle {
                 id
             }
-            bannerTitles(search: $search) {
+            bannerTitles(search: $search, language: $language) {
                 id
                 name(language: $language)
                 backdropUrl(width: 384)
@@ -47,6 +48,8 @@ const updateLibraryBannerMutation = gql`
     }
     ${libraryBannerFragment}
 `;
+
+const TITLES_PER_STEP = 60;
 
 interface LibraryBannerDialogProps {
     libraryId: string;
@@ -89,6 +92,7 @@ function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelec
     const intl = useIntl();
     const { language } = useAdminLanguage();
     const [search, setSearch] = useState("");
+    const [visibleCount, setVisibleCount] = useState(TITLES_PER_STEP);
 
     const { data, previousData, error, refetch } = useQuery<GQLLibraryBannerTitlesQuery, GQLLibraryBannerTitlesQueryVariables>(
         libraryBannerTitlesQuery,
@@ -111,6 +115,9 @@ function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelec
         return <Loading behavior="fillParent" />;
     }
 
+    const isChosen = ({ id }: { id: string }) => library.hasChosenBanner && library.bannerTitle?.id === id;
+    // The chosen title comes first, otherwise it would be hard to find
+    const titles = [...library.bannerTitles.filter(isChosen), ...library.bannerTitles.filter((title) => !isChosen(title))];
     const select = (titleId: string | null) => updateBanner({ variables: { id: libraryId, titleId } });
 
     return (
@@ -123,7 +130,10 @@ function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelec
             <SearchField
                 fullWidth
                 value={search}
-                onChange={setSearch}
+                onChange={(value) => {
+                    setSearch(value);
+                    setVisibleCount(TITLES_PER_STEP);
+                }}
                 label={intl.formatMessage({ id: "library.bannerDialog.search", defaultMessage: "Search titles" })}
             />
             {library.bannerTitles.length === 0 && search.trim() ? (
@@ -146,13 +156,13 @@ function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelec
                             </Typography>
                         </ImageOption>
                     )}
-                    {library.bannerTitles.map(({ id, name, backdropUrl }) => {
+                    {titles.slice(0, visibleCount).map(({ id, name, backdropUrl }) => {
                         return (
                             <Tooltip key={id} title={name}>
                                 <ImageOption
                                     format="backdrop"
                                     disabled={isSaving}
-                                    isSelected={library.hasChosenBanner && library.bannerTitle?.id === id}
+                                    isSelected={isChosen({ id })}
                                     onSelect={() => select(id)}
                                     image={{ url: backdropUrl ?? undefined, alt: name }}
                                 />
@@ -161,6 +171,7 @@ function BannerSelection({ libraryId, onSelected }: { libraryId: string; onSelec
                     })}
                 </ImageOptions>
             )}
+            {visibleCount < titles.length && <LoadMore key={visibleCount} onVisible={() => setVisibleCount(visibleCount + TITLES_PER_STEP)} />}
         </Stack>
     );
 }

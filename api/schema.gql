@@ -488,8 +488,8 @@ type Library {
   """
   bannerTitle: Title
 
-  """At most 60 titles with a backdrop, the last added first"""
-  bannerTitles(search: String): [Title!]!
+  """All titles with a backdrop, sorted by name"""
+  bannerTitles(language: Language!, search: String): [Title!]!
   createdAt: DateTime!
 
   """Size of all files in bytes"""

@@ -55,5 +55,24 @@ export function ProblemFilesGrid({ libraryId }: { libraryId: string }) {
         return <QueryError error={error} onRetry={() => refetch()} />;
     }
 
-    return <DataGrid rows={data?.library.problemFiles ?? []} columns={columns} loading={loading} disableColumnFilter disableRowSelectionOnClick />;
+    return (
+        <DataGrid
+            rows={data?.library.problemFiles ?? []}
+            columns={columns}
+            loading={loading}
+            getRowHeight={() => "auto"}
+            sx={{
+                "& .MuiDataGrid-cell": {
+                    display: "flex",
+                    alignItems: "center",
+                    minHeight: 52,
+                    paddingBlock: 2,
+                    whiteSpace: "normal",
+                    overflowWrap: "anywhere",
+                },
+            }}
+            disableColumnFilter
+            disableRowSelectionOnClick
+        />
+    );
 }

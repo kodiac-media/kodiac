@@ -20,6 +20,7 @@ Use these from `src/common/`, or the given folder, on every page:
 - `InfoTooltip`: explanation of a section, as an icon after the title of its `FieldSet`.
 - `library/ImageOptions`: every selection of an image in a dialog. One click applies it and closes the dialog. The first option is "Automatic", if there is a default.
 - `library/titles/MediaTile`: tile with an image, a name, details and a menu, for titles, seasons and episodes. `MissingMediaTile` keeps the place of something without a file.
+- `LoadMore`: at the end of a list with images, such as the catalog, which loads more while scrolling. Tables have pages instead.
 - `RelativeTime`: times such as "2 hours ago".
 
 Requests that show their error in a snackbar or dialog set `context: LocalErrorScopeApolloContext`, otherwise the global error dialog opens too.

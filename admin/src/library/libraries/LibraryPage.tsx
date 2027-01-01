@@ -17,14 +17,14 @@ import { Reload } from "@dextinity/admin-icons";
 import { CenteredContent } from "@src/common/CenteredContent";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useLocation } from "react-router-dom";
 
 import { LibraryScanStatusChip } from "../enums/LibraryScanStatusChip";
 import { LibraryType } from "../enums/LibraryType";
 import { TitlePage } from "../titles/TitlePage";
-import { TitlesList } from "../titles/TitlesList";
+import { type CatalogScrollPosition, TitlesList } from "../titles/TitlesList";
 import { LibraryForm } from "./LibraryForm";
 import type { GQLLibraryPageItemFragment, GQLLibraryPageQuery, GQLLibraryPageQueryVariables } from "./LibraryPage.generated";
 import { ProblemFilesAlert } from "./ProblemFilesAlert";
@@ -53,6 +53,8 @@ const libraryPageQuery = gql`
 
 export function LibraryPage({ id }: { id: string }) {
     const intl = useIntl();
+    // The overview is not mounted while a title is open
+    const catalogScrollPosition = useRef(0);
     const { data, error, refetch, startPolling, stopPolling } = useQuery<GQLLibraryPageQuery, GQLLibraryPageQueryVariables>(libraryPageQuery, {
         variables: { id },
         context: LocalErrorScopeApolloContext,
@@ -77,7 +79,7 @@ export function LibraryPage({ id }: { id: string }) {
             <StackSwitch>
                 <StackPage name="overview">
                     {library ? (
-                        <LibraryOverview library={library} />
+                        <LibraryOverview library={library} catalogScrollPosition={catalogScrollPosition} />
                     ) : (
                         <>
                             <PageHeader title={title} />
@@ -93,7 +95,12 @@ export function LibraryPage({ id }: { id: string }) {
     );
 }
 
-function LibraryOverview({ library }: { library: GQLLibraryPageItemFragment }) {
+interface LibraryOverviewProps {
+    library: GQLLibraryPageItemFragment;
+    catalogScrollPosition: CatalogScrollPosition;
+}
+
+function LibraryOverview({ library, catalogScrollPosition }: LibraryOverviewProps) {
     const { id, name, type, scanStatus, scanError, problemCount } = library;
     const isSettingsTab = useLocation().pathname.endsWith(SETTINGS_PATH);
     const { scan, loading } = useScanLibrary({ id, name });
@@ -131,7 +138,7 @@ function LibraryOverview({ library }: { library: GQLLibraryPageItemFragment }) {
                         {problemCount > 0 && <ProblemFilesAlert libraryId={id} count={problemCount} />}
                         {/* `FullHeightContent` measures its position only once, so it has to be mounted again when the alert appears */}
                         <FullHeightContent key={problemCount > 0 ? "with-alert" : "without-alert"}>
-                            <TitlesList libraryId={id} libraryType={type} isScanning={isScanning} />
+                            <TitlesList libraryId={id} libraryType={type} isScanning={isScanning} catalogScrollPosition={catalogScrollPosition} />
                         </FullHeightContent>
                     </RouterTab>
                     <RouterTab
