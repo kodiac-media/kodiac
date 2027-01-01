@@ -1,5 +1,5 @@
 import { createMigrationsList, createOrmConfig } from "@dextinity/cms-api";
-import { DataloaderType, EntityCaseNamingStrategy, TextType, Type } from "@mikro-orm/core";
+import { DataloaderType, EntityCaseNamingStrategy, LoadStrategy, TextType, Type } from "@mikro-orm/core";
 import { defineConfig } from "@mikro-orm/postgresql";
 import path from "path";
 
@@ -35,5 +35,7 @@ export const ormConfig = createOrmConfig(
             snapshot: false,
         },
         dataloader: DataloaderType.ALL,
+        // One query with joins returns every combination of episodes and files, which needs gigabytes of memory for a long series
+        loadStrategy: LoadStrategy.SELECT_IN,
     }),
 );
