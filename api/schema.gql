@@ -1327,6 +1327,8 @@ type Query {
   """Genres of all titles in the library"""
   titleGenres(libraryId: ID!): [Genre!]!
   titles(
+    """Leaves out these titles, also if another library contains them"""
+    excludedIds: [ID!]
     filter: TitleFilter
 
     """The title has at least one of these genres"""
@@ -1351,6 +1353,11 @@ type Query {
     qualities: [VideoQuality!]
     search: String
     sort: [TitleSort!]! = [{direction: ASC, field: sortName}]
+
+    """
+    Returns a movie or series only once if several libraries contain it, as the title that was added first
+    """
+    withoutDuplicates: Boolean! = false
   ): PaginatedTitles!
   userPermissionsAvailableContentScopeDimensions: [ContentScopeDimension!]!
   userPermissionsAvailableContentScopes: [ContentScopeWithLabel!]!

@@ -67,6 +67,8 @@ function ChosenTitles({ input: { value: ids, onChange } }: FieldRenderProps<stri
             {ids.length < MAX_TITLES && (
                 <TitleAutocomplete
                     isPlayable
+                    withoutDuplicates
+                    excludedIds={ids}
                     clearsOnSelect
                     label={intl.formatMessage({ id: "titleSelectionBlock.addTitle", defaultMessage: "Add title" })}
                     placeholder={intl.formatMessage({ id: "titleSelectionBlock.addTitle", defaultMessage: "Add title" })}

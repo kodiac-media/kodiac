@@ -64,6 +64,8 @@ export class TitleListService {
         genres,
         hasMissingEpisodes,
         isPlayable,
+        withoutDuplicates,
+        excludedIds,
         language,
         sort,
         offset,
@@ -90,10 +92,34 @@ export class TitleListService {
         if (isPlayable !== undefined) {
             conditions.push({ [raw((alias) => getPlayableSql(alias))]: isPlayable });
         }
+        if (excludedIds?.length) {
+            const isExcluded = raw(
+                (alias) => `exists (select 1 from "Title" as x where x."id" = any(?::uuid[]) and ${getIdentitySql("x")} = ${getIdentitySql(alias)})`,
+                [`{${excludedIds.join(",")}}`],
+            );
+            conditions.push({ [isExcluded]: false });
+        }
         const { timeZone } = await this.settingsService.get();
         // Titles of the same scan can have the same values, and pages need a fixed order
         const orderBy = [...sort.flatMap((item) => getOrderBy(item, { language, timeZone })), { id: "asc" as const }];
-        return this.entityManager.findAndCount(Title, { $and: conditions }, { offset, limit, orderBy });
+        return this.entityManager.findAndCount(Title, withoutDuplicates ? this.getFirstTitles(conditions) : { $and: conditions }, {
+            offset,
+            limit,
+            orderBy,
+        });
+    }
+
+    /** Only compares titles that fit the conditions, otherwise they could leave out the remaining one. */
+    private getFirstTitles(conditions: FilterQuery<Title>[]): FilterQuery<Title> {
+        const identity = () => raw(getIdentitySql("t"));
+        const ids = this.entityManager
+            .createQueryBuilder(Title, "t")
+            .select("id")
+            .distinctOn(identity())
+            .where({ $and: conditions })
+            .orderBy([{ [identity()]: "asc" }, { createdAt: "asc" }, { id: "asc" }])
+            .getKnexQuery();
+        return { id: { $in: ids as unknown as string[] } };
     }
 
     async findWithBackdrop(library: Library, { search, language }: { search?: string; language: Language }): Promise<Title[]> {
@@ -190,6 +216,11 @@ export class TitleListService {
 function getWeightedRatingSql(alias: string): string {
     return `(select ("value" * "voteCount" + ${AVERAGE_RATING} * ${ASSUMED_VOTE_COUNT}) / ("voteCount" + ${ASSUMED_VOTE_COUNT})
         from "TitleRating" where "title" = ${alias}."id" and "source" = '${RatingSource.tmdb}')`;
+}
+
+/** Is the same for a movie or series in several libraries. Without an entry in the metadata source, the name from the path decides. */
+function getIdentitySql(alias: string): string {
+    return `(${alias}."type" || case when ${alias}."metadataStatus" = 'matched' and ${alias}."metadataId" is not null then ':id:' || ${alias}."metadataId" else ':key:' || ${alias}."detectedKey" end)`;
 }
 
 function getPlayableSql(alias: string): string {

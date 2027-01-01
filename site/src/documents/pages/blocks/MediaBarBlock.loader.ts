@@ -53,7 +53,7 @@ export async function loadMediaBar(
     const { titles } = await graphQLFetch<GQLMediaBarTitlesQuery, GQLMediaBarTitlesQueryVariables>(
         gql`
             query MediaBarTitles($filter: TitleFilter, $genres: [Genre!], $language: Language!, $limit: Int!, $sort: [TitleSort!]) {
-                titles(filter: $filter, genres: $genres, isPlayable: true, language: $language, limit: $limit, sort: $sort) {
+                titles(filter: $filter, genres: $genres, isPlayable: true, withoutDuplicates: true, language: $language, limit: $limit, sort: $sort) {
                     nodes {
                         ...MediaBarTitle
                     }
