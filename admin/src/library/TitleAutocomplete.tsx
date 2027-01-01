@@ -1,4 +1,4 @@
-import { gql, useQuery } from "@apollo/client";
+import { gql, useApolloClient, useQuery } from "@apollo/client";
 import { LocalErrorScopeApolloContext } from "@dextinity/admin";
 import { Autocomplete, InputBase, ListItemText } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
@@ -89,37 +89,58 @@ export function TitleAutocomplete({
         return () => clearTimeout(timeout);
     }, [input]);
 
-    const { data, previousData, loading, fetchMore } = useQuery<GQLTitleOptionsQuery, GQLTitleOptionsQueryVariables>(titleOptionsQuery, {
-        // The name of the chosen title is not a search
-        variables: {
-            offset: 0,
-            limit: PAGE_SIZE,
-            withoutDuplicates,
-            excludedIds,
-            filter: libraryId ? { library: { equal: libraryId } } : undefined,
-            isPlayable,
-            search: (search !== value?.name && search.trim()) || undefined,
-            language,
-        },
+    // The name of the chosen title is not a search
+    const getSearch = (text: string) => (text !== value?.name && text.trim()) || undefined;
+    const variables = {
+        limit: PAGE_SIZE,
+        withoutDuplicates,
+        excludedIds,
+        filter: libraryId ? { library: { equal: libraryId } } : undefined,
+        isPlayable,
+        search: getSearch(search),
+        language,
+    };
+    const { data, loading } = useQuery<GQLTitleOptionsQuery, GQLTitleOptionsQueryVariables>(titleOptionsQuery, {
+        variables: { ...variables, offset: 0 },
         context: LocalErrorScopeApolloContext,
         skip: !open,
     });
-    const isLoadingMore = useRef(false);
+
+    const client = useApolloClient();
+    const resultsKey = JSON.stringify(variables);
+    const currentResultsKey = useRef(resultsKey);
+    useEffect(() => {
+        currentResultsKey.current = resultsKey;
+    }, [resultsKey]);
+    const loadingResultsKey = useRef<string>(undefined);
+    const [more, setMore] = useState<{ resultsKey: string; titles: GQLTitleOptionFragment[] }>();
+
+    // Titles of the previous search would look like results of the new one
+    const isSearchPending = getSearch(input) !== variables.search;
+    const titles = data && !isSearchPending ? [...data.titles.nodes, ...(more?.resultsKey === resultsKey ? more.titles : [])] : [];
 
     const loadMore = async () => {
-        if (!data || isLoadingMore.current || data.titles.nodes.length >= data.titles.totalCount) {
+        if (!data || isSearchPending || loadingResultsKey.current === resultsKey || titles.length >= data.titles.totalCount) {
             return;
         }
-        isLoadingMore.current = true;
+        loadingResultsKey.current = resultsKey;
         try {
-            await fetchMore({
-                variables: { offset: data.titles.nodes.length },
-                updateQuery: ({ titles }, { fetchMoreResult }) => ({
-                    titles: { ...fetchMoreResult.titles, nodes: [...titles.nodes, ...fetchMoreResult.titles.nodes] },
-                }),
+            const { data: nextData } = await client.query<GQLTitleOptionsQuery, GQLTitleOptionsQueryVariables>({
+                query: titleOptionsQuery,
+                variables: { ...variables, offset: titles.length },
+                context: LocalErrorScopeApolloContext,
+                fetchPolicy: "network-only",
             });
+            // The user can have changed the search in the meantime
+            if (currentResultsKey.current === resultsKey) {
+                setMore({ resultsKey, titles: [...titles.slice(data.titles.nodes.length), ...nextData.titles.nodes] });
+            }
+        } catch {
+            // Scrolling tries it again
         } finally {
-            isLoadingMore.current = false;
+            if (loadingResultsKey.current === resultsKey) {
+                loadingResultsKey.current = undefined;
+            }
         }
     };
 
@@ -129,8 +150,8 @@ export function TitleAutocomplete({
             open={open}
             onOpen={() => setOpen(true)}
             onClose={() => setOpen(false)}
-            loading={loading}
-            options={(data ?? previousData)?.titles.nodes ?? []}
+            loading={loading || isSearchPending}
+            options={titles}
             value={value}
             onChange={(_, nextValue) => onChange(nextValue)}
             inputValue={input}
