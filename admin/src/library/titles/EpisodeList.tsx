@@ -12,7 +12,7 @@ import { dynamicRangeLabels } from "../dynamicRangeLabels";
 import { VideoQuality } from "../enums/VideoQuality";
 import { normalizeLanguages } from "../streamLanguages";
 import { EpisodeActionsMenu } from "./EpisodeActionsMenu";
-import { EpisodeImageDialog } from "./EpisodeImageDialog";
+import { EpisodeImagesDialog } from "./EpisodeImagesDialog";
 import type { GQLEpisodeListItemFragment } from "./EpisodeList.generated";
 import { formatEpisodeCode } from "./formatEpisodeCode";
 import { getEpisodeName } from "./getEpisodeName";
@@ -46,7 +46,7 @@ interface EpisodeListProps {
 
 export function EpisodeList({ seasons }: EpisodeListProps) {
     const intl = useIntl();
-    const [episodeToChangeImage, setEpisodeToChangeImage] = useState<{ id: string; name: string }>();
+    const [episodeToChangeImages, setEpisodeToChangeImages] = useState<{ id: string; name: string }>();
 
     if (seasons.length === 0) {
         return <NoFiles />;
@@ -73,8 +73,8 @@ export function EpisodeList({ seasons }: EpisodeListProps) {
                             <EpisodeRow
                                 key={episode.id}
                                 episode={episode}
-                                onChangeImage={() =>
-                                    setEpisodeToChangeImage({
+                                onChangeImages={() =>
+                                    setEpisodeToChangeImages({
                                         id: episode.id,
                                         name: `${formatEpisodeCode(number, episode.number)} ${getEpisodeName(intl, episode)}`,
                                     })
@@ -84,17 +84,17 @@ export function EpisodeList({ seasons }: EpisodeListProps) {
                     </List>
                 </FieldSet>
             ))}
-            {episodeToChangeImage && <EpisodeImageDialog episode={episodeToChangeImage} onClose={() => setEpisodeToChangeImage(undefined)} />}
+            {episodeToChangeImages && <EpisodeImagesDialog episode={episodeToChangeImages} onClose={() => setEpisodeToChangeImages(undefined)} />}
         </Stack>
     );
 }
 
 interface EpisodeRowProps {
     episode: GQLEpisodeListItemFragment;
-    onChangeImage: () => void;
+    onChangeImages: () => void;
 }
 
-function EpisodeRow({ episode: { id, number, name, airDate, stillUrl, files }, onChangeImage }: EpisodeRowProps) {
+function EpisodeRow({ episode: { id, number, name, airDate, stillUrl, files }, onChangeImages }: EpisodeRowProps) {
     const intl = useIntl();
     const { activatePage } = useStackSwitchApi();
     const [file] = files;
@@ -124,7 +124,7 @@ function EpisodeRow({ episode: { id, number, name, airDate, stillUrl, files }, o
             {/* Also stops clicks in the menu */}
             <Actions onClick={(event) => event.stopPropagation()}>
                 <EditRowAction pageName="episode" id={id} />
-                <EpisodeActionsMenu onChangeImage={onChangeImage} />
+                <EpisodeActionsMenu onChangeImages={onChangeImages} />
             </Actions>
         </Row>
     );

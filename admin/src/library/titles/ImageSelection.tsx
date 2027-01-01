@@ -40,11 +40,13 @@ interface AvailableImagesProps {
 
 interface ImageSelectionProps extends Omit<AvailableImagesProps, "onSelect"> {
     isMetadataSourceConfigured: boolean;
+    /** What "Automatic" does, if it is not the image from TMDB */
+    automaticDescription?: ReactNode;
     uploadedImageUrl?: string;
     isUploading: boolean;
     /** Reason why the last change failed */
     changeError?: ReactNode;
-    /** `null` is the image from TMDB */
+    /** `null` is "Automatic" */
     onSelect: (path: string | null) => void;
     onUpload: (file: File) => void;
 }
@@ -52,6 +54,7 @@ interface ImageSelectionProps extends Omit<AvailableImagesProps, "onSelect"> {
 /** Content of a dialog that changes an image of a title or episode. Scene images of episodes have the type `backdrop`. */
 export function ImageSelection({
     isMetadataSourceConfigured,
+    automaticDescription,
     uploadedImageUrl,
     isUploading,
     changeError,
@@ -73,7 +76,9 @@ export function ImageSelection({
                         <FormattedMessage id="library.titleImages.automatic" defaultMessage="Automatic" />
                     </Typography>
                     <Typography variant="body2" color="textSecondary">
-                        <FormattedMessage id="library.titleImages.automatic.description" defaultMessage="Always the image from TMDB" />
+                        {automaticDescription ?? (
+                            <FormattedMessage id="library.titleImages.automatic.description" defaultMessage="Always the image from TMDB" />
+                        )}
                     </Typography>
                 </ImageOption>
                 <UploadImageOption

@@ -25,7 +25,7 @@ import probe from "probe-image-size";
 import { pipeline } from "stream/promises";
 
 import { Episode } from "./entities/episode.entity";
-import { TitleImageType } from "./entities/library.enums";
+import { EpisodeImageType, TitleImageType } from "./entities/library.enums";
 import { Title } from "./entities/title.entity";
 import type { ImageType } from "./metadata/metadata-provider";
 import { type TitleImageContent, TitleImageStorageService } from "./title-image-storage.service";
@@ -35,7 +35,7 @@ const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
 // `IMGPROXY_MAX_SRC_RESOLUTION`
 const MAX_UPLOAD_PIXELS = 70_000_000;
 const uploadTypes = ["jpg", "png", "webp"];
-const imageTypes = { ...TitleImageType, still: "still" } as const satisfies Record<string, ImageType>;
+const imageTypes = { ...TitleImageType, ...EpisodeImageType };
 const allowedWidths = [...dextinityConfig.images.imageSizes, ...dextinityConfig.images.deviceSizes];
 
 interface UploadedImage {
@@ -81,15 +81,16 @@ export class TitleImagesController {
         await this.sendStoredImage(title?.getImagePath(type), type, { width, accept, response });
     }
 
-    @Get("episodes/:id/still/:width")
+    @Get("episodes/:id/:type/:width")
     async episodeImage(
         @Param("id", ParseUUIDPipe) id: string,
+        @Param("type", new ParseEnumPipe(EpisodeImageType)) type: EpisodeImageType,
         @Param("width", ParseIntPipe) width: number,
         @Headers("accept") accept: string | undefined,
         @Res() response: Response,
     ): Promise<void> {
         const episode = await this.entityManager.findOne(Episode, id);
-        await this.sendStoredImage(episode?.stillPath, "still", { width, accept, response });
+        await this.sendStoredImage(await episode?.loadImagePath(type), type, { width, accept, response });
     }
 
     /** `PUT` instead of `POST`, because browsers don't let other websites send it without permission. */
@@ -108,14 +109,18 @@ export class TitleImagesController {
         await this.entityManager.flush();
     }
 
-    @Put("episodes/:id/still")
+    @Put("episodes/:id/:type")
     @HttpCode(204)
     @AffectedEntity(Episode)
     @UseInterceptors(uploadInterceptor)
-    async uploadEpisodeImage(@Param("id", ParseUUIDPipe) id: string, @UploadedFile() file: UploadedImage | undefined): Promise<void> {
-        const stillPath = await this.storeUploaded(file);
+    async uploadEpisodeImage(
+        @Param("id", ParseUUIDPipe) id: string,
+        @Param("type", new ParseEnumPipe(EpisodeImageType)) type: EpisodeImageType,
+        @UploadedFile() file: UploadedImage | undefined,
+    ): Promise<void> {
+        const path = await this.storeUploaded(file);
         const episode = await this.entityManager.findOneOrFail(Episode, id);
-        this.entityManager.assign(episode, { stillPath, isStillLocked: true });
+        episode.chooseImage(type, path);
         await this.entityManager.flush();
     }
 

@@ -9,6 +9,7 @@ import { basename } from "path";
 import { Readable } from "stream";
 
 import { Episode } from "./entities/episode.entity";
+import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
 import { type ImageType, MetadataProvider } from "./metadata/metadata-provider";
 import { createUploadedImagePath, isUploadedImage } from "./uploaded-image";
@@ -31,7 +32,7 @@ export interface TitleImageContent {
 }
 
 /**
- * Keeps the images of titles and episodes in the blob storage, as original and in every requested size. Until a size is stored, the image comes
+ * Keeps the images of titles, seasons and episodes in the blob storage, as original and in every requested size. Until a size is stored, the image comes
  * from the metadata provider, because scaling takes seconds.
  */
 @Injectable()
@@ -103,7 +104,7 @@ export class TitleImageStorageService {
         return path;
     }
 
-    /** Removes images that no title or episode uses. If storing is turned off, only uploaded images are used. */
+    /** Removes images that no title, season or episode uses. If storing is turned off, only uploaded images are used. */
     async removeUnused({ log, signal }: TaskRunContext): Promise<void> {
         // Listed before the titles are loaded, so that images of titles added in the meantime are kept
         const files = (await this.blobStorage.folderExists(this.directory)) ? await this.blobStorage.listFiles(this.directory) : [];
@@ -126,10 +127,12 @@ export class TitleImageStorageService {
     private async getUsedFiles(): Promise<Set<string>> {
         const em = this.entityManager.fork();
         const titles = await em.findAll(Title, { fields: ["posterPath", "backdropPath"] });
-        const episodes = await em.findAll(Episode, { fields: ["stillPath"] });
+        const episodes = await em.findAll(Episode, { fields: ["posterPath", "stillPath"] });
+        const seasons = await em.findAll(Season, { fields: ["posterPath"] });
         const paths = [
             ...titles.flatMap(({ posterPath, backdropPath }) => [posterPath, backdropPath]),
-            ...episodes.map(({ stillPath }) => stillPath),
+            ...episodes.flatMap(({ posterPath, stillPath }) => [posterPath, stillPath]),
+            ...seasons.map(({ posterPath }) => posterPath),
         ];
         return new Set(paths.filter((path) => path != null).map((path) => basename(path)));
     }
