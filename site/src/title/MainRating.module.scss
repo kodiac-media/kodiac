@@ -4,12 +4,12 @@
     font-variant-numeric: tabular-nums;
 }
 
-.star {
-    margin-right: 6px;
-    color: var(--brand-honey);
+.icon {
+    flex: none;
+    margin-right: 8px;
 }
 
-.source {
+.provider {
     margin-left: 6px;
     color: var(--brand-grey-200);
     font-size: 12px;
