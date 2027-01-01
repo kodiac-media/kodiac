@@ -44,7 +44,6 @@ export function placeCombinedFiles<File extends NumberedFile>(
 ): Map<File, EpisodePlace[]> {
     const sorted = episodes.toSorted((a, b) => a.season - b.season || a.number - b.number);
     const result = new Map<File, KnownEpisode[]>();
-    const partlyNamed = new Set<NumberedFile>();
     const places = new Map<File, EpisodePlace[]>();
 
     const seasons = [...new Set(files.map(({ season }) => season))].map((season) => {
@@ -55,16 +54,13 @@ export function placeCombinedFiles<File extends NumberedFile>(
 
     for (const season of seasons) {
         for (const file of season.files) {
-            const { found, isWholeText } = findByName(file, sorted, isCombined(file, season.runtime));
+            const found = findByName(file, sorted, isCombined(file, season.runtime));
             if (found.length > 0) {
                 result.set(file, found);
-                if (!isWholeText) {
-                    partlyNamed.add(file);
-                }
             }
         }
     }
-    completePairs(result, partlyNamed, sorted);
+    completePairs(result, sorted);
 
     const namedFiles = [...result];
     for (const season of seasons) {
@@ -103,14 +99,14 @@ export function placeCombinedFiles<File extends NumberedFile>(
 }
 
 /** Names are more reliable than numbers, because the metadata source can have another order. */
-function findByName({ path, season }: NumberedFile, episodes: KnownEpisode[], isCombined: boolean): { found: KnownEpisode[]; isWholeText: boolean } {
+function findByName({ path, season }: NumberedFile, episodes: KnownEpisode[], isCombined: boolean): KnownEpisode[] {
     const stem = path
         .slice(path.lastIndexOf("/") + 1)
         .replace(/\.[^.]+$/, "")
         .replace(/[._]/g, " ");
     const number = NUMBER_IN_NAME.exec(stem);
     if (!number) {
-        return { found: [], isWholeText: false };
+        return [];
     }
     const [afterNumber] = stem.slice(number.index + number[0].length).split(RELEASE_INFO);
     const text = normalizeText(afterNumber);
@@ -123,8 +119,8 @@ function findByName({ path, season }: NumberedFile, episodes: KnownEpisode[], is
         .filter(({ name }) => name.length >= MIN_NAME_LENGTH)
         .sort((a, b) => b.name.length - a.name.length || Number(b.episode.season === season) - Number(a.episode.season === season));
     let rest = ` ${text} `;
-    let hasWholePart = false;
     const found = new Set<KnownEpisode>();
+    const foundAsPart = new Set<KnownEpisode>();
     for (const { name, episode } of names) {
         const isAmbiguous = names.some(
             (other) => other.name === name && other.episode !== episode && (other.episode.season === season || episode.season !== season),
@@ -132,22 +128,26 @@ function findByName({ path, season }: NumberedFile, episodes: KnownEpisode[], is
         if (!isAmbiguous && !found.has(episode) && rest.includes(` ${name} `)) {
             found.add(episode);
             rest = rest.replace(` ${name} `, "  ");
-            hasWholePart ||= parts.has(name);
+            if (parts.has(name)) {
+                foundAsPart.add(episode);
+            }
         }
     }
     const restLength = rest.replace(/ (?:and|und) /g, " ").replaceAll(" ", "").length;
     const isMostlyNames = restLength <= text.replaceAll(" ", "").length * (1 - MIN_NAME_SHARE);
-    const isCertain = isMostlyNames || (isCombined && hasWholePart);
-    return { found: isCertain ? episodes.filter((episode) => found.has(episode)) : [], isWholeText: restLength === 0 };
+    if (!isMostlyNames && !(isCombined && foundAsPart.size > 0)) {
+        return [];
+    }
+    return episodes.filter(
+        // `Name 3` also contains the episode `Name` of another season
+        (episode) => found.has(episode) && (episode.season === season || restLength === 0 || foundAsPart.has(episode)),
+    );
 }
 
 /** If only one name of a pair is known, for example because of another translation, the other episode is from the same day. */
-function completePairs(result: Map<NumberedFile, KnownEpisode[]>, partlyNamed: ReadonlySet<NumberedFile>, episodes: KnownEpisode[]): void {
+function completePairs(result: Map<NumberedFile, KnownEpisode[]>, episodes: KnownEpisode[]): void {
     const used = new Set([...result.values()].flat());
-    for (const [file, allFound] of result) {
-        const inOwnSeason = allFound.filter(({ season }) => season === file.season);
-        // `Name 3` also contains the episode `Name` of another season
-        const found = partlyNamed.has(file) && inOwnSeason.length > 0 ? inOwnSeason : allFound;
+    for (const [file, found] of result) {
         const length = getMinutes(file);
         if (found.length !== 1 || !length) {
             continue;

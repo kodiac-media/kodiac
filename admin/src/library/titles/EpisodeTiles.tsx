@@ -1,7 +1,7 @@
 import { gql } from "@apollo/client";
 import { useStackApi } from "@dextinity/admin";
 import { Fragment, useState } from "react";
-import { FormattedDate, useIntl } from "react-intl";
+import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
 import { dynamicRangeLabels } from "../dynamicRangeLabels";
 import { VideoQuality } from "../enums/VideoQuality";
@@ -100,6 +100,13 @@ function EpisodeDetails({ episode: { airDate, files } }: { episode: GQLEpisodeTi
         file?.quality && <VideoQuality value={file.quality} />,
         file?.videoStreams[0] && dynamicRangeLabels[file.videoStreams[0].dynamicRange],
         languages.join(", ").toUpperCase(),
+        files.length > 1 && (
+            <FormattedMessage
+                id="library.episode.fileCount"
+                defaultMessage="{count, plural, one {# file} other {# files}}"
+                values={{ count: files.length }}
+            />
+        ),
     ].filter(Boolean);
 
     return details.map((detail, index) => (

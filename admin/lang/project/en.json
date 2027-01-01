@@ -80,6 +80,7 @@
     "library.entityName": "library",
     "library.episode.airDate": "First aired",
     "library.episode.fallbackName": "Episode {number}",
+    "library.episode.fileCount": "{count, plural, one {# file} other {# files}}",
     "library.episode.inSameFile": "In the same file",
     "library.episodeActions.changeStill": "Change scene image",
     "library.episodePage.next": "Next episode",

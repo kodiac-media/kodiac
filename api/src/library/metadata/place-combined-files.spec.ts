@@ -109,6 +109,7 @@ describe("placeCombinedFiles", () => {
         it("prefers the own season if a name contains one of another season", () => {
             const files = [...swapped, createFile(3, 23, " - Mermaid Man and Barnacle Boy 3 + Squirrel Jokes")];
             expect(place(files, episodes)[3]).toEqual([5, 6]);
+            expect(place([...swapped, createFile(3, 23, " - Mermaid Man and Barnacle Boy 3 + Unknown")], episodes)[3]).toEqual([9]);
         });
 
         it("finds episodes that the metadata source has in another season", () => {
