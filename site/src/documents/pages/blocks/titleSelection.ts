@@ -1,16 +1,22 @@
 import type { TitleSelectionBlockData } from "@src/blocks.generated";
 import type { GQLQuerytitlesArgs, GQLTitleSort } from "@src/graphql.generated";
 
-const sortBySource: Record<Exclude<TitleSelectionBlockData["source"], "manual">, GQLTitleSort> = {
+const sortBySource: Record<Exclude<TitleSelectionBlockData["source"], "manual" | "random">, GQLTitleSort> = {
     newest: { field: "createdAt", direction: "DESC" },
     bestRated: { field: "rating", direction: "DESC" },
-    random: { field: "random", direction: "ASC" },
 };
 
 type TitleSelectionVariables = Pick<GQLQuerytitlesArgs, "filter" | "genres" | "sort"> & { limit: number };
 
 /** Returns `null` if no title is selected. */
-export function getTitleSelectionVariables({ source, titleIds, libraryId, genre, count }: TitleSelectionBlockData): TitleSelectionVariables | null {
+export function getTitleSelectionVariables({
+    source,
+    titleIds,
+    libraryId,
+    genre,
+    count,
+    randomChange,
+}: TitleSelectionBlockData): TitleSelectionVariables | null {
     if (source === "manual") {
         return titleIds.length > 0 ? { filter: { id: { isAnyOf: titleIds } }, limit: titleIds.length } : null;
     }
@@ -18,7 +24,7 @@ export function getTitleSelectionVariables({ source, titleIds, libraryId, genre,
         filter: libraryId ? { library: { equal: libraryId } } : undefined,
         genres: genre ? [genre] : undefined,
         limit: count,
-        sort: [sortBySource[source]],
+        sort: [source === "random" ? { field: randomChange === "everyVisit" ? "random" : "randomOfDay", direction: "ASC" } : sortBySource[source]],
     };
 }
 

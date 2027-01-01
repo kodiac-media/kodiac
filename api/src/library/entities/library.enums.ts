@@ -99,6 +99,20 @@ export enum TitleImageType {
 }
 registerEnumType(TitleImageType, { name: "TitleImageType" });
 
+export enum TitleBadge {
+    newEpisodes = "newEpisodes",
+    recentlyAdded = "recentlyAdded",
+    topRated = "topRated",
+}
+registerEnumType(TitleBadge, {
+    name: "TitleBadge",
+    valuesMap: {
+        newEpisodes: { description: "Episodes were added to a series that was already there" },
+        recentlyAdded: { description: "One of the newest titles" },
+        topRated: { description: "One of the best rated titles" },
+    },
+});
+
 export enum MediaFileProblem {
     notRecognized = "notRecognized",
     unreadable = "unreadable",

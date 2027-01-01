@@ -15,6 +15,14 @@ describe("getTitleSelectionVariables", () => {
         });
     });
 
+    it("keeps random titles for a day unless they should change on every visit", () => {
+        const getSort = (randomChange?: TitleSelectionBlockData["randomChange"]) =>
+            getTitleSelectionVariables({ ...selection, source: "random", randomChange })?.sort;
+        expect(getSort()).toEqual([{ field: "randomOfDay", direction: "ASC" }]);
+        expect(getSort("daily")).toEqual([{ field: "randomOfDay", direction: "ASC" }]);
+        expect(getSort("everyVisit")).toEqual([{ field: "random", direction: "ASC" }]);
+    });
+
     it("ignores the other settings for chosen titles", () => {
         expect(getTitleSelectionVariables({ ...selection, source: "manual", titleIds: ["b", "a"], libraryId: "movies", count: 1 })).toEqual({
             filter: { id: { isAnyOf: ["b", "a"] } },

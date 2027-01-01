@@ -1,20 +1,18 @@
 @use "@src/styles/variables" as *;
 
 .root {
-    /* Lies behind controls on top of images, so that they stay readable */
-    --control-background: rgb(11 20 14 / 62%);
     --radius-small: 10px;
     --radius-control: 18px;
     --radius-image: 18px;
 
     position: relative;
     display: flex;
-    min-height: clamp(540px, calc(var(--full-viewport-height) * 0.92 - var(--header-height)), 800px);
+    min-height: clamp(540px, calc(var(--full-viewport-height) * 0.85), 800px);
     margin-bottom: var(--spacing-s500);
 
-    /* The viewer wants to read or select something */
+    /* The viewer is about to open the title. Anywhere else, the mouse often just lies there. */
     @media (hover: hover) {
-        &:hover {
+        &:has(a:hover) {
             --play-state: paused !important;
         }
     }
@@ -25,7 +23,7 @@
 
     @media (min-width: $breakpoint-md) {
         /* Fills the window except for the start of the next section, but never gets higher than the whole image */
-        min-height: clamp(540px, calc(var(--full-viewport-height) - var(--header-height) - 72px), max(56.25vw, 640px));
+        min-height: clamp(540px, calc(var(--full-viewport-height) - 72px), max(56.25vw, 640px));
     }
 }
 

@@ -11,6 +11,7 @@ const createTitle = (name: string, values?: Partial<MediaBarBlockData["loaded"][
     year: 2025,
     runtimeMinutes: 124,
     genres: ["adventure", "drama"],
+    badge: null,
     mainRating: { source: "imdb", value: 7.9, scale: 10 },
     ratingsProvider: { name: "MDBList" },
     seasons: [],
@@ -37,7 +38,7 @@ const data: MediaBarBlockData = {
     showOverview: true,
     showThumbnails: false,
     loaded: [
-        createTitle("Sea of Embers"),
+        createTitle("Sea of Embers", { badge: "recentlyAdded" }),
         createTitle("Neon Rain", { type: "series", seasons: [{ id: "season-1", number: 1 }] }),
         createTitle("The Exceptionally Long Night of the Brandstätter Family at the Edge of the Clearing"),
     ],

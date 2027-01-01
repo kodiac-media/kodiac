@@ -17,7 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import type { GQLMediaBarTitleFragment } from "./MediaBarBlock.loader.generated";
 import styles from "./MediaBarTitle.module.scss";
-import { titleSelectionMessages } from "./titleSelectionMessages";
+import { titleBadgeMessages } from "./titleBadgeMessages";
 
 const LONG_NAME_LENGTH = 32;
 const MAX_GENRES = 2;
@@ -33,16 +33,16 @@ interface MediaBarTitleProps {
 
 export const MediaBarTitle = ({ title, item, settings, isInitial }: MediaBarTitleProps) => {
     const { locale } = useIntl();
-    const { id, type, name, overview, mainRating, ratingsProvider, logo } = title;
+    const { id, type, name, overview, mainRating, ratingsProvider, logo, badge } = title;
     const detailsPath = createSitePath({ language: locale, path: `/title/${id}` });
     // Only the item tells which episode of a series follows
     const watchPath = item || type === "movie" ? createSitePath({ language: locale, path: item ? getWatchPath(item) : `/watch/${id}` }) : detailsPath;
 
     return (
         <div className={clsx(styles.root, !isInitial && styles.fadesIn)}>
-            {settings.showReason && (
-                <p className={styles.reason}>
-                    <FormattedMessage {...titleSelectionMessages[settings.selection.source]} />
+            {settings.showReason && badge && (
+                <p className={styles.badge}>
+                    <FormattedMessage {...titleBadgeMessages[badge]} />
                 </p>
             )}
             <h2 className={clsx(styles.name, name.length > LONG_NAME_LENGTH && styles.isLong)}>

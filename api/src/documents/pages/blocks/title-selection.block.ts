@@ -11,6 +11,11 @@ export enum TitleSelectionSource {
     manual = "manual",
 }
 
+export enum RandomTitlesChange {
+    daily = "daily",
+    everyVisit = "everyVisit",
+}
+
 class TitleSelectionBlockData extends BlockData {
     @BlockField({ type: "enum", enum: TitleSelectionSource })
     source: TitleSelectionSource;
@@ -27,6 +32,10 @@ class TitleSelectionBlockData extends BlockData {
 
     @BlockField()
     count: number;
+
+    // Only for `random`. Without a value, it is `daily`.
+    @BlockField({ type: "enum", enum: RandomTitlesChange, nullable: true })
+    randomChange?: RandomTitlesChange;
 }
 
 class TitleSelectionBlockInput extends BlockInput {
@@ -54,6 +63,11 @@ class TitleSelectionBlockInput extends BlockInput {
     @Min(1)
     @Max(MAX_TITLES)
     count: number;
+
+    @BlockField({ type: "enum", enum: RandomTitlesChange, nullable: true })
+    @IsOptional()
+    @IsEnum(RandomTitlesChange)
+    randomChange?: RandomTitlesChange;
 
     transformToBlockData(): TitleSelectionBlockData {
         return blockInputToData(TitleSelectionBlockData, this);

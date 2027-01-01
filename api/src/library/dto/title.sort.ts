@@ -14,6 +14,7 @@ export enum TitleSortField {
     id = "id",
     rating = "rating",
     random = "random",
+    randomOfDay = "randomOfDay",
 }
 registerEnumType(TitleSortField, {
     name: "TitleSortField",
@@ -25,6 +26,7 @@ registerEnumType(TitleSortField, {
                 "Rating of TMDB, because all titles can have it. Few votes count less. Titles without a rating are last when sorting descending.",
         },
         random: { description: "Different for every request" },
+        randomOfDay: { description: "The same for every request on one day, in the time zone of the settings" },
     },
 });
 

@@ -1738,6 +1738,9 @@ type Title {
   """
   availableImages(type: TitleImageType!): [TitleImage!]
   backdropUrl(width: Int!): String
+
+  """Why the title stands out. `null` for most titles."""
+  badge: TitleBadge
   createdAt: DateTime!
 
   """Read from the path of the files"""
@@ -1818,6 +1821,17 @@ type Title {
   """Images that were uploaded instead of coming from the metadata source"""
   uploadedImages: [TitleImageType!]!
   year: Int
+}
+
+enum TitleBadge {
+  """Episodes were added to a series that was already there"""
+  newEpisodes
+
+  """One of the newest titles"""
+  recentlyAdded
+
+  """One of the best rated titles"""
+  topRated
 }
 
 type TitleEdition {
@@ -1926,6 +1940,11 @@ enum TitleSortField {
 
   """Different for every request"""
   random
+
+  """
+  The same for every request on one day, in the time zone of the settings
+  """
+  randomOfDay
 
   """
   Rating of TMDB, because all titles can have it. Few votes count less. Titles without a rating are last when sorting descending.

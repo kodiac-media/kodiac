@@ -2281,6 +2281,15 @@
                 "name": "count",
                 "kind": "Number",
                 "nullable": false
+            },
+            {
+                "name": "randomChange",
+                "kind": "Enum",
+                "enum": [
+                    "daily",
+                    "everyVisit"
+                ],
+                "nullable": true
             }
         ],
         "inputFields": [
@@ -2340,6 +2349,15 @@
                 "name": "count",
                 "kind": "Number",
                 "nullable": false
+            },
+            {
+                "name": "randomChange",
+                "kind": "Enum",
+                "enum": [
+                    "daily",
+                    "everyVisit"
+                ],
+                "nullable": true
             }
         ]
     },

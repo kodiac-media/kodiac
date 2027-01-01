@@ -1,5 +1,5 @@
 import { gql, useQuery } from "@apollo/client";
-import { LocalErrorScopeApolloContext, SelectField } from "@dextinity/admin";
+import { Alert, LocalErrorScopeApolloContext, SelectField } from "@dextinity/admin";
 import { type BlockInterface, BlocksFinalForm, createBlockSkeleton } from "@dextinity/cms-admin";
 import type { TitleSelectionBlockData } from "@src/blocks.generated";
 import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum";
@@ -8,13 +8,22 @@ import { genreMessageDescriptorMap } from "@src/library/enums/Genre";
 import { defineMessage, FormattedMessage, useIntl } from "react-intl";
 
 import { ChosenTitlesField } from "./ChosenTitlesField";
-import type { GQLTitleSelectionLibrariesQuery } from "./TitleSelectionBlock.generated";
+import type {
+    GQLTitleSelectionLibrariesQuery,
+    GQLTitleSelectionRatingQuery,
+    GQLTitleSelectionRatingQueryVariables,
+} from "./TitleSelectionBlock.generated";
 
 const { Component: TitleSelectionSource, options: sourceOptions } = createTranslatableEnum<TitleSelectionBlockData["source"]>({
     newest: defineMessage({ id: "titleSelectionBlock.source.newest", defaultMessage: "Recently added" }),
     bestRated: defineMessage({ id: "titleSelectionBlock.source.bestRated", defaultMessage: "Top rated" }),
     random: defineMessage({ id: "titleSelectionBlock.source.random", defaultMessage: "Random" }),
     manual: defineMessage({ id: "titleSelectionBlock.source.manual", defaultMessage: "Chosen titles" }),
+});
+
+const { options: randomChangeOptions } = createTranslatableEnum<NonNullable<TitleSelectionBlockData["randomChange"]>>({
+    daily: defineMessage({ id: "titleSelectionBlock.randomChange.daily", defaultMessage: "Every day, the same for everyone" }),
+    everyVisit: defineMessage({ id: "titleSelectionBlock.randomChange.everyVisit", defaultMessage: "On every visit" }),
 });
 
 // Selects cannot have an empty value
@@ -27,7 +36,7 @@ export const TitleSelectionBlock: BlockInterface<TitleSelectionBlockData, TitleS
     ...createBlockSkeleton(),
     name: "TitleSelection",
     displayName: <FormattedMessage id="titleSelectionBlock.displayName" defaultMessage="Title selection" />,
-    defaultValues: () => ({ source: "newest", titleIds: [], count: 6 }),
+    defaultValues: () => ({ source: "newest", titleIds: [], count: 6, randomChange: "daily" }),
     extractTextContents: () => [],
     previewContent: ({ source, titleIds, count }) => [
         {
@@ -47,7 +56,12 @@ export const TitleSelectionBlock: BlockInterface<TitleSelectionBlockData, TitleS
     ],
     AdminComponent: ({ state, updateState }) => (
         <BlocksFinalForm<TitleSelectionBlockData>
-            initialValues={{ ...state, libraryId: state.libraryId ?? ALL, genre: state.genre ?? (ALL as TitleSelectionBlockData["genre"]) }}
+            initialValues={{
+                ...state,
+                randomChange: state.randomChange ?? "daily",
+                libraryId: state.libraryId ?? ALL,
+                genre: state.genre ?? (ALL as TitleSelectionBlockData["genre"]),
+            }}
             onSubmit={({ libraryId, genre, ...values }) =>
                 updateState({
                     ...values,
@@ -64,10 +78,50 @@ export const TitleSelectionBlock: BlockInterface<TitleSelectionBlockData, TitleS
                 label={<FormattedMessage id="titleSelectionBlock.source" defaultMessage="Selection" />}
                 options={sourceOptions}
             />
+            {state.source === "bestRated" && <MissingRatingsAlert libraryId={state.libraryId} />}
+            {state.source === "random" && (
+                <SelectField
+                    name="randomChange"
+                    required
+                    fullWidth
+                    variant="horizontal"
+                    label={<FormattedMessage id="titleSelectionBlock.randomChange" defaultMessage="New titles" />}
+                    options={randomChangeOptions}
+                />
+            )}
             {state.source === "manual" ? <ChosenTitlesField name="titleIds" /> : <AutomaticSelectionFields state={state} />}
         </BlocksFinalForm>
     ),
 };
+
+/** Without ratings, the order of the titles has no meaning. */
+function MissingRatingsAlert({ libraryId }: { libraryId?: string }) {
+    const { data } = useQuery<GQLTitleSelectionRatingQuery, GQLTitleSelectionRatingQueryVariables>(
+        gql`
+            query TitleSelectionRating($filter: TitleFilter) {
+                titles(filter: $filter, sort: [{ field: rating, direction: DESC }], limit: 1) {
+                    nodes {
+                        id
+                        mainRating {
+                            value
+                        }
+                    }
+                }
+            }
+        `,
+        { variables: { filter: libraryId ? { library: { equal: libraryId } } : undefined }, context: LocalErrorScopeApolloContext },
+    );
+    const bestTitle = data?.titles.nodes[0];
+
+    return bestTitle && !bestTitle.mainRating ? (
+        <Alert severity="warning" sx={{ marginBottom: 4 }}>
+            <FormattedMessage
+                id="titleSelectionBlock.missingRatings"
+                defaultMessage="No title has a rating yet. The next scan of the library loads the ratings."
+            />
+        </Alert>
+    ) : null;
+}
 
 function AutomaticSelectionFields({ state: { libraryId } }: { state: TitleSelectionBlockData }) {
     const intl = useIntl();

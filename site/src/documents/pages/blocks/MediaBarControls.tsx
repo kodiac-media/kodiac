@@ -60,6 +60,14 @@ export const MediaBarControls = ({
 
     return (
         <div className={styles.root}>
+            <button
+                type="button"
+                className={clsx(styles.button, canSelectDirectly && styles.isHiddenOnPhone)}
+                onClick={() => onSelect(index - 1)}
+                aria-label={intl.formatMessage({ id: "mediaBar.previous", defaultMessage: "Previous title" })}
+            >
+                <SvgUse href="/assets/icons/chevron-left.svg#root" width={28} height={28} />
+            </button>
             {showThumbnails ? (
                 // Scrolling the thumbnails must not change the title
                 <ul ref={thumbnailsRef} className={clsx(styles.list, styles.thumbnails)} onTouchStart={(event) => event.stopPropagation()}>
@@ -91,38 +99,28 @@ export const MediaBarControls = ({
                     {changesAutomatically && <span className={styles.track}>{progress}</span>}
                 </div>
             )}
-            <div className={styles.buttons}>
+            <button
+                type="button"
+                className={clsx(styles.button, canSelectDirectly && styles.isHiddenOnPhone)}
+                onClick={() => onSelect(index + 1)}
+                aria-label={intl.formatMessage({ id: "mediaBar.next", defaultMessage: "Next title" })}
+            >
+                <SvgUse href="/assets/icons/chevron-right.svg#root" width={28} height={28} />
+            </button>
+            {changesAutomatically && (
                 <button
                     type="button"
-                    className={clsx(styles.button, canSelectDirectly && styles.isHiddenOnPhone)}
-                    onClick={() => onSelect(index - 1)}
-                    aria-label={intl.formatMessage({ id: "mediaBar.previous", defaultMessage: "Previous title" })}
+                    className={clsx(styles.button, styles.pauseButton)}
+                    onClick={() => onPausedChange(!isPaused)}
+                    aria-label={
+                        isPaused
+                            ? intl.formatMessage({ id: "mediaBar.start", defaultMessage: "Start automatic change" })
+                            : intl.formatMessage({ id: "mediaBar.pause", defaultMessage: "Pause automatic change" })
+                    }
                 >
-                    <SvgUse href="/assets/icons/arrow-left.svg#root" width={18} height={18} />
+                    <SvgUse href={isPaused ? "/assets/icons/play.svg#root" : "/assets/icons/pause.svg#root"} width={20} height={20} />
                 </button>
-                {changesAutomatically && (
-                    <button
-                        type="button"
-                        className={clsx(styles.button, styles.pauseButton)}
-                        onClick={() => onPausedChange(!isPaused)}
-                        aria-label={
-                            isPaused
-                                ? intl.formatMessage({ id: "mediaBar.start", defaultMessage: "Start automatic change" })
-                                : intl.formatMessage({ id: "mediaBar.pause", defaultMessage: "Pause automatic change" })
-                        }
-                    >
-                        <SvgUse href={isPaused ? "/assets/icons/play.svg#root" : "/assets/icons/pause.svg#root"} width={18} height={18} />
-                    </button>
-                )}
-                <button
-                    type="button"
-                    className={clsx(styles.button, canSelectDirectly && styles.isHiddenOnPhone)}
-                    onClick={() => onSelect(index + 1)}
-                    aria-label={intl.formatMessage({ id: "mediaBar.next", defaultMessage: "Next title" })}
-                >
-                    <SvgUse href="/assets/icons/arrow-right.svg#root" width={18} height={18} />
-                </button>
-            </div>
+            )}
         </div>
     );
 };

@@ -16,6 +16,7 @@ const mediaBarTitleFragment = gql`
         year
         runtimeMinutes
         genres
+        badge
         ...MainRating
         seasons {
             id

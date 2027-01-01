@@ -70,8 +70,8 @@ export const MediaBarBlock = createCompositeBlock({
                     block: createCompositeBlockSwitchField({
                         defaultValue: true,
                         variant: "horizontal",
-                        fieldLabel: <FormattedMessage id="mediaBarBlock.reason" defaultMessage="Selection" />,
-                        label: <FormattedMessage id="mediaBarBlock.showReason" defaultMessage="Show selection, such as “Recently added”" />,
+                        fieldLabel: <FormattedMessage id="mediaBarBlock.badge" defaultMessage="Badge" />,
+                        label: <FormattedMessage id="mediaBarBlock.showBadge" defaultMessage="Show new and top rated titles with a badge" />,
                     }),
                 },
                 showRating: {

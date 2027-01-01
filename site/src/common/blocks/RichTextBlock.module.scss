@@ -53,4 +53,9 @@
 
 .pageLayoutContent {
     grid-column: 2 / -2;
+
+    /* At the top of the page, there is nothing else that keeps the text away from the edge */
+    main > :first-child > & {
+        padding-top: var(--spacing-s600);
+    }
 }

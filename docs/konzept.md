@@ -96,7 +96,9 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Seiten entstehen im Admin über Seitenbaum und Blöcke.
 - Beim ersten Start wird eine Default-Site mit Startseite, Filmen, Serien und Anime angelegt.
 - Erste Blöcke: Media-Bar, Medienreihe, Kategorien, Medien-Grid, Text, Bild. Davon gibt es bisher Media-Bar, Text und Bild.
-- Die Media-Bar zeigt groß einen Titel der Mediathek und wechselt zwischen mehreren. Die Titel sind von Hand gewählt oder automatisch: neu hinzugefügt, am besten bewertet oder zufällig, auf Wunsch nur aus einer Bibliothek oder einem Genre. Der Block speichert nur die Auswahl, die Titel lädt die Site. Gelöschte und nicht abspielbare Titel fehlen deshalb von selbst.
+- Die Media-Bar zeigt groß einen Titel der Mediathek und wechselt zwischen mehreren. Die Titel sind von Hand gewählt oder automatisch: neu hinzugefügt, am besten bewertet oder zufällig, auf Wunsch nur aus einer Bibliothek oder einem Genre. Zufällige Titel wechseln täglich und sind für alle gleich, auf Wunsch wechseln sie bei jedem Aufruf. Der Block speichert nur die Auswahl, die Titel lädt die Site. Gelöschte und nicht abspielbare Titel fehlen deshalb von selbst.
+- Ein Badge haben nur wenige Titel, unabhängig von der Auswahl: „Neu hinzugefügt“ die neuesten, „Neue Folgen“ Serien mit Folgen, die später dazukamen, und „Top bewertet“ die besten.
+- Die Site hat vorerst keinen Header. Er kommt als Block im Seitenbaukasten zurück.
 - Die Media-Bar wird im Admin selbst auf eine Seite gesetzt. Kodiac ändert dafür keine vorhandene Seite. Die Übersicht der Bibliotheken steht weiterhin unter den Blöcken.
 - Fest programmiert sind Detailseite, Player, Suche und Einstellungen. Ihre Pfade sind im Seitenbaum gesperrt.
 - Es gibt genau eine Site. Unterschiedliche Ansichten, z. B. für Kinder, kommen später über Profile.
@@ -158,7 +160,6 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Poster, Hintergrund- und Szenenbilder sowie Titel-Logos werden im Blob Storage gespeichert, getrennt vom DAM: das Original und jede angezeigte Größe, die imgproxy daraus erzeugt. Beim ersten Anzeigen reicht die API das Bild sofort von TMDB durch und speichert es im Hintergrund, weil das Skalieren Sekunden dauert. Das lässt sich im Admin ausschalten. Bilder, die kein Titel, keine Staffel und keine Folge mehr verwendet, löscht eine Aufgabe, bei ausgeschaltetem Speichern alle außer den hochgeladenen. Jede neue Verwendung eines gespeicherten Bildes muss sie berücksichtigen. Browser laden Bilder nur von Kodiac.
 - Poster und Hintergrundbild lassen sich im Admin aus den Vorschlägen von TMDB wählen. Angeboten werden Bilder ohne Text, auf Deutsch, Englisch und in der Originalsprache. Eigene Bilder lassen sich hochladen, sie liegen im selben Ordner. Wird ein Titel neu zugeordnet, verfällt die Auswahl, weil sie den alten Eintrag zeigt. Hochgeladene Bilder bleiben.
 - Titel-Logos kommen von TMDB, pro Sprache eines. Fehlt es, gilt das der anderen Sprache nur, wenn der Titel dort gleich heißt. Ohne Logo oder bei einem im Admin geänderten Namen zeigt die Site den Namen als Text.
-- Die Bewertung kommt von TMDB. Beim Sortieren zählen Titel mit wenigen Stimmen weniger, damit eine einzelne Höchstwertung nicht oben steht.
 - Manuell geänderte Felder und gewählte Bilder werden von späteren Scans nicht überschrieben.
 - Offen: TMDB verlangt einen Hinweis und sein Logo in der Anwendung. Beides fehlt noch und soll an eine zentrale Stelle, an der später auch andere Anbieter stehen.
 - Offen: TMDB erlaubt, Daten und Bilder höchstens 6 Monate zwischenzuspeichern. Gespeicherte Bilder werden noch nicht erneuert.
@@ -172,6 +173,8 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Eine Aufgabe lädt die Bewertungen täglich in die Datenbank, neue Titel zuerst, dann die ältesten. Ist das Tageslimit erreicht, macht der nächste Lauf dort weiter. Site und Admin warten nie auf MDBList.
 - MDBList erlaubt, Bewertungen privat bis zu 7 Tage zu speichern. Kodiac erneuert sie nach 6 Tagen. Nach 7 Tagen zeigt es sie nicht mehr an, und die Aufgabe löscht sie. Wird der Key entfernt, werden sie sofort gelöscht.
 - Im Admin lässt sich wählen, welche Quelle die Hauptbewertung ist, voreingestellt ist IMDb. Fehlt sie bei einem Titel, gilt TMDB. Die API liefert die Hauptbewertung und alle Quellen fertig aus.
+- Sortiert wird nach der Bewertung von TMDB, weil nur sie ohne weiteren Anbieter vorliegt. Auch das Badge „Top bewertet“ richtet sich nach ihr. Titel mit wenigen Stimmen zählen weniger, damit eine einzelne Höchstwertung nicht oben steht.
+- Die Media-Bar zeigt die Hauptbewertung mit Quelle und Anbieter, z. B. „IMDb über MDBList“.
 - Die Detailseite zeigt alle Bewertungen mit dem Namen der Quelle und dem Hinweis „Daten über MDBList“. Logos verwendet Kodiac nicht, weil z. B. Rotten Tomatoes sie nur auf Antrag freigibt.
 - Kostenlos ist MDBList nur für die private Nutzung im eigenen Haushalt. Ist die Site öffentlich, verlangt MDBList einen bezahlten Zugang, und die Regeln der einzelnen Quellen sind zu prüfen.
 

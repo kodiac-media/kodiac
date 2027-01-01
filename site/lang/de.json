@@ -113,8 +113,7 @@
     "title.season": "Staffel {number}",
     "title.seasonCount": "{count, plural, one {# Staffel} other {# Staffeln}}",
     "title.specials": "Specials",
-    "titleSelection.bestRated": "Am besten bewertet",
-    "titleSelection.manual": "Empfohlen",
-    "titleSelection.newest": "Neu hinzugefügt",
-    "titleSelection.random": "Wiederentdecken"
+    "titleBadge.newEpisodes": "Neue Folgen",
+    "titleBadge.recentlyAdded": "Neu hinzugefügt",
+    "titleBadge.topRated": "Top bewertet"
 }

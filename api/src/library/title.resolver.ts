@@ -18,7 +18,7 @@ import { TitlesArgs } from "./dto/titles.args";
 import { groupByEdition } from "./editions";
 import { Episode } from "./entities/episode.entity";
 import { Library } from "./entities/library.entity";
-import { Genre, Language, TitleImageType, TitleType, TranslatedField } from "./entities/library.enums";
+import { Genre, Language, TitleBadge, TitleImageType, TitleType, TranslatedField } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
@@ -256,6 +256,11 @@ export class TitleResolver {
         // The logo does not show a name that was changed manually
         const isRenamed = lockedFields.includes(TranslatedField.name);
         return logoPath && logoAspectRatio && !isRenamed ? { titleId: title.id, language, path: logoPath, aspectRatio: logoAspectRatio } : null;
+    }
+
+    @ResolveField(() => TitleBadge, { nullable: true, description: "Why the title stands out. `null` for most titles." })
+    async badge(@Parent() title: Title): Promise<TitleBadge | null> {
+        return this.titleListService.getBadge(title);
     }
 
     private getImageUrl({ id }: Title, type: TitleImageType, path: string | null | undefined, width: number): string | null {

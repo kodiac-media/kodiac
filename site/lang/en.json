@@ -113,8 +113,7 @@
     "title.season": "Season {number}",
     "title.seasonCount": "{count, plural, one {# season} other {# seasons}}",
     "title.specials": "Specials",
-    "titleSelection.bestRated": "Top rated",
-    "titleSelection.manual": "Recommended",
-    "titleSelection.newest": "Recently added",
-    "titleSelection.random": "Rediscover"
+    "titleBadge.newEpisodes": "New episodes",
+    "titleBadge.recentlyAdded": "Recently added",
+    "titleBadge.topRated": "Top rated"
 }
