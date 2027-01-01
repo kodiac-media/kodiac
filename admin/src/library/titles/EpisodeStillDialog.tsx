@@ -23,7 +23,6 @@ export const episodeStillFragment = gql`
         updatedAt
         isStillLocked
         hasUploadedStill
-        stillUrl(width: 256)
         stillUrl640: stillUrl(width: 640)
         stillUrl1200: stillUrl(width: 1200)
         stillUrl2048: stillUrl(width: 2048)

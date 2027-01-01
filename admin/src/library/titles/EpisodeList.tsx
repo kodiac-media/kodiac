@@ -1,11 +1,10 @@
 import { gql } from "@apollo/client";
-import { PrettyBytes, useStackSwitchApi } from "@dextinity/admin";
+import { PrettyBytes, StackLink } from "@dextinity/admin";
 import { ChevronDown, Image, Video } from "@dextinity/admin-icons";
 import { ButtonBase, Paper, Stack, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { ActionsMenu, contextMenuArea } from "@src/common/ActionsMenu";
-import { EditRowAction } from "@src/common/EditRowAction";
-import { type ReactNode, useId, useState } from "react";
+import { Fragment, type ReactNode, useId, useState } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
 import { dynamicRangeLabels } from "../dynamicRangeLabels";
@@ -18,6 +17,7 @@ import { formatEpisodeCode } from "./formatEpisodeCode";
 import { getEpisodeName } from "./getEpisodeName";
 import { getSeasonName } from "./getSeasonName";
 import { NoFiles } from "./NoFiles";
+import { Runtime } from "./Runtime";
 import { SeasonPosterDialog } from "./SeasonPosterDialog";
 import { TitlePoster } from "./TitlePoster";
 
@@ -27,7 +27,8 @@ export const episodeListItemFragment = gql`
         number
         name(language: $language)
         airDate
-        stillUrl(width: 256)
+        runtimeMinutes
+        stillUrl(width: 640)
         files {
             id
             size
@@ -72,7 +73,7 @@ export function EpisodeList({ titleName, seasons }: EpisodeListProps) {
                     onChangePoster={(name) => setChangedSeason({ id: season.id, name: `${titleName}, ${name}` })}
                 >
                     {season.episodes.map((episode) => (
-                        <EpisodeRow
+                        <EpisodeTile
                             key={episode.id}
                             episode={episode}
                             onChangeStill={() =>
@@ -94,7 +95,7 @@ export function EpisodeList({ titleName, seasons }: EpisodeListProps) {
 interface SeasonCardProps {
     season: Season;
     onChangePoster: (seasonName: string) => void;
-    /** Rows of the episodes */
+    /** Tiles of the episodes */
     children: ReactNode;
 }
 
@@ -109,13 +110,11 @@ function SeasonCard({ season: { number, posterUrl, episodes }, onChangePoster, c
 
     return (
         <SeasonRoot variant="outlined">
-            <SeasonPoster isExpanded={isExpanded}>
-                <TitlePoster url={posterUrl} width="100%" />
-            </SeasonPoster>
             <SeasonHeader>
                 <SeasonToggle aria-expanded={isExpanded} aria-controls={listId} onClick={() => setIsExpanded(!isExpanded)}>
-                    <span>
-                        <Typography variant="h4" component="span" sx={{ display: "block" }}>
+                    <TitlePoster url={posterUrl} width={isExpanded ? 96 : 48} />
+                    <SeasonTexts>
+                        <Typography variant={isExpanded ? "h4" : "h5"} component="span">
                             {name}
                         </Typography>
                         <Typography component="span" color="textSecondary">
@@ -128,7 +127,7 @@ function SeasonCard({ season: { number, posterUrl, episodes }, onChangePoster, c
                             {" · "}
                             <PrettyBytes value={[...sizes.values()].reduce((sum, size) => sum + size, 0)} />
                         </Typography>
-                    </span>
+                    </SeasonTexts>
                     <ChevronDown sx={{ transform: isExpanded ? "rotate(180deg)" : undefined }} />
                 </SeasonToggle>
                 <ActionsMenu
@@ -141,137 +140,113 @@ function SeasonCard({ season: { number, posterUrl, episodes }, onChangePoster, c
                     ]}
                 />
             </SeasonHeader>
-            <List id={listId} hidden={!isExpanded}>
+            <Tiles id={listId} hidden={!isExpanded}>
                 {children}
-            </List>
+            </Tiles>
         </SeasonRoot>
     );
 }
 
-interface EpisodeRowProps {
+interface EpisodeTileProps {
     episode: GQLEpisodeListItemFragment;
     onChangeStill: () => void;
 }
 
-function EpisodeRow({ episode: { id, number, name, airDate, stillUrl, files }, onChangeStill }: EpisodeRowProps) {
+function EpisodeTile({ episode, onChangeStill }: EpisodeTileProps) {
     const intl = useIntl();
-    const { activatePage } = useStackSwitchApi();
+    const { id, number, airDate, runtimeMinutes, stillUrl, files } = episode;
+    const name = `${number}. ${getEpisodeName(intl, episode)}`;
     const [file] = files;
     const dynamicRange = file?.videoStreams[0] && dynamicRangeLabels[file.videoStreams[0].dynamicRange];
     const languages = normalizeLanguages(files.flatMap(({ audioStreams }) => audioStreams.flatMap(({ language }) => language ?? [])));
-
-    return (
-        // The pencil does the same for the keyboard
-        <Row {...contextMenuArea} onClick={() => activatePage("episode", id)}>
-            <Still>{stillUrl ? <StillImage src={stillUrl} alt="" loading="lazy" /> : <Video color="disabled" />}</Still>
-            <Name>
-                <Typography variant="subtitle1">{`${number}. ${getEpisodeName(intl, { name, number })}`}</Typography>
-                {airDate && (
-                    <Typography variant="body2" color="textSecondary">
-                        <FormattedDate value={airDate} dateStyle="medium" timeZone="UTC" />
-                    </Typography>
-                )}
-            </Name>
-            <Column label={<FormattedMessage id="library.title.quality" defaultMessage="Quality" />}>
-                {file?.quality && <VideoQuality value={file.quality} />}
-                {dynamicRange && `, ${dynamicRange}`}
-            </Column>
-            <Column label={<FormattedMessage id="library.title.audio" defaultMessage="Audio" />}>{languages.join(", ").toUpperCase() || "–"}</Column>
-            <Column label={<FormattedMessage id="library.title.size" defaultMessage="Size" />}>
-                <PrettyBytes value={files.reduce((sum, { size }) => sum + size, 0)} />
-            </Column>
-            {/* Also stops clicks in the menu */}
-            <Actions onClick={(event) => event.stopPropagation()}>
-                <EditRowAction pageName="episode" id={id} />
-                <EpisodeActionsMenu onChangeStill={onChangeStill} />
-            </Actions>
-        </Row>
+    const formats = [file?.quality && <VideoQuality key="quality" value={file.quality} />, dynamicRange, languages.join(", ").toUpperCase()].filter(
+        Boolean,
     );
-}
 
-function Column({ label, children }: { label: ReactNode; children: ReactNode }) {
     return (
-        <ColumnRoot>
-            <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 400 }}>
-                {label}
-            </Typography>
-            <Typography variant="body2" noWrap>
-                {children}
-            </Typography>
-        </ColumnRoot>
+        <TileRoot {...contextMenuArea}>
+            <StillLink component={StackLink} pageName="episode" payload={id} aria-label={name}>
+                {stillUrl ? <StillImage src={stillUrl} alt="" loading="lazy" /> : <Video color="disabled" fontSize="large" />}
+                {runtimeMinutes && (
+                    <RuntimeBadge variant="body2">
+                        <Runtime minutes={runtimeMinutes} />
+                    </RuntimeBadge>
+                )}
+            </StillLink>
+            <Caption>
+                <CaptionTexts>
+                    <Typography variant="subtitle1" noWrap title={name}>
+                        {name}
+                    </Typography>
+                    <Typography variant="body2" color="textSecondary" noWrap sx={{ fontWeight: 400 }}>
+                        {airDate && <FormattedDate value={airDate} dateStyle="medium" timeZone="UTC" />}
+                        {formats.map((format, index) => (
+                            <Fragment key={index}>
+                                {(index > 0 || airDate) && " · "}
+                                {format}
+                            </Fragment>
+                        ))}
+                    </Typography>
+                </CaptionTexts>
+                <CaptionMenu>
+                    <EpisodeActionsMenu onChangeStill={onChangeStill} />
+                </CaptionMenu>
+            </Caption>
+        </TileRoot>
     );
 }
 
 const SeasonRoot = styled(Paper)(({ theme }) => ({
-    display: "grid",
-    gridTemplateColumns: "auto minmax(0, 1fr)",
-    gridTemplateRows: "auto 1fr",
-    gridTemplateAreas: `"poster header" "episodes episodes"`,
-    alignItems: "center",
-    [theme.breakpoints.up("md")]: {
-        gridTemplateAreas: `"poster header" "poster episodes"`,
-        alignItems: "start",
-    },
-}));
-
-const SeasonPoster = styled("div", { shouldForwardProp: (prop) => prop !== "isExpanded" })<{ isExpanded: boolean }>(({ theme, isExpanded }) => ({
-    gridArea: "poster",
-    width: 64,
-    margin: theme.spacing(4, 2, 4, 4),
-    [theme.breakpoints.up("md")]: {
-        width: isExpanded ? 200 : 64,
-        // Stays visible next to a long list, below the header of the page
-        position: "sticky",
-        top: 200,
-    },
+    padding: theme.spacing(4),
 }));
 
 const SeasonHeader = styled("div")(({ theme }) => ({
-    gridArea: "header",
     display: "flex",
     alignItems: "center",
-    alignSelf: "center",
     gap: theme.spacing(2),
-    padding: theme.spacing(4),
 }));
 
 const SeasonToggle = styled(ButtonBase)(({ theme }) => ({
     flex: 1,
-    justifyContent: "space-between",
+    minWidth: 0,
     gap: theme.spacing(4),
+    borderRadius: 4,
     textAlign: "left",
-    "&:focus-visible": { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: theme.spacing(1) },
+    "&:focus-visible": { outline: `2px solid ${theme.palette.primary.main}` },
 }));
 
-const List = styled("ul")(({ theme }) => ({
-    gridArea: "episodes",
-    margin: 0,
+const SeasonTexts = styled("span")(({ theme }) => ({
+    display: "flex",
+    flex: 1,
+    flexDirection: "column",
+    gap: theme.spacing(1),
+    minWidth: 0,
+}));
+
+const Tiles = styled("ul")(({ theme }) => ({
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))",
+    gap: theme.spacing(5, 4),
+    margin: theme.spacing(4, 0, 0),
     padding: 0,
-    borderTop: `1px solid ${theme.palette.divider}`,
     listStyle: "none",
+    "&[hidden]": { display: "none" },
 }));
 
-const Row = styled("li")(({ theme }) => ({
-    display: "flex",
-    alignItems: "center",
-    gap: theme.spacing(4),
-    padding: theme.spacing(2, 4),
-    cursor: "pointer",
-    "&:hover": { backgroundColor: theme.palette.grey[50] },
-    "& + &": { borderTop: `1px solid ${theme.palette.divider}` },
-}));
+const TileRoot = styled("li")({
+    minWidth: 0,
+});
 
-const Still = styled("div")(({ theme }) => ({
-    display: "flex",
-    flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    width: 96,
+const StillLink = styled(ButtonBase)(({ theme }) => ({
+    position: "relative",
+    width: "100%",
     aspectRatio: "16 / 9",
+    borderRadius: 4,
     overflow: "hidden",
-    borderRadius: theme.shape.borderRadius,
     backgroundColor: theme.palette.grey[100],
-}));
+    color: theme.palette.text.primary,
+    "&:hover, &:focus-visible": { outline: `2px solid ${theme.palette.primary.main}` },
+})) as typeof ButtonBase;
 
 const StillImage = styled("img")({
     width: "100%",
@@ -279,20 +254,28 @@ const StillImage = styled("img")({
     objectFit: "cover",
 });
 
-const Name = styled("div")({
+const RuntimeBadge = styled(Typography)(({ theme }) => ({
+    position: "absolute",
+    right: theme.spacing(2),
+    bottom: theme.spacing(2),
+    padding: theme.spacing(0, 1),
+    borderRadius: 2,
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    color: theme.palette.common.white,
+}));
+
+const Caption = styled("div")(({ theme }) => ({
+    display: "flex",
+    alignItems: "flex-start",
+    marginTop: theme.spacing(2),
+}));
+
+const CaptionTexts = styled("div")({
     flex: 1,
     minWidth: 0,
-    overflowWrap: "anywhere",
 });
 
-const Actions = styled("div")({
-    display: "flex",
-    flexShrink: 0,
+// Aligns the circle that the button shows on hover with the edge of the image
+const CaptionMenu = styled("div")({
+    marginTop: -6,
 });
-
-const ColumnRoot = styled("div")(({ theme }) => ({
-    display: "none",
-    flexShrink: 0,
-    width: 100,
-    [theme.breakpoints.up("md")]: { display: "block" },
-}));
