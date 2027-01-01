@@ -7,12 +7,20 @@ import type { ReactNode } from "react";
 
 type Format = "poster" | "still";
 
-interface MediaTileProps {
-    format: Format;
-    name: string;
+interface LinkProps {
     /** Page of the `StackSwitch` that the image opens */
     pageName: string;
     id: string;
+}
+
+interface SelectionProps {
+    isSelected: boolean;
+    onSelect: () => void;
+}
+
+interface BaseProps {
+    format: Format;
+    name: string;
     imageUrl: string | null;
     /** Shown without an image */
     placeholder?: ReactNode;
@@ -24,14 +32,29 @@ interface MediaTileProps {
     menu: ReactNode;
 }
 
-/** Titles, seasons and episodes look the same. Has to be inside `MediaTiles`. */
-export function MediaTile({ format, name, pageName, id, imageUrl, placeholder, badge, details, menu }: MediaTileProps) {
+type MediaTileProps = BaseProps & (LinkProps | SelectionProps);
+
+/** Titles, seasons and episodes look the same. Has to be inside a list, such as `MediaTiles`. */
+export function MediaTile({ format, name, imageUrl, placeholder, badge, details, menu, ...action }: MediaTileProps) {
+    const image = (
+        <>
+            {imageUrl ? <Image src={imageUrl} alt="" loading="lazy" /> : placeholder || <Video color="disabled" fontSize="large" />}
+            {badge && <Badge>{badge}</Badge>}
+        </>
+    );
+    const sx = { aspectRatio: aspectRatios[format] };
+
     return (
         <Root {...contextMenuArea}>
-            <ImageLink component={StackLink} pageName={pageName} payload={id} aria-label={name} sx={{ aspectRatio: aspectRatios[format] }}>
-                {imageUrl ? <Image src={imageUrl} alt="" loading="lazy" /> : placeholder || <Video color="disabled" fontSize="large" />}
-                {badge && <Badge>{badge}</Badge>}
-            </ImageLink>
+            {"onSelect" in action ? (
+                <ImageButton aria-label={name} aria-pressed={action.isSelected} onClick={action.onSelect} sx={sx}>
+                    {image}
+                </ImageButton>
+            ) : (
+                <ImageButton component={StackLink} pageName={action.pageName} payload={action.id} aria-label={name} sx={sx}>
+                    {image}
+                </ImageButton>
+            )}
             <Caption>
                 <Texts>
                     <Typography variant="body2" noWrap title={name}>
@@ -63,7 +86,7 @@ const Root = styled("li")({
     minWidth: 0,
 });
 
-const ImageLink = styled(ButtonBase)(({ theme }) => ({
+const ImageButton = styled(ButtonBase)(({ theme }) => ({
     position: "relative",
     display: "flex",
     flexDirection: "column",
@@ -73,7 +96,8 @@ const ImageLink = styled(ButtonBase)(({ theme }) => ({
     overflow: "hidden",
     backgroundColor: theme.palette.grey[100],
     color: theme.palette.text.primary,
-    "&:hover, &:focus-visible": { outline: `2px solid ${theme.palette.primary.main}` },
+    "&:hover, &:focus-visible, &[aria-pressed=true]": { outline: `2px solid ${theme.palette.primary.main}` },
+    "&[aria-pressed=false]:hover, &[aria-pressed=false]:focus-visible": { outlineColor: theme.palette.grey[300] },
 })) as typeof ButtonBase;
 
 const Image = styled("img")({

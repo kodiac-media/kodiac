@@ -51,8 +51,14 @@ const episodePageQuery = gql`
                 id
                 number
                 posterUrl(width: 320)
-                episodes {
+                title {
                     id
+                    seasons {
+                        id
+                        episodes {
+                            id
+                        }
+                    }
                 }
             }
         }
@@ -68,7 +74,13 @@ const messages = defineMessages({
     next: { id: "library.episodePage.next", defaultMessage: "Next episode" },
 });
 
-export function EpisodePage({ id }: { id: string }) {
+interface EpisodePageProps {
+    id: string;
+    /** The arrows can lead to another season. */
+    onSeasonShown: (seasonId: string) => void;
+}
+
+export function EpisodePage({ id, onSeasonShown }: EpisodePageProps) {
     const intl = useIntl();
     const { language } = useAdminLanguage();
     const { data, error, refetch } = useQuery<GQLEpisodePageQuery, GQLEpisodePageQueryVariables>(episodePageQuery, {
@@ -86,6 +98,13 @@ export function EpisodePage({ id }: { id: string }) {
     }, []);
 
     const episode = data?.episode;
+    const seasonId = episode?.season.id;
+    useEffect(() => {
+        if (seasonId) {
+            onSeasonShown(seasonId);
+        }
+    }, [seasonId, onSeasonShown]);
+
     if (!episode) {
         const title = intl.formatMessage(messages.title);
         return (
@@ -101,7 +120,7 @@ export function EpisodePage({ id }: { id: string }) {
     const { number, name, overview, airDate, runtimeMinutes, season, files } = episode;
     // Has to be a string, because `StackPageTitle` updates endlessly with a new element in each render
     const fullName = `${formatEpisodeCode(season.number, number)} ${getEpisodeName(intl, { name, number })}`;
-    const episodeIds = season.episodes.map((episode) => episode.id);
+    const episodeIds = season.title.seasons.flatMap(({ episodes }) => episodes.map((episode) => episode.id));
     const index = episodeIds.indexOf(id);
 
     return (

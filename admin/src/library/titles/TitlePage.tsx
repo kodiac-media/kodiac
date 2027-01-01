@@ -12,6 +12,7 @@ import {
     StackPage,
     StackPageTitle,
     StackSwitch,
+    useStoredState,
 } from "@dextinity/admin";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { PageHeader } from "@src/common/PageHeader";
@@ -25,7 +26,6 @@ import { EpisodePage } from "./EpisodePage";
 import { episodeTileFragment } from "./EpisodeTiles";
 import { mediaFileFragment, MediaFiles } from "./MediaFiles";
 import { SeasonList } from "./SeasonList";
-import { SeasonPage } from "./SeasonPage";
 import { seasonPosterFragment } from "./SeasonPosterDialog";
 import { TitleActionsMenu } from "./TitleActionsMenu";
 import { TitleForm } from "./TitleForm";
@@ -76,6 +76,8 @@ export function TitlePage({ id }: { id: string }) {
         fetchPolicy: "cache-and-network",
     });
     const title = data?.title;
+    // Stays selected while an episode is open and after a reload
+    const [seasonId, setSeasonId] = useStoredState<string | null>(`selectedSeason-${id}`, null, window.sessionStorage);
 
     const pageTitle = title ? getFullName(title) : intl.formatMessage({ id: "library.titlePage.title", defaultMessage: "Title" });
 
@@ -85,7 +87,13 @@ export function TitlePage({ id }: { id: string }) {
             <StackSwitch>
                 <StackPage name="overview">
                     {title ? (
-                        <TitleOverview title={title} isMetadataSourceConfigured={data.isMetadataSourceConfigured} onReload={refetch} />
+                        <TitleOverview
+                            title={title}
+                            isMetadataSourceConfigured={data.isMetadataSourceConfigured}
+                            onReload={refetch}
+                            seasonId={seasonId}
+                            onSelectSeason={setSeasonId}
+                        />
                     ) : (
                         <>
                             <PageHeader title={pageTitle} />
@@ -95,9 +103,8 @@ export function TitlePage({ id }: { id: string }) {
                         </>
                     )}
                 </StackPage>
-                <StackPage name="season">{(seasonId) => <SeasonPage key={seasonId} id={seasonId} />}</StackPage>
-                {/* Opened from here if there is only one season. The key resets the form when the user goes to the next episode */}
-                <StackPage name="episode">{(episodeId) => <EpisodePage key={episodeId} id={episodeId} />}</StackPage>
+                {/* The key resets the form when the user goes to the next episode */}
+                <StackPage name="episode">{(episodeId) => <EpisodePage key={episodeId} id={episodeId} onSeasonShown={setSeasonId} />}</StackPage>
             </StackSwitch>
         </StackPageTitle>
     );
@@ -113,9 +120,11 @@ interface TitleOverviewProps {
     title: Title;
     isMetadataSourceConfigured: boolean;
     onReload: () => void;
+    seasonId: string | null;
+    onSelectSeason: (id: string) => void;
 }
 
-function TitleOverview({ title, isMetadataSourceConfigured, onReload }: TitleOverviewProps) {
+function TitleOverview({ title, isMetadataSourceConfigured, onReload, seasonId, onSelectSeason }: TitleOverviewProps) {
     const isDetailsTab = useLocation().pathname.endsWith(DETAILS_PATH);
     const refreshTitle = useRefreshTitle({ onRefreshed: onReload });
     const [isChangingImages, setIsChangingImages] = useState(false);
@@ -163,7 +172,11 @@ function TitleOverview({ title, isMetadataSourceConfigured, onReload }: TitleOve
                             )
                         }
                     >
-                        {isMovie ? <MediaFiles files={title.files} /> : <SeasonList titleName={title.name} seasons={title.seasons} />}
+                        {isMovie ? (
+                            <MediaFiles files={title.files} />
+                        ) : (
+                            <SeasonList titleName={title.name} seasons={title.seasons} selectedId={seasonId} onSelect={onSelectSeason} />
+                        )}
                     </RouterTab>
                     <RouterTab forceRender path={DETAILS_PATH} label={<FormattedMessage id="library.titlePage.details" defaultMessage="Details" />}>
                         <TitleForm id={title.id} />
