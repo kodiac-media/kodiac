@@ -125,6 +125,18 @@ export class LibraryScanService {
         }
     }
 
+    /** Searches the metadata of all titles again, except for those that were assigned manually. Does nothing during a scan. */
+    async recognizeAgain(library: Library): Promise<void> {
+        if (library.scanStatus === LibraryScanStatus.running) {
+            return;
+        }
+        const em = this.entityManager.fork();
+        await em.nativeUpdate(Title, { library, isMatchedManually: false }, { isMatchOutdated: true });
+        // The scan reads all paths again
+        await em.nativeUpdate(Library, { id: library.id }, { scannedType: null });
+        await this.start(library);
+    }
+
     async markInterruptedScans(): Promise<void> {
         await this.entityManager
             .fork()
@@ -302,6 +314,7 @@ export class LibraryScanService {
             library.scannedType === library.type ? [] : listed.filter(({ path }) => knownByPath.has(path) && !changedPaths.has(path));
         if (library.type === LibraryType.anime) {
             await this.recognizeAnime([...changed, ...filesToAssign]);
+            await this.updateOutdatedTitles(library, [...changed, ...filesToAssign]);
         }
         setProgress(scan, LibraryScanPhase.files, changed.length + filesToAssign.length);
         for (let start = 0; start < changed.length; start += FILES_PER_ANALYSIS) {
@@ -483,6 +496,41 @@ export class LibraryScanService {
         }
     }
 
+    /**
+     * Corrects the titles before the files are assigned, so that other files of the same anime find them. If several titles
+     * are the same anime, the others stay outdated and their files move to the first one.
+     */
+    private async updateOutdatedTitles(library: Library, files: ListedFile[]): Promise<void> {
+        const em = this.entityManager.fork();
+        const titles = await em.find(Title, { library }, { orderBy: { createdAt: "asc", id: "asc" } });
+        const outdated = titles.filter(({ isMatchOutdated }) => isMatchOutdated);
+        if (outdated.length === 0) {
+            return;
+        }
+
+        const animeIds = new Map<string, string>();
+        const correctEntries = new Set<string>();
+        for (const { detected } of files) {
+            if (detected?.anime?.metadataId && !detected.tmdbId) {
+                const { type, anime } = detected;
+                animeIds.set([TitleType[type], getDetectedKey(anime)].join("|"), detected.anime.metadataId);
+                correctEntries.add([TitleType[type], getDetectedKey(detected), anime.metadataId].join("|"));
+            }
+        }
+        const getEntry = (type: TitleType, metadataId?: string | null) => `${type}|${metadataId}`;
+        const assigned = new Set(titles.filter((title) => !outdated.includes(title)).map(({ type, metadataId }) => getEntry(type, metadataId)));
+        for (const title of outdated) {
+            // The files can have a longer name than the folder that gave the title its name
+            const isCorrect = correctEntries.has([title.type, title.detectedKey, title.metadataId].join("|"));
+            const metadataId = isCorrect ? title.metadataId : animeIds.get([title.type, title.detectedKey].join("|"));
+            if (metadataId && !assigned.has(getEntry(title.type, metadataId))) {
+                assigned.add(getEntry(title.type, metadataId));
+                await this.titleMetadataService.changeEntry(em, title, metadataId);
+            }
+        }
+        await em.flush();
+    }
+
     private async findOrCreateTitle(em: EntityManager, library: Library, detected: Detected): Promise<Title> {
         const type = TitleType[detected.type];
         const tmdbId = detected.tmdbId ? String(detected.tmdbId) : undefined;
@@ -491,7 +539,11 @@ export class LibraryScanService {
         // An ID in the path is always right, and titles that are already assigned or have manual changes keep their files
         const anime = tmdbId || (byPath && !canJoinTitle(byPath)) ? undefined : detected.anime;
         if (anime?.metadataId) {
-            const sameAnime = await em.findOne(Title, { library, type, metadataId: anime.metadataId }, { orderBy: { createdAt: "asc", id: "asc" } });
+            const sameAnime = await em.findOne(
+                Title,
+                { library, type, metadataId: anime.metadataId, isMatchOutdated: false },
+                { orderBy: { createdAt: "asc", id: "asc" } },
+            );
             if (sameAnime) {
                 return sameAnime;
             }
@@ -501,8 +553,8 @@ export class LibraryScanService {
         const detectedKey = getDetectedKey({ title: detectedName, year: detectedYear });
         const existing = anime ? await em.findOne(Title, { library, type, detectedKey }) : byPath;
         if (existing) {
-            if (tmdbId && existing.metadataStatus !== MetadataStatus.matched) {
-                existing.metadataId = tmdbId;
+            if (tmdbId && (existing.metadataStatus !== MetadataStatus.matched || existing.isMatchOutdated)) {
+                await this.titleMetadataService.changeEntry(em, existing, tmdbId);
             }
             return existing;
         }
@@ -524,6 +576,7 @@ export class LibraryScanService {
             {
                 library,
                 $or: [
+                    { isMatchOutdated: true },
                     { metadataStatus: { $in: [MetadataStatus.pending, MetadataStatus.failed] } },
                     { metadataStatus: MetadataStatus.notFound, metadataLoadedAt: { $lt: new Date(now - RETRY_NOT_FOUND_AFTER_MS) } },
                     { metadataStatus: MetadataStatus.matched, metadataLoadedAt: { $lt: new Date(now - RELOAD_METADATA_AFTER_MS) } },
@@ -568,8 +621,9 @@ function getDetectedKey({ title, year }: { title: string; year?: number | null }
 }
 
 /** Titles that are already assigned or have manual changes stay on their own. */
-function canJoinTitle({ metadataStatus, lockedFields, lockedImages }: Title): boolean {
-    return metadataStatus !== MetadataStatus.matched && lockedFields.length === 0 && lockedImages.length === 0;
+function canJoinTitle({ metadataStatus, isMatchedManually, isMatchOutdated, lockedFields, lockedImages }: Title): boolean {
+    const isAssigned = isMatchedManually || (metadataStatus === MetadataStatus.matched && !isMatchOutdated);
+    return !isAssigned && lockedFields.length === 0 && lockedImages.length === 0;
 }
 
 function getManualAssignment({ title, detectedSeason, detectedEpisodes, problem }: ManualAssignment) {

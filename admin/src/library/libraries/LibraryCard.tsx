@@ -16,6 +16,7 @@ import { LibraryBannerDialog } from "./LibraryBannerDialog";
 import type { GQLDeleteLibraryMutation, GQLDeleteLibraryMutationVariables, GQLLibraryCardFragment } from "./LibraryCard.generated";
 import { LIBRARY_SETTINGS_SUB_URL } from "./LibraryPage";
 import { LibraryScanInfo } from "./LibraryScanInfo";
+import { useRecognizeAgain } from "./useRecognizeAgain";
 import { useScanLibrary } from "./useScanLibrary";
 import { useScanLogAction } from "./useScanLogAction";
 import { useStopLibraryScan } from "./useStopLibraryScan";
@@ -82,6 +83,7 @@ function LibraryMenu({
     const { scan } = useScanLibrary({ id, name });
     const { stop } = useStopLibraryScan({ id, name });
     const scanLogAction = useScanLogAction(scanRunId);
+    const { recognizeAgainAction, recognizeAgainDialog } = useRecognizeAgain({ id, name, type, isScanning: scanStatus === "running" });
     const [deleteLibrary] = useMutation<GQLDeleteLibraryMutation, GQLDeleteLibraryMutationVariables>(deleteLibraryMutation, {
         variables: { id },
         context: LocalErrorScopeApolloContext,
@@ -111,6 +113,7 @@ function LibraryMenu({
                               icon: <Reload />,
                               onClick: scan,
                           },
+                    ...recognizeAgainAction,
                     ...scanLogAction,
                     {
                         label: <FormattedMessage id="library.changeBanner" defaultMessage="Change image" />,
@@ -121,6 +124,7 @@ function LibraryMenu({
                 ]}
                 onDelete={() => setOpenDialog("delete")}
             />
+            {recognizeAgainDialog}
             <LibraryBannerDialog libraryId={id} libraryName={name} open={openDialog === "banner"} onClose={closeDialog} />
             <DeleteDialog
                 open={openDialog === "delete"}

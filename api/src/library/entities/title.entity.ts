@@ -31,7 +31,16 @@ export interface SeasonEpisodeCount {
 @ObjectType()
 @Unique({ properties: ["library", "type", "detectedKey"] })
 export class Title extends BaseEntity {
-    [OptionalProps]?: "genres" | "lockedFields" | "lockedImages" | "metadataStatus" | "seasonEpisodeCounts" | "createdAt" | "updatedAt";
+    [OptionalProps]?:
+        | "genres"
+        | "isMatchedManually"
+        | "isMatchOutdated"
+        | "lockedFields"
+        | "lockedImages"
+        | "metadataStatus"
+        | "seasonEpisodeCounts"
+        | "createdAt"
+        | "updatedAt";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -101,6 +110,14 @@ export class Title extends BaseEntity {
     @Property({ columnType: "text", nullable: true })
     @Field(() => String, { nullable: true, description: "ID in the metadata source" })
     metadataId?: string | null;
+
+    // Keeps its entry in the metadata source when the library is recognized again
+    @Property({ columnType: "boolean" })
+    isMatchedManually: boolean = false;
+
+    // The next refresh searches for the entry in the metadata source again
+    @Property({ columnType: "boolean" })
+    isMatchOutdated: boolean = false;
 
     @Property({ columnType: "timestamp with time zone", nullable: true })
     @Field(() => Date, { nullable: true, description: "Last search or load in the metadata source" })

@@ -80,13 +80,15 @@ export class TitleMetadataService {
             { id: title.id },
             {
                 metadataId,
+                isMatchedManually: true,
+                isMatchOutdated: false,
                 metadataStatus: MetadataStatus.pending,
                 metadataLoadedAt: null,
                 // Images and ratings of the previous entry don't fit anymore
                 ...(isOtherEntry && {
                     imdbId: null,
                     ratingsLoadedAt: null,
-                    lockedImages: title.lockedImages.filter((type) => isUploadedImage(title.getImagePath(type))),
+                    lockedImages: getUploadedImages(title),
                 }),
             },
         );
@@ -95,6 +97,21 @@ export class TitleMetadataService {
             await em.nativeDelete(TitleRating, { title: title.id });
         }
         await this.refresh(title.id, { loadMetadata: true });
+    }
+
+    /** Assigns another entry after a scan has found it in the path. The next refresh loads its metadata. */
+    async changeEntry(em: EntityManager, title: Title, metadataId: string): Promise<void> {
+        title.isMatchOutdated = false;
+        if (title.metadataId === metadataId) {
+            return;
+        }
+        if (title.metadataId) {
+            await resetChosenImages(em, title);
+            title.lockedImages = getUploadedImages(title);
+        }
+        title.metadataId = metadataId;
+        title.metadataStatus = MetadataStatus.pending;
+        title.metadataLoadedAt = null;
     }
 
     async search({ type, name, year }: { type: TitleType; name: string; year?: number | null }, language: Language): Promise<MetadataCandidate[]> {
@@ -177,8 +194,10 @@ export class TitleMetadataService {
     }
 
     private async loadTitle(em: EntityManager, title: Title): Promise<void> {
-        const metadataId = title.metadataId ?? (await this.findMatch(title));
+        const metadataId = await this.getMetadataId(title);
         const metadata = metadataId ? await this.getMetadata(title.type, metadataId) : null;
+        // Not earlier, so that the next scan searches again after an error
+        title.isMatchOutdated = false;
         if (!metadataId || !metadata) {
             title.metadataStatus = MetadataStatus.notFound;
             title.metadataId = null;
@@ -188,6 +207,11 @@ export class TitleMetadataService {
             return;
         }
 
+        if (title.metadataId && title.metadataId !== metadataId) {
+            // Images of the previous entry don't fit anymore
+            title.lockedImages = getUploadedImages(title);
+            resetLoadedImages(title);
+        }
         const { translations, logos, genres, year, posterPath, backdropPath, imdbId, rating, ...values } = metadata;
         applyImdbId(title, imdbId);
         applyRating(em, title, rating);
@@ -238,6 +262,11 @@ export class TitleMetadataService {
 
     private getMetadata(type: TitleType, metadataId: string): Promise<TitleMetadata | null> {
         return type === TitleType.movie ? this.metadataProvider.getMovie(metadataId) : this.metadataProvider.getSeries(metadataId);
+    }
+
+    /** Keeps the previous entry if a new search finds nothing. */
+    private async getMetadataId(title: Title): Promise<string | null | undefined> {
+        return title.metadataId && !title.isMatchOutdated ? title.metadataId : ((await this.findMatch(title)) ?? title.metadataId);
     }
 
     private async findMatch(title: Title): Promise<string | undefined> {
@@ -467,6 +496,23 @@ function applyRating(em: EntityManager, title: Title, rating: LoadedRating | nul
         em.assign(existing, { ...rating, loadedAt: new Date() });
     } else {
         em.create(TitleRating, { ...rating, title: ref(title), loadedAt: new Date() });
+    }
+}
+
+function getUploadedImages(title: Title): TitleImageType[] {
+    return title.lockedImages.filter((type) => isUploadedImage(title.getImagePath(type)));
+}
+
+/** Does the same as `resetChosenImages` for a loaded title. */
+function resetLoadedImages(title: Title): void {
+    for (const season of title.seasons) {
+        season.isPosterLocked &&= isUploadedImage(season.posterPath);
+        for (const episode of season.episodes) {
+            episode.isStillLocked &&= isUploadedImage(episode.stillPath);
+        }
+    }
+    for (const translation of title.translations) {
+        translation.isLogoLocked &&= isUploadedImage(translation.logoPath);
     }
 }
 
