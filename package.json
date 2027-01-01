@@ -31,6 +31,7 @@
         "build:api": "npm --prefix api run build",
         "build:admin": "npm --prefix admin run build",
         "build:site": "npm --prefix site run build",
+        "pr-images": "node pr-images.mts",
         "prepare": "husky",
         "browser": "run-p browser:api browser:admin browser:site",
         "browser:api": "dotenv -e .env.local -e .env -- sh -c 'open-cli $API_URL/graphql'",
