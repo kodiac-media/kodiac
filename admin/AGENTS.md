@@ -18,6 +18,7 @@ Use these from `src/common/`, or the given folder, on every page:
 - `ExpandableText`: long texts outside of forms. Shows three lines and "Show more".
 - `InfoTooltip`: explanation of a section, as an icon after the title of its `FieldSet`.
 - `library/ImageOptions`: every selection of an image in a dialog. One click applies it and closes the dialog. The first option is "Automatic", if there is a default.
+- `library/titles/MediaTile`: tile with an image, a name, details and a menu, for titles, seasons and episodes.
 - `RelativeTime`: times such as "2 hours ago".
 
 Requests that show their error in a snackbar or dialog set `context: LocalErrorScopeApolloContext`, otherwise the global error dialog opens too.
@@ -36,7 +37,7 @@ If you add a building block, add it here.
 
 - Loading: `<Loading behavior="fillPageHeight" />` for a page, `<Loading />` for an area, `Skeleton` for a cell. `CircularProgress` is only for the status of a process that runs on the server, such as a scan.
 - Empty: icon, title ("No libraries yet"), one sentence and the add button. Never an empty table.
-- Error: fills the content area while header and menu stay. Shows the reason, "Retry" and "Details".
+- Error: fills the content area (`StackMainContent fullHeight`) while header and menu stay. Shows the reason, "Retry" and "Details".
 - Every `catch` shows the error or throws it again.
 - Show problems where they occur and only if there are any, not in a separate tab.
 

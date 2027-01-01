@@ -6,11 +6,11 @@ import { Config } from "@src/config/config";
 import { CONFIG } from "@src/config/config.module";
 
 import { EpisodeUpdateInput } from "./dto/episode.input";
-import { EpisodeImageUpdateInput } from "./dto/episode-image.input";
+import { ImageUpdateInput } from "./dto/image.input";
 import { TitleImage } from "./dto/title-image.object";
 import { Episode } from "./entities/episode.entity";
 import { EpisodeTranslation } from "./entities/episode-translation.entity";
-import { EpisodeImageType, Language, TranslatedField } from "./entities/library.enums";
+import { Language, TranslatedField } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
 import { Season } from "./entities/season.entity";
 import { getImageUrl } from "./get-image-url";
@@ -56,17 +56,17 @@ export class EpisodeResolver {
         return this.entityManager.findOneOrFail(Episode, id);
     }
 
-    @Mutation(() => Episode, { description: "Scans keep a chosen image" })
+    @Mutation(() => Episode, { description: "Scans keep a chosen scene image" })
     @AffectedEntity(Episode)
-    async updateEpisodeImage(
+    async updateEpisodeStill(
         @Args("id", { type: () => ID }) id: string,
-        @Args("input", { type: () => EpisodeImageUpdateInput }) { type, path }: EpisodeImageUpdateInput,
+        @Args("input", { type: () => ImageUpdateInput }) { path }: ImageUpdateInput,
     ): Promise<Episode> {
         const episode = await this.entityManager.findOneOrFail(Episode, id);
         if (path) {
-            episode.chooseImage(type, path);
+            episode.chooseStill(path);
         } else {
-            await this.titleMetadataService.resetEpisodeImage(episode, type);
+            await this.titleMetadataService.resetEpisodeStill(episode);
         }
         await this.entityManager.flush();
         return episode;
@@ -98,34 +98,18 @@ export class EpisodeResolver {
         return getImageUrl(this.config, `episodes/${id}/still`, stillPath, width);
     }
 
-    @ResolveField(() => String, { nullable: true, description: "Falls back to the poster of the season and the series" })
-    async posterUrl(@Parent() episode: Episode, @Args("width", { type: () => Int }) width: number): Promise<string | null> {
-        return getImageUrl(this.config, `episodes/${episode.id}/poster`, await episode.loadImagePath(EpisodeImageType.poster), width);
-    }
-
-    @ResolveField(() => [EpisodeImageType], { description: "Chosen manually, therefore not overwritten by the metadata source" })
-    lockedImages(@Parent() episode: Episode): EpisodeImageType[] {
-        return episode.getLockedImages();
-    }
-
-    @ResolveField(() => [EpisodeImageType], { description: "Images that were uploaded instead of coming from the metadata source" })
-    uploadedImages(@Parent() { posterPath, stillPath }: Episode): EpisodeImageType[] {
-        const paths = { poster: posterPath, still: stillPath };
-        return Object.values(EpisodeImageType).filter((type) => isUploadedImage(paths[type]));
+    @ResolveField(() => Boolean)
+    hasUploadedStill(@Parent() { stillPath }: Episode): boolean {
+        return isUploadedImage(stillPath);
     }
 
     @ResolveField(() => [TitleImage], {
         nullable: true,
-        description:
-            "Images in the metadata source, the best rated ones first. Posters are those of the season. `null` if the series has no entry there.",
+        description: "Scene images in the metadata source, the best rated ones first. `null` if the series has no entry there.",
     })
-    async availableImages(
-        @Parent() episode: Episode,
-        @Args("type", { type: () => EpisodeImageType }) type: EpisodeImageType,
-    ): Promise<TitleImage[] | null> {
-        const images = await this.titleMetadataService.getEpisodeImages(episode, type);
-        const currentPath = await episode.loadImagePath(type);
-        return images && images.map((image) => ({ ...image, type, isCurrent: image.path === currentPath }));
+    async availableStills(@Parent() episode: Episode): Promise<TitleImage[] | null> {
+        const images = await this.titleMetadataService.getEpisodeStills(episode);
+        return images && images.map((image) => ({ ...image, type: "still", isCurrent: image.path === episode.stillPath }));
     }
 
     @ResolveField(() => Season)

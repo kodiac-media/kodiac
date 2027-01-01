@@ -21,9 +21,12 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useLocation } from "react-router-dom";
 
 import { MetadataSourceMissingAlert } from "../MetadataSourceMissingAlert";
-import { EpisodeList, episodeListItemFragment } from "./EpisodeList";
 import { EpisodePage } from "./EpisodePage";
+import { episodeTileFragment } from "./EpisodeTiles";
 import { mediaFileFragment, MediaFiles } from "./MediaFiles";
+import { SeasonList } from "./SeasonList";
+import { SeasonPage } from "./SeasonPage";
+import { seasonPosterFragment } from "./SeasonPosterDialog";
 import { TitleActionsMenu } from "./TitleActionsMenu";
 import { TitleForm } from "./TitleForm";
 import { TitleHead, titleHeadFragment } from "./TitleHead";
@@ -51,15 +54,17 @@ const titlePageQuery = gql`
             seasons {
                 id
                 number
+                ...SeasonPosterImages
                 episodes {
-                    ...EpisodeListItem
+                    ...EpisodeTile
                 }
             }
         }
     }
     ${titleHeadFragment}
     ${mediaFileFragment}
-    ${episodeListItemFragment}
+    ${episodeTileFragment}
+    ${seasonPosterFragment}
 `;
 
 export function TitlePage({ id }: { id: string }) {
@@ -84,13 +89,14 @@ export function TitlePage({ id }: { id: string }) {
                     ) : (
                         <>
                             <PageHeader title={pageTitle} />
-                            <StackMainContent>
+                            <StackMainContent fullHeight={Boolean(error)}>
                                 {error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading behavior="fillPageHeight" />}
                             </StackMainContent>
                         </>
                     )}
                 </StackPage>
-                {/* The key resets the form when the user goes to the next episode */}
+                <StackPage name="season">{(seasonId) => <SeasonPage key={seasonId} id={seasonId} />}</StackPage>
+                {/* Opened from here if there is only one season. The key resets the form when the user goes to the next episode */}
                 <StackPage name="episode">{(episodeId) => <EpisodePage key={episodeId} id={episodeId} />}</StackPage>
             </StackSwitch>
         </StackPageTitle>
@@ -157,7 +163,7 @@ function TitleOverview({ title, isMetadataSourceConfigured, onReload }: TitleOve
                             )
                         }
                     >
-                        {isMovie ? <MediaFiles files={title.files} /> : <EpisodeList seasons={title.seasons} />}
+                        {isMovie ? <MediaFiles files={title.files} /> : <SeasonList titleName={title.name} seasons={title.seasons} />}
                     </RouterTab>
                     <RouterTab forceRender path={DETAILS_PATH} label={<FormattedMessage id="library.titlePage.details" defaultMessage="Details" />}>
                         <TitleForm id={title.id} />

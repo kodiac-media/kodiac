@@ -20,10 +20,11 @@ interface MediaHeadProps {
     bannerAction?: ReactNode;
     posterUrl: string | null;
     facts: ReactNode;
-    overview: string | null;
+    /** `null` shows that there is no description, without the prop nothing is shown. */
+    overview?: string | null;
 }
 
-/** The same head for movies, series and episodes */
+/** The same head for movies, series, seasons and episodes */
 export function MediaHead({ bannerUrls, bannerAction, posterUrl, facts, overview }: MediaHeadProps) {
     const bannerUrl = bannerUrls[1200];
 
@@ -51,9 +52,11 @@ export function MediaHead({ bannerUrls, bannerAction, posterUrl, facts, overview
                     {overview ? (
                         <ExpandableText key={overview}>{overview}</ExpandableText>
                     ) : (
-                        <Typography color="textSecondary">
-                            <FormattedMessage id="library.title.noOverview" defaultMessage="No description" />
-                        </Typography>
+                        overview !== undefined && (
+                            <Typography color="textSecondary">
+                                <FormattedMessage id="library.title.noOverview" defaultMessage="No description" />
+                            </Typography>
+                        )
                     )}
                 </Texts>
             </Content>

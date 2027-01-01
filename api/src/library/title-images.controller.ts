@@ -25,7 +25,8 @@ import probe from "probe-image-size";
 import { pipeline } from "stream/promises";
 
 import { Episode } from "./entities/episode.entity";
-import { EpisodeImageType, TitleImageType } from "./entities/library.enums";
+import { TitleImageType } from "./entities/library.enums";
+import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
 import type { ImageType } from "./metadata/metadata-provider";
 import { type TitleImageContent, TitleImageStorageService } from "./title-image-storage.service";
@@ -35,7 +36,7 @@ const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
 // `IMGPROXY_MAX_SRC_RESOLUTION`
 const MAX_UPLOAD_PIXELS = 70_000_000;
 const uploadTypes = ["jpg", "png", "webp"];
-const imageTypes = { ...TitleImageType, ...EpisodeImageType };
+const imageTypes: Record<ImageType, ImageType> = { poster: "poster", backdrop: "backdrop", still: "still" };
 const allowedWidths = [...dextinityConfig.images.imageSizes, ...dextinityConfig.images.deviceSizes];
 
 interface UploadedImage {
@@ -81,16 +82,26 @@ export class TitleImagesController {
         await this.sendStoredImage(title?.getImagePath(type), type, { width, accept, response });
     }
 
-    @Get("episodes/:id/:type/:width")
-    async episodeImage(
+    @Get("seasons/:id/poster/:width")
+    async seasonPoster(
         @Param("id", ParseUUIDPipe) id: string,
-        @Param("type", new ParseEnumPipe(EpisodeImageType)) type: EpisodeImageType,
+        @Param("width", ParseIntPipe) width: number,
+        @Headers("accept") accept: string | undefined,
+        @Res() response: Response,
+    ): Promise<void> {
+        const season = await this.entityManager.findOne(Season, id);
+        await this.sendStoredImage(await season?.loadPosterPath(), "poster", { width, accept, response });
+    }
+
+    @Get("episodes/:id/still/:width")
+    async episodeStill(
+        @Param("id", ParseUUIDPipe) id: string,
         @Param("width", ParseIntPipe) width: number,
         @Headers("accept") accept: string | undefined,
         @Res() response: Response,
     ): Promise<void> {
         const episode = await this.entityManager.findOne(Episode, id);
-        await this.sendStoredImage(await episode?.loadImagePath(type), type, { width, accept, response });
+        await this.sendStoredImage(episode?.stillPath, "still", { width, accept, response });
     }
 
     /** `PUT` instead of `POST`, because browsers don't let other websites send it without permission. */
@@ -109,18 +120,25 @@ export class TitleImagesController {
         await this.entityManager.flush();
     }
 
-    @Put("episodes/:id/:type")
+    @Put("seasons/:id/poster")
+    @HttpCode(204)
+    @AffectedEntity(Season)
+    @UseInterceptors(uploadInterceptor)
+    async uploadSeasonPoster(@Param("id", ParseUUIDPipe) id: string, @UploadedFile() file: UploadedImage | undefined): Promise<void> {
+        const path = await this.storeUploaded(file);
+        const season = await this.entityManager.findOneOrFail(Season, id);
+        season.choosePoster(path);
+        await this.entityManager.flush();
+    }
+
+    @Put("episodes/:id/still")
     @HttpCode(204)
     @AffectedEntity(Episode)
     @UseInterceptors(uploadInterceptor)
-    async uploadEpisodeImage(
-        @Param("id", ParseUUIDPipe) id: string,
-        @Param("type", new ParseEnumPipe(EpisodeImageType)) type: EpisodeImageType,
-        @UploadedFile() file: UploadedImage | undefined,
-    ): Promise<void> {
+    async uploadEpisodeStill(@Param("id", ParseUUIDPipe) id: string, @UploadedFile() file: UploadedImage | undefined): Promise<void> {
         const path = await this.storeUploaded(file);
         const episode = await this.entityManager.findOneOrFail(Episode, id);
-        episode.chooseImage(type, path);
+        episode.chooseStill(path);
         await this.entityManager.flush();
     }
 

@@ -1,0 +1,94 @@
+import { gql } from "@apollo/client";
+import { Fragment, useState } from "react";
+import { FormattedDate, useIntl } from "react-intl";
+
+import { dynamicRangeLabels } from "../dynamicRangeLabels";
+import { VideoQuality } from "../enums/VideoQuality";
+import { normalizeLanguages } from "../streamLanguages";
+import { EpisodeActionsMenu } from "./EpisodeActionsMenu";
+import { EpisodeStillDialog } from "./EpisodeStillDialog";
+import type { GQLEpisodeTileFragment } from "./EpisodeTiles.generated";
+import { formatEpisodeCode } from "./formatEpisodeCode";
+import { getEpisodeName } from "./getEpisodeName";
+import { MediaTile, MediaTiles } from "./MediaTile";
+import { Runtime } from "./Runtime";
+
+export const episodeTileFragment = gql`
+    fragment EpisodeTile on Episode {
+        id
+        number
+        name(language: $language)
+        airDate
+        runtimeMinutes
+        stillUrl(width: 640)
+        files {
+            id
+            size
+            quality
+            videoStreams {
+                dynamicRange
+            }
+            audioStreams {
+                language
+            }
+        }
+    }
+`;
+
+interface EpisodeTilesProps {
+    seasonNumber: number;
+    episodes: GQLEpisodeTileFragment[];
+}
+
+/** The surrounding `StackSwitch` needs a page `episode`. */
+export function EpisodeTiles({ seasonNumber, episodes }: EpisodeTilesProps) {
+    const intl = useIntl();
+    const [changedEpisode, setChangedEpisode] = useState<{ id: string; name: string }>();
+
+    return (
+        <>
+            <MediaTiles format="still">
+                {episodes.map((episode) => {
+                    const { id, number, runtimeMinutes, stillUrl } = episode;
+                    const name = getEpisodeName(intl, episode);
+                    return (
+                        <MediaTile
+                            key={id}
+                            format="still"
+                            name={`${number}. ${name}`}
+                            pageName="episode"
+                            id={id}
+                            imageUrl={stillUrl}
+                            badge={runtimeMinutes && <Runtime minutes={runtimeMinutes} />}
+                            details={<EpisodeDetails episode={episode} />}
+                            menu={
+                                <EpisodeActionsMenu
+                                    onChangeStill={() => setChangedEpisode({ id, name: `${formatEpisodeCode(seasonNumber, number)} ${name}` })}
+                                />
+                            }
+                        />
+                    );
+                })}
+            </MediaTiles>
+            {changedEpisode && <EpisodeStillDialog episode={changedEpisode} onClose={() => setChangedEpisode(undefined)} />}
+        </>
+    );
+}
+
+function EpisodeDetails({ episode: { airDate, files } }: { episode: GQLEpisodeTileFragment }) {
+    const [file] = files;
+    const languages = normalizeLanguages(files.flatMap(({ audioStreams }) => audioStreams.flatMap(({ language }) => language ?? [])));
+    const details = [
+        airDate && <FormattedDate value={airDate} dateStyle="medium" timeZone="UTC" />,
+        file?.quality && <VideoQuality value={file.quality} />,
+        file?.videoStreams[0] && dynamicRangeLabels[file.videoStreams[0].dynamicRange],
+        languages.join(", ").toUpperCase(),
+    ].filter(Boolean);
+
+    return details.map((detail, index) => (
+        <Fragment key={index}>
+            {index > 0 && " · "}
+            {detail}
+        </Fragment>
+    ));
+}

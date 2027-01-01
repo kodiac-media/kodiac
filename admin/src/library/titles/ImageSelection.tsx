@@ -40,8 +40,6 @@ interface AvailableImagesProps {
 
 interface ImageSelectionProps extends Omit<AvailableImagesProps, "onSelect"> {
     isMetadataSourceConfigured: boolean;
-    /** What "Automatic" does, if it is not the image from TMDB */
-    automaticDescription?: ReactNode;
     uploadedImageUrl?: string;
     isUploading: boolean;
     /** Reason why the last change failed */
@@ -51,10 +49,9 @@ interface ImageSelectionProps extends Omit<AvailableImagesProps, "onSelect"> {
     onUpload: (file: File) => void;
 }
 
-/** Content of a dialog that changes an image of a title or episode. Scene images of episodes have the type `backdrop`. */
+/** Content of a dialog that changes an image of a title, season or episode. Scene images of episodes have the type `backdrop`. */
 export function ImageSelection({
     isMetadataSourceConfigured,
-    automaticDescription,
     uploadedImageUrl,
     isUploading,
     changeError,
@@ -76,9 +73,7 @@ export function ImageSelection({
                         <FormattedMessage id="library.titleImages.automatic" defaultMessage="Automatic" />
                     </Typography>
                     <Typography variant="body2" color="textSecondary">
-                        {automaticDescription ?? (
-                            <FormattedMessage id="library.titleImages.automatic.description" defaultMessage="Always the image from TMDB" />
-                        )}
+                        <FormattedMessage id="library.titleImages.automatic.description" defaultMessage="Always the image from TMDB" />
                     </Typography>
                 </ImageOption>
                 <UploadImageOption
@@ -173,9 +168,6 @@ function AvailableImages({ images: availableImages, error, onRetry, type, disabl
                         </div>
                     ))}
             </ImageOptions>
-            <Typography variant="body2" color="textSecondary" sx={{ marginTop: 4 }}>
-                <FormattedMessage id="library.tmdbNotice" defaultMessage="This product uses the TMDB API but is not endorsed or certified by TMDB." />
-            </Typography>
         </>
     );
 }

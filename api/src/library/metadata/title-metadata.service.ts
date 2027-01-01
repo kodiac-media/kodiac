@@ -4,7 +4,7 @@ import type { WriteTaskLog } from "@src/tasks/task-log";
 
 import { Episode } from "../entities/episode.entity";
 import { EpisodeTranslation } from "../entities/episode-translation.entity";
-import { EpisodeImageType, Language, languages, MetadataStatus, TitleField, TitleImageType, TitleType } from "../entities/library.enums";
+import { Language, languages, MetadataStatus, TitleField, TitleImageType, TitleType } from "../entities/library.enums";
 import { Season } from "../entities/season.entity";
 import { Title } from "../entities/title.entity";
 import { TitleTranslation } from "../entities/title-translation.entity";
@@ -54,7 +54,7 @@ export class TitleMetadataService {
     async match(title: Title, metadataId: string): Promise<void> {
         const em = this.entityManager.fork();
         if (metadataId !== title.metadataId) {
-            await resetEpisodeImages(em, title);
+            await resetChosenImages(em, title);
         }
         await em.nativeUpdate(
             Title,
@@ -103,33 +103,31 @@ export class TitleMetadataService {
     }
 
     /** Returns `null` if the series has no entry in the metadata source. */
-    async getEpisodeImages(episode: Episode, type: EpisodeImageType): Promise<TitleImage[] | null> {
+    async getSeasonPosters(season: Season): Promise<TitleImage[] | null> {
+        const { metadataId } = await season.title.loadOrFail();
+        return metadataId ? ((await this.metadataProvider.getSeasonPosters(metadataId, season.number)) ?? []) : null;
+    }
+
+    /** Uses the poster of the metadata source, which scans can replace. */
+    async resetSeasonPoster(season: Season): Promise<void> {
+        const { metadataId } = await season.title.loadOrFail();
+        const metadata = metadataId ? await this.metadataProvider.getSeason(metadataId, season.number) : null;
+        season.posterPath = metadata?.posterPath ?? null;
+        season.isPosterLocked = false;
+    }
+
+    /** Returns `null` if the series has no entry in the metadata source. */
+    async getEpisodeStills(episode: Episode): Promise<TitleImage[] | null> {
         const { metadataId, season } = await getPlace(episode);
-        if (!metadataId) {
-            return null;
-        }
-        const images =
-            type === EpisodeImageType.poster
-                ? await this.metadataProvider.getSeasonPosters(metadataId, season)
-                : await this.metadataProvider.getEpisodeStills(metadataId, season, episode.number);
-        return images ?? [];
+        return metadataId ? ((await this.metadataProvider.getEpisodeStills(metadataId, season, episode.number)) ?? []) : null;
     }
 
-    /** Scans can replace the image. */
-    async resetEpisodeImage(episode: Episode, type: EpisodeImageType): Promise<void> {
-        if (type === EpisodeImageType.poster) {
-            episode.posterPath = null;
-        } else {
-            episode.stillPath = await this.getDefaultStillPath(episode);
-            episode.isStillLocked = false;
-        }
-    }
-
-    /** Returns the scene image that the metadata source uses for the episode. */
-    private async getDefaultStillPath(episode: Episode): Promise<string | null> {
+    /** Uses the scene image of the metadata source, which scans can replace. */
+    async resetEpisodeStill(episode: Episode): Promise<void> {
         const { metadataId, season } = await getPlace(episode);
         const metadata = metadataId ? await this.metadataProvider.getSeason(metadataId, season) : null;
-        return metadata?.episodes.find(({ number }) => number === episode.number)?.stillPath ?? null;
+        episode.stillPath = metadata?.episodes.find(({ number }) => number === episode.number)?.stillPath ?? null;
+        episode.isStillLocked = false;
     }
 
     private async logErrors(title: Title, load: () => Promise<void>, log?: WriteTaskLog): Promise<boolean> {
@@ -270,7 +268,9 @@ function getOrCreateEpisode(em: EntityManager, title: Title, place: { season: nu
 }
 
 function applySeasonMetadata(em: EntityManager, season: Season, metadata: SeasonMetadata): void {
-    season.posterPath = metadata.posterPath;
+    if (!season.isPosterLocked) {
+        season.posterPath = metadata.posterPath;
+    }
     for (const episode of season.episodes) {
         const episodeMetadata = metadata.episodes.find(({ number }) => number === episode.number);
         if (!episodeMetadata) {
@@ -296,11 +296,12 @@ async function getPlace(episode: Episode): Promise<{ metadataId: string | null |
 }
 
 /** Chosen images of the previous entry don't fit anymore, uploaded ones stay. */
-async function resetEpisodeImages(em: EntityManager, title: Title): Promise<void> {
-    const episodes = await em.find(Episode, { season: { title }, $or: [{ isStillLocked: true }, { posterPath: { $ne: null } }] });
-    for (const episode of episodes) {
-        episode.isStillLocked &&= isUploadedImage(episode.stillPath);
-        episode.posterPath = isUploadedImage(episode.posterPath) ? episode.posterPath : null;
+async function resetChosenImages(em: EntityManager, title: Title): Promise<void> {
+    for (const season of await em.find(Season, { title, isPosterLocked: true })) {
+        season.isPosterLocked = isUploadedImage(season.posterPath);
+    }
+    for (const episode of await em.find(Episode, { season: { title }, isStillLocked: true })) {
+        episode.isStillLocked = isUploadedImage(episode.stillPath);
     }
     await em.flush();
 }

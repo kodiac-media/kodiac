@@ -77,7 +77,7 @@ export function TaskPage({ name }: { name: GQLTaskName }) {
                                 )
                             }
                         />
-                        <StackMainContent>
+                        <StackMainContent fullHeight={!task && Boolean(error)}>
                             {task ? (
                                 <RouterTabs>
                                     <RouterTab path="" label={<FormattedMessage id="tasks.taskPage.runs" defaultMessage="Runs" />}>

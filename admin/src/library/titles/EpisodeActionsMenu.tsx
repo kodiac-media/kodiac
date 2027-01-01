@@ -3,19 +3,19 @@ import { ActionsMenu } from "@src/common/ActionsMenu";
 import { FormattedMessage } from "react-intl";
 
 interface EpisodeActionsMenuProps {
-    onChangeImages: () => void;
+    onChangeStill: () => void;
     hasLabel?: boolean;
 }
 
-export function EpisodeActionsMenu({ onChangeImages, hasLabel }: EpisodeActionsMenuProps) {
+export function EpisodeActionsMenu({ onChangeStill, hasLabel }: EpisodeActionsMenuProps) {
     return (
         <ActionsMenu
             hasLabel={hasLabel}
             actions={[
                 {
-                    label: <FormattedMessage id="library.titleActions.changeImages" defaultMessage="Change images" />,
+                    label: <FormattedMessage id="library.episodeActions.changeStill" defaultMessage="Change scene image" />,
                     icon: <Image />,
-                    onClick: onChangeImages,
+                    onClick: onChangeStill,
                 },
             ]}
         />

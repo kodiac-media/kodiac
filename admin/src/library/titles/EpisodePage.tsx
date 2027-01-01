@@ -23,8 +23,8 @@ import { useLocation } from "react-router-dom";
 import { Fact } from "../Facts";
 import { EpisodeActionsMenu } from "./EpisodeActionsMenu";
 import { EpisodeForm, episodeFormFragment } from "./EpisodeForm";
-import { EpisodeImagesDialog, episodeImagesFragment } from "./EpisodeImagesDialog";
 import type { GQLEpisodePageQuery, GQLEpisodePageQueryVariables } from "./EpisodePage.generated";
+import { EpisodeStillDialog, episodeStillFragment } from "./EpisodeStillDialog";
 import { formatEpisodeCode } from "./formatEpisodeCode";
 import { getEpisodeName } from "./getEpisodeName";
 import { mediaFileFragment, MediaFiles } from "./MediaFiles";
@@ -42,7 +42,7 @@ const episodePageQuery = gql`
             number
             airDate
             runtimeMinutes
-            ...EpisodeImages
+            ...EpisodeStillImages
             ...EpisodeForm
             files {
                 ...MediaFileDetails
@@ -50,19 +50,14 @@ const episodePageQuery = gql`
             season {
                 id
                 number
-                title {
+                posterUrl(width: 320)
+                episodes {
                     id
-                    seasons {
-                        id
-                        episodes {
-                            id
-                        }
-                    }
                 }
             }
         }
     }
-    ${episodeImagesFragment}
+    ${episodeStillFragment}
     ${episodeFormFragment}
     ${mediaFileFragment}
 `;
@@ -83,7 +78,7 @@ export function EpisodePage({ id }: { id: string }) {
     });
     const isDetailsTab = useLocation().pathname.endsWith(DETAILS_PATH);
 
-    const [isChangingImages, setIsChangingImages] = useState(false);
+    const [isChangingStill, setIsChangingStill] = useState(false);
 
     // The list of episodes is often scrolled down when an episode is opened
     useEffect(() => {
@@ -96,7 +91,7 @@ export function EpisodePage({ id }: { id: string }) {
         return (
             <StackPageTitle title={title}>
                 <PageHeader title={title} />
-                <StackMainContent>
+                <StackMainContent fullHeight={Boolean(error)}>
                     {error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading behavior="fillPageHeight" />}
                 </StackMainContent>
             </StackPageTitle>
@@ -106,7 +101,7 @@ export function EpisodePage({ id }: { id: string }) {
     const { number, name, overview, airDate, runtimeMinutes, season, files } = episode;
     // Has to be a string, because `StackPageTitle` updates endlessly with a new element in each render
     const fullName = `${formatEpisodeCode(season.number, number)} ${getEpisodeName(intl, { name, number })}`;
-    const episodeIds = season.title.seasons.flatMap(({ episodes }) => episodes.map((episode) => episode.id));
+    const episodeIds = season.episodes.map((episode) => episode.id);
     const index = episodeIds.indexOf(id);
 
     return (
@@ -128,7 +123,7 @@ export function EpisodePage({ id }: { id: string }) {
                                 id={episodeIds[index + 1]}
                                 isDetailsTab={isDetailsTab}
                             />
-                            <EpisodeActionsMenu hasLabel onChangeImages={() => setIsChangingImages(true)} />
+                            <EpisodeActionsMenu hasLabel onChangeStill={() => setIsChangingStill(true)} />
                             {isDetailsTab && <SaveBoundarySaveButton />}
                         </>
                     }
@@ -142,11 +137,11 @@ export function EpisodePage({ id }: { id: string }) {
                             3840: episode.stillUrl3840,
                         }}
                         bannerAction={
-                            <BannerButton variant="textLight" startIcon={<Image />} onClick={() => setIsChangingImages(true)}>
-                                <FormattedMessage id="library.titleActions.changeImages" defaultMessage="Change images" />
+                            <BannerButton variant="textLight" startIcon={<Image />} onClick={() => setIsChangingStill(true)}>
+                                <FormattedMessage id="library.episodeActions.changeStill" defaultMessage="Change scene image" />
                             </BannerButton>
                         }
-                        posterUrl={episode.posterUrl}
+                        posterUrl={season.posterUrl}
                         facts={
                             <>
                                 {runtimeMinutes && (
@@ -177,7 +172,7 @@ export function EpisodePage({ id }: { id: string }) {
                         </RouterTab>
                     </RouterTabs>
                 </StackMainContent>
-                {isChangingImages && <EpisodeImagesDialog episode={{ id, name: fullName }} onClose={() => setIsChangingImages(false)} />}
+                {isChangingStill && <EpisodeStillDialog episode={{ id, name: fullName }} onClose={() => setIsChangingStill(false)} />}
             </SaveBoundary>
         </StackPageTitle>
     );

@@ -127,11 +127,11 @@ export class TitleImageStorageService {
     private async getUsedFiles(): Promise<Set<string>> {
         const em = this.entityManager.fork();
         const titles = await em.findAll(Title, { fields: ["posterPath", "backdropPath"] });
-        const episodes = await em.findAll(Episode, { fields: ["posterPath", "stillPath"] });
+        const episodes = await em.findAll(Episode, { fields: ["stillPath"] });
         const seasons = await em.findAll(Season, { fields: ["posterPath"] });
         const paths = [
             ...titles.flatMap(({ posterPath, backdropPath }) => [posterPath, backdropPath]),
-            ...episodes.flatMap(({ posterPath, stillPath }) => [posterPath, stillPath]),
+            ...episodes.map(({ stillPath }) => stillPath),
             ...seasons.map(({ posterPath }) => posterPath),
         ];
         return new Set(paths.filter((path) => path != null).map((path) => basename(path)));
