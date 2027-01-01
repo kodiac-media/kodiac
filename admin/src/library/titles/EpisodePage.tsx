@@ -51,14 +51,8 @@ const episodePageQuery = gql`
                 id
                 number
                 posterUrl(width: 320)
-                title {
+                episodes {
                     id
-                    seasons {
-                        id
-                        episodes {
-                            id
-                        }
-                    }
                 }
             }
         }
@@ -107,7 +101,7 @@ export function EpisodePage({ id }: { id: string }) {
     const { number, name, overview, airDate, runtimeMinutes, season, files } = episode;
     // Has to be a string, because `StackPageTitle` updates endlessly with a new element in each render
     const fullName = `${formatEpisodeCode(season.number, number)} ${getEpisodeName(intl, { name, number })}`;
-    const episodeIds = season.title.seasons.flatMap(({ episodes }) => episodes.map((episode) => episode.id));
+    const episodeIds = season.episodes.map((episode) => episode.id);
     const index = episodeIds.indexOf(id);
 
     return (
