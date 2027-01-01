@@ -255,9 +255,16 @@ export class TmdbProvider extends MetadataProvider {
     private async getTitleImages(path: string): Promise<TitleImages | null> {
         const [title, images] = await Promise.all([
             this.get<TmdbTitle>(path, {}),
-            this.get<{ posters: TmdbImage[]; backdrops: TmdbImage[] }>(`${path}/images`, {}),
+            this.get<{ posters: TmdbImage[]; backdrops: TmdbImage[]; logos?: TmdbImage[] }>(`${path}/images`, {}),
         ]);
-        return title && images && { posters: mapUsedImages(images.posters, title), backdrops: mapUsedImages(images.backdrops, title) };
+        return (
+            title &&
+            images && {
+                posters: mapUsedImages(images.posters, title),
+                backdrops: mapUsedImages(images.backdrops, title),
+                logos: mapUsedImages((images.logos ?? []).filter(isUsableLogo), title),
+            }
+        );
     }
 
     private async getForAllLanguages<T>(path: string, params: Record<string, string> = {}): Promise<Record<Language, T> | null> {
@@ -329,12 +336,16 @@ function getRating({ vote_average, vote_count }: TmdbTitle): LoadedRating | null
     return vote_average && vote_count ? { source: RatingSource.tmdb, value: vote_average, scale: 10, voteCount: vote_count } : null;
 }
 
+/** The blob storage and imgproxy only handle pixel images. */
+function isUsableLogo({ file_path, height }: TmdbImage): boolean {
+    return !file_path.endsWith(".svg") && height > 0;
+}
+
 /** The logo shows the name of the title, so one in another language only fits if the name is the same. */
 function pickLogo(logos: TmdbImage[], language: Language, getName: (language: Language) => string | null): TitleLogo | null {
     const fittingLanguages = [language, ...languages.filter((other) => other !== language && getName(other) === getName(language))];
     for (const fittingLanguage of fittingLanguages) {
-        // The blob storage and imgproxy only handle pixel images
-        const logo = logos.find(({ iso_639_1, file_path, height }) => iso_639_1 === fittingLanguage && !file_path.endsWith(".svg") && height > 0);
+        const logo = logos.find((image) => image.iso_639_1 === fittingLanguage && isUsableLogo(image));
         if (logo) {
             return { path: logo.file_path, aspectRatio: logo.width / logo.height };
         }

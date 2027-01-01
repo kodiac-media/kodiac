@@ -1,0 +1,6 @@
+/* The size is known before the image is loaded, so nothing moves */
+.root {
+    display: block;
+    width: min(100%, var(--max-width), var(--max-height) * var(--aspect-ratio));
+    aspect-ratio: var(--aspect-ratio);
+}

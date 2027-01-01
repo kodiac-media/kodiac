@@ -13,7 +13,7 @@ import { TitleTranslation } from "../entities/title-translation.entity";
 import type { LoadedRating } from "../ratings/ratings-provider";
 import { applyTranslation } from "../update-translations";
 import { isUploadedImage } from "../uploaded-image";
-import { type MetadataCandidate, MetadataProvider, type TitleImage, type TitleMetadata } from "./metadata-provider";
+import { type MetadataCandidate, MetadataProvider, type TitleImage, type TitleImages, type TitleLogo, type TitleMetadata } from "./metadata-provider";
 import { pickBestMatch } from "./pick-best-match";
 import { placeCombinedFiles } from "./place-combined-files";
 import { type EpisodePlace, placeEpisode } from "./place-episodes";
@@ -102,27 +102,34 @@ export class TitleMetadataService {
     }
 
     /** Returns `null` if the title has no entry in the metadata source. */
-    async getImages({ type: titleType, metadataId }: Title, type: TitleImageType): Promise<TitleImage[] | null> {
-        if (!metadataId) {
-            return null;
-        }
-        const images =
-            titleType === TitleType.movie
-                ? await this.metadataProvider.getMovieImages(metadataId)
-                : await this.metadataProvider.getSeriesImages(metadataId);
+    async getImages(title: Title, type: TitleImageType): Promise<TitleImage[] | null> {
+        const images = await this.loadImages(title);
         return images && (type === TitleImageType.poster ? images.posters : images.backdrops);
     }
 
+    /** Returns `null` if the title has no entry in the metadata source. */
+    async getLogos(title: Title): Promise<TitleImage[] | null> {
+        return (await this.loadImages(title))?.logos ?? null;
+    }
+
     /** Returns the image that the metadata source uses for the title. */
-    async getDefaultImagePath({ type: titleType, metadataId }: Title, type: TitleImageType): Promise<string | null> {
-        if (!metadataId) {
-            return null;
+    async getDefaultImagePath(title: Title, type: TitleImageType): Promise<string | null> {
+        const metadata = await this.getCurrentMetadata(title);
+        return (type === TitleImageType.poster ? metadata?.posterPath : metadata?.backdropPath) ?? null;
+    }
+
+    /** Returns one of the logos in the metadata source. */
+    async getLogo(title: Title, path: string): Promise<TitleLogo> {
+        const logo = (await this.getLogos(title))?.find((image) => image.path === path);
+        if (!logo) {
+            throw new Error("The metadata source has no such logo for the title");
         }
-        const metadata = await this.getMetadata(titleType, metadataId);
-        if (!metadata) {
-            throw new Error("The title has no entry in the metadata source");
-        }
-        return type === TitleImageType.poster ? metadata.posterPath : metadata.backdropPath;
+        return { path, aspectRatio: logo.width / logo.height };
+    }
+
+    /** Returns the logo that fits the name in the metadata source. */
+    async getDefaultLogo(title: Title, language: Language): Promise<TitleLogo | null> {
+        return (await this.getCurrentMetadata(title))?.logos[language] ?? null;
     }
 
     /** Returns `null` if the series has no entry in the metadata source. */
@@ -202,9 +209,29 @@ export class TitleMetadataService {
         for (const language of languages) {
             const translation = getOrCreateTranslation(em, title, language);
             applyTranslation(translation, translations[language]);
-            translation.logoPath = logos[language]?.path ?? null;
-            translation.logoAspectRatio = logos[language]?.aspectRatio ?? null;
+            if (!translation.isLogoLocked) {
+                translation.resetLogo(logos[language]);
+            }
         }
+    }
+
+    private async loadImages({ type, metadataId }: Title): Promise<TitleImages | null> {
+        if (!metadataId) {
+            return null;
+        }
+        return type === TitleType.movie ? this.metadataProvider.getMovieImages(metadataId) : this.metadataProvider.getSeriesImages(metadataId);
+    }
+
+    /** Returns `null` if the title is not assigned to an entry. */
+    private async getCurrentMetadata({ type, metadataId }: Title): Promise<TitleMetadata | null> {
+        if (!metadataId) {
+            return null;
+        }
+        const metadata = await this.getMetadata(type, metadataId);
+        if (!metadata) {
+            throw new Error("The title has no entry in the metadata source");
+        }
+        return metadata;
     }
 
     private getMetadata(type: TitleType, metadataId: string): Promise<TitleMetadata | null> {
@@ -436,6 +463,9 @@ async function resetChosenImages(em: EntityManager, title: Title): Promise<void>
     }
     for (const episode of await em.find(Episode, { season: { title }, isStillLocked: true })) {
         episode.isStillLocked = isUploadedImage(episode.stillPath);
+    }
+    for (const translation of await em.find(TitleTranslation, { title, isLogoLocked: true })) {
+        translation.isLogoLocked = isUploadedImage(translation.logoPath);
     }
     await em.flush();
 }

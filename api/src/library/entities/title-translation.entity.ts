@@ -9,7 +9,7 @@ import { Title } from "./title.entity";
 @ObjectType()
 @Unique({ properties: ["title", "language"] })
 export class TitleTranslation extends BaseEntity {
-    [OptionalProps]?: "lockedFields";
+    [OptionalProps]?: "isLogoLocked" | "lockedFields";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -38,7 +38,24 @@ export class TitleTranslation extends BaseEntity {
     @Property({ columnType: "double precision", nullable: true })
     logoAspectRatio?: number | null;
 
+    // Chosen manually, therefore not overwritten by the metadata source
+    @Property()
+    isLogoLocked: boolean = false;
+
     @Enum({ items: () => TranslatedField, array: true })
     @Field(() => [TranslatedField], { description: "Changed manually, therefore not overwritten by the metadata source" })
     lockedFields: TranslatedField[] = [];
+
+    /** Scans keep the logo. */
+    chooseLogo(logo: { path: string; aspectRatio: number }): void {
+        this.resetLogo(logo);
+        this.isLogoLocked = true;
+    }
+
+    /** Scans can replace the logo. */
+    resetLogo(logo: { path: string; aspectRatio: number } | null): void {
+        this.logoPath = logo?.path ?? null;
+        this.logoAspectRatio = logo?.aspectRatio ?? null;
+        this.isLogoLocked = false;
+    }
 }

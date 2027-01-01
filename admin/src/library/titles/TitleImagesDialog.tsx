@@ -5,10 +5,11 @@ import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext
 import { ApiErrorReason } from "@src/common/feedback/apiError";
 import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
 import { QueryError } from "@src/common/QueryError";
-import type { GQLTitleImageType } from "@src/graphql.generated";
-import { useState } from "react";
+import type { GQLLanguage, GQLTitleImageType } from "@src/graphql.generated";
+import { type ReactNode, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { getLanguageName } from "../streamLanguages";
 import { ImageSelection } from "./ImageSelection";
 import type {
     GQLAvailableTitleImagesQuery,
@@ -20,6 +21,7 @@ import type {
     GQLUploadedTitleQuery,
     GQLUploadedTitleQueryVariables,
 } from "./TitleImagesDialog.generated";
+import { TitleLogoSelection } from "./TitleLogoSelection";
 import { titleMetadataFragment } from "./titleMetadata";
 import { useUploadImage } from "./useUploadImage";
 
@@ -73,6 +75,9 @@ const uploadedTitleQuery = gql`
     ${titleMetadataFragment}
 `;
 
+// The site shows the logo of its language
+const logoLanguages: GQLLanguage[] = ["en", "de"];
+
 const previewWidths: Record<GQLTitleImageType, number> = { poster: 320, backdrop: 640 };
 
 interface TitleImagesDialogProps {
@@ -82,7 +87,13 @@ interface TitleImagesDialogProps {
 
 export function TitleImagesDialog({ title: { id, name }, onClose }: TitleImagesDialogProps) {
     const { showSuccess } = useFeedbackSnackbar();
-    const [type, setType] = useState<GQLTitleImageType>("poster");
+    const { language: adminLanguage } = useAdminLanguage();
+    const [tab, setTab] = useState<GQLTitleImageType | GQLLanguage>("poster");
+
+    const handleSelected = (message: ReactNode) => {
+        onClose();
+        showSuccess(message);
+    };
 
     return (
         <Dialog
@@ -93,33 +104,58 @@ export function TitleImagesDialog({ title: { id, name }, onClose }: TitleImagesD
             title={<FormattedMessage id="library.titleImages.title" defaultMessage="Change images of “{name}”" values={{ name }} />}
         >
             <DialogContent sx={{ height: 640 }}>
-                <Tabs value={type} onChange={(_, value) => setType(value)} sx={{ marginBottom: 4 }}>
+                <Tabs value={tab} onChange={(_, value) => setTab(value)} sx={{ marginBottom: 4 }}>
                     <Tab value="poster" label={<FormattedMessage id="library.titleImages.poster" defaultMessage="Poster" />} />
                     <Tab value="backdrop" label={<FormattedMessage id="library.titleImages.backdrop" defaultMessage="Background" />} />
+                    {logoLanguages.map((language) => (
+                        <Tab
+                            key={language}
+                            value={language}
+                            label={
+                                <FormattedMessage
+                                    id="library.titleImages.logo"
+                                    defaultMessage="Logo ({language})"
+                                    values={{ language: getLanguageName(language, adminLanguage) }}
+                                />
+                            }
+                        />
+                    ))}
                 </Tabs>
-                <TitleImageSelection
-                    key={type}
-                    titleId={id}
-                    type={type}
-                    onSelected={() => {
-                        onClose();
-                        showSuccess(
-                            type === "poster" ? (
-                                <FormattedMessage
-                                    id="library.titleImages.posterSaved"
-                                    defaultMessage="Poster of “{name}” changed"
-                                    values={{ name }}
-                                />
-                            ) : (
-                                <FormattedMessage
-                                    id="library.titleImages.backdropSaved"
-                                    defaultMessage="Background of “{name}” changed"
-                                    values={{ name }}
-                                />
-                            ),
-                        );
-                    }}
-                />
+                {tab === "poster" || tab === "backdrop" ? (
+                    <TitleImageSelection
+                        key={tab}
+                        titleId={id}
+                        type={tab}
+                        onSelected={() =>
+                            handleSelected(
+                                tab === "poster" ? (
+                                    <FormattedMessage
+                                        id="library.titleImages.posterSaved"
+                                        defaultMessage="Poster of “{name}” changed"
+                                        values={{ name }}
+                                    />
+                                ) : (
+                                    <FormattedMessage
+                                        id="library.titleImages.backdropSaved"
+                                        defaultMessage="Background of “{name}” changed"
+                                        values={{ name }}
+                                    />
+                                ),
+                            )
+                        }
+                    />
+                ) : (
+                    <TitleLogoSelection
+                        key={tab}
+                        titleId={id}
+                        language={tab}
+                        onSelected={() =>
+                            handleSelected(
+                                <FormattedMessage id="library.titleImages.logoSaved" defaultMessage="Logo of “{name}” changed" values={{ name }} />,
+                            )
+                        }
+                    />
+                )}
             </DialogContent>
         </Dialog>
     );

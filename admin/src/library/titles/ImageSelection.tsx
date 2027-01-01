@@ -4,18 +4,17 @@ import { ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { QueryError } from "@src/common/QueryError";
-import type { GQLTitleImageType } from "@src/graphql.generated";
 import { type ReactNode, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ImageOption, ImageOptions } from "../ImageOptions";
+import { type ImageFormat, ImageOption, ImageOptions } from "../ImageOptions";
 import { MetadataSourceMissingAlert } from "../MetadataSourceMissingAlert";
 import { getLanguageName } from "../streamLanguages";
 import { UploadImageOption } from "../UploadImageOption";
 import { sortImages } from "./sortImages";
 
 const ALL_LANGUAGES = "all";
-const NO_TEXT = "none";
+const NO_LANGUAGE = "none";
 
 interface AvailableImage {
     path: string;
@@ -31,11 +30,13 @@ interface AvailableImagesProps {
     images: AvailableImage[] | null | undefined;
     error?: ApolloError;
     onRetry: () => void;
-    type: GQLTitleImageType;
+    type: ImageFormat;
     disabled: boolean;
     /** Whether the current image was chosen manually */
     isChosen: boolean;
     onSelect: (path: string) => void;
+    /** Language of the images that come first, by default the one of the admin */
+    preferredLanguage?: string;
 }
 
 interface ImageSelectionProps extends Omit<AvailableImagesProps, "onSelect"> {
@@ -73,7 +74,14 @@ export function ImageSelection({
                         <FormattedMessage id="library.titleImages.automatic" defaultMessage="Automatic" />
                     </Typography>
                     <Typography variant="body2" color="textSecondary">
-                        <FormattedMessage id="library.titleImages.automatic.description" defaultMessage="Always the image from TMDB" />
+                        {type === "logo" ? (
+                            <FormattedMessage
+                                id="library.titleImages.automaticLogo.description"
+                                defaultMessage="The logo from TMDB, if it fits the title"
+                            />
+                        ) : (
+                            <FormattedMessage id="library.titleImages.automatic.description" defaultMessage="Always the image from TMDB" />
+                        )}
                     </Typography>
                 </ImageOption>
                 <UploadImageOption
@@ -91,7 +99,7 @@ export function ImageSelection({
     );
 }
 
-function AvailableImages({ images: availableImages, error, onRetry, type, disabled, isChosen, onSelect }: AvailableImagesProps) {
+function AvailableImages({ images: availableImages, error, onRetry, type, disabled, isChosen, onSelect, preferredLanguage }: AvailableImagesProps) {
     const intl = useIntl();
     const { language } = useAdminLanguage();
     const [filter, setFilter] = useState(ALL_LANGUAGES);
@@ -120,10 +128,22 @@ function AvailableImages({ images: availableImages, error, onRetry, type, disabl
         );
     }
 
-    const images = sortImages(availableImages, type, language).map((image) => ({ ...image, filterValue: image.language ?? NO_TEXT }));
+    const images = sortImages(availableImages, type, preferredLanguage ?? language).map((image) => ({
+        ...image,
+        filterValue: image.language ?? NO_LANGUAGE,
+    }));
     const filterValues = [...new Set(images.map(({ filterValue }) => filterValue))];
-    const getFilterLabel = (value: string) =>
-        value === NO_TEXT ? <FormattedMessage id="library.titleImages.noText" defaultMessage="Without text" /> : getLanguageName(value, language);
+    const getFilterLabel = (value: string) => {
+        if (value !== NO_LANGUAGE) {
+            return getLanguageName(value, language);
+        }
+        // Logos without a language can still have text
+        return type === "logo" ? (
+            <FormattedMessage id="library.titleImages.noLanguage" defaultMessage="No language" />
+        ) : (
+            <FormattedMessage id="library.titleImages.noText" defaultMessage="Without text" />
+        );
+    };
 
     return (
         <>

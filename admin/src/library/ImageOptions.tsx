@@ -7,19 +7,20 @@ import type { ReactNode } from "react";
 const formats = {
     poster: { aspectRatio: "2 / 3", minWidth: 130 },
     backdrop: { aspectRatio: "16 / 9", minWidth: 220 },
+    logo: { aspectRatio: "16 / 9", minWidth: 220 },
 };
 
-type Format = keyof typeof formats;
+export type ImageFormat = keyof typeof formats;
 
 /** Grid of `ImageOption`s */
-export const ImageOptions = styled("div", { shouldForwardProp: (prop) => prop !== "format" })<{ format: Format }>(({ theme, format }) => ({
+export const ImageOptions = styled("div", { shouldForwardProp: (prop) => prop !== "format" })<{ format: ImageFormat }>(({ theme, format }) => ({
     display: "grid",
     gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${formats[format].minWidth}px), 1fr))`,
     gap: theme.spacing(4),
 }));
 
 interface ImageOptionProps {
-    format: Format;
+    format: ImageFormat;
     /** Leave it out if the option is an action */
     isSelected?: boolean;
     disabled: boolean;
@@ -33,14 +34,15 @@ export function ImageOption({ format, isSelected, disabled, onSelect, image, chi
     return (
         // The other props come from a surrounding `Tooltip`
         <Option {...props} format={format} disabled={disabled} aria-pressed={isSelected} onClick={onSelect}>
-            {image && <LoadingImage src={image.url} alt={image.alt} loading="lazy" />}
+            {/* Logos are mostly white and transparent */}
+            {image && <LoadingImage src={image.url} alt={image.alt} loading="lazy" isDark={format === "logo"} isContained={format === "logo"} />}
             {children}
             {isSelected && <SelectedIcon />}
         </Option>
     );
 }
 
-const Option = styled(ButtonBase, { shouldForwardProp: (prop) => prop !== "format" })<{ format: Format }>(({ theme, format }) => ({
+const Option = styled(ButtonBase, { shouldForwardProp: (prop) => prop !== "format" })<{ format: ImageFormat }>(({ theme, format }) => ({
     position: "relative",
     flexDirection: "column",
     width: "100%",

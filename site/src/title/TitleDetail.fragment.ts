@@ -1,10 +1,12 @@
 import { gql } from "@dextinity/site-nextjs";
 
+import { titleLogoFragment } from "./TitleLogo.fragment";
+
 export const titleDetailFragment = gql`
     fragment TitleDetail on Title {
         id
         type
-        name(language: $language)
+        ...TitleLogo
         overview(language: $language)
         year
         runtimeMinutes
@@ -45,4 +47,5 @@ export const titleDetailFragment = gql`
             }
         }
     }
+    ${titleLogoFragment}
 `;

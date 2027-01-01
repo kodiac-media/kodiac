@@ -912,6 +912,11 @@ type Mutation {
 
   """Scans keep a chosen image"""
   updateTitleImage(id: ID!, input: TitleImageUpdateInput!): Title!
+
+  """
+  Scans keep a chosen logo. It is also shown if the name was changed manually.
+  """
+  updateTitleLogo(id: ID!, input: TitleLogoUpdateInput!): Title!
   userPermissionsCreatePermission(input: UserPermissionInput!, userId: String!): UserPermission!
   userPermissionsDeletePermission(id: ID!): Boolean!
   userPermissionsUpdateContentScopes(input: UserContentScopesInput!, userId: String!): Boolean!
@@ -1744,6 +1749,11 @@ type Title {
   Images in the metadata source, the best rated ones first. `null` if the title has no entry there.
   """
   availableImages(type: TitleImageType!): [TitleImage!]
+
+  """
+  Logos in the metadata source, the best rated ones first. `null` if the title has no entry there.
+  """
+  availableLogos(language: Language!): [TitleImage!]
   backdropUrl(width: Int!): String
 
   """Why the title stands out. `null` for most titles."""
@@ -1920,7 +1930,22 @@ input TitleImageUpdateInput {
 type TitleLogo {
   """Width divided by height"""
   aspectRatio: Float!
+
+  """Whether it was chosen or uploaded, therefore scans keep it"""
+  isChosen: Boolean!
+
+  """Whether it was uploaded instead of coming from the metadata source"""
+  isUploaded: Boolean!
   url(width: Int!): String!
+}
+
+input TitleLogoUpdateInput {
+  language: Language!
+
+  """
+  `path` of an available image. Uses the image from the metadata source if empty.
+  """
+  path: String
 }
 
 type TitleRating {

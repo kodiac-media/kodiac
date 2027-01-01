@@ -104,13 +104,13 @@
     }
 }
 
-/* The size is known before the image is loaded, so nothing moves */
 .logo {
-    width: min(100%, 290px, 130px * var(--aspect-ratio));
-    aspect-ratio: var(--aspect-ratio);
+    --max-width: 290px;
+    --max-height: 130px;
 
     @media (min-width: $breakpoint-md) {
-        width: min(100%, 480px, 210px * var(--aspect-ratio));
+        --max-width: 480px;
+        --max-height: 210px;
     }
 }
 
