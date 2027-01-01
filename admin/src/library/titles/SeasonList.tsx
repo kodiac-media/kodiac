@@ -1,5 +1,5 @@
 import { PrettyBytes } from "@dextinity/admin";
-import { Paper, Typography } from "@mui/material";
+import { Chip, Paper, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -8,14 +8,25 @@ import { EpisodeTiles } from "./EpisodeTiles";
 import type { GQLEpisodeTileFragment } from "./EpisodeTiles.generated";
 import { getSeasonName } from "./getSeasonName";
 import { MediaTile, MediaTiles } from "./MediaTile";
+import { EpisodeCountWithUnit, MissingEpisodesChip } from "./MissingEpisodes";
 import { NoFiles } from "./NoFiles";
 import { SeasonActionsMenu } from "./SeasonActionsMenu";
 import { SeasonPosterDialog } from "./SeasonPosterDialog";
-import { getSeasonSize, getSeasonYear } from "./seasonSummary";
+import { getSeasonSize } from "./seasonSummary";
+
+interface Season {
+    id: string;
+    number: number;
+    posterUrl: string | null;
+    episodeCount: number;
+    missingEpisodeCount: number;
+    year: number | null;
+    episodes: GQLEpisodeTileFragment[];
+}
 
 interface SeasonListProps {
     titleName: string;
-    seasons: { id: string; number: number; posterUrl: string | null; episodes: GQLEpisodeTileFragment[] }[];
+    seasons: Season[];
 }
 
 /** Shows the episodes instead if there is only one season. The surrounding `StackSwitch` needs the pages `season` and `episode`. */
@@ -39,7 +50,7 @@ export function SeasonList({ titleName, seasons }: SeasonListProps) {
                         <HeaderTexts>
                             <Typography variant="h5">{getSeasonName(intl, season.number)}</Typography>
                             <Typography variant="body2" color="textSecondary" sx={{ fontWeight: 400 }}>
-                                <SeasonDetails episodes={season.episodes} />
+                                <SeasonDetails season={season} />
                                 {" · "}
                                 <PrettyBytes value={getSeasonSize(season.episodes)} />
                             </Typography>
@@ -50,16 +61,18 @@ export function SeasonList({ titleName, seasons }: SeasonListProps) {
                 </>
             ) : (
                 <MediaTiles format="poster">
-                    {seasons.map(({ id, number, posterUrl, episodes }) => (
+                    {seasons.map((season) => (
                         <MediaTile
-                            key={id}
+                            key={season.id}
                             format="poster"
-                            name={getSeasonName(intl, number)}
+                            name={getSeasonName(intl, season.number)}
                             pageName="season"
-                            id={id}
-                            imageUrl={posterUrl}
-                            details={<SeasonDetails episodes={episodes} />}
-                            menu={<SeasonActionsMenu onChangePoster={() => changePoster({ id, number })} />}
+                            id={season.id}
+                            imageUrl={season.posterUrl}
+                            isImagePale={season.episodeCount === 0}
+                            warning={<SeasonWarning season={season} />}
+                            details={<SeasonTileDetails season={season} />}
+                            menu={<SeasonActionsMenu onChangePoster={() => changePoster(season)} />}
                         />
                     ))}
                 </MediaTiles>
@@ -69,16 +82,26 @@ export function SeasonList({ titleName, seasons }: SeasonListProps) {
     );
 }
 
-function SeasonDetails({ episodes }: { episodes: GQLEpisodeTileFragment[] }) {
-    const year = getSeasonYear(episodes);
+function SeasonWarning({ season: { episodeCount, missingEpisodeCount } }: { season: Season }) {
+    if (episodeCount === 0) {
+        return <Chip color="warning" size="small" label={<FormattedMessage id="library.seasonList.missing" defaultMessage="Missing" />} />;
+    }
+    return missingEpisodeCount > 0 && <MissingEpisodesChip count={missingEpisodeCount} />;
+}
 
+function SeasonTileDetails({ season }: { season: Season }) {
+    const { episodeCount, missingEpisodeCount } = season;
+    if (episodeCount === 0) {
+        return <SeasonDetails season={{ ...season, episodeCount: missingEpisodeCount, missingEpisodeCount: 0 }} />;
+    }
+    // The year does not fit next to both numbers
+    return <SeasonDetails season={missingEpisodeCount > 0 ? { ...season, year: null } : season} />;
+}
+
+function SeasonDetails({ season: { episodeCount, missingEpisodeCount, year } }: { season: Season }) {
     return (
         <>
-            <FormattedMessage
-                id="library.seasonList.episodeCount"
-                defaultMessage="{count, plural, one {# episode} other {# episodes}}"
-                values={{ count: episodes.length }}
-            />
+            <EpisodeCountWithUnit episodeCount={episodeCount} missingEpisodeCount={missingEpisodeCount} />
             {year && ` · ${year}`}
         </>
     );

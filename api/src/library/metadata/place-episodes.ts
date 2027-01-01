@@ -11,7 +11,7 @@ export function placeEpisode({ season, episode }: { season?: number | null; epis
         return { season, episode };
     }
 
-    const seasons = [...counts].sort((a, b) => a.season - b.season);
+    const seasons = counts.filter((count) => count.season > 0).sort((a, b) => a.season - b.season);
     let remaining = episode;
     for (const [index, { season, episodes }] of seasons.entries()) {
         const isLast = index === seasons.length - 1;

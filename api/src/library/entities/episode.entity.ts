@@ -22,7 +22,7 @@ import { Season } from "./season.entity";
 @ObjectType()
 @Unique({ properties: ["season", "number"] })
 export class Episode extends BaseEntity {
-    [OptionalProps]?: "isStillLocked" | "updatedAt";
+    [OptionalProps]?: "isInMetadataSource" | "isStillLocked" | "updatedAt";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -34,6 +34,10 @@ export class Episode extends BaseEntity {
     @Property({ columnType: "integer" })
     @Field(() => Int)
     number: number;
+
+    // Without a file, only these episodes are kept
+    @Property({ columnType: "boolean" })
+    isInMetadataSource: boolean = false;
 
     @Property({ columnType: "date", type: "date", nullable: true })
     @Field(() => String, { nullable: true, description: "Date in the format `YYYY-MM-DD`" })

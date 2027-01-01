@@ -1199,6 +1199,11 @@ type Query {
     """The title has at least one of these genres"""
     genres: [Genre!]
 
+    """
+    Whether aired episodes have no file. Movies and specials never have missing episodes.
+    """
+    hasMissingEpisodes: Boolean
+
     """Used to sort by name"""
     language: Language! = en
     limit: Int! = 25
@@ -1318,12 +1323,21 @@ type Season {
   Posters in the metadata source, the best rated ones first. `null` if the series has no entry there.
   """
   availablePosters: [TitleImage!]
-  episodes: [Episode!]!
+
+  """Episodes with a file"""
+  episodeCount: Int!
+  episodes(
+    """Also returns aired episodes without a file, except for specials"""
+    includeMissing: Boolean! = false
+  ): [Episode!]!
   hasUploadedPoster: Boolean!
   id: ID!
 
   """Chosen manually, therefore not overwritten by the metadata source"""
   isPosterLocked: Boolean!
+
+  """Aired episodes without a file. Always 0 for specials."""
+  missingEpisodeCount: Int!
 
   """0 for specials"""
   number: Int!
@@ -1331,6 +1345,9 @@ type Season {
   """Falls back to the poster of the series"""
   posterUrl(width: Int!): String
   title: Title!
+
+  """Year in which the season started"""
+  year: Int
 }
 
 """Seo root block data"""
@@ -1548,6 +1565,9 @@ type Title {
   metadataLoadedAt: DateTime
   metadataStatus: MetadataStatus!
 
+  """Aired episodes without a file, without specials"""
+  missingEpisodeCount: Int!
+
   """Falls back to English, the original name and the name from the path"""
   name(language: Language! = en): String!
   originalName: String
@@ -1556,7 +1576,12 @@ type Title {
   overview(language: Language! = en): String
   posterUrl(width: Int!): String
   runtimeMinutes: Int
-  seasons: [Season!]!
+  seasons(
+    """
+    Also returns seasons without a file that have already started, except for specials
+    """
+    includeMissing: Boolean! = false
+  ): [Season!]!
 
   """Replaces the name when titles are sorted"""
   sortName: String

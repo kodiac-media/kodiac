@@ -31,6 +31,7 @@ const titlesListQuery = gql`
         $filter: TitleFilter
         $qualities: [VideoQuality!]
         $genres: [Genre!]
+        $hasMissingEpisodes: Boolean
         $language: Language!
     ) {
         isMetadataSourceConfigured
@@ -42,6 +43,7 @@ const titlesListQuery = gql`
             filter: $filter
             qualities: $qualities
             genres: $genres
+            hasMissingEpisodes: $hasMissingEpisodes
             language: $language
         ) {
             nodes {
@@ -62,6 +64,7 @@ const titlesListQuery = gql`
         posterUrl(width: 320)
         genres
         episodeCount
+        missingEpisodeCount
         fileSummary {
             count
             size
@@ -99,7 +102,7 @@ export function TitlesList({ libraryId, libraryType, isScanning }: TitlesListPro
     const [titleToMatch, setTitleToMatch] = useState<GQLTitlesListItemFragment>();
 
     const { search, filter, sort, page, pageSize } = state;
-    const { quality, genre, metadataStatus, type } = filter;
+    const { quality, genre, metadataStatus, type, episodes } = filter;
     const { data, previousData, loading, error, refetch } = useQuery<GQLTitlesListQuery, GQLTitlesListQueryVariables>(titlesListQuery, {
         variables: {
             filter: {
@@ -110,6 +113,7 @@ export function TitlesList({ libraryId, libraryType, isScanning }: TitlesListPro
             search: search.trim() || undefined,
             qualities: quality.length > 0 ? quality : undefined,
             genres: genre.length > 0 ? genre : undefined,
+            hasMissingEpisodes: episodes.includes("missing") || undefined,
             language,
             sort: [{ field: sort.field, direction: sort.direction === "asc" ? "ASC" : "DESC" }],
             offset: page * pageSize,

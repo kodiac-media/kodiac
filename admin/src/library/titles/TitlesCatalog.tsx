@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { MetadataStatus } from "../enums/MetadataStatus";
 import { VideoQuality } from "../enums/VideoQuality";
 import { MediaTile, MediaTiles } from "./MediaTile";
+import { MissingEpisodesChip } from "./MissingEpisodes";
 import { TitleActionsMenu } from "./TitleActionsMenu";
 import type { TitlesViewProps } from "./TitlesList";
 import type { GQLTitlesListItemFragment } from "./TitlesList.generated";
@@ -40,7 +41,7 @@ interface TileProps extends Pick<TitlesViewProps, "onRefresh" | "onChangeImages"
 }
 
 function Tile({ title, onRefresh, onChangeImages, onMatch }: TileProps) {
-    const { id, name, year, posterUrl, metadataStatus, fileSummary } = title;
+    const { id, name, year, posterUrl, metadataStatus, fileSummary, missingEpisodeCount } = title;
 
     return (
         <MediaTile
@@ -59,6 +60,7 @@ function Tile({ title, onRefresh, onChangeImages, onMatch }: TileProps) {
                     </>
                 )
             }
+            warning={missingEpisodeCount > 0 && <MissingEpisodesChip count={missingEpisodeCount} />}
             details={
                 <>
                     {year}

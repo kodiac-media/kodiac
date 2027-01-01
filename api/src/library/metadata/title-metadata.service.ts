@@ -35,6 +35,11 @@ export class TitleMetadataService {
 
         const shouldLoad = loadMetadata && (await this.metadataProvider.isConfigured());
         const hasLoaded = shouldLoad && (await this.logErrors(title, () => this.loadTitle(em, title), log));
+        if (title.metadataStatus !== MetadataStatus.matched) {
+            for (const episode of title.seasons.getItems().flatMap((season) => season.episodes.getItems())) {
+                episode.isInMetadataSource = false;
+            }
+        }
         this.placeFiles(em, title);
         await em.flush();
 
@@ -207,7 +212,9 @@ export class TitleMetadataService {
         }
 
         for (const season of title.seasons) {
-            const unused = season.episodes.getItems().filter((episode) => !title.files.exists((file) => file.episodes.contains(episode)));
+            const unused = season.episodes
+                .getItems()
+                .filter((episode) => !episode.isInMetadataSource && !title.files.exists((file) => file.episodes.contains(episode)));
             if (unused.length === season.episodes.length) {
                 em.remove(season);
             } else {
@@ -222,11 +229,16 @@ export class TitleMetadataService {
             return;
         }
 
-        const seasons = await em.find(Season, { title }, { populate: ["episodes.translations"] });
-        for (const season of seasons) {
-            const metadata = await this.metadataProvider.getSeason(metadataId, season.number);
-            if (metadata) {
-                applySeasonMetadata(em, season, metadata);
+        const seasons: Season[] = await em.find(Season, { title }, { populate: ["episodes.translations", "episodes.files"] });
+        const numbers = new Set([...title.seasonEpisodeCounts, ...seasons.map(({ number }) => ({ season: number }))].map(({ season }) => season));
+        for (const number of numbers) {
+            const metadata = await this.metadataProvider.getSeason(metadataId, number);
+            let season = seasons.find((existing) => existing.number === number);
+            if (!season && metadata?.episodes.length) {
+                season = em.create(Season, { title: ref(title), number });
+            }
+            if (season) {
+                applySeasonMetadata(em, season, metadata ?? { posterPath: null, episodes: [] });
             }
         }
     }
@@ -259,25 +271,40 @@ function getOrCreateEpisode(em: EntityManager, title: Title, place: { season: nu
         title.seasons.add(season);
     }
 
-    let episode = season.episodes.getItems().find(({ number }) => number === place.episode);
-    if (!episode) {
-        episode = em.create(Episode, { season: ref(season), number: place.episode });
-        season.episodes.add(episode);
+    return getOrCreateSeasonEpisode(em, season, place.episode);
+}
+
+function getOrCreateSeasonEpisode(em: EntityManager, season: Season, number: number): Episode {
+    const existing = season.episodes.getItems().find((episode) => episode.number === number);
+    if (existing) {
+        return existing;
     }
+    const episode = em.create(Episode, { season: ref(season), number });
+    season.episodes.add(episode);
     return episode;
 }
 
+/** Also adds the episodes without a file, so that the admin can show what is missing. */
 function applySeasonMetadata(em: EntityManager, season: Season, metadata: SeasonMetadata): void {
     if (!season.isPosterLocked) {
         season.posterPath = metadata.posterPath;
     }
-    for (const episode of season.episodes) {
-        const episodeMetadata = metadata.episodes.find(({ number }) => number === episode.number);
-        if (!episodeMetadata) {
-            continue;
+    const unknownEpisodes = season.episodes.getItems().filter((episode) => !metadata.episodes.some(({ number }) => number === episode.number));
+    for (const episode of unknownEpisodes) {
+        episode.isInMetadataSource = false;
+        if (episode.files.length === 0) {
+            em.remove(episode);
         }
+    }
+    if (metadata.episodes.length === 0 && unknownEpisodes.every(({ files }) => files.length === 0)) {
+        em.remove(season);
+        return;
+    }
 
+    for (const episodeMetadata of metadata.episodes) {
+        const episode = getOrCreateSeasonEpisode(em, season, episodeMetadata.number);
         em.assign(episode, {
+            isInMetadataSource: true,
             airDate: episodeMetadata.airDate,
             runtimeMinutes: episodeMetadata.runtimeMinutes,
         });

@@ -21,6 +21,7 @@ import { TitleTranslation } from "./entities/title-translation.entity";
 import { getImageUrl } from "./get-image-url";
 import { MetadataProvider } from "./metadata/metadata-provider";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
+import { isMissing } from "./missing-episodes";
 import { TitleService } from "./title.service";
 import { TitleListService } from "./title-list.service";
 import { isUploadedImage } from "./uploaded-image";
@@ -156,8 +157,18 @@ export class TitleResolver {
     }
 
     @ResolveField(() => [Season])
-    async seasons(@Parent() title: Title): Promise<Season[]> {
-        return title.seasons.loadItems();
+    async seasons(
+        @Parent() title: Title,
+        @Args("includeMissing", {
+            defaultValue: false,
+            description: "Also returns seasons without a file that have already started, except for specials",
+        })
+        includeMissing: boolean,
+    ): Promise<Season[]> {
+        const seasons = await title.seasons.loadItems({ populate: ["episodes.files", "episodes.translations"] });
+        return seasons.filter(({ number, episodes }) =>
+            episodes.getItems().some((episode) => episode.files.length > 0 || (includeMissing && number > 0 && isMissing(episode))),
+        );
     }
 
     @ResolveField(() => [MediaFile])
@@ -173,6 +184,11 @@ export class TitleResolver {
     @ResolveField(() => Int, { description: "Episodes with a file" })
     async episodeCount(@Parent() title: Title): Promise<number> {
         return this.titleListService.getEpisodeCount(title);
+    }
+
+    @ResolveField(() => Int, { description: "Aired episodes without a file, without specials" })
+    async missingEpisodeCount(@Parent() title: Title): Promise<number> {
+        return this.titleListService.getMissingEpisodeCount(title);
     }
 
     @ResolveField(() => String, { nullable: true })

@@ -1,9 +1,10 @@
 import { StackLink } from "@dextinity/admin";
-import { Video } from "@dextinity/admin-icons";
+import { Invisible, Video } from "@dextinity/admin-icons";
 import { ButtonBase, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { contextMenuArea } from "@src/common/ActionsMenu";
 import type { ReactNode } from "react";
+import { FormattedMessage } from "react-intl";
 
 type Format = "poster" | "still";
 
@@ -18,6 +19,10 @@ interface MediaTileProps {
     placeholder?: ReactNode;
     /** Shown on the image */
     badge?: ReactNode;
+    /** Shown at the top of the image, for a problem */
+    warning?: ReactNode;
+    /** For a season without any file */
+    isImagePale?: boolean;
     /** Line below the name */
     details: ReactNode;
     /** Also opens with a right-click on the tile */
@@ -25,25 +30,59 @@ interface MediaTileProps {
 }
 
 /** Titles, seasons and episodes look the same. Has to be inside `MediaTiles`. */
-export function MediaTile({ format, name, pageName, id, imageUrl, placeholder, badge, details, menu }: MediaTileProps) {
+export function MediaTile({ format, name, pageName, id, imageUrl, placeholder, badge, warning, isImagePale, details, menu }: MediaTileProps) {
     return (
         <Root {...contextMenuArea}>
             <ImageLink component={StackLink} pageName={pageName} payload={id} aria-label={name} sx={{ aspectRatio: aspectRatios[format] }}>
-                {imageUrl ? <Image src={imageUrl} alt="" loading="lazy" /> : placeholder || <Video color="disabled" fontSize="large" />}
+                {imageUrl ? (
+                    <Image src={imageUrl} alt="" loading="lazy" sx={{ opacity: isImagePale ? 0.35 : undefined }} />
+                ) : (
+                    placeholder || <Video color="disabled" fontSize="large" />
+                )}
                 {badge && <Badge>{badge}</Badge>}
+                {warning && <Warning>{warning}</Warning>}
             </ImageLink>
             <Caption>
-                <Texts>
-                    <Typography variant="body2" noWrap title={name}>
-                        {name}
-                    </Typography>
-                    <Typography variant="body2" color="textSecondary" noWrap sx={{ fontWeight: 400 }}>
-                        {details}
-                    </Typography>
-                </Texts>
+                <CaptionTexts name={name} details={details} />
                 <Menu>{menu}</Menu>
             </Caption>
         </Root>
+    );
+}
+
+interface MissingMediaTileProps {
+    format: Format;
+    name: string;
+    details: ReactNode;
+}
+
+/** Keeps the place of something without a file, so that the gap is visible. */
+export function MissingMediaTile({ format, name, details }: MissingMediaTileProps) {
+    return (
+        <Root>
+            <Gap sx={{ aspectRatio: aspectRatios[format] }}>
+                <Invisible color="inherit" />
+                <Typography variant="body2">
+                    <FormattedMessage id="library.mediaTile.noFile" defaultMessage="No file" />
+                </Typography>
+            </Gap>
+            <Caption>
+                <CaptionTexts name={name} details={details} />
+            </Caption>
+        </Root>
+    );
+}
+
+function CaptionTexts({ name, details }: { name: string; details: ReactNode }) {
+    return (
+        <Texts>
+            <Typography variant="body2" noWrap title={name}>
+                {name}
+            </Typography>
+            <Typography variant="body2" color="textSecondary" noWrap sx={{ fontWeight: 400 }}>
+                {details}
+            </Typography>
+        </Texts>
     );
 }
 
@@ -91,6 +130,24 @@ const Badge = styled("span")(({ theme }) => ({
     borderRadius: 2,
     backgroundColor: "rgba(0, 0, 0, 0.7)",
     color: theme.palette.common.white,
+}));
+
+const Warning = styled("span")(({ theme }) => ({
+    position: "absolute",
+    top: theme.spacing(2),
+    right: theme.spacing(2),
+    display: "flex",
+}));
+
+const Gap = styled("div")(({ theme }) => ({
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.spacing(1),
+    border: `2px dashed ${theme.palette.grey[200]}`,
+    borderRadius: 4,
+    color: theme.palette.text.secondary,
 }));
 
 const Caption = styled("div")(({ theme }) => ({
