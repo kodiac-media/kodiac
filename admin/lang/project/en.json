@@ -187,6 +187,7 @@
     "library.title.runtimeHours": "{hours} hr {minutes} min",
     "library.title.runtimeMinutes": "{minutes} min",
     "library.title.runtimePerEpisode": "{minutes} min per episode",
+    "library.title.seasons": "Seasons",
     "library.title.size": "Size",
     "library.title.type": "Type",
     "library.title.year": "Year",

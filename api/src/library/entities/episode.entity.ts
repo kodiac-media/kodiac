@@ -40,7 +40,6 @@ export class Episode extends BaseEntity {
     airDate?: string | null;
 
     @Property({ columnType: "integer", nullable: true })
-    @Field(() => Int, { nullable: true })
     runtimeMinutes?: number | null;
 
     @Property({ columnType: "text", nullable: true })
