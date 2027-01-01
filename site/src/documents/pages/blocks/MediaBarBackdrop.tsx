@@ -12,13 +12,15 @@ interface MediaBarBackdropProps {
     isInitial: boolean;
     /** Appears with an animation when the page opens */
     hasEntrance: boolean;
+    /** Appears above the previous one when it is selected */
+    fadesIn: boolean;
     isSelected: boolean;
     /** Stays visible until the selected one is loaded */
     isPrevious: boolean;
 }
 
 /** The image behind a title. Without a backdrop, it is the poster, which is blurred to fill the whole width. */
-export const MediaBarBackdrop = ({ title, isInitial, hasEntrance, isSelected, isPrevious }: MediaBarBackdropProps) => {
+export const MediaBarBackdrop = ({ title, isInitial, hasEntrance, fadesIn, isSelected, isPrevious }: MediaBarBackdropProps) => {
     const { backdrop828, backdrop1200, backdrop1920, backdrop2560, poster64, poster256, poster384, poster640 } = title;
     const hasBackdrop = backdrop828 && backdrop1200 && backdrop1920 && backdrop2560;
     const hasPoster = poster64 && poster256 && poster384 && poster640;
@@ -37,7 +39,7 @@ export const MediaBarBackdrop = ({ title, isInitial, hasEntrance, isSelected, is
             className={clsx(
                 styles.root,
                 hasEntrance && styles.hasEntrance,
-                isSelected && isLoaded && styles.isSelected,
+                isSelected && isLoaded && [styles.isSelected, fadesIn && styles.fadesIn],
                 isPrevious && isLoaded && styles.isPrevious,
             )}
             aria-hidden

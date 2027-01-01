@@ -67,11 +67,16 @@
     opacity: 1;
 
     @media (prefers-reduced-motion: no-preference) {
-        transition: opacity 0.9s ease;
-
         .backdrop {
             transform: none;
         }
+    }
+}
+
+/* A transition would not start for the previous image, which is still visible */
+.fadesIn {
+    @media screen and (prefers-reduced-motion: no-preference) {
+        animation: appear 0.9s ease backwards;
     }
 }
 

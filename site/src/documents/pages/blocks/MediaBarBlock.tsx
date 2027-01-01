@@ -13,7 +13,7 @@ import styles from "./MediaBarBlock.module.scss";
 import { MediaBarControls } from "./MediaBarControls";
 import { MediaBarTitle } from "./MediaBarTitle";
 import { useIsPageHidden } from "./useIsPageHidden";
-import { usePreloadNext } from "./usePreloadNext";
+import { usePreloadNeighbors } from "./usePreloadNeighbors";
 
 const SWIPE_DISTANCE_PX = 50;
 
@@ -54,7 +54,7 @@ const MediaBar = ({ titles, settings }: MediaBarProps) => {
     const title = titles[index];
     const changesAutomatically = settings.changesAutomatically && titles.length > 1;
     const isChanging = changesAutomatically && !isPaused && !isPageHidden;
-    const preloadedIndex = usePreloadNext({ index, count: titles.length, isActive: isChanging });
+    const preloadedIndexes = usePreloadNeighbors({ index, count: titles.length, isActive: isChanging });
     const [visitedIndexes, setVisitedIndexes] = useState([0]);
 
     const select = (newIndex: number) => {
@@ -88,12 +88,13 @@ const MediaBar = ({ titles, settings }: MediaBarProps) => {
         >
             {titles.map(
                 (backdropTitle, backdropIndex) =>
-                    (visitedIndexes.includes(backdropIndex) || backdropIndex === preloadedIndex) && (
+                    (visitedIndexes.includes(backdropIndex) || preloadedIndexes.includes(backdropIndex)) && (
                         <MediaBarBackdrop
                             key={backdropTitle.id}
                             title={backdropTitle}
                             isInitial={backdropIndex === 0}
-                            hasEntrance={hasEntrance && backdropIndex === 0}
+                            hasEntrance={hasEntrance && previousIndex === undefined}
+                            fadesIn={previousIndex !== undefined}
                             isSelected={backdropIndex === index}
                             isPrevious={backdropIndex === previousIndex}
                         />
