@@ -96,6 +96,7 @@
     "title.playEpisode": "Staffel {season}, Folge {episode} abspielen",
     "title.playFromBeginning": "Von vorn beginnen",
     "title.rating": "Mit {value} von {scale} bewertet auf {source}",
+    "title.rating.viaProvider": "über {provider}",
     "title.ratingSource.imdb": "IMDb",
     "title.ratingSource.letterboxd": "Letterboxd",
     "title.ratingSource.metacritic": "Metacritic",

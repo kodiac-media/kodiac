@@ -2,13 +2,13 @@ import clsx from "clsx";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { formatRating } from "./formatRating";
+import { RatingIcon } from "./RatingIcon";
 import styles from "./Ratings.module.scss";
 import { ratingSourceNames } from "./ratingSourceNames";
 import type { GQLTitleDetailFragment } from "./TitleDetail.fragment.generated";
 
 type RatingsProps = Pick<GQLTitleDetailFragment, "mainRating" | "ratings" | "ratingsProvider">;
 
-/** Only shows names, because most sources don't allow others to use their logos. */
 export const Ratings = ({ mainRating, ratings, ratingsProvider }: RatingsProps) => {
     const intl = useIntl();
 
@@ -24,8 +24,11 @@ export const Ratings = ({ mainRating, ratings, ratingsProvider }: RatingsProps) 
                         <div key={rating.source} className={clsx(styles.rating, rating.source === mainRating?.source && styles["rating--main"])}>
                             <dt className={styles.source}>{intl.formatMessage(ratingSourceNames[rating.source])}</dt>
                             <dd className={styles.value}>
-                                {value}
-                                {scale && <span className={styles.scale}> / {scale}</span>}
+                                <RatingIcon rating={rating} height={22} className={styles.icon} />
+                                <span>
+                                    {value}
+                                    {scale && <span className={styles.scale}> / {scale}</span>}
+                                </span>
                             </dd>
                         </div>
                     );

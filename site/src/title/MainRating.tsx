@@ -1,9 +1,9 @@
-import { SvgUse } from "@src/common/helpers/SvgUse";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { formatRating } from "./formatRating";
 import type { GQLMainRatingFragment } from "./MainRating.fragment.generated";
 import styles from "./MainRating.module.scss";
+import { RatingIcon } from "./RatingIcon";
 import { ratingSourceNames } from "./ratingSourceNames";
 
 type MainRatingProps = {
@@ -17,25 +17,30 @@ export const MainRating = ({ rating, provider }: MainRatingProps) => {
     const { value } = formatRating(intl, rating);
     const sourceName = intl.formatMessage(ratingSourceNames[rating.source]);
     // The provider must be named next to its ratings, and the one of TMDB is not from it
-    const source =
-        provider && rating.source !== "tmdb"
-            ? intl.formatMessage(
-                  { id: "title.ratingSource.withProvider", defaultMessage: "{source} via {provider}" },
-                  { source: sourceName, provider: provider.name },
-              )
-            : sourceName;
+    const providerName = rating.source === "tmdb" ? undefined : provider?.name;
+    const source = providerName
+        ? intl.formatMessage(
+              { id: "title.ratingSource.withProvider", defaultMessage: "{source} via {provider}" },
+              { source: sourceName, provider: providerName },
+          )
+        : sourceName;
     return (
         <span
             className={styles.root}
             role="img"
+            title={sourceName}
             aria-label={intl.formatMessage(
                 { id: "title.rating", defaultMessage: "Rated {value} out of {scale} on {source}" },
                 { value, scale: rating.scale, source },
             )}
         >
-            <SvgUse href="/assets/icons/star.svg#root" width={16} height={16} className={styles.star} />
+            <RatingIcon rating={rating} height={20} className={styles.icon} />
             {value}
-            <small className={styles.source}>{source}</small>
+            {providerName && (
+                <small className={styles.provider}>
+                    <FormattedMessage id="title.rating.viaProvider" defaultMessage="via {provider}" values={{ provider: providerName }} />
+                </small>
+            )}
         </span>
     );
 };

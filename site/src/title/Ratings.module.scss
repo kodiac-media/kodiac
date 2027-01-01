@@ -21,7 +21,14 @@
     font-size: 13px;
 }
 
+.icon {
+    flex: none;
+}
+
 .value {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin: 0;
     font-weight: 600;
     font-size: 18px;

@@ -175,8 +175,8 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - MDBList erlaubt, Bewertungen privat bis zu 7 Tage zu speichern. Kodiac erneuert sie nach 6 Tagen. Nach 7 Tagen zeigt es sie nicht mehr an, und die Aufgabe löscht sie. Wird der Key entfernt, werden sie sofort gelöscht.
 - Im Admin lässt sich wählen, welche Quelle die Hauptbewertung ist, voreingestellt ist IMDb. Fehlt sie bei einem Titel, gilt TMDB. Die API liefert die Hauptbewertung und alle Quellen fertig aus.
 - Sortiert wird nach der Bewertung von TMDB, weil nur sie ohne weiteren Anbieter vorliegt. Auch das Badge „Top bewertet“ richtet sich nach ihr. Titel mit wenigen Stimmen zählen weniger, damit eine einzelne Höchstwertung nicht oben steht.
-- Die Media-Bar zeigt die Hauptbewertung mit Quelle und Anbieter, z. B. „IMDb über MDBList“.
-- Die Detailseite zeigt alle Bewertungen mit dem Namen der Quelle und dem Hinweis „Daten über MDBList“. Logos verwendet Kodiac nicht, weil z. B. Rotten Tomatoes sie nur auf Antrag freigibt.
+- Die Media-Bar zeigt die Hauptbewertung mit dem Icon der Quelle und dem Anbieter, z. B. „über MDBList“.
+- Die Detailseite zeigt alle Bewertungen mit Icon und Namen der Quelle und dem Hinweis „Daten über MDBList“. Die Icons sind für Kodiac gezeichnet, z. B. eine Tomate für Rotten Tomatoes. Die Logos der Quellen verwendet Kodiac nicht, weil z. B. Rotten Tomatoes sie nur auf Antrag freigibt.
 - Kostenlos ist MDBList nur für die private Nutzung im eigenen Haushalt. Ist die Site öffentlich, verlangt MDBList einen bezahlten Zugang, und die Regeln der einzelnen Quellen sind zu prüfen.
 
 ## Login
