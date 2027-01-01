@@ -1,38 +1,57 @@
 @use "@src/styles/variables" as *;
 
 .root {
-    position: relative;
     display: flex;
     flex: none;
     align-items: center;
-    gap: var(--spacing-s200);
-    box-sizing: border-box;
-    max-width: 100%;
-    padding: var(--spacing-s200);
-    border-radius: var(--radius-dock);
-    background-color: var(--dock-background);
+    gap: var(--spacing-s400);
+    width: 100%;
 
     @media (min-width: $breakpoint-md) {
-        gap: 14px;
-        padding: var(--spacing-s300);
-        border-radius: 26px;
+        gap: var(--spacing-s500);
+        width: auto;
+        max-width: 100%;
     }
+
+    /* In the middle of the buttons of the title, below which is space for the progress */
+    @media (min-width: $breakpoint-lg) {
+        flex: 0 1 auto;
+        padding-bottom: 47px;
+    }
+}
+
+.buttons {
+    display: flex;
+    flex: none;
+    gap: var(--spacing-s200);
 }
 
 .button {
     display: grid;
-    flex: none;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
+    box-sizing: border-box;
+    width: 48px;
+    height: 48px;
+    border: 1px solid rgb(255 255 255 / 20%);
+    border-radius: 50%;
+    background-color: var(--control-background);
+    backdrop-filter: blur(12px);
     transition:
         background-color 0.2s ease-out,
+        border-color 0.2s ease-out,
         color 0.2s ease-out;
 
     &:hover {
+        border-color: #fff;
         background-color: #fff;
         color: var(--brand-grey-900);
+    }
+}
+
+/* The bars and thumbnails need the space, and the viewer can swipe */
+.isHiddenOnPhone {
+    @media (width < $breakpoint-md) {
+        display: none;
     }
 }
 
@@ -43,27 +62,101 @@
     }
 }
 
+.list {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* One bar per title, the selected one is longer */
+.bars {
+    li {
+        flex: 1;
+        transition: flex-grow 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+
+        &:has([aria-current="true"]) {
+            flex-grow: 2.5;
+        }
+    }
+
+    @media (min-width: $breakpoint-md) {
+        li {
+            flex: none;
+            width: 34px;
+            transition: width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+
+            &:has([aria-current="true"]) {
+                flex: none;
+                width: 76px;
+            }
+        }
+    }
+}
+
+/* Higher than the bar, so that it is easy to hit */
+.bar {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 32px;
+    padding: 0 3px;
+}
+
+.track {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: rgb(255 255 255 / 38%);
+
+    /* Visible on bright images */
+    box-shadow: 0 0 6px rgb(6 13 9 / 60%);
+    transition:
+        height 0.2s ease-out,
+        background-color 0.2s ease-out;
+
+    .bar:hover & {
+        height: 6px;
+        background-color: rgb(255 255 255 / 75%);
+    }
+}
+
 .count {
-    flex: none;
-    min-width: 38px;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--spacing-s300);
     font-size: 15px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    text-align: center;
     white-space: nowrap;
+
+    .track {
+        flex: 1;
+    }
+
+    @media (min-width: $breakpoint-md) {
+        .track {
+            flex: none;
+            width: 120px;
+        }
+    }
 }
 
 .thumbnails {
     position: relative;
-    display: flex;
-    gap: var(--spacing-s200);
+    gap: var(--spacing-s300);
 
     /* Leaves space for the outline */
-    margin: -5px 0;
+    margin: -5px;
     padding: 5px;
     overflow-x: auto;
     scrollbar-width: none;
-    list-style: none;
 
     li {
         flex: none;
@@ -73,25 +166,22 @@
 .thumbnail {
     position: relative;
     display: block;
-    width: 76px;
-    aspect-ratio: 16 / 11;
-    border-radius: 14px;
+    width: 88px;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 10px;
     background-color: var(--brand-grey-800);
+    box-shadow: 0 4px 16px rgb(6 13 9 / 50%);
 
     @media (min-width: $breakpoint-md) {
-        width: 84px;
-    }
-
-    @media (min-width: $breakpoint-xl) {
-        width: 100px;
+        width: 112px;
     }
 
     img {
         width: 100%;
         height: 100%;
-        border-radius: 14px;
         object-fit: cover;
-        filter: brightness(0.62);
+        filter: brightness(0.55);
         transition: filter 0.2s ease-out;
     }
 
@@ -101,21 +191,21 @@
     }
 
     &[aria-current="true"]:not(:focus-visible) {
-        outline: 2px solid var(--brand-primary-main);
+        outline: 2px solid #fff;
         outline-offset: 2px;
+    }
+
+    .progress {
+        inset: auto 0 0;
+        height: 4px;
+        background-color: rgb(6 13 9 / 70%);
     }
 }
 
 /* Its animation decides when the next title follows. Without the animation, the titles don't change automatically. */
 .progress {
     position: absolute;
-    right: 8px;
-    bottom: 7px;
-    left: 8px;
-    height: 4px;
-    overflow: hidden;
-    border-radius: 2px;
-    background-color: rgb(6 13 9 / 70%);
+    inset: 0;
 
     &::after {
         display: block;
@@ -123,11 +213,6 @@
         background-color: #fff;
         transform-origin: left;
         content: "";
-        transform: scaleX(0);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        display: none;
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -136,17 +221,15 @@
             animation-play-state: var(--play-state);
         }
     }
+}
 
-    .root > & {
-        right: var(--radius-dock);
-        bottom: 3px;
-        left: var(--radius-dock);
-        height: 3px;
-    }
+/* Only marks the selected title */
+.isStill::after {
+    animation: none;
 }
 
 @keyframes progress {
-    to {
-        transform: scaleX(1);
+    from {
+        transform: scaleX(0);
     }
 }

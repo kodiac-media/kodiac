@@ -35,7 +35,7 @@ const data: MediaBarBlockData = {
     showRating: true,
     showDetails: true,
     showOverview: true,
-    showThumbnails: true,
+    showThumbnails: false,
     loaded: [
         createTitle("Sea of Embers"),
         createTitle("Neon Rain", { type: "series", seasons: [{ id: "season-1", number: 1 }] }),
@@ -58,6 +58,6 @@ type Story = StoryObj<typeof MediaBarBlock>;
 
 export const Default: Story = {};
 
-export const WithoutThumbnails: Story = { args: { data: { ...data, showThumbnails: false } } };
+export const WithThumbnails: Story = { args: { data: { ...data, showThumbnails: true } } };
 
 export const SingleTitle: Story = { args: { data: { ...data, loaded: data.loaded.slice(0, 1) } } };

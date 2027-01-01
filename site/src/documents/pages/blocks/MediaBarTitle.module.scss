@@ -6,15 +6,23 @@
     align-items: flex-start;
 }
 
-.fadesIn {
+/* One line after the other */
+.fadesIn > * {
     @media (prefers-reduced-motion: no-preference) {
-        animation: fade-in 0.45s ease both;
+        animation: fade-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+        @for $index from 2 through 6 {
+            &:nth-child(#{$index}) {
+                animation-delay: #{($index - 1) * 60}ms;
+            }
+        }
     }
 }
 
 @keyframes fade-in {
     from {
         opacity: 0;
+        transform: translateY(14px);
     }
 }
 
@@ -51,6 +59,10 @@
 
     @media (min-width: $breakpoint-md) {
         font-size: 72px;
+    }
+
+    @media (min-width: $breakpoint-xl) {
+        font-size: 84px;
     }
 
     /* A logo has no text that could be cut off */

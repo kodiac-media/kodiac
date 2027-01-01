@@ -1,10 +1,15 @@
-import { BlockCategory, createCompositeBlock, createCompositeBlockSelectField, createCompositeBlockSwitchField } from "@dextinity/cms-admin";
+import {
+    BlockCategory,
+    BlocksFinalForm,
+    createCompositeBlock,
+    createCompositeBlockField,
+    createCompositeBlockSwitchField,
+} from "@dextinity/cms-admin";
 import type { MediaBarBlockData } from "@src/blocks.generated";
+import { SliderField } from "@src/common/SliderField";
 import { defineMessage, FormattedMessage } from "react-intl";
 
 import { TitleSelectionBlock } from "./TitleSelectionBlock";
-
-const DURATIONS = [5, 6, 8, 10, 15, 20, 30];
 
 export const MediaBarBlock = createCompositeBlock({
     name: "MediaBar",
@@ -30,19 +35,28 @@ export const MediaBarBlock = createCompositeBlock({
                     block: createCompositeBlockSwitchField({
                         defaultValue: true,
                         variant: "horizontal",
+                        fieldLabel: <FormattedMessage id="mediaBarBlock.automaticChange" defaultMessage="Automatic change" />,
                         label: <FormattedMessage id="mediaBarBlock.changesAutomatically" defaultMessage="Change titles automatically" />,
                     }),
                 },
                 secondsPerTitle: {
-                    block: createCompositeBlockSelectField<number>({
+                    block: createCompositeBlockField<number>({
                         defaultValue: 8,
-                        required: true,
-                        variant: "horizontal",
-                        label: <FormattedMessage id="mediaBarBlock.secondsPerTitle" defaultMessage="Duration per title" />,
-                        options: DURATIONS.map((seconds) => ({
-                            value: seconds,
-                            label: <FormattedMessage id="mediaBarBlock.seconds" defaultMessage="{seconds} seconds" values={{ seconds }} />,
-                        })),
+                        AdminComponent: ({ state, updateState }) => (
+                            <BlocksFinalForm<{ value: number }> initialValues={{ value: state }} onSubmit={({ value }) => updateState(value)}>
+                                <SliderField
+                                    name="value"
+                                    fullWidth
+                                    variant="horizontal"
+                                    label={<FormattedMessage id="mediaBarBlock.secondsPerTitle" defaultMessage="Duration per title" />}
+                                    min={4}
+                                    max={30}
+                                    formatValue={(seconds) => (
+                                        <FormattedMessage id="mediaBarBlock.seconds" defaultMessage="{seconds} seconds" values={{ seconds }} />
+                                    )}
+                                />
+                            </BlocksFinalForm>
+                        ),
                     }),
                     hiddenForState: (state) => !(state as MediaBarBlockData).changesAutomatically,
                 },
@@ -56,6 +70,7 @@ export const MediaBarBlock = createCompositeBlock({
                     block: createCompositeBlockSwitchField({
                         defaultValue: true,
                         variant: "horizontal",
+                        fieldLabel: <FormattedMessage id="mediaBarBlock.reason" defaultMessage="Selection" />,
                         label: <FormattedMessage id="mediaBarBlock.showReason" defaultMessage="Show selection, such as “Recently added”" />,
                     }),
                 },
@@ -63,6 +78,7 @@ export const MediaBarBlock = createCompositeBlock({
                     block: createCompositeBlockSwitchField({
                         defaultValue: true,
                         variant: "horizontal",
+                        fieldLabel: <FormattedMessage id="mediaBarBlock.rating" defaultMessage="Rating" />,
                         label: <FormattedMessage id="mediaBarBlock.showRating" defaultMessage="Show rating" />,
                     }),
                 },
@@ -70,6 +86,7 @@ export const MediaBarBlock = createCompositeBlock({
                     block: createCompositeBlockSwitchField({
                         defaultValue: true,
                         variant: "horizontal",
+                        fieldLabel: <FormattedMessage id="mediaBarBlock.details" defaultMessage="Details" />,
                         label: <FormattedMessage id="mediaBarBlock.showDetails" defaultMessage="Show year, runtime and genres" />,
                     }),
                 },
@@ -77,13 +94,15 @@ export const MediaBarBlock = createCompositeBlock({
                     block: createCompositeBlockSwitchField({
                         defaultValue: true,
                         variant: "horizontal",
+                        fieldLabel: <FormattedMessage id="mediaBarBlock.overview" defaultMessage="Description" />,
                         label: <FormattedMessage id="mediaBarBlock.showOverview" defaultMessage="Show description" />,
                     }),
                 },
                 showThumbnails: {
                     block: createCompositeBlockSwitchField({
-                        defaultValue: true,
+                        defaultValue: false,
                         variant: "horizontal",
+                        fieldLabel: <FormattedMessage id="mediaBarBlock.thumbnails" defaultMessage="Thumbnails" />,
                         label: <FormattedMessage id="mediaBarBlock.showThumbnails" defaultMessage="Show thumbnails" />,
                     }),
                 },

@@ -2,11 +2,10 @@
 
 .root {
     /* Lies behind controls on top of images, so that they stay readable */
-    --dock-background: rgb(11 20 14 / 88%);
+    --control-background: rgb(11 20 14 / 62%);
     --radius-small: 10px;
     --radius-control: 18px;
     --radius-image: 18px;
-    --radius-dock: 22px;
 
     position: relative;
     display: flex;
@@ -25,7 +24,8 @@
     }
 
     @media (min-width: $breakpoint-md) {
-        min-height: clamp(540px, calc(var(--full-viewport-height) * 0.9 - var(--header-height)), 800px);
+        /* Fills the window except for the start of the next section, but never gets higher than the whole image */
+        min-height: clamp(540px, calc(var(--full-viewport-height) - var(--header-height) - 72px), max(56.25vw, 640px));
     }
 }
 
@@ -48,7 +48,7 @@
         align-items: flex-end;
         justify-content: space-between;
         gap: var(--spacing-s600);
-        padding-bottom: 32px;
+        padding-bottom: var(--spacing-s500);
     }
 }
 
@@ -58,5 +58,10 @@
 
     @media (min-width: $breakpoint-lg) {
         flex: 0 1 600px;
+    }
+
+    @media (min-width: $breakpoint-xl) {
+        flex-basis: 720px;
+        max-width: 720px;
     }
 }

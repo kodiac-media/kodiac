@@ -3,6 +3,7 @@ import { LocalErrorScopeApolloContext, SelectField } from "@dextinity/admin";
 import { type BlockInterface, BlocksFinalForm, createBlockSkeleton } from "@dextinity/cms-admin";
 import type { TitleSelectionBlockData } from "@src/blocks.generated";
 import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum";
+import { SliderField } from "@src/common/SliderField";
 import { genreMessageDescriptorMap } from "@src/library/enums/Genre";
 import { defineMessage, FormattedMessage, useIntl } from "react-intl";
 
@@ -125,13 +126,13 @@ function AutomaticSelectionFields({ state: { libraryId } }: { state: TitleSelect
                     ...genreOptions,
                 ]}
             />
-            <SelectField
+            <SliderField
                 name="count"
-                required
                 fullWidth
                 variant="horizontal"
                 label={<FormattedMessage id="titleSelectionBlock.count" defaultMessage="Number of titles" />}
-                options={Array.from({ length: MAX_COUNT }, (_, index) => ({ value: index + 1, label: String(index + 1) }))}
+                min={1}
+                max={MAX_COUNT}
             />
         </>
     );
