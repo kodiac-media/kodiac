@@ -44,8 +44,12 @@ Read `admin/AGENTS.md` before you add or change a page, list, form or dialog in 
 - `admin/lang/dextinity` contains the texts of the Dextinity packages, copied from [vivid-planet/dextinity-lang](https://github.com/vivid-planet/dextinity-lang). Update them together with the packages and translate what is missing in German.
 - `npm run lint:translations` in `admin` and `site` finds missing and unused texts.
 
+## Pull requests
+
+Write the title and description of every pull request with the skill `pull-request-description` (`.claude/skills/pull-request-description/SKILL.md`), also when you update one. Visible changes always need screenshots.
+
 ## Conventions
 
-- Write code, comments and commit messages in English.
+- Write code, comments, commit messages and titles of pull requests in English. Descriptions of pull requests are in German.
 - Branch names never start with `feature/`.
 - Commit no secrets. `.env` only contains values for development.

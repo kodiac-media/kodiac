@@ -125,4 +125,4 @@ Errors inside a dialog are shown in the dialog, not in a snackbar.
 
 - Test the loading, empty and error states.
 - Check a phone, a normal and a very wide window.
-- Add screenshots if the UI changes.
+- Add screenshots if the UI changes, as described in the skill `pull-request-description`.

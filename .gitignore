@@ -15,7 +15,8 @@ coverage
 .agents/skills
 .claude/rules
 .claude/settings.local.json
-.claude/skills
+.claude/skills/*
+!.claude/skills/pull-request-description
 .claude/worktrees/
 .cursor/rules
 .github/instructions
