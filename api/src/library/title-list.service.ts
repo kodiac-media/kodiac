@@ -1,13 +1,14 @@
 import { gqlArgsToMikroOrmQuery, gqlSortToMikroOrmOrderBy, SortDirection } from "@dextinity/cms-api";
 import { EntityManager, type FilterQuery, type QueryOrderMap, raw } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
+import { SettingsService } from "@src/settings/settings.service";
 import DataLoader from "dataloader";
 
 import { type TitleSort, TitleSortField } from "./dto/title.sort";
 import type { TitleFileSummary } from "./dto/title-file-summary.object";
 import type { TitlesArgs } from "./dto/titles.args";
 import type { Library } from "./entities/library.entity";
-import { type Genre, Language } from "./entities/library.enums";
+import { type Genre, Language, RatingSource, TitleBadge } from "./entities/library.enums";
 import { DynamicRange } from "./entities/media-streams.object";
 import { Title } from "./entities/title.entity";
 import { countedMissingEpisodeSql } from "./missing-episodes";
@@ -19,6 +20,15 @@ const dynamicRange = `"videoStreams"->0->>'dynamicRange'`;
 
 // Titles are sorted without them
 const articles: Record<Language, string> = { de: "der|die|das|ein|eine", en: "the|a|an" };
+
+// Added to the votes of every title, so that a single vote with 10 points is not enough for the top
+const AVERAGE_RATING = 6.5;
+const ASSUMED_VOTE_COUNT = 50;
+
+// Badges only help if few titles have one, also right after the first scan of a library
+const BADGE_SHARE = 0.1;
+const MAX_RECENTLY_ADDED = 20;
+const MIN_TOP_RATING = 7.5;
 
 interface FileSummaryRow {
     title: string;
@@ -39,9 +49,11 @@ export class TitleListService {
         (titleIds: readonly string[]) => this.countEpisodes([...titleIds], countedMissingEpisodeSql),
         { cache: false },
     );
+    private readonly badgeLoader = new DataLoader((titleIds: readonly string[]) => this.loadBadges([...titleIds]), { cache: false });
 
     constructor(
         private readonly entityManager: EntityManager,
+        private readonly settingsService: SettingsService,
         private readonly titleService: TitleService,
     ) {}
 
@@ -51,6 +63,9 @@ export class TitleListService {
         qualities: wantedQualities,
         genres,
         hasMissingEpisodes,
+        isPlayable,
+        withoutDuplicates,
+        excludedIds,
         language,
         sort,
         offset,
@@ -74,9 +89,37 @@ export class TitleListService {
             );
             conditions.push({ [isIncomplete]: hasMissingEpisodes });
         }
+        if (isPlayable !== undefined) {
+            conditions.push({ [raw((alias) => getPlayableSql(alias))]: isPlayable });
+        }
+        if (excludedIds?.length) {
+            const isExcluded = raw(
+                (alias) => `exists (select 1 from "Title" as x where x."id" = any(?::uuid[]) and ${getIdentitySql("x")} = ${getIdentitySql(alias)})`,
+                [`{${excludedIds.join(",")}}`],
+            );
+            conditions.push({ [isExcluded]: false });
+        }
+        const { timeZone } = await this.settingsService.get();
         // Titles of the same scan can have the same values, and pages need a fixed order
-        const orderBy = [...sort.flatMap((item) => getOrderBy(item, language)), { id: "asc" as const }];
-        return this.entityManager.findAndCount(Title, { $and: conditions }, { offset, limit, orderBy });
+        const orderBy = [...sort.flatMap((item) => getOrderBy(item, { language, timeZone })), { id: "asc" as const }];
+        return this.entityManager.findAndCount(Title, withoutDuplicates ? this.getFirstTitles(conditions) : { $and: conditions }, {
+            offset,
+            limit,
+            orderBy,
+        });
+    }
+
+    /** Only compares titles that fit the conditions, otherwise they could leave out the remaining one. */
+    private getFirstTitles(conditions: FilterQuery<Title>[]): FilterQuery<Title> {
+        const identity = () => raw(getIdentitySql("t"));
+        const ids = this.entityManager
+            .createQueryBuilder(Title, "t")
+            .select("id")
+            .distinctOn(identity())
+            .where({ $and: conditions })
+            .orderBy([{ [identity()]: "asc" }, { createdAt: "asc" }, { id: "asc" }])
+            .getKnexQuery();
+        return { id: { $in: ids as unknown as string[] } };
     }
 
     async findWithBackdrop(library: Library, { search, language }: { search?: string; language: Language }): Promise<Title[]> {
@@ -105,6 +148,33 @@ export class TitleListService {
 
     async getMissingEpisodeCount(title: Title): Promise<number> {
         return this.missingEpisodeCountLoader.load(title.id);
+    }
+
+    async getBadge(title: Title): Promise<TitleBadge | null> {
+        return this.badgeLoader.load(title.id);
+    }
+
+    private async loadBadges(titleIds: string[]): Promise<(TitleBadge | null)[]> {
+        const rows = await this.entityManager.fork().execute<{ id: string; badge: TitleBadge | null }[]>(
+            `select t."id", case
+                when t."createdAt" > now() - interval '30 days' and t."newestRank" <= least(ceil(t."total" * ${BADGE_SHARE}), ${MAX_RECENTLY_ADDED})
+                    then '${TitleBadge.recentlyAdded}'
+                when exists (
+                    select 1 from "MediaFile" as f join "MediaFile_episodes" as fe on fe."mediaFile" = f."id"
+                    where f."title" = t."id" and f."problem" is null and f."createdAt" > now() - interval '14 days'
+                        and f."createdAt" > t."createdAt" + interval '1 day'
+                ) then '${TitleBadge.newEpisodes}'
+                when t."rating" >= ${MIN_TOP_RATING} and t."ratingRank" <= ceil(t."total" * ${BADGE_SHARE}) then '${TitleBadge.topRated}'
+            end as "badge"
+            from (
+                select "id", "createdAt", ${getWeightedRatingSql("title")} as "rating", count(*) over () as "total",
+                    row_number() over (order by "createdAt" desc, "id") as "newestRank",
+                    row_number() over (order by ${getWeightedRatingSql("title")} desc nulls last, "id") as "ratingRank"
+                from "Title" as title
+            ) as t where t."id" in (?)`,
+            [titleIds],
+        );
+        return titleIds.map((id) => rows.find((row) => row.id === id)?.badge ?? null);
     }
 
     private async loadFileSummaries(titleIds: string[]): Promise<TitleFileSummary[]> {
@@ -143,6 +213,21 @@ export class TitleListService {
     }
 }
 
+function getWeightedRatingSql(alias: string): string {
+    return `(select ("value" * "voteCount" + ${AVERAGE_RATING} * ${ASSUMED_VOTE_COUNT}) / ("voteCount" + ${ASSUMED_VOTE_COUNT})
+        from "TitleRating" where "title" = ${alias}."id" and "source" = '${RatingSource.tmdb}')`;
+}
+
+/** Is the same for a movie or series in several libraries. Without an entry in the metadata source, the name from the path decides. */
+function getIdentitySql(alias: string): string {
+    return `(${alias}."type" || case when ${alias}."metadataStatus" = 'matched' and ${alias}."metadataId" is not null then ':id:' || ${alias}."metadataId" else ':key:' || ${alias}."detectedKey" end)`;
+}
+
+function getPlayableSql(alias: string): string {
+    return `exists (select 1 from "MediaFile" as f where f."title" = ${alias}."id" and f."problem" is null
+        and (${alias}."type" = 'movie' or exists (select 1 from "MediaFile_episodes" as fe where fe."mediaFile" = f."id")))`;
+}
+
 function getNameOrder(language: Language, direction: SortDirection): QueryOrderMap<Title> {
     const getName = (alias: string, wanted: Language) =>
         `(select nullif(regexp_replace("name", '^(${articles[wanted]})\\s+', '', 'i'), '')
@@ -159,7 +244,10 @@ function getDirection(direction: SortDirection): "desc nulls last" | "asc nulls 
     return direction === SortDirection.DESC ? "desc nulls last" : "asc nulls last";
 }
 
-function getOrderBy({ field, direction }: TitleSort, language: Language): QueryOrderMap<Title> | QueryOrderMap<Title>[] {
+function getOrderBy(
+    { field, direction }: TitleSort,
+    { language, timeZone }: { language: Language; timeZone: string },
+): QueryOrderMap<Title> | QueryOrderMap<Title>[] {
     const nullsLast = getDirection(direction);
     if (field === TitleSortField.sortName) {
         return getNameOrder(language, direction);
@@ -169,6 +257,15 @@ function getOrderBy({ field, direction }: TitleSort, language: Language): QueryO
     }
     if (field === TitleSortField.year) {
         return { year: nullsLast };
+    }
+    if (field === TitleSortField.rating) {
+        return { [raw(getWeightedRatingSql)]: nullsLast };
+    }
+    if (field === TitleSortField.random) {
+        return { [raw("random()")]: nullsLast };
+    }
+    if (field === TitleSortField.randomOfDay) {
+        return { [raw((alias) => `md5(${alias}."id"::text || (now() at time zone ?)::date)`, [timeZone])]: nullsLast };
     }
     return gqlSortToMikroOrmOrderBy([{ field, direction }]) as QueryOrderMap<Title>[];
 }

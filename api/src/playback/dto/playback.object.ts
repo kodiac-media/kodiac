@@ -4,6 +4,7 @@ import { MediaFile } from "@src/library/entities/media-file.entity";
 import { Title } from "@src/library/entities/title.entity";
 
 import { PlaybackMethod, PlaybackProblem } from "../decide-playback";
+import { PlaybackState } from "../entities/playback-state.entity";
 
 registerEnumType(PlaybackMethod, {
     name: "PlaybackMethod",
@@ -86,6 +87,21 @@ export class Playback {
 
     @Field(() => PlaybackProblem, { nullable: true, description: "Reason why there is no source" })
     problem?: PlaybackProblem;
+}
+
+@ObjectType()
+export class ItemToWatch {
+    @Field(() => Title)
+    title: Title;
+
+    @Field(() => Episode, { nullable: true, description: "Missing for movies" })
+    episode?: Episode;
+
+    @Field(() => PlaybackState, { nullable: true, description: "Missing if the viewer has not started the movie or episode" })
+    state?: PlaybackState;
+
+    @Field({ description: "Whether the viewer has started the movie or series without finishing it" })
+    canContinue: boolean;
 }
 
 @ObjectType()

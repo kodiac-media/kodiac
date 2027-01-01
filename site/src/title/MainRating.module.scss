@@ -1,0 +1,16 @@
+.root {
+    display: inline-flex;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.star {
+    margin-right: 6px;
+    color: var(--brand-honey);
+}
+
+.source {
+    margin-left: 6px;
+    color: var(--brand-grey-200);
+    font-size: 12px;
+}

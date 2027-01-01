@@ -14,6 +14,7 @@ import {
     type SeasonMetadata,
     type TitleImage,
     type TitleImages,
+    type TitleLogo,
     type TitleMetadata,
 } from "./metadata-provider";
 
@@ -23,7 +24,7 @@ const DEFAULT_RETRY_SECONDS = 2;
 
 const locales: Record<Language, string> = { de: "de-DE", en: "en-US" };
 // The widths that TMDB offers besides the original
-const imageWidths = { poster: [92, 154, 185, 342, 500, 780], backdrop: [300, 780, 1280], still: [92, 185, 300] };
+const imageWidths = { poster: [92, 154, 185, 342, 500, 780], backdrop: [300, 780, 1280], still: [92, 185, 300], logo: [92, 154, 185, 300, 500] };
 
 // By ID in TMDB. Leaves out "TV movie", because it says nothing about the content.
 const genresById: Record<number, Genre[] | undefined> = {
@@ -84,6 +85,7 @@ interface TmdbTitle extends TmdbSearchResult {
     vote_average?: number;
     vote_count?: number;
     external_ids?: { imdb_id?: string | null };
+    images?: { logos?: TmdbImage[] };
 }
 
 interface TmdbImage {
@@ -213,13 +215,23 @@ export class TmdbProvider extends MetadataProvider {
     }
 
     private async getTitle(path: string): Promise<TitleMetadata | null> {
-        const localized = await this.getForAllLanguages<TmdbTitle>(path, { append_to_response: "external_ids" });
+        const localized = await this.getForAllLanguages<TmdbTitle>(path, {
+            append_to_response: "external_ids,images",
+            include_image_language: languages.join(","),
+        });
         if (!localized) {
             return null;
         }
 
         const title = localized.en;
         const originalName = title.original_title ?? title.original_name ?? "";
+        const translations = mapLanguages((language) => {
+            const { title: movieName, name: seriesName, overview } = localized[language];
+            const name = movieName ?? seriesName;
+            // Without a translation, TMDB returns the original name, for example in Japanese characters
+            const isTranslated = name !== originalName || title.original_language === language || LATIN_TEXT.test(originalName);
+            return { name: (isTranslated && name) || null, overview: overview || null };
+        });
         return {
             originalName,
             year: parseYear(title.release_date ?? title.first_air_date),
@@ -233,13 +245,10 @@ export class TmdbProvider extends MetadataProvider {
             })),
             imdbId: getImdbId(title),
             rating: getRating(title),
-            translations: mapLanguages((language) => {
-                const { title: movieName, name: seriesName, overview } = localized[language];
-                const name = movieName ?? seriesName;
-                // Without a translation, TMDB returns the original name, for example in Japanese characters
-                const isTranslated = name !== originalName || title.original_language === language || LATIN_TEXT.test(originalName);
-                return { name: (isTranslated && name) || null, overview: overview || null };
-            }),
+            translations,
+            logos: mapLanguages((language) =>
+                pickLogo(title.images?.logos ?? [], language, (wanted) => translations[wanted].name ?? translations.en.name),
+            ),
         };
     }
 
@@ -318,6 +327,19 @@ function getImdbId({ external_ids }: TmdbTitle): string | null {
 /** Without votes, TMDB returns 0 as the rating. */
 function getRating({ vote_average, vote_count }: TmdbTitle): LoadedRating | null {
     return vote_average && vote_count ? { source: RatingSource.tmdb, value: vote_average, scale: 10, voteCount: vote_count } : null;
+}
+
+/** The logo shows the name of the title, so one in another language only fits if the name is the same. */
+function pickLogo(logos: TmdbImage[], language: Language, getName: (language: Language) => string | null): TitleLogo | null {
+    const fittingLanguages = [language, ...languages.filter((other) => other !== language && getName(other) === getName(language))];
+    for (const fittingLanguage of fittingLanguages) {
+        // The blob storage and imgproxy only handle pixel images
+        const logo = logos.find(({ iso_639_1, file_path, height }) => iso_639_1 === fittingLanguage && !file_path.endsWith(".svg") && height > 0);
+        if (logo) {
+            return { path: logo.file_path, aspectRatio: logo.width / logo.height };
+        }
+    }
+    return null;
 }
 
 function parseYear(date: string | undefined): number | null {

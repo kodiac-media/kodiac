@@ -480,6 +480,20 @@ input ImageUpdateInput {
   path: String
 }
 
+type ItemToWatch {
+  """
+  Whether the viewer has started the movie or series without finishing it
+  """
+  canContinue: Boolean!
+
+  """Missing for movies"""
+  episode: Episode
+
+  """Missing if the viewer has not started the movie or episode"""
+  state: PlaybackState
+  title: Title!
+}
+
 """
 The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
 """
@@ -1258,6 +1272,11 @@ type Query {
 
   """Whether titles, descriptions and images can be loaded"""
   isMetadataSourceConfigured: Boolean!
+
+  """
+  What the current user watches next in each of the titles. Leaves out titles without a file that can be played.
+  """
+  itemsToWatch(titleIds: [ID!]!): [ItemToWatch!]!
   libraries: [Library!]!
   library(id: ID!): Library!
   link(id: ID!): Link
@@ -1308,6 +1327,8 @@ type Query {
   """Genres of all titles in the library"""
   titleGenres(libraryId: ID!): [Genre!]!
   titles(
+    """Leaves out these titles, also if another library contains them"""
+    excludedIds: [ID!]
     filter: TitleFilter
 
     """The title has at least one of these genres"""
@@ -1318,6 +1339,11 @@ type Query {
     """
     hasMissingEpisodes: Boolean
 
+    """
+    Whether there is a file that can be read. Series need an episode with such a file.
+    """
+    isPlayable: Boolean
+
     """Used to sort by name"""
     language: Language! = en
     limit: Int! = 25
@@ -1327,6 +1353,11 @@ type Query {
     qualities: [VideoQuality!]
     search: String
     sort: [TitleSort!]! = [{direction: ASC, field: sortName}]
+
+    """
+    Returns a movie or series only once if several libraries contain it, as the title that was added first
+    """
+    withoutDuplicates: Boolean! = false
   ): PaginatedTitles!
   userPermissionsAvailableContentScopeDimensions: [ContentScopeDimension!]!
   userPermissionsAvailableContentScopes: [ContentScopeWithLabel!]!
@@ -1714,6 +1745,9 @@ type Title {
   """
   availableImages(type: TitleImageType!): [TitleImage!]
   backdropUrl(width: Int!): String
+
+  """Why the title stands out. `null` for most titles."""
+  badge: TitleBadge
   createdAt: DateTime!
 
   """Read from the path of the files"""
@@ -1745,6 +1779,9 @@ type Title {
 
   """Chosen manually, therefore not overwritten by the metadata source"""
   lockedImages: [TitleImageType!]!
+
+  """Image with the name of the title in this language"""
+  logo(language: Language!): TitleLogo
 
   """From the source that an admin chose, falls back to TMDB"""
   mainRating: TitleRating
@@ -1791,6 +1828,17 @@ type Title {
   """Images that were uploaded instead of coming from the metadata source"""
   uploadedImages: [TitleImageType!]!
   year: Int
+}
+
+enum TitleBadge {
+  """Episodes were added to a series that was already there"""
+  newEpisodes
+
+  """One of the newest titles"""
+  recentlyAdded
+
+  """One of the best rated titles"""
+  topRated
 }
 
 type TitleEdition {
@@ -1869,6 +1917,12 @@ input TitleImageUpdateInput {
   type: TitleImageType!
 }
 
+type TitleLogo {
+  """Width divided by height"""
+  aspectRatio: Float!
+  url(width: Int!): String!
+}
+
 type TitleRating {
   id: ID!
   loadedAt: DateTime!
@@ -1890,6 +1944,19 @@ enum TitleSortField {
   id
   library_name
   metadataStatus
+
+  """Different for every request"""
+  random
+
+  """
+  The same for every request on one day, in the time zone of the settings
+  """
+  randomOfDay
+
+  """
+  Rating of TMDB, because all titles can have it. Few votes count less. Titles without a rating are last when sorting descending.
+  """
+  rating
 
   """Size of all files"""
   size

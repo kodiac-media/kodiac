@@ -81,12 +81,13 @@ describe("TmdbProvider", () => {
                 poster_path: "/poster.jpg",
                 backdrop_path: null,
                 genres: [{ id: 16 }, { id: 10765 }, { id: 10759 }, { id: 1 }],
+                vote_average: 8.8,
+                vote_count: 412,
+                images: { logos: [{ file_path: "/logo.png", iso_639_1: "en", width: 500, height: 200 }] },
                 seasons: [
                     { season_number: 0, episode_count: 3 },
                     { season_number: 1, episode_count: 28 },
                 ],
-                vote_average: 8.8,
-                vote_count: 412,
                 external_ids: { imdb_id: "tt22248376" },
             },
         });
@@ -108,6 +109,8 @@ describe("TmdbProvider", () => {
                 de: { name: null, overview: null },
                 en: { name: "Frieren", overview: "An elf" },
             },
+            // Without a German name, the site shows the English one
+            logos: { de: { path: "/logo.png", aspectRatio: 2.5 }, en: { path: "/logo.png", aspectRatio: 2.5 } },
         });
     });
 
@@ -125,7 +128,40 @@ describe("TmdbProvider", () => {
         });
 
         await expect(provider.getMovie("1")).resolves.toMatchObject({ imdbId: null, rating: null });
-        expect(requests[0].searchParams.get("append_to_response")).toBe("external_ids");
+        expect(requests[0].searchParams.get("append_to_response")).toBe("external_ids,images");
+    });
+
+    it.each([
+        ["uses the one of each language", "Matrix", ["de", "en"], { de: "/de.png", en: "/en.png" }],
+        ["uses another language if the name is the same", "Matrix", ["en"], { de: "/en.png", en: "/en.png" }],
+        ["uses no logo with another name", "Die Matrix", ["en"], { de: null, en: "/en.png" }],
+        ["uses no vector images and no logos without a language", "Matrix", ["none"], { de: null, en: null }],
+    ])("%s as logo", async (_description, germanName, logoLanguages, expected) => {
+        const createLogo = (file_path: string, iso_639_1: string | null) => ({ file_path, iso_639_1, width: 500, height: 200 });
+        respond = (url) => ({
+            body: {
+                title: isGerman(url) ? germanName : "Matrix",
+                original_title: "Matrix",
+                original_language: "en",
+                vote_average: 0,
+                vote_count: 0,
+                genres: [],
+                images: {
+                    logos: [
+                        createLogo("/vector.svg", "de"),
+                        createLogo("/none.png", null),
+                        ...logoLanguages.map((language) => createLogo(`/${language}.png`, language === "none" ? "fr" : language)),
+                    ],
+                },
+            },
+        });
+
+        const metadata = await provider.getMovie("603");
+
+        expect({ de: metadata?.logos.de?.path ?? null, en: metadata?.logos.en?.path ?? null }).toEqual(expected);
+        expect(metadata?.rating).toBeNull();
+        expect(requests[0].searchParams.get("append_to_response")).toBe("external_ids,images");
+        expect(requests[0].searchParams.get("include_image_language")).toBe("de,en");
     });
 
     it("only returns images in a used language", async () => {

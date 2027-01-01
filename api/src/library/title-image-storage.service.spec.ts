@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Episode } from "./entities/episode.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
+import { TitleTranslation } from "./entities/title-translation.entity";
 import type { MetadataProvider } from "./metadata/metadata-provider";
 import { TitleImageStorageService } from "./title-image-storage.service";
 
@@ -31,6 +32,7 @@ describe("TitleImageStorageService", () => {
                 [Title, [{ posterPath: "/poster.jpg", backdropPath: uploadedPath }]],
                 [Season, [{ posterPath: "/season.jpg" }]],
                 [Episode, [{ stillPath: "/still.jpg" }]],
+                [TitleTranslation, [{ logoPath: "/logo.png" }, { logoPath: null }]],
             ]);
         const blobStorage = {
             folderExists: async () => true,

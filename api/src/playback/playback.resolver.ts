@@ -4,7 +4,7 @@ import { Episode } from "@src/library/entities/episode.entity";
 import { ArrayMaxSize, IsUUID } from "class-validator";
 
 import { PlaybackProgressInput, RenewPlaybackInput, StartPlaybackInput } from "./dto/playback.input";
-import { PlayableItem, Playback } from "./dto/playback.object";
+import { ItemToWatch, PlayableItem, Playback } from "./dto/playback.object";
 import { PlaybackState } from "./entities/playback-state.entity";
 import { PlaybackService } from "./playback.service";
 import { PlaybackStateService } from "./playback-state.service";
@@ -18,6 +18,14 @@ class PlaybackStatesArgs {
     @IsUUID(undefined, { each: true })
     @ArrayMaxSize(MAX_ITEMS)
     itemIds: string[];
+}
+
+@ArgsType()
+class ItemsToWatchArgs {
+    @Field(() => [ID])
+    @IsUUID(undefined, { each: true })
+    @ArrayMaxSize(50)
+    titleIds: string[];
 }
 
 @Resolver()
@@ -48,6 +56,13 @@ export class PlaybackResolver {
     @Query(() => Episode, { nullable: true, description: "Episode with which the current user continues the series" })
     async episodeToWatch(@Args("titleId", { type: () => ID }) titleId: string, @ViewerId() viewerId: string): Promise<Episode | null> {
         return this.playbackStateService.findEpisodeToWatch(viewerId, titleId);
+    }
+
+    @Query(() => [ItemToWatch], {
+        description: "What the current user watches next in each of the titles. Leaves out titles without a file that can be played.",
+    })
+    async itemsToWatch(@Args() { titleIds }: ItemsToWatchArgs, @ViewerId() viewerId: string): Promise<ItemToWatch[]> {
+        return this.playbackStateService.findItemsToWatch(viewerId, titleIds);
     }
 
     @Mutation(() => Playback, { description: "Decides how the device plays the movie or episode" })

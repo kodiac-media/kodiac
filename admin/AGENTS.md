@@ -17,6 +17,7 @@ Use these from `src/common/`, or the given folder, on every page:
 - `feedback/useFeedbackSnackbar`: every snackbar after an action. `showError` is for a caught error, `showFailure` for a request that succeeds but reports a problem.
 - `feedback/apiError`: `ApiErrorReason` shows the reason of any caught error, instead of `error.message`.
 - `SearchField`: every search outside of a `DataGridToolbar`. It searches while typing, without a button.
+- `SliderField`: whole number in a small range where the exact value matters little, such as a duration. Otherwise `NumberField`.
 - `ExpandableText`: long texts outside of forms. Shows three lines and "Show more".
 - `InfoTooltip`: explanation of a section, as an icon after the title of its `FieldSet`.
 - `library/ImageOptions`: every selection of an image in a dialog. One click applies it and closes the dialog. The first option is "Automatic", if there is a default.

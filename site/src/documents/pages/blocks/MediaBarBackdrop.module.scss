@@ -1,0 +1,164 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    opacity: 0;
+    background-color: var(--background);
+
+    /* On phones, the text is below the image */
+    @media (width < $breakpoint-md) {
+        bottom: 28%;
+    }
+
+    /* Darkens the image behind the text and the controls */
+    &::after {
+        position: absolute;
+
+        /* Without the extra pixel, the image shows as a thin line if the height is not a whole number */
+        inset: 0 0 -1px;
+        background: linear-gradient(
+            to top,
+            var(--background) 0,
+            rgb(16 16 18 / 92%) 22%,
+            rgb(16 16 18 / 74%) 42%,
+            rgb(16 16 18 / 55%) 54%,
+            rgb(16 16 18 / 20%) 68%,
+            rgb(16 16 18 / 0%) 82%
+        );
+        content: "";
+
+        @media (min-width: $breakpoint-md) {
+            background:
+                linear-gradient(to right, rgb(16 16 18 / var(--side-shade)) 46%, rgb(16 16 18 / 0%) 72%),
+                linear-gradient(
+                    to right,
+                    rgb(16 16 18 / 90%) 0,
+                    rgb(16 16 18 / 84%) 22%,
+                    rgb(16 16 18 / 68%) 36%,
+                    rgb(16 16 18 / 42%) 49%,
+                    rgb(16 16 18 / 17%) 62%,
+                    rgb(16 16 18 / 5%) 71%,
+                    rgb(16 16 18 / 0%) 80%
+                ),
+                linear-gradient(to top, var(--background) 0, rgb(16 16 18 / 76%) 16%, rgb(16 16 18 / 52%) 32%, rgb(16 16 18 / 0%) 60%);
+            background-repeat: no-repeat;
+            background-position:
+                left,
+                left,
+                bottom;
+
+            /* The text does not get smaller with the window, so neither does the dark area behind it */
+            background-size:
+                max(100%, 1700px) 100%,
+                max(100%, 1700px) 100%,
+                100% max(100%, 800px);
+        }
+    }
+}
+
+.isPrevious {
+    opacity: 1;
+}
+
+.isSelected {
+    z-index: 1;
+    opacity: 1;
+
+    @media (prefers-reduced-motion: no-preference) {
+        .backdrop {
+            transform: none;
+        }
+    }
+}
+
+/* A transition would not start for the previous image, which is still visible */
+.fadesIn {
+    @media screen and (prefers-reduced-motion: no-preference) {
+        animation: appear 0.9s ease backwards;
+    }
+}
+
+.backdrop {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 65% 30%;
+
+    @media (min-width: $breakpoint-md) {
+        /* In very wide windows, the image does not fill the whole width, so that at most a sixth of its height is cut off */
+        width: auto;
+        max-width: 100%;
+        aspect-ratio: 16 / 7.5;
+        margin-left: auto;
+
+        /* Mostly cuts off the lower part, which is darkened anyway, and not the heads */
+        object-position: 65% 10%;
+        mask-image: linear-gradient(to right, transparent 0, #000 32%);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        transform: scale(1.05);
+        transform-origin: 70% 30%;
+        transition: transform 1.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+}
+
+/* Only `backwards`, so that the styles for the change of titles apply afterwards */
+.hasEntrance {
+    @media screen and (prefers-reduced-motion: no-preference) {
+        animation: appear 1s ease-out backwards;
+
+        .backdrop {
+            animation: zoom-out 1.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        }
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes zoom-out {
+    from {
+        transform: scale(1.08);
+    }
+}
+
+.blurredPoster {
+    position: absolute;
+    inset: -60px;
+    width: calc(100% + 120px);
+    max-width: none;
+    height: calc(100% + 120px);
+    object-fit: cover;
+    filter: blur(38px) brightness(0.7);
+}
+
+.poster {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    height: min(230px, calc(100% - 290px));
+    aspect-ratio: 2 / 3;
+    border-radius: var(--radius-image);
+    object-fit: cover;
+    transform: translateX(-50%);
+
+    @media (min-width: $breakpoint-md) {
+        /* Not darkened, because there is no text in front of it */
+        z-index: 1;
+        top: 32px;
+        right: calc(100% / 24);
+        left: auto;
+        height: calc(100% - 340px);
+        transform: none;
+    }
+
+    @media (min-width: $breakpoint-lg) {
+        height: calc(100% - 300px);
+    }
+}

@@ -1,9 +1,12 @@
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 import { Episode } from "@src/library/entities/episode.entity";
+import { TitleType } from "@src/library/entities/library.enums";
+import { Title } from "@src/library/entities/title.entity";
 import { isFirstInFile } from "@src/library/episodes-in-file";
 import { randomUUID } from "crypto";
 
+import type { ItemToWatch } from "./dto/playback.object";
 import { PlaybackState } from "./entities/playback-state.entity";
 import { findPlaybackStates } from "./find-playback-states";
 import { PlaybackService } from "./playback.service";
@@ -83,5 +86,25 @@ export class PlaybackStateService {
             sorted.map(({ id }) => id),
         );
         return pickEpisodeToWatch(sorted, new Map(states.map((state) => [state.itemId, state]))) ?? null;
+    }
+
+    /** Returns what the viewer watches next in each of the movies and series. Leaves out titles without a file that can be played. */
+    async findItemsToWatch(viewerId: string, titleIds: string[]): Promise<ItemToWatch[]> {
+        const titles = await this.entityManager.find(Title, { id: { $in: titleIds }, files: { $some: { problem: null } } });
+        const items = await Promise.all(titles.map((title) => this.findItemToWatch(viewerId, title)));
+        return items.filter((item) => item !== null);
+    }
+
+    private async findItemToWatch(viewerId: string, title: Title): Promise<ItemToWatch | null> {
+        const episode = title.type === TitleType.series ? await this.findEpisodeToWatch(viewerId, title.id) : undefined;
+        if (episode === null) {
+            return null;
+        }
+        const [state] = await this.find(viewerId, [episode?.id ?? title.id]);
+        // A finished series starts again with its first episode, which has been watched already
+        const canContinue = state
+            ? state.resumePositionMs > 0
+            : episode !== undefined && (await this.entityManager.count(PlaybackState, { viewerId, episode: { season: { title: title.id } } })) > 0;
+        return { title, episode, state, canContinue };
     }
 }

@@ -30,6 +30,14 @@ export class TitleTranslation extends BaseEntity {
     @Field(() => String, { nullable: true })
     overview?: string | null;
 
+    // Image with the name of the title in this language
+    @Property({ columnType: "text", nullable: true })
+    logoPath?: string | null;
+
+    // Width divided by height
+    @Property({ columnType: "double precision", nullable: true })
+    logoAspectRatio?: number | null;
+
     @Enum({ items: () => TranslatedField, array: true })
     @Field(() => [TranslatedField], { description: "Changed manually, therefore not overwritten by the metadata source" })
     lockedFields: TranslatedField[] = [];

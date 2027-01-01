@@ -1,5 +1,6 @@
 import clsx from "clsx";
 
+import { createSrcSet, getTitleImagePath } from "./titleImage";
 import styles from "./TitlePoster.module.scss";
 
 interface TitlePosterProps {
@@ -19,8 +20,8 @@ export const TitlePoster = ({ name, posterSmall, posterLarge, sizes, isPriority 
 
             <img
                 className={styles.image}
-                srcSet={`${getSitePath(posterSmall)} 256w, ${getSitePath(posterLarge)} 384w`}
-                src={getSitePath(posterLarge)}
+                srcSet={createSrcSet({ 256: posterSmall, 384: posterLarge })}
+                src={getTitleImagePath(posterLarge)}
                 sizes={sizes}
                 alt=""
                 loading={isPriority ? "eager" : "lazy"}
@@ -34,8 +35,3 @@ export const TitlePoster = ({ name, posterSmall, posterLarge, sizes, isPriority 
         )}
     </div>
 );
-
-/** The URL of the API requires a login in the admin. The site passes images on, see `titleImagesRewrite.ts`. */
-function getSitePath(url: string): string {
-    return url.slice(url.indexOf("/title-images/"));
-}

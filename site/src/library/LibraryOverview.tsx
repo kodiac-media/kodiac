@@ -5,6 +5,7 @@ import { PageLayout } from "@src/layout/PageLayout";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 
 import { getContentLanguage } from "./getContentLanguage";
+import { libraryFetchOptions } from "./libraryFetchOptions";
 import type {
     GQLLibraryOverviewLibrariesQuery,
     GQLLibraryOverviewLibrariesQueryVariables,
@@ -12,7 +13,6 @@ import type {
     GQLLibraryOverviewTitlesQueryVariables,
 } from "./LibraryOverview.generated";
 import styles from "./LibraryOverview.module.scss";
-import { libraryFetchOptions } from "./libraryPage";
 import { LibraryTitles } from "./LibraryTitles";
 import { ShowLibraryLink } from "./ShowLibraryLink";
 import { titleCardFragment } from "./TitleCard.fragment";

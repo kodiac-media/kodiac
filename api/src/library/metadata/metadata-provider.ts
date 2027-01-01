@@ -2,7 +2,7 @@ import type { Genre, Language } from "../entities/library.enums";
 import type { SeasonEpisodeCount } from "../entities/title.entity";
 import type { LoadedRating } from "../ratings/ratings-provider";
 
-export type ImageType = "poster" | "backdrop" | "still";
+export type ImageType = "poster" | "backdrop" | "still" | "logo";
 
 interface TranslatedText {
     name: string | null;
@@ -31,6 +31,13 @@ export interface TitleMetadata {
     imdbId: string | null;
     rating: LoadedRating | null;
     translations: Record<Language, TranslatedText>;
+    /** Images with the name of the title, `null` if there is none for the language */
+    logos: Record<Language, TitleLogo | null>;
+}
+
+export interface TitleLogo {
+    path: string;
+    aspectRatio: number;
 }
 
 export interface TitleImages {

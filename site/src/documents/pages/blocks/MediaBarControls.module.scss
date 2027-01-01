@@ -1,0 +1,254 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--spacing-s200);
+    width: 100%;
+
+    @media (min-width: $breakpoint-md) {
+        width: auto;
+        max-width: 100%;
+
+        /* The icon ends at the same edge as the rest of the page */
+        margin-right: -12px;
+    }
+
+    /* In the middle of the buttons of the title, below which is space for the progress */
+    @media (min-width: $breakpoint-lg) {
+        flex: 0 1 auto;
+        padding-bottom: 49px;
+    }
+}
+
+/* After the lines of the title */
+.hasEntrance {
+    @media screen and (prefers-reduced-motion: no-preference) {
+        animation: fly-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 550ms backwards;
+    }
+}
+
+@keyframes fly-in {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+}
+
+/* Only the icon, so that the image stays visible */
+.button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: rgb(255 255 255 / 80%);
+    filter: drop-shadow(0 0 5px rgb(16 16 18 / 85%));
+    transition:
+        color 0.2s ease-out,
+        transform 0.2s ease-out;
+
+    &:hover {
+        color: #fff;
+        transform: scale(1.15);
+    }
+}
+
+/* The bars and thumbnails need the space, and the viewer can swipe */
+.isHiddenOnPhone {
+    @media (width < $breakpoint-md) {
+        display: none;
+    }
+}
+
+/* Nothing changes automatically then */
+.pauseButton {
+    @media (prefers-reduced-motion: reduce) {
+        display: none;
+    }
+}
+
+/* The viewer is about to select a title or looks at the position */
+.list,
+.count {
+    @media (hover: hover) {
+        &:hover {
+            --play-state: paused !important;
+        }
+    }
+}
+
+.list {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* One bar per title, the selected one is longer */
+.bars {
+    li {
+        flex: 1;
+        transition: flex-grow 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+
+        &:has([aria-current="true"]) {
+            flex-grow: 2.5;
+        }
+    }
+
+    @media (min-width: $breakpoint-md) {
+        flex: none;
+
+        li {
+            flex: none;
+            width: 34px;
+            transition: width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+
+            &:has([aria-current="true"]) {
+                flex: none;
+                width: 76px;
+            }
+        }
+    }
+}
+
+/* Higher than the bar, so that it is easy to hit */
+.bar {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 32px;
+    padding: 0 3px;
+}
+
+.track {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background-color: rgb(255 255 255 / 38%);
+
+    /* Visible on bright images */
+    box-shadow: 0 0 6px rgb(16 16 18 / 60%);
+    transition:
+        height 0.2s ease-out,
+        background-color 0.2s ease-out;
+
+    .bar:hover & {
+        height: 6px;
+        background-color: rgb(255 255 255 / 75%);
+    }
+}
+
+.count {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--spacing-s300);
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    .track {
+        flex: 1;
+    }
+
+    @media (min-width: $breakpoint-md) {
+        .track {
+            flex: none;
+            width: 120px;
+        }
+    }
+}
+
+.thumbnails {
+    position: relative;
+    gap: var(--spacing-s300);
+
+    /* Leaves space for the outline */
+    margin: -5px;
+    padding: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    li {
+        flex: none;
+    }
+}
+
+.thumbnail {
+    position: relative;
+    display: block;
+    width: 88px;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 10px;
+    background-color: var(--brand-grey-800);
+    box-shadow: 0 4px 16px rgb(16 16 18 / 50%);
+
+    @media (min-width: $breakpoint-md) {
+        width: 112px;
+    }
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: brightness(0.55);
+        transition: filter 0.2s ease-out;
+    }
+
+    &:hover img,
+    &[aria-current="true"] img {
+        filter: none;
+    }
+
+    &[aria-current="true"]:not(:focus-visible) {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+    }
+
+    .progress {
+        inset: auto 0 0;
+        height: 4px;
+        background-color: rgb(16 16 18 / 70%);
+    }
+}
+
+/* Its animation decides when the next title follows. Without the animation, the titles don't change automatically. */
+.progress {
+    position: absolute;
+    inset: 0;
+
+    &::after {
+        display: block;
+        height: 100%;
+        background-color: #fff;
+        transform-origin: left;
+        content: "";
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        &::after {
+            animation: progress var(--duration) linear both;
+            animation-play-state: var(--play-state);
+        }
+    }
+}
+
+/* Only marks the selected title */
+.isStill::after {
+    animation: none;
+}
+
+@keyframes progress {
+    from {
+        transform: scaleX(0);
+    }
+}

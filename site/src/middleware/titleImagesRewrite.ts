@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import type { CustomMiddleware } from "./chain";
 
-const TITLE_IMAGE_PATH = /^\/title-images\/[0-9a-f-]+\/(poster|backdrop)\/\d+$/;
+const TITLE_IMAGE_PATH = /^\/title-images\/[0-9a-f-]+\/(poster|backdrop|logo\/[a-z]{2})\/\d+$/;
 
 /** Loads posters from the API, which only delivers them to logged-in users. */
 export function withTitleImagesRewriteMiddleware(middleware: CustomMiddleware) {

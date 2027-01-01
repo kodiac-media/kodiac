@@ -1,7 +1,7 @@
 import { OffsetBasedPaginationArgs, SortDirection } from "@dextinity/cms-api";
-import { ArgsType, Field } from "@nestjs/graphql";
+import { ArgsType, Field, ID } from "@nestjs/graphql";
 import { Type } from "class-transformer";
-import { IsBoolean, IsEnum, IsOptional, IsString, ValidateNested } from "class-validator";
+import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, ValidateNested } from "class-validator";
 
 import { Genre, Language } from "../entities/library.enums";
 import { TitleFilter } from "./title.filter";
@@ -35,6 +35,23 @@ export class TitlesArgs extends OffsetBasedPaginationArgs {
     @IsOptional()
     @IsBoolean()
     hasMissingEpisodes?: boolean;
+
+    @Field({ nullable: true, description: "Whether there is a file that can be read. Series need an episode with such a file." })
+    @IsOptional()
+    @IsBoolean()
+    isPlayable?: boolean;
+
+    @Field({
+        defaultValue: false,
+        description: "Returns a movie or series only once if several libraries contain it, as the title that was added first",
+    })
+    @IsBoolean()
+    withoutDuplicates: boolean;
+
+    @Field(() => [ID], { nullable: true, description: "Leaves out these titles, also if another library contains them" })
+    @IsOptional()
+    @IsUUID(undefined, { each: true })
+    excludedIds?: string[];
 
     @Field(() => Language, { defaultValue: Language.en, description: "Used to sort by name" })
     @IsEnum(Language)

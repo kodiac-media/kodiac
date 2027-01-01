@@ -179,7 +179,7 @@ export class TitleMetadataService {
             return;
         }
 
-        const { translations, genres, year, posterPath, backdropPath, imdbId, rating, ...values } = metadata;
+        const { translations, logos, genres, year, posterPath, backdropPath, imdbId, rating, ...values } = metadata;
         applyImdbId(title, imdbId);
         applyRating(em, title, rating);
         if (!title.lockedImages.includes(TitleImageType.poster)) {
@@ -194,10 +194,16 @@ export class TitleMetadataService {
         if (!title.lockedFields.includes(TitleField.year)) {
             title.year = year ?? title.detectedYear;
         }
-        em.assign(title, { ...values, metadataId, metadataStatus: MetadataStatus.matched });
+        em.assign(title, {
+            ...values,
+            metadataId,
+            metadataStatus: MetadataStatus.matched,
+        });
         for (const language of languages) {
             const translation = getOrCreateTranslation(em, title, language);
             applyTranslation(translation, translations[language]);
+            translation.logoPath = logos[language]?.path ?? null;
+            translation.logoAspectRatio = logos[language]?.aspectRatio ?? null;
         }
     }
 
