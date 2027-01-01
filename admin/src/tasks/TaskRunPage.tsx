@@ -11,6 +11,7 @@ import {
     StackPageTitle,
 } from "@dextinity/admin";
 import { DataGrid, type GridToolbarProps } from "@mui/x-data-grid";
+import { CenteredContent } from "@src/common/CenteredContent";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
 import { useEffect, useMemo } from "react";
@@ -81,10 +82,8 @@ export function TaskRunPage({ id }: { id: string }) {
             <StackMainContent fullHeight>
                 {run ? (
                     <TaskLogGrid rows={rows} omittedEntryCount={run.omittedEntryCount} />
-                ) : error ? (
-                    <QueryError error={error} onRetry={() => refetch()} />
                 ) : (
-                    <Loading behavior="fillPageHeight" />
+                    <CenteredContent>{error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading />}</CenteredContent>
                 )}
             </StackMainContent>
         </StackPageTitle>

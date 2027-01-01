@@ -1,7 +1,8 @@
 import { gql, useQuery } from "@apollo/client";
-import type { GridColDef } from "@dextinity/admin";
+import { type GridColDef, LocalErrorScopeApolloContext } from "@dextinity/admin";
 import { DataGrid } from "@mui/x-data-grid";
 import { MonospaceText } from "@src/common/MonospaceText";
+import { QueryError } from "@src/common/QueryError";
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
@@ -26,8 +27,9 @@ const problemFilesQuery = gql`
 
 export function ProblemFilesGrid({ libraryId }: { libraryId: string }) {
     const intl = useIntl();
-    const { data, loading, error } = useQuery<GQLProblemFilesGridQuery, GQLProblemFilesGridQueryVariables>(problemFilesQuery, {
+    const { data, loading, error, refetch } = useQuery<GQLProblemFilesGridQuery, GQLProblemFilesGridQueryVariables>(problemFilesQuery, {
         variables: { libraryId },
+        context: LocalErrorScopeApolloContext,
         fetchPolicy: "cache-and-network",
     });
 
@@ -50,7 +52,7 @@ export function ProblemFilesGrid({ libraryId }: { libraryId: string }) {
     );
 
     if (error) {
-        throw error;
+        return <QueryError error={error} onRetry={() => refetch()} />;
     }
 
     return <DataGrid rows={data?.library.problemFiles ?? []} columns={columns} loading={loading} disableColumnFilter disableRowSelectionOnClick />;

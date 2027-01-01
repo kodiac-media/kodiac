@@ -2,6 +2,7 @@ import { gql, useQuery } from "@apollo/client";
 import { type GridColDef, LocalErrorScopeApolloContext, Stack, StackMainContent, StackPage, StackSwitch, useStackSwitchApi } from "@dextinity/admin";
 import { styled } from "@mui/material/styles";
 import { DataGrid } from "@mui/x-data-grid";
+import { CenteredContent } from "@src/common/CenteredContent";
 import { OpenRowAction } from "@src/common/OpenRowAction";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
@@ -118,7 +119,11 @@ function TasksGrid() {
     );
 
     if (error && !data) {
-        return <QueryError error={error} onRetry={() => refetch()} />;
+        return (
+            <CenteredContent>
+                <QueryError error={error} onRetry={() => refetch()} />
+            </CenteredContent>
+        );
     }
 
     return (

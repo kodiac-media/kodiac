@@ -24,7 +24,7 @@ export function MediaServiceStatus() {
 
     return (
         <DashboardWidgetRoot header={<FormattedMessage id="mediaServiceStatus.title" defaultMessage="Media service" />}>
-            {loading ? <Loading behavior="fillParent" /> : <Status status={data?.mediaServiceStatus} />}
+            {loading ? <Loading sx={{ margin: 4 }} /> : <Status status={data?.mediaServiceStatus} />}
         </DashboardWidgetRoot>
     );
 }

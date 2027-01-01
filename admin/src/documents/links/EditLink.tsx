@@ -4,6 +4,7 @@ import { ArrowLeft } from "@dextinity/admin-icons";
 import { BlockAdminComponentRoot, createUsePage, PageName } from "@dextinity/cms-admin";
 import { IconButton } from "@mui/material";
 import { LinkBlock } from "@src/common/blocks/LinkBlock";
+import { CenteredContent } from "@src/common/CenteredContent";
 import { useIntl } from "react-intl";
 
 import type { GQLEditLinkQuery, GQLEditLinkQueryVariables, GQLUpdateLinkMutation, GQLUpdateLinkMutationVariables } from "./EditLink.generated";
@@ -66,7 +67,11 @@ export const EditLink = ({ id }: Props) => {
     });
 
     if (loading) {
-        return <Loading behavior="fillPageHeight" />;
+        return (
+            <CenteredContent>
+                <Loading />
+            </CenteredContent>
+        );
     }
 
     if (!linkState) {

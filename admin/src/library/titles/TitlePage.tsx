@@ -14,6 +14,7 @@ import {
     StackSwitch,
 } from "@dextinity/admin";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
+import { CenteredContent } from "@src/common/CenteredContent";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
 import { useState } from "react";
@@ -92,8 +93,8 @@ export function TitlePage({ id }: { id: string }) {
                     ) : (
                         <>
                             <PageHeader title={pageTitle} />
-                            <StackMainContent fullHeight={Boolean(error)}>
-                                {error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading behavior="fillPageHeight" />}
+                            <StackMainContent>
+                                <CenteredContent>{error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading />}</CenteredContent>
                             </StackMainContent>
                         </>
                     )}

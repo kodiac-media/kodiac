@@ -3,6 +3,7 @@ import { AutocompleteField, FieldSet, FinalForm, Loading, LocalErrorScopeApolloC
 import { queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
 import { Stack } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
+import { CenteredContent } from "@src/common/CenteredContent";
 import { InfoTooltip } from "@src/common/InfoTooltip";
 import { QueryError } from "@src/common/QueryError";
 import type { GQLGenre, GQLTitleField } from "@src/graphql.generated";
@@ -120,10 +121,18 @@ export function TitleForm({ id }: { id: string }) {
     const sortedGenres = genreOptions.toSorted((a, b) => getGenreName(a).localeCompare(getGenreName(b), intl.locale));
 
     if (error) {
-        return <QueryError error={error} onRetry={() => refetch()} />;
+        return (
+            <CenteredContent>
+                <QueryError error={error} onRetry={() => refetch()} />
+            </CenteredContent>
+        );
     }
     if (loading && !title) {
-        return <Loading behavior="fillPageHeight" />;
+        return (
+            <CenteredContent>
+                <Loading />
+            </CenteredContent>
+        );
     }
 
     return (

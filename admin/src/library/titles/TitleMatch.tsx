@@ -1,10 +1,12 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
 import { Alert, Loading, LocalErrorScopeApolloContext, Tooltip } from "@dextinity/admin";
-import { Check, Video } from "@dextinity/admin-icons";
-import { ButtonBase, Stack, Typography } from "@mui/material";
+import { Check, Search, Video } from "@dextinity/admin-icons";
+import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
+import { EmptyState } from "@src/common/EmptyState";
 import { ApiErrorReason } from "@src/common/feedback/apiError";
+import { QueryError } from "@src/common/QueryError";
 import { SearchField } from "@src/common/SearchField";
 import { type ComponentProps, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -61,12 +63,15 @@ interface TitleMatchProps {
 }
 
 export function TitleMatch({ id, onMatched }: TitleMatchProps) {
-    const { data, error } = useQuery<GQLTitleMatchQuery, GQLTitleMatchQueryVariables>(titleMatchQuery, { variables: { id } });
+    const { data, error, refetch } = useQuery<GQLTitleMatchQuery, GQLTitleMatchQueryVariables>(titleMatchQuery, {
+        variables: { id },
+        context: LocalErrorScopeApolloContext,
+    });
     if (error) {
-        throw error;
+        return <QueryError error={error} onRetry={() => refetch()} />;
     }
     if (!data) {
-        return <Loading behavior="fillPageHeight" />;
+        return <Loading behavior="fillParent" />;
     }
 
     if (!data.isMetadataSourceConfigured) {
@@ -112,7 +117,7 @@ function CandidateSearch({ id, detectedName, currentMetadataId, onMatched }: Can
     const hasNotLoaded = matchData && matchData.matchTitle.metadataStatus !== "matched";
 
     return (
-        <Stack spacing={4}>
+        <Stack spacing={4} sx={{ minHeight: "100%" }}>
             <Typography>
                 <FormattedMessage
                     id="library.titleMatch.description"
@@ -138,9 +143,13 @@ function CandidateSearch({ id, detectedName, currentMetadataId, onMatched }: Can
                 </Alert>
             )}
             {candidates?.length === 0 && (
-                <Alert severity="info">
-                    <FormattedMessage id="library.titleMatch.empty" defaultMessage="Nothing found. A different spelling may help." />
-                </Alert>
+                <Box sx={{ display: "grid", flexGrow: 1 }}>
+                    <EmptyState
+                        icon={<Search />}
+                        title={<FormattedMessage id="library.titleMatch.empty.title" defaultMessage="Nothing found" />}
+                        description={<FormattedMessage id="library.titleMatch.empty.description" defaultMessage="A different spelling may help." />}
+                    />
+                </Box>
             )}
             {candidates && candidates.length > 0 && (
                 <Candidates aria-busy={loading}>

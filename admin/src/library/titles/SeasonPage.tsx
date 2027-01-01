@@ -3,6 +3,7 @@ import { Loading, LocalErrorScopeApolloContext, PrettyBytes, StackMainContent, S
 import { Image } from "@dextinity/admin-icons";
 import { Paper, Typography } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
+import { CenteredContent } from "@src/common/CenteredContent";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
 import { useEffect, useState } from "react";
@@ -75,8 +76,8 @@ export function SeasonPage({ id }: { id: string }) {
                     ) : (
                         <>
                             <PageHeader title={name} />
-                            <StackMainContent fullHeight={Boolean(error)}>
-                                {error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading behavior="fillPageHeight" />}
+                            <StackMainContent>
+                                <CenteredContent>{error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading />}</CenteredContent>
                             </StackMainContent>
                         </>
                     )}

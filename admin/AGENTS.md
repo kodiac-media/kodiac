@@ -7,6 +7,7 @@ Read the section for the part you build. Labels in this file are the English `de
 Use these from `src/common/`, or the given folder, on every page:
 
 - `PageHeader`: header of every page. `status` is for a badge, `actions` for buttons, `isTopLevel` for pages opened from the menu. They have no breadcrumbs, because these would only repeat the title.
+- `CenteredContent`: around the loading, empty or error state of a page or tab, so that it is in the middle of the free space. Lists and dialogs with a fixed height don't need it.
 - `EmptyState`: every empty list or page.
 - `QueryError`: every failed query of a page or list, instead of `throw error`.
 - `EditRowAction` and `ActionsMenu`: end of a grid row. `ActionsMenu` is also for any other menu with three dots. "Delete" always comes last, in red.
@@ -35,9 +36,9 @@ If you add a building block, add it here.
 
 ### Page states
 
-- Loading: `<Loading behavior="fillPageHeight" />` for a page, `<Loading />` for an area, `Skeleton` for a cell. `CircularProgress` is only for the status of a process that runs on the server, such as a scan.
+- Loading: `<Loading />` in `CenteredContent` for a page, `<Loading behavior="fillParent" />` for a dialog with a fixed height, `<Loading />` for an area, `Skeleton` for a cell. `CircularProgress` is only for the status of a process that runs on the server, such as a scan.
 - Empty: icon, title ("No libraries yet"), one sentence and the add button. Never an empty table.
-- Error: fills the content area (`StackMainContent fullHeight`) while header and menu stay. Shows the reason, "Retry" and "Details".
+- Error: in the middle of the content area (`CenteredContent`) while header and menu stay. Shows the reason, "Retry" and "Details".
 - Every `catch` shows the error or throws it again.
 - Show problems where they occur and only if there are any, not in a separate tab.
 
