@@ -53,6 +53,10 @@ class SubmissionError extends Error {
     }
 }
 
+function resolveSubmitErrors(error: unknown): SubmissionErrors {
+    return error instanceof SubmissionError ? error.fields : { [FORM_ERROR]: String(error) };
+}
+
 interface FormValues {
     mdblistApiKey?: string;
     mainRatingSource: GQLRatingSource;
@@ -90,7 +94,14 @@ export function RatingSettingsForm({ settings }: RatingSettingsFormProps) {
     };
 
     return (
-        <FinalForm<FormValues> onSubmit={handleSubmit} mode="edit" initialValues={initialValues} initialValuesEqual={isEqual} subscription={{}}>
+        <FinalForm<FormValues>
+            onSubmit={handleSubmit}
+            resolveSubmitErrors={resolveSubmitErrors}
+            mode="edit"
+            initialValues={initialValues}
+            initialValuesEqual={isEqual}
+            subscription={{}}
+        >
             {() => (
                 <FieldSet
                     initiallyExpanded
