@@ -66,17 +66,15 @@ Every pull request with a visible change gets screenshots, also if nobody asked 
 2. Show a realistic state with example data: no loading state, empty list or error, unless that is the change. Crop to the part that changed. Show no API keys, personal data or paths of a real library.
 3. Look at every image before you use it, and take it again if it does not show the change at a glance.
 
-Only use images you really took, never placeholders. If the app cannot run, leave out the section and tell the user which screenshots are missing and why.
+Only use images you really took, never placeholders. If the app does not start, try to fix that first, because the screenshots are the part of the description that reviewers need most. If it still cannot run, leave out the section and tell the user which screenshots are missing and why.
 
-The images are in the history of the branch, but not in the merged code. Commit them to `pr-screenshots/`, remember the commit, and delete them in a second commit:
+Save the images outside of the repository and upload them to the branch `assets`:
 
 ```bash
-git add pr-screenshots && git commit -m "Add screenshots for the pull request"
-git rev-parse HEAD
-git rm -r pr-screenshots && git commit -m "Remove the screenshots of the pull request"
+npm run --silent pr-images -- <date>-<change> <file> [<file> …]
 ```
 
-After the push, the URL of an image is `https://github.com/kodiac-media/kodiac/blob/<commit>/pr-screenshots/<file>.png?raw=true`, with the full hash of the first commit. Never rewrite these commits, otherwise the images can disappear.
+`<date>-<change>` is a name in kebab-case, such as `2027-01-02-scan-progress`. Number the files in the order of the description, such as `1-progress-before.png`. The command prints the URL of every image. Use these URLs as they are. To replace an image, upload it again and use the new URL.
 
 ### 3. Write the description
 

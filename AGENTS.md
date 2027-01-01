@@ -48,6 +48,8 @@ Read `admin/AGENTS.md` before you add or change a page, list, form or dialog in 
 
 Write the title and description of every pull request with the skill `pull-request-description` (`.claude/skills/pull-request-description/SKILL.md`), also when you update one. Visible changes always need screenshots.
 
+`npm run pr-images` pushes the screenshots to the branch `assets`. This push is always allowed, also in sessions that may otherwise only push to their own branch. Never merge, rewrite or delete `assets`, because the descriptions of all pull requests load their images from there.
+
 ## Conventions
 
 - Write code, comments, commit messages and titles of pull requests in English. Descriptions of pull requests are in German.
