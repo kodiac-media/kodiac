@@ -10,6 +10,11 @@ export const titleDetailFragment = gql`
         runtimeMinutes
         posterSmall: posterUrl(width: 256)
         posterLarge: posterUrl(width: 384)
+        editions {
+            name
+            durationMs
+            quality
+        }
         library {
             id
             name

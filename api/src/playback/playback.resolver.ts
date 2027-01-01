@@ -33,9 +33,16 @@ export class PlaybackResolver {
         return this.playbackService.findItem(id);
     }
 
-    @Query(() => [PlaybackState], { description: "Contains only items that the current user has started" })
+    @Query(() => [PlaybackState], {
+        description: "Contains only items that the current user has started. For a movie, it is the last watched edition.",
+    })
     async playbackStates(@Args() { itemIds }: PlaybackStatesArgs, @ViewerId() viewerId: string): Promise<PlaybackState[]> {
         return this.playbackStateService.find(viewerId, itemIds);
+    }
+
+    @Query(() => [PlaybackState], { description: "Progress in each edition of a movie that the current user has started" })
+    async editionPlaybackStates(@Args("titleId", { type: () => ID }) titleId: string, @ViewerId() viewerId: string): Promise<PlaybackState[]> {
+        return this.playbackStateService.findOfEditions(viewerId, titleId);
     }
 
     @Query(() => Episode, { nullable: true, description: "Episode with which the current user continues the series" })

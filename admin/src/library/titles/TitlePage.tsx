@@ -169,7 +169,7 @@ function TitleOverview({ title, isMetadataSourceConfigured, onReload }: TitleOve
                             )
                         }
                     >
-                        {isMovie ? <MediaFiles files={title.files} /> : <SeasonList titleName={title.name} seasons={title.seasons} />}
+                        {isMovie ? <MediaFiles files={title.files} hasEditions /> : <SeasonList titleName={title.name} seasons={title.seasons} />}
                     </RouterTab>
                     <RouterTab forceRender path={DETAILS_PATH} label={<FormattedMessage id="library.titlePage.details" defaultMessage="Details" />}>
                         <TitleForm id={title.id} />

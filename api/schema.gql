@@ -627,10 +627,16 @@ type MediaFile {
   container: String
   createdAt: DateTime!
   durationMs: Float
+
+  """
+  Cut of a movie, such as `Extended Edition`. Missing for the normal one and for episodes.
+  """
+  edition: String
   id: ID!
 
   """Scans keep the title and the episodes"""
   isAssignedManually: Boolean!
+  isEditionChangedManually: Boolean!
   libraryId: ID!
 
   """Relative to the media root"""
@@ -657,6 +663,11 @@ input MediaFileAssignmentInput {
   """Required for series"""
   season: Int
   titleId: ID!
+}
+
+input MediaFileEditionInput {
+  """For example `Extended Edition`. Empty for the normal edition."""
+  edition: String!
 }
 
 enum MediaFileProblem {
@@ -781,6 +792,9 @@ type Mutation {
 
   """Starts a scan that assigns the file according to its path again"""
   resetMediaFileAssignment(id: ID!): Boolean!
+
+  """Uses the edition from the path of the file again"""
+  resetMediaFileEdition(id: ID!): MediaFile!
   restoreDamFile(id: ID!): DamFile!
   restoreDamFiles(ids: [ID!]!): [DamFile!]!
   saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
@@ -828,6 +842,9 @@ type Mutation {
 
   """Without a title, the banner follows the last added title"""
   updateLibraryBanner(id: ID!, titleId: ID): Library!
+
+  """Scans keep this"""
+  updateMediaFileEdition(id: ID!, input: MediaFileEditionInput!): MediaFile!
   updateMetadataSettings(input: MetadataSettingsInput!): UpdateMetadataSettingsPayload!
   updatePageTreeNode(id: ID!, input: PageTreeNodeUpdateInput!): PageTreeNode!
   updatePageTreeNodeCategory(category: String!, id: ID!): PageTreeNode!
@@ -1037,6 +1054,11 @@ type Playback {
 
   """Reason why there is no source"""
   problem: PlaybackProblem
+
+  """
+  Position at which the viewer continues this edition. 0 for the beginning, missing without a file.
+  """
+  resumePositionMs: Float
   source: PlaybackSource
 }
 
@@ -1086,6 +1108,11 @@ enum PlaybackProblem {
 input PlaybackProgressInput {
   durationMs: Float!
 
+  """
+  Edition of the file that is played. Empty for the normal one and for episodes.
+  """
+  edition: String! = ""
+
   """ID of a movie or an episode"""
   itemId: ID!
   positionMs: Float!
@@ -1122,7 +1149,10 @@ type PlaybackSource {
 type PlaybackState {
   durationMs: Float!
 
-  """Stays true when the viewer starts again"""
+  """Edition of the movie. Empty for the normal edition and for episodes."""
+  edition: String!
+
+  """Stays true when the viewer starts again or watches another edition"""
   isWatched: Boolean!
 
   """ID of the movie or episode"""
@@ -1178,6 +1208,9 @@ type Query {
   damMediaAlternative(id: ID!): DamMediaAlternative!
   damMediaAlternatives(alternative: ID, for: ID, limit: Int! = 25, offset: Int! = 0, search: String, sort: [DamMediaAlternativeSort!], type: DamMediaAlternativeType): PaginatedDamMediaAlternatives!
   damSettings(scope: DamScopeInput! = {}): DamSettings
+
+  """Progress in each edition of a movie that the current user has started"""
+  editionPlaybackStates(titleId: ID!): [PlaybackState!]!
   episode(id: ID!): Episode!
 
   """Episode with which the current user continues the series"""
@@ -1215,7 +1248,9 @@ type Query {
   """Movie or episode with this ID"""
   playableItem(id: ID!): PlayableItem
 
-  """Contains only items that the current user has started"""
+  """
+  Contains only items that the current user has started. For a movie, it is the last watched edition.
+  """
   playbackStates(
     """IDs of movies and episodes"""
     itemIds: [ID!]!
@@ -1421,6 +1456,11 @@ input StartPlaybackInput {
   audioStreamIndex: Int
   device: PlaybackDeviceInput!
 
+  """
+  Name of the edition of a movie, empty for the normal one. Defaults to the last watched edition.
+  """
+  edition: String
+
   """Keeps the file, for example when only the audio track changes"""
   fileId: ID
 
@@ -1587,6 +1627,11 @@ type Title {
   """Read from the path of the files"""
   detectedYear: Int
 
+  """
+  Editions of a movie that can be played, the normal one first. Empty for series.
+  """
+  editions: [TitleEdition!]!
+
   """Episodes with a file"""
   episodeCount: Int!
   fileSummary: TitleFileSummary!
@@ -1640,6 +1685,16 @@ type Title {
   """Images that were uploaded instead of coming from the metadata source"""
   uploadedImages: [TitleImageType!]!
   year: Int
+}
+
+type TitleEdition {
+  durationMs: Float
+
+  """For example `Extended Edition`. Empty for the normal edition."""
+  name: String!
+
+  """Of the best file"""
+  quality: VideoQuality
 }
 
 enum TitleField {

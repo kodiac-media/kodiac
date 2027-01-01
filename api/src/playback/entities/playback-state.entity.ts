@@ -6,14 +6,14 @@ import { randomUUID } from "crypto";
 
 import { getResumePosition } from "../playback-progress";
 
-/** Belongs to the movie or episode and not to its file, so that it survives when the file is moved or replaced. */
+/** Belongs to the edition of a movie or to the episode and not to its file, so that it survives when the file is moved or replaced. */
 @Entity()
 @ObjectType()
-@Unique({ properties: ["viewerId", "title"] })
+@Unique({ properties: ["viewerId", "title", "edition"] })
 @Unique({ properties: ["viewerId", "episode"] })
 @Check({ name: "playback_state_item_check", expression: `num_nonnulls("title", "episode") = 1` })
 export class PlaybackState extends BaseEntity {
-    [OptionalProps]?: "itemId" | "resumePositionMs";
+    [OptionalProps]?: "edition" | "itemId" | "resumePositionMs";
 
     @PrimaryKey({ type: "uuid" })
     id: string = randomUUID();
@@ -29,6 +29,10 @@ export class PlaybackState extends BaseEntity {
     @ManyToOne(() => Episode, { ref: true, nullable: true, deleteRule: "cascade" })
     episode?: Ref<Episode> | null;
 
+    @Property({ columnType: "text", default: "" })
+    @Field({ description: "Edition of the movie. Empty for the normal edition and for episodes." })
+    edition: string = "";
+
     @Property({ columnType: "integer" })
     @Field(() => Float)
     positionMs: number;
@@ -38,7 +42,7 @@ export class PlaybackState extends BaseEntity {
     durationMs: number;
 
     @Property()
-    @Field({ description: "Stays true when the viewer starts again" })
+    @Field({ description: "Stays true when the viewer starts again or watches another edition" })
     isWatched: boolean;
 
     @Property({ columnType: "timestamp with time zone" })

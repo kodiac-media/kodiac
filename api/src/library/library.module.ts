@@ -15,6 +15,7 @@ import { LibraryResolver } from "./library.resolver";
 import { LibraryService } from "./library.service";
 import { MediaFileResolver } from "./media-file.resolver";
 import { MediaFileAssignmentService } from "./media-file-assignment.service";
+import { MediaFileEditionService } from "./media-file-edition.service";
 import { MetadataProvider } from "./metadata/metadata-provider";
 import { MetadataSettingsResolver } from "./metadata/metadata-settings.resolver";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
@@ -43,6 +44,7 @@ import { TitleListService } from "./title-list.service";
         LibraryScanService,
         LibraryService,
         MediaFileAssignmentService,
+        MediaFileEditionService,
         MediaFileResolver,
         MetadataCandidateResolver,
         MetadataSettingsResolver,

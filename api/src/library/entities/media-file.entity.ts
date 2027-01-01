@@ -30,7 +30,8 @@ type Schemas = components["schemas"];
 @ObjectType()
 @Unique({ properties: ["library", "path"] })
 export class MediaFile extends BaseEntity {
-    [OptionalProps]?: "detectedEpisodes" | "videoStreams" | "audioStreams" | "subtitleStreams" | "trackSettings" | "isAssignedManually" | "createdAt";
+    [OptionalProps]?:
+        "detectedEpisodes" | "videoStreams" | "audioStreams" | "subtitleStreams" | "trackSettings" | "isAssignedManually" | "createdAt" | "edition";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -72,6 +73,13 @@ export class MediaFile extends BaseEntity {
     episodes = new Collection<Episode>(this);
 
     @Property({ columnType: "text", nullable: true })
+    detectedEdition?: string | null;
+
+    /** Replaces the edition from the path. An empty text stands for the normal edition. */
+    @Property({ columnType: "text", nullable: true })
+    manualEdition?: string | null;
+
+    @Property({ columnType: "text", nullable: true })
     @Field(() => String, { nullable: true })
     container?: string | null;
 
@@ -101,4 +109,10 @@ export class MediaFile extends BaseEntity {
     @Property({ columnType: "timestamp with time zone" })
     @Field()
     createdAt: Date = new Date();
+
+    @Property({ persist: false })
+    @Field(() => String, { nullable: true, description: "Cut of a movie, such as `Extended Edition`. Missing for the normal one and for episodes." })
+    get edition(): string | null {
+        return this.detectedEpisodes.length > 0 ? null : (this.manualEdition ?? this.detectedEdition) || null;
+    }
 }

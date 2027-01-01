@@ -2,6 +2,7 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject, Injectable } from "@nestjs/common";
 import { Config } from "@src/config/config";
 import { CONFIG } from "@src/config/config.module";
+import { groupByEdition } from "@src/library/editions";
 import { Episode } from "@src/library/entities/episode.entity";
 import { TitleType } from "@src/library/entities/library.enums";
 import { MediaFile } from "@src/library/entities/media-file.entity";
@@ -11,6 +12,8 @@ import { randomUUID } from "crypto";
 
 import { decidePlayback, type PlaybackDecision, type PlaybackDevice, PlaybackMethod, PlaybackProblem } from "./decide-playback";
 import type { PlayableItem, Playback, PlaybackSource } from "./dto/playback.object";
+import { findPlaybackStates } from "./find-playback-states";
+import { pickEdition, pickState } from "./pick-edition";
 import { PlaybackTokenService } from "./playback-token.service";
 import { getPlayableDefaultSubtitleIndex, getPlayableSubtitles } from "./subtitles";
 
@@ -21,6 +24,8 @@ const RENEW_INTERVAL_SECONDS = 3 * 60;
 interface StartOptions {
     itemId: string;
     device: PlaybackDevice;
+    /** Empty for the normal edition. Without it, the viewer continues with the last watched one. */
+    edition?: string;
     fileId?: string;
     audioStreamIndex?: number;
     viewerId: string;
@@ -65,17 +70,20 @@ export class PlaybackService {
         return { id, title: season.title.getEntity(), episode, nextEpisode: nextEpisode ?? undefined };
     }
 
-    async start({ itemId, device, fileId, audioStreamIndex, viewerId }: StartOptions): Promise<Playback> {
+    async start({ itemId, device, edition: requestedEdition, fileId, audioStreamIndex, viewerId }: StartOptions): Promise<Playback> {
         const files = await this.entityManager.find(
             MediaFile,
             {
                 problem: null,
                 $or: [{ title: { id: itemId, type: TitleType.movie } }, { episodes: { id: itemId } }],
-                ...(fileId ? { id: fileId } : {}),
             },
             { orderBy: { path: "asc" } },
         );
+        const states = await findPlaybackStates(this.entityManager, viewerId, [itemId]);
+        const editions = groupByEdition(files).map(({ name }) => name);
+        const edition = pickEdition(editions, states, requestedEdition);
         const options = files
+            .filter((file) => (fileId ? file.id === fileId : (file.edition ?? "") === edition))
             .map((file) => ({ file, decision: decidePlayback(file, device, getAudioIndex(file, audioStreamIndex)) }))
             .sort((a, b) => getPriority(b) - getPriority(a));
         const [best] = options;
@@ -84,7 +92,12 @@ export class PlaybackService {
         }
 
         const { file, decision } = best;
-        return decision.method === null ? { file, problem: decision.problem } : { file, source: this.createSource(file, decision, viewerId) };
+        const resumePositionMs = pickState(states, file.edition ?? "", editions)?.resumePositionMs ?? 0;
+        return {
+            file,
+            resumePositionMs,
+            ...(decision.method === null ? { problem: decision.problem } : { source: this.createSource(file, decision, viewerId) }),
+        };
     }
 
     /** Returns the address that extends the playback, or `null` if the viewer may not continue. */

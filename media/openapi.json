@@ -327,6 +327,13 @@
           "episodes"
         ],
         "properties": {
+          "edition": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cut of a movie, for example `Extended Edition`. Missing for the normal one."
+          },
           "episodes": {
             "type": "array",
             "items": {

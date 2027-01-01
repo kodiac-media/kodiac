@@ -1,4 +1,4 @@
-import { Field, ID, Int, ObjectType, registerEnumType } from "@nestjs/graphql";
+import { Field, Float, ID, Int, ObjectType, registerEnumType } from "@nestjs/graphql";
 import { Episode } from "@src/library/entities/episode.entity";
 import { MediaFile } from "@src/library/entities/media-file.entity";
 import { Title } from "@src/library/entities/title.entity";
@@ -74,6 +74,12 @@ export class PlaybackSource {
 export class Playback {
     @Field(() => MediaFile, { nullable: true })
     file?: MediaFile;
+
+    @Field(() => Float, {
+        nullable: true,
+        description: "Position at which the viewer continues this edition. 0 for the beginning, missing without a file.",
+    })
+    resumePositionMs?: number;
 
     @Field(() => PlaybackSource, { nullable: true })
     source?: PlaybackSource;

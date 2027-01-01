@@ -328,7 +328,7 @@ mod tests {
         assert_eq!(list["files"][0]["path"], "Heat (1995).mkv");
         assert_eq!(
             list["files"][0]["detected"],
-            json!({ "type": "movie", "title": "Heat", "year": 1995, "season": null, "episodes": [], "tmdbId": null })
+            json!({ "type": "movie", "title": "Heat", "year": 1995, "season": null, "episodes": [], "tmdbId": null, "edition": null })
         );
     }
 

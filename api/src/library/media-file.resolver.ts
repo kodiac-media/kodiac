@@ -5,10 +5,12 @@ import { Args, ID, Int, Mutation, Parent, Query, ResolveField, Resolver } from "
 
 import { MediaFileAssignmentInput } from "./dto/media-file-assignment.input";
 import { MediaFileAssignment } from "./dto/media-file-assignment.object";
+import { MediaFileEditionInput } from "./dto/media-file-edition.input";
 import { VideoQuality } from "./dto/title-file-summary.object";
 import { MediaFile } from "./entities/media-file.entity";
 import { AudioStream, SubtitleStream } from "./entities/media-streams.object";
 import { MediaFileAssignmentService } from "./media-file-assignment.service";
+import { MediaFileEditionService } from "./media-file-edition.service";
 import { getDefaultAudioIndex, getDefaultSubtitleIndex, isTrackHidden, setDefaultTrack, setTrackHidden } from "./media-file-tracks";
 import { getVideoQuality } from "./video-quality";
 
@@ -18,6 +20,7 @@ export class MediaFileResolver {
     constructor(
         private readonly entityManager: EntityManager,
         private readonly assignmentService: MediaFileAssignmentService,
+        private readonly editionService: MediaFileEditionService,
     ) {}
 
     @Query(() => MediaFile)
@@ -41,6 +44,21 @@ export class MediaFileResolver {
     async resetMediaFileAssignment(@Args("id", { type: () => ID }) id: string): Promise<boolean> {
         await this.assignmentService.reset(id);
         return true;
+    }
+
+    @Mutation(() => MediaFile, { description: "Scans keep this" })
+    @AffectedEntity(MediaFile)
+    async updateMediaFileEdition(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("input", { type: () => MediaFileEditionInput }) { edition }: MediaFileEditionInput,
+    ): Promise<MediaFile> {
+        return this.editionService.setEdition(id, edition);
+    }
+
+    @Mutation(() => MediaFile, { description: "Uses the edition from the path of the file again" })
+    @AffectedEntity(MediaFile)
+    async resetMediaFileEdition(@Args("id", { type: () => ID }) id: string): Promise<MediaFile> {
+        return this.editionService.setEdition(id, null);
     }
 
     @Mutation(() => MediaFile, { description: "Plays or shows the audio or subtitle track by default. The file itself stays the same." })
@@ -89,6 +107,11 @@ export class MediaFileResolver {
     })
     async assignment(@Parent() file: MediaFile): Promise<MediaFileAssignment | null> {
         return this.assignmentService.getAssignment(file);
+    }
+
+    @ResolveField(() => Boolean)
+    isEditionChangedManually(@Parent() { manualEdition }: MediaFile): boolean {
+        return typeof manualEdition === "string";
     }
 
     @ResolveField(() => VideoQuality, { nullable: true })
