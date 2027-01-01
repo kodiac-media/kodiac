@@ -1,9 +1,10 @@
 import { gql, useQuery } from "@apollo/client";
-import { Field } from "@dextinity/admin";
-import { ChevronDown } from "@dextinity/admin-icons";
-import { Autocomplete, Checkbox, FormHelperText, InputBase, MenuItem } from "@mui/material";
+import { Field, Tooltip } from "@dextinity/admin";
+import { ArrowLeft, ChevronDown, ChevronRight } from "@dextinity/admin-icons";
+import { Autocomplete, Checkbox, FormHelperText, IconButton, InputBase, MenuItem, Typography } from "@mui/material";
+import { styled } from "@mui/material/styles";
 import { useState } from "react";
-import { FormattedMessage } from "react-intl";
+import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 
 import type { GQLMediaFoldersQuery, GQLMediaFoldersQueryVariables } from "./FoldersField.generated";
 
@@ -13,6 +14,11 @@ const mediaFoldersQuery = gql`
     }
 `;
 
+const messages = defineMessages({
+    open: { id: "library.folders.open", defaultMessage: "Show subfolders" },
+    back: { id: "library.folders.back", defaultMessage: "Back to the parent folder" },
+});
+
 export function FoldersField() {
     return (
         <Field<string[]>
@@ -21,12 +27,6 @@ export function FoldersField() {
             variant="horizontal"
             name="folders"
             label={<FormattedMessage id="library.folders" defaultMessage="Folders" />}
-            helperText={
-                <FormattedMessage
-                    id="library.folders.helperText"
-                    defaultMessage="In the media folder of the server. “disk1/” shows the folders in “disk1”."
-                />
-            }
         >
             {({ input }) => <FoldersInput {...input} />}
         </Field>
@@ -40,6 +40,7 @@ interface FoldersInputProps {
 }
 
 function FoldersInput({ name, value, onChange }: FoldersInputProps) {
+    const intl = useIntl();
     // The value of an empty field is an empty string
     const selected = value || [];
     const [inputValue, setInputValue] = useState("");
@@ -48,6 +49,7 @@ function FoldersInput({ name, value, onChange }: FoldersInputProps) {
         variables: { parent: parentPrefix.slice(0, -1) },
         fetchPolicy: "cache-and-network",
     });
+    const openFolder = (folder: string) => setInputValue(folder && `${folder}/`);
     const folders = (data?.mediaFolders ?? []).map((folder) => `${parentPrefix}${folder}`);
 
     return (
@@ -59,7 +61,19 @@ function FoldersInput({ name, value, onChange }: FoldersInputProps) {
                 popupIcon={<ChevronDown />}
                 loading={loading}
                 loadingText={<FormattedMessage id="library.folders.loading" defaultMessage="Loading folders …" />}
-                noOptionsText={<FormattedMessage id="library.folders.noOptions" defaultMessage="No folders found" />}
+                noOptionsText={
+                    <>
+                        {parentPrefix && <ParentFolder prefix={parentPrefix} onOpen={openFolder} />}
+                        <FormattedMessage id="library.folders.noOptions" defaultMessage="No folders found" />
+                    </>
+                }
+                groupBy={() => parentPrefix}
+                renderGroup={({ key, children }) => (
+                    <li key={key}>
+                        {parentPrefix && <ParentFolder prefix={parentPrefix} onOpen={openFolder} />}
+                        <FolderOptions>{children}</FolderOptions>
+                    </li>
+                )}
                 options={[...new Set([...folders, ...selected])]}
                 value={selected}
                 onChange={(_, newValue) => onChange(newValue)}
@@ -77,7 +91,21 @@ function FoldersInput({ name, value, onChange }: FoldersInputProps) {
                 renderOption={({ key, ...props }, folder, { selected }) => (
                     <MenuItem key={key} {...props}>
                         <Checkbox checked={selected} tabIndex={-1} />
-                        {folder}
+                        <FolderName>{folder.startsWith(parentPrefix) ? folder.slice(parentPrefix.length) : folder}</FolderName>
+                        <Tooltip title={intl.formatMessage(messages.open)}>
+                            <IconButton
+                                // The focus stays in the text field, where typing "/" opens a folder
+                                tabIndex={-1}
+                                aria-label={intl.formatMessage(messages.open)}
+                                onClick={(event) => {
+                                    // Otherwise the click also selects the folder
+                                    event.stopPropagation();
+                                    openFolder(folder);
+                                }}
+                            >
+                                <ChevronRight />
+                            </IconButton>
+                        </Tooltip>
                     </MenuItem>
                 )}
                 renderInput={({ InputProps, inputProps }) => (
@@ -103,3 +131,52 @@ function FoldersInput({ name, value, onChange }: FoldersInputProps) {
         </>
     );
 }
+
+interface ParentFolderProps {
+    /** Ends with a slash */
+    prefix: string;
+    onOpen: (folder: string) => void;
+}
+
+function ParentFolder({ prefix, onOpen }: ParentFolderProps) {
+    const intl = useIntl();
+    const folder = prefix.slice(0, -1);
+
+    return (
+        <ParentFolderRoot>
+            <Tooltip title={intl.formatMessage(messages.back)}>
+                <IconButton
+                    tabIndex={-1}
+                    aria-label={intl.formatMessage(messages.back)}
+                    // Keeps the focus in the text field, otherwise the menu closes
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => onOpen(folder.slice(0, Math.max(folder.lastIndexOf("/"), 0)))}
+                >
+                    <ArrowLeft />
+                </IconButton>
+            </Tooltip>
+            <Typography variant="subtitle2" noWrap>
+                {folder}
+            </Typography>
+        </ParentFolderRoot>
+    );
+}
+
+const ParentFolderRoot = styled("div")(({ theme }) => ({
+    display: "flex",
+    alignItems: "center",
+    gap: theme.spacing(2),
+    padding: theme.spacing(1, 2),
+    color: theme.palette.text.primary,
+}));
+
+const FolderOptions = styled("ul")({
+    padding: 0,
+});
+
+const FolderName = styled("span")({
+    flex: 1,
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+});

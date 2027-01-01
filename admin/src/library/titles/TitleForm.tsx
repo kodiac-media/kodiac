@@ -179,11 +179,11 @@ export function TitleForm({ id }: { id: string }) {
                             fullWidth
                             variant="horizontal"
                             name="sortName"
-                            label={<FormattedMessage id="library.titleForm.sortName" defaultMessage="Sort title" />}
+                            label={<FormattedMessage id="library.titleForm.sortName" defaultMessage="Sort as" />}
                             helperText={
                                 <FormattedMessage
                                     id="library.titleForm.sortName.help"
-                                    defaultMessage="Only for the order in lists, for example “Matrix 1”"
+                                    defaultMessage="Name used for sorting. “Batman 2” places “The Dark Knight” next to the other Batman movies."
                                 />
                             }
                         />

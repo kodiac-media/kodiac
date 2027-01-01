@@ -72,6 +72,7 @@ If you add a building block, add it here.
 - Only Dextinity fields with `variant="horizontal" fullWidth`, also in dialogs. No `Box` for margins and no widths in pixels.
 - Every `FieldSet` has an `InfoTooltip` after its title, in one to three short sentences: where the values come from, what a change causes. Everything that applies to several fields belongs there.
 - `helperText` only if the label is not enough, and only one short sentence, for example what a value looks like. If it depends on the value, show only the text for the current one. Never repeat the label or the `InfoTooltip`.
+- If the options of a `SelectField` need an explanation, show it as the second line of each option, as in `LibraryTypeField`, not below the field. Texts never explain how a field is used. Improve the field instead.
 - `NumberField` for numbers. It adds a thousands separator, so a year is a `TextField` that only accepts digits, as in `TitleForm`.
 - Warnings are an `Alert` at the top of the section. `placeholder` is only for examples.
 - Labels have no colon, no "(optional)" and no "Is …". Labels of switches are statements ("Allow transcoding"), not "Enabled" or "Disabled".

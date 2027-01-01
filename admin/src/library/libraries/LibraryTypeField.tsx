@@ -1,29 +1,43 @@
 import { SelectField } from "@dextinity/admin";
+import { ListItemText, MenuItem } from "@mui/material";
 import type { GQLLibraryType } from "@src/graphql.generated";
 import type { ReactNode } from "react";
-import { useField } from "react-final-form";
 import { FormattedMessage } from "react-intl";
 
-import { libraryTypeOptions } from "../enums/LibraryType";
+import { LibraryType, libraryTypeOptions } from "../enums/LibraryType";
 
-// The other types explain themselves
-const typeHints: Partial<Record<GQLLibraryType, ReactNode>> = {
-    anime: <FormattedMessage id="library.type.hint.anime" defaultMessage="Movies and series" />,
-    mixed: <FormattedMessage id="library.type.hint.mixed" defaultMessage="Movies and series. Files without a clear episode number become movies." />,
+const typeDescriptions: Record<GQLLibraryType, ReactNode> = {
+    movies: <FormattedMessage id="library.type.description.movies" defaultMessage="Every file is a movie." />,
+    series: <FormattedMessage id="library.type.description.series" defaultMessage="Every file is an episode." />,
+    anime: (
+        <FormattedMessage
+            id="library.type.description.anime"
+            defaultMessage="Series and movies, also with episodes numbered across all seasons, such as “One Piece - 1071”."
+        />
+    ),
+    mixed: (
+        <FormattedMessage
+            id="library.type.description.mixed"
+            defaultMessage="For folders with movies and series. Separate libraries recognize episodes more reliably."
+        />
+    ),
 };
 
 export function LibraryTypeField() {
-    const { input } = useField<GQLLibraryType | undefined>("type", { subscription: { value: true } });
-
     return (
-        <SelectField
+        <SelectField<GQLLibraryType>
             required
             fullWidth
             variant="horizontal"
             name="type"
             label={<FormattedMessage id="library.type" defaultMessage="Type" />}
-            options={libraryTypeOptions}
-            helperText={input.value && typeHints[input.value]}
-        />
+            componentsProps={{ finalFormSelect: { renderValue: (value) => <LibraryType value={value as GQLLibraryType} /> } }}
+        >
+            {libraryTypeOptions.map(({ value, label }) => (
+                <MenuItem key={value} value={value} sx={{ whiteSpace: "normal" }}>
+                    <ListItemText primary={label} secondary={typeDescriptions[value]} />
+                </MenuItem>
+            ))}
+        </SelectField>
     );
 }
