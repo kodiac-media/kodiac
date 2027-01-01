@@ -6,6 +6,9 @@ import { basename } from "path";
 import { Readable } from "stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Episode } from "./entities/episode.entity";
+import { Season } from "./entities/season.entity";
+import { Title } from "./entities/title.entity";
 import type { MetadataProvider } from "./metadata/metadata-provider";
 import { TitleImageStorageService } from "./title-image-storage.service";
 
@@ -23,6 +26,12 @@ describe("TitleImageStorageService", () => {
         fetchImage.mockReset().mockImplementation(async (url) => new Response(String(url), { headers: { "content-type": "image/jpeg" } }));
         vi.stubGlobal("fetch", fetchImage);
 
+        const getUsedImages = () =>
+            new Map<unknown, object[]>([
+                [Title, [{ posterPath: "/poster.jpg", backdropPath: uploadedPath }]],
+                [Season, [{ posterPath: "/season.jpg" }]],
+                [Episode, [{ posterPath: "/episode.jpg", stillPath: "/still.jpg" }]],
+            ]);
         const blobStorage = {
             folderExists: async () => true,
             fileExists: async (_folder: string, file: string) => files.has(file),
@@ -37,7 +46,11 @@ describe("TitleImageStorageService", () => {
         service = new TitleImageStorageService(
             { blob: { storageDirectoryPrefix: "test" } } as Config,
             blobStorage,
-            { fork: () => ({ findAll: async () => [{ posterPath: "/poster.jpg", backdropPath: uploadedPath }] }) } as unknown as EntityManager,
+            {
+                fork: () => ({
+                    findAll: async (entity: unknown) => getUsedImages().get(entity),
+                }),
+            } as unknown as EntityManager,
             new ImgproxyService({ url: "http://imgproxy", key: "00", salt: "00", quality: 80 } as ConstructorParameters<typeof ImgproxyService>[0]),
             { getImageUrl: (path: string, _type: string, width: number) => `https://images.example.com/${width}${path}` } as MetadataProvider,
             { get: async () => settings } as unknown as SettingsService,
@@ -117,12 +130,12 @@ describe("TitleImageStorageService", () => {
         expect([...files]).toEqual([basename(uploadedPath)]);
     });
 
-    it("removes only images that no title uses", async () => {
-        files = new Set(["poster.jpg", "poster.jpg@320.avif", "unused.jpg", "unused.jpg@320.avif"]);
+    it("removes only images that no title, season or episode uses", async () => {
+        files = new Set(["poster.jpg", "poster.jpg@320.avif", "season.jpg", "episode.jpg", "still.jpg", "unused.jpg", "unused.jpg@320.avif"]);
 
         await service.removeUnused({ log: () => undefined, signal: new AbortController().signal });
 
-        expect([...files]).toEqual(["poster.jpg", "poster.jpg@320.avif"]);
+        expect([...files]).toEqual(["poster.jpg", "poster.jpg@320.avif", "season.jpg", "episode.jpg", "still.jpg"]);
     });
 
     it("removes all images if storing them is turned off", async () => {

@@ -9,19 +9,21 @@ import {
     SaveBoundary,
     SaveBoundarySaveButton,
     StackMainContent,
+    StackPage,
     StackPageTitle,
+    StackSwitch,
 } from "@dextinity/admin";
-import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
 import { useState } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { useLocation } from "react-router-dom";
 
 import { MetadataSourceMissingAlert } from "../MetadataSourceMissingAlert";
-import { episodeFileFragment, EpisodeFiles } from "./EpisodeFiles";
-import { movieFileFragment, MovieFiles } from "./MovieFiles";
+import { EpisodeList, episodeListItemFragment } from "./EpisodeList";
+import { EpisodePage } from "./EpisodePage";
+import { mediaFileFragment, MediaFiles } from "./MediaFiles";
 import { TitleActionsMenu } from "./TitleActionsMenu";
 import { TitleForm } from "./TitleForm";
 import { TitleHead, titleHeadFragment } from "./TitleHead";
@@ -44,119 +46,129 @@ const titlePageQuery = gql`
             metadataLoadedAt
             ...TitleHead
             files {
-                ...MovieFile
+                ...MediaFileDetails
             }
             seasons {
                 id
                 number
                 episodes {
-                    id
-                    number
-                    name(language: $language)
-                    files {
-                        ...EpisodeFile
-                    }
+                    ...EpisodeListItem
                 }
             }
         }
     }
     ${titleHeadFragment}
-    ${movieFileFragment}
-    ${episodeFileFragment}
+    ${mediaFileFragment}
+    ${episodeListItemFragment}
 `;
 
 export function TitlePage({ id }: { id: string }) {
+    const intl = useIntl();
     const { language } = useAdminLanguage();
     const { data, error, refetch } = useQuery<GQLTitlePageQuery, GQLTitlePageQueryVariables>(titlePageQuery, {
         variables: { id, language },
         context: LocalErrorScopeApolloContext,
         fetchPolicy: "cache-and-network",
     });
-    const isDetailsTab = useLocation().pathname.endsWith(DETAILS_PATH);
-    const refreshTitle = useRefreshTitle({ onRefreshed: refetch });
-    const [isChangingImages, setIsChangingImages] = useState(false);
-    const [isMatching, setIsMatching] = useState(false);
-
     const title = data?.title;
-    if (!title) {
-        return (
-            <StackPageTitle title={<FormattedMessage id="library.titlePage.title" defaultMessage="Title" />}>
-                <PageHeader title={<FormattedMessage id="library.titlePage.title" defaultMessage="Title" />} />
-                <StackMainContent>
-                    {error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading behavior="fillPageHeight" />}
-                </StackMainContent>
-            </StackPageTitle>
-        );
-    }
 
-    const isMovie = title.type === "movie";
-    const fullName = title.year ? `${title.name} (${title.year})` : title.name;
-    const refresh = data.isMetadataSourceConfigured ? () => refreshTitle(title) : undefined;
+    const pageTitle = title ? getFullName(title) : intl.formatMessage({ id: "library.titlePage.title", defaultMessage: "Title" });
 
+    // `StackSwitch` is also rendered while loading, see `LibraryPage`
     return (
-        <StackPageTitle title={fullName}>
-            <SaveBoundary>
-                <PageHeader
-                    title={fullName}
-                    actions={
+        <StackPageTitle title={pageTitle}>
+            <StackSwitch>
+                <StackPage name="overview">
+                    {title ? (
+                        <TitleOverview title={title} isMetadataSourceConfigured={data.isMetadataSourceConfigured} onReload={refetch} />
+                    ) : (
                         <>
-                            <TitleActionsMenu
-                                hasLabel
-                                onChangeImages={() => setIsChangingImages(true)}
-                                onMatch={() => setIsMatching(true)}
-                                onRefresh={refresh}
-                            />
-                            {isDetailsTab && <SaveBoundarySaveButton />}
+                            <PageHeader title={pageTitle} />
+                            <StackMainContent>
+                                {error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading behavior="fillPageHeight" />}
+                            </StackMainContent>
                         </>
-                    }
-                />
-                <StackMainContent>
-                    {hasMetadataProblem(title.metadataStatus) &&
-                        (refresh ? (
-                            <MetadataProblemAlert
-                                isNotFound={title.metadataStatus === "notFound"}
-                                onMatch={() => setIsMatching(true)}
-                                onRefresh={refresh}
-                            />
-                        ) : (
-                            <MetadataSourceMissingAlert sx={{ marginBottom: 4 }} />
-                        ))}
-                    <TitleHead title={title} onChangeImages={() => setIsChangingImages(true)} />
-                    <TabsArea>
-                        <RouterTabs>
-                            <RouterTab
-                                path=""
-                                label={
-                                    isMovie ? (
-                                        <FormattedMessage id="library.title.files" defaultMessage="Files" />
-                                    ) : (
-                                        <FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />
-                                    )
-                                }
-                            >
-                                {isMovie ? <MovieFiles files={title.files} /> : <EpisodeFiles seasons={title.seasons} />}
-                            </RouterTab>
-                            <RouterTab
-                                forceRender
-                                path={DETAILS_PATH}
-                                label={<FormattedMessage id="library.titlePage.details" defaultMessage="Details" />}
-                            >
-                                <TitleForm id={id} />
-                            </RouterTab>
-                        </RouterTabs>
-                    </TabsArea>
-                </StackMainContent>
-                {isChangingImages && <TitleImagesDialog title={title} onClose={() => setIsChangingImages(false)} />}
-                {isMatching && <TitleMatchDialog title={title} onClose={() => setIsMatching(false)} onMatched={refetch} />}
-            </SaveBoundary>
+                    )}
+                </StackPage>
+                {/* The key resets the form when the user goes to the next episode */}
+                <StackPage name="episode">{(episodeId) => <EpisodePage key={episodeId} id={episodeId} />}</StackPage>
+            </StackSwitch>
         </StackPageTitle>
     );
 }
 
-// Files and forms at the end of the page can be scrolled up from the edge of the window
-const TabsArea = styled("div")({
-    paddingBottom: "25vh",
-});
+type Title = GQLTitlePageQuery["title"];
+
+function getFullName({ name, year }: Title): string {
+    return year ? `${name} (${year})` : name;
+}
+
+interface TitleOverviewProps {
+    title: Title;
+    isMetadataSourceConfigured: boolean;
+    onReload: () => void;
+}
+
+function TitleOverview({ title, isMetadataSourceConfigured, onReload }: TitleOverviewProps) {
+    const isDetailsTab = useLocation().pathname.endsWith(DETAILS_PATH);
+    const refreshTitle = useRefreshTitle({ onRefreshed: onReload });
+    const [isChangingImages, setIsChangingImages] = useState(false);
+    const [isMatching, setIsMatching] = useState(false);
+
+    const isMovie = title.type === "movie";
+    const refresh = isMetadataSourceConfigured ? () => refreshTitle(title) : undefined;
+
+    return (
+        <SaveBoundary>
+            <PageHeader
+                title={getFullName(title)}
+                actions={
+                    <>
+                        <TitleActionsMenu
+                            hasLabel
+                            onChangeImages={() => setIsChangingImages(true)}
+                            onMatch={() => setIsMatching(true)}
+                            onRefresh={refresh}
+                        />
+                        {isDetailsTab && <SaveBoundarySaveButton />}
+                    </>
+                }
+            />
+            <StackMainContent>
+                {hasMetadataProblem(title.metadataStatus) &&
+                    (refresh ? (
+                        <MetadataProblemAlert
+                            isNotFound={title.metadataStatus === "notFound"}
+                            onMatch={() => setIsMatching(true)}
+                            onRefresh={refresh}
+                        />
+                    ) : (
+                        <MetadataSourceMissingAlert sx={{ marginBottom: 4 }} />
+                    ))}
+                <TitleHead title={title} onChangeImages={() => setIsChangingImages(true)} />
+                <RouterTabs>
+                    <RouterTab
+                        path=""
+                        label={
+                            isMovie ? (
+                                <FormattedMessage id="library.title.files" defaultMessage="Files" />
+                            ) : (
+                                <FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />
+                            )
+                        }
+                    >
+                        {isMovie ? <MediaFiles files={title.files} /> : <EpisodeList seasons={title.seasons} />}
+                    </RouterTab>
+                    <RouterTab forceRender path={DETAILS_PATH} label={<FormattedMessage id="library.titlePage.details" defaultMessage="Details" />}>
+                        <TitleForm id={title.id} />
+                    </RouterTab>
+                </RouterTabs>
+            </StackMainContent>
+            {isChangingImages && <TitleImagesDialog title={title} onClose={() => setIsChangingImages(false)} />}
+            {isMatching && <TitleMatchDialog title={title} onClose={() => setIsMatching(false)} onMatched={onReload} />}
+        </SaveBoundary>
+    );
+}
 
 interface MetadataProblemAlertProps {
     isNotFound: boolean;

@@ -125,6 +125,23 @@ describe("TmdbProvider", () => {
         expect(requests.map(({ pathname }) => pathname).sort()).toEqual(["/3/tv/1", "/3/tv/1/images"]);
     });
 
+    it("returns the posters of a season in a used language", async () => {
+        const image = (file_path: string, iso_639_1: string) => ({ file_path, iso_639_1, width: 2000, height: 3000 });
+        respond = (url) =>
+            url.pathname.endsWith("/season/2/images")
+                ? { body: { posters: [image("/fr.jpg", "fr"), image("/de.jpg", "de")] } }
+                : { body: { original_language: "ja" } };
+
+        await expect(provider.getSeasonPosters("1", 2)).resolves.toEqual([{ path: "/de.jpg", language: "de", width: 2000, height: 3000 }]);
+    });
+
+    it("returns the images of an episode", async () => {
+        respond = () => ({ body: { stills: [{ file_path: "/a.jpg", iso_639_1: null, width: 1920, height: 1080 }] } });
+
+        await expect(provider.getEpisodeStills("1", 2, 3)).resolves.toEqual([{ path: "/a.jpg", language: null, width: 1920, height: 1080 }]);
+        expect(requests.map(({ pathname }) => pathname)).toEqual(["/3/tv/1/season/2/episode/3/images"]);
+    });
+
     it("ignores placeholder names of episodes", async () => {
         respond = (url) => ({
             body: { poster_path: null, episodes: [{ episode_number: 5, name: isGerman(url) ? "Folge 5" : "Phantoms of the Dead", air_date: "" }] },

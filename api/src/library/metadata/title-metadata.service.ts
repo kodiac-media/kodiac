@@ -4,10 +4,11 @@ import type { WriteTaskLog } from "@src/tasks/task-log";
 
 import { Episode } from "../entities/episode.entity";
 import { EpisodeTranslation } from "../entities/episode-translation.entity";
-import { Language, languages, MetadataStatus, TitleField, TitleImageType, TitleType, TranslatedField } from "../entities/library.enums";
+import { EpisodeImageType, Language, languages, MetadataStatus, TitleField, TitleImageType, TitleType } from "../entities/library.enums";
 import { Season } from "../entities/season.entity";
 import { Title } from "../entities/title.entity";
 import { TitleTranslation } from "../entities/title-translation.entity";
+import { applyTranslation } from "../update-translations";
 import { isUploadedImage } from "../uploaded-image";
 import { type MetadataCandidate, MetadataProvider, type SeasonMetadata, type TitleImage, type TitleMetadata } from "./metadata-provider";
 import { pickBestMatch } from "./pick-best-match";
@@ -51,7 +52,11 @@ export class TitleMetadataService {
     }
 
     async match(title: Title, metadataId: string): Promise<void> {
-        await this.entityManager.fork().nativeUpdate(
+        const em = this.entityManager.fork();
+        if (metadataId !== title.metadataId) {
+            await resetEpisodeImages(em, title);
+        }
+        await em.nativeUpdate(
             Title,
             { id: title.id },
             {
@@ -97,6 +102,36 @@ export class TitleMetadataService {
         return type === TitleImageType.poster ? metadata.posterPath : metadata.backdropPath;
     }
 
+    /** Returns `null` if the series has no entry in the metadata source. */
+    async getEpisodeImages(episode: Episode, type: EpisodeImageType): Promise<TitleImage[] | null> {
+        const { metadataId, season } = await getPlace(episode);
+        if (!metadataId) {
+            return null;
+        }
+        const images =
+            type === EpisodeImageType.poster
+                ? await this.metadataProvider.getSeasonPosters(metadataId, season)
+                : await this.metadataProvider.getEpisodeStills(metadataId, season, episode.number);
+        return images ?? [];
+    }
+
+    /** Scans can replace the image. */
+    async resetEpisodeImage(episode: Episode, type: EpisodeImageType): Promise<void> {
+        if (type === EpisodeImageType.poster) {
+            episode.posterPath = null;
+        } else {
+            episode.stillPath = await this.getDefaultStillPath(episode);
+            episode.isStillLocked = false;
+        }
+    }
+
+    /** Returns the scene image that the metadata source uses for the episode. */
+    private async getDefaultStillPath(episode: Episode): Promise<string | null> {
+        const { metadataId, season } = await getPlace(episode);
+        const metadata = metadataId ? await this.metadataProvider.getSeason(metadataId, season) : null;
+        return metadata?.episodes.find(({ number }) => number === episode.number)?.stillPath ?? null;
+    }
+
     private async logErrors(title: Title, load: () => Promise<void>, log?: WriteTaskLog): Promise<boolean> {
         try {
             await load();
@@ -137,13 +172,7 @@ export class TitleMetadataService {
         em.assign(title, { ...values, metadataId, metadataStatus: MetadataStatus.matched });
         for (const language of languages) {
             const translation = getOrCreateTranslation(em, title, language);
-            const { name, overview } = translations[language];
-            if (!translation.lockedFields.includes(TranslatedField.name)) {
-                translation.name = name;
-            }
-            if (!translation.lockedFields.includes(TranslatedField.overview)) {
-                translation.overview = overview;
-            }
+            applyTranslation(translation, translations[language]);
         }
     }
 
@@ -215,6 +244,16 @@ export function getOrCreateTranslation(em: EntityManager, title: Title, language
     return translation;
 }
 
+export function getOrCreateEpisodeTranslation(em: EntityManager, episode: Episode, language: Language): EpisodeTranslation {
+    const existing = episode.translations.getItems().find((translation) => translation.language === language);
+    if (existing) {
+        return existing;
+    }
+    const translation = em.create(EpisodeTranslation, { episode: ref(episode), language });
+    episode.translations.add(translation);
+    return translation;
+}
+
 function getOrCreateEpisode(em: EntityManager, title: Title, place: { season: number; episode: number }): Episode {
     let season = title.seasons.getItems().find(({ number }) => number === place.season);
     if (!season) {
@@ -241,14 +280,29 @@ function applySeasonMetadata(em: EntityManager, season: Season, metadata: Season
         em.assign(episode, {
             airDate: episodeMetadata.airDate,
             runtimeMinutes: episodeMetadata.runtimeMinutes,
-            stillPath: episodeMetadata.stillPath,
         });
+        if (!episode.isStillLocked) {
+            episode.stillPath = episodeMetadata.stillPath;
+        }
         for (const language of languages) {
-            const existing = episode.translations.getItems().find((translation) => translation.language === language);
-            const translation = existing ?? em.create(EpisodeTranslation, { episode: ref(episode), language });
-            em.assign(translation, episodeMetadata.translations[language]);
+            applyTranslation(getOrCreateEpisodeTranslation(em, episode, language), episodeMetadata.translations[language]);
         }
     }
+}
+
+async function getPlace(episode: Episode): Promise<{ metadataId: string | null | undefined; season: number }> {
+    const season = await episode.season.loadOrFail({ populate: ["title"] });
+    return { metadataId: season.title.$.metadataId, season: season.number };
+}
+
+/** Chosen images of the previous entry don't fit anymore, uploaded ones stay. */
+async function resetEpisodeImages(em: EntityManager, title: Title): Promise<void> {
+    const episodes = await em.find(Episode, { season: { title }, $or: [{ isStillLocked: true }, { posterPath: { $ne: null } }] });
+    for (const episode of episodes) {
+        episode.isStillLocked &&= isUploadedImage(episode.stillPath);
+        episode.posterPath = isUploadedImage(episode.posterPath) ? episode.posterPath : null;
+    }
+    await em.flush();
 }
 
 function getLogName({ detectedName, detectedYear }: Title): string {

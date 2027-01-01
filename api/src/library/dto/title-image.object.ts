@@ -1,11 +1,10 @@
 import { Field, Int, ObjectType } from "@nestjs/graphql";
 
-import type { TitleImageType } from "../entities/library.enums";
-import type { TitleImage as TitleImageInterface } from "../metadata/metadata-provider";
+import type { ImageType, TitleImage as TitleImageInterface } from "../metadata/metadata-provider";
 
 @ObjectType()
 export class TitleImage implements TitleImageInterface {
-    type: TitleImageType;
+    type: ImageType;
 
     @Field({ description: "Identifies the image in the metadata source" })
     path: string;
@@ -19,6 +18,6 @@ export class TitleImage implements TitleImageInterface {
     @Field(() => Int, { description: "Of the original" })
     height: number;
 
-    @Field({ description: "Whether the title uses the image" })
+    @Field({ description: "Whether the image is in use" })
     isCurrent: boolean;
 }

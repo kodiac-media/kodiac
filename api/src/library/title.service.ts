@@ -2,15 +2,11 @@ import { EntityManager, type FilterQuery, raw } from "@mikro-orm/postgresql";
 import { Injectable } from "@nestjs/common";
 import { isDeepStrictEqual as isEqual } from "util";
 
-import { type Genre, type Language, TitleField, TranslatedField } from "./entities/library.enums";
+import { type Genre, TitleField } from "./entities/library.enums";
 import type { Title } from "./entities/title.entity";
+import { lock, unlock } from "./locked-fields";
 import { getOrCreateTranslation } from "./metadata/title-metadata.service";
-
-interface TranslationChange {
-    language: Language;
-    name?: string | null;
-    overview?: string | null;
-}
+import { type TranslationChange, updateTranslations } from "./update-translations";
 
 interface TitleChange {
     translations: TranslationChange[];
@@ -41,8 +37,14 @@ export class TitleService {
      * Returns whether a field was unlocked and has to be loaded from the metadata source.
      */
     update(title: Title, { translations, genres, year, sortName }: TitleChange): boolean {
+        // Changed translations alone would not update it
+        title.updatedAt = new Date();
         title.sortName = sortName?.trim() || null;
-        const unlocked = [this.updateGenres(title, genres), this.updateYear(title, year ?? null), this.updateTranslations(title, translations)];
+        const unlocked = [
+            this.updateGenres(title, genres),
+            this.updateYear(title, year ?? null),
+            updateTranslations((language) => getOrCreateTranslation(this.entityManager, title, language), translations),
+        ];
         return unlocked.includes(true);
     }
 
@@ -77,31 +79,4 @@ export class TitleService {
         title.lockedFields = unlock(title.lockedFields, TitleField.year);
         return true;
     }
-
-    private updateTranslations(title: Title, changes: TranslationChange[]): boolean {
-        let hasUnlockedFields = false;
-        for (const change of changes) {
-            const translation = getOrCreateTranslation(this.entityManager, title, change.language);
-            for (const field of [TranslatedField.name, TranslatedField.overview] as const) {
-                const value = change[field]?.trim() || null;
-                if (value && value !== translation[field]) {
-                    translation[field] = value;
-                    translation.lockedFields = lock(translation.lockedFields, field);
-                } else if (!value && translation.lockedFields.includes(field)) {
-                    translation[field] = null;
-                    translation.lockedFields = unlock(translation.lockedFields, field);
-                    hasUnlockedFields = true;
-                }
-            }
-        }
-        return hasUnlockedFields;
-    }
-}
-
-function lock<Field>(lockedFields: Field[], field: Field): Field[] {
-    return [...new Set([...lockedFields, field])];
-}
-
-function unlock<Field>(lockedFields: Field[], field: Field): Field[] {
-    return lockedFields.filter((lockedField) => lockedField !== field);
 }

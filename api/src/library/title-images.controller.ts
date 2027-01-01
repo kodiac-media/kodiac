@@ -24,8 +24,10 @@ import type { Response } from "express";
 import probe from "probe-image-size";
 import { pipeline } from "stream/promises";
 
-import { TitleImageType } from "./entities/library.enums";
+import { Episode } from "./entities/episode.entity";
+import { EpisodeImageType, TitleImageType } from "./entities/library.enums";
 import { Title } from "./entities/title.entity";
+import type { ImageType } from "./metadata/metadata-provider";
 import { type TitleImageContent, TitleImageStorageService } from "./title-image-storage.service";
 
 const IMAGE_FILE = /^[\w-]+\.\w+$/;
@@ -33,7 +35,14 @@ const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
 // `IMGPROXY_MAX_SRC_RESOLUTION`
 const MAX_UPLOAD_PIXELS = 70_000_000;
 const uploadTypes = ["jpg", "png", "webp"];
+const imageTypes = { ...TitleImageType, ...EpisodeImageType };
 const allowedWidths = [...dextinityConfig.images.imageSizes, ...dextinityConfig.images.deviceSizes];
+
+interface UploadedImage {
+    buffer: Buffer;
+}
+
+const uploadInterceptor = FileInterceptor("file", { limits: { fileSize: MAX_UPLOAD_SIZE, files: 1 } });
 
 @Controller("title-images")
 @RequiredPermission(["library"], { skipScopeCheck: true })
@@ -47,7 +56,7 @@ export class TitleImagesController {
 
     @Get("candidates/:type/:file/:width")
     async candidateImage(
-        @Param("type", new ParseEnumPipe(TitleImageType)) type: TitleImageType,
+        @Param("type", new ParseEnumPipe(imageTypes)) type: ImageType,
         @Param("file") file: string,
         @Param("width", ParseIntPipe) width: number,
         @Res() response: Response,
@@ -69,32 +78,71 @@ export class TitleImagesController {
         @Res() response: Response,
     ): Promise<void> {
         const title = await this.entityManager.findOne(Title, id);
-        const path = title?.getImagePath(type);
-        if (!path) {
-            throw new NotFoundException();
-        }
-        const format = accept?.includes("image/avif") ? "avif" : "webp";
-        response.vary("Accept");
-        await this.sendImage(() => this.titleImageStorageService.getImage(path, type, width, format), width, response);
+        await this.sendStoredImage(title?.getImagePath(type), type, { width, accept, response });
+    }
+
+    @Get("episodes/:id/:type/:width")
+    async episodeImage(
+        @Param("id", ParseUUIDPipe) id: string,
+        @Param("type", new ParseEnumPipe(EpisodeImageType)) type: EpisodeImageType,
+        @Param("width", ParseIntPipe) width: number,
+        @Headers("accept") accept: string | undefined,
+        @Res() response: Response,
+    ): Promise<void> {
+        const episode = await this.entityManager.findOne(Episode, id);
+        await this.sendStoredImage(await episode?.loadImagePath(type), type, { width, accept, response });
     }
 
     /** `PUT` instead of `POST`, because browsers don't let other websites send it without permission. */
     @Put(":id/:type")
     @HttpCode(204)
     @AffectedEntity(Title)
-    @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_UPLOAD_SIZE, files: 1 } }))
+    @UseInterceptors(uploadInterceptor)
     async uploadImage(
         @Param("id", ParseUUIDPipe) id: string,
         @Param("type", new ParseEnumPipe(TitleImageType)) type: TitleImageType,
-        @UploadedFile() file: { buffer: Buffer } | undefined,
+        @UploadedFile() file: UploadedImage | undefined,
     ): Promise<void> {
+        const path = await this.storeUploaded(file);
+        const title = await this.entityManager.findOneOrFail(Title, id);
+        title.chooseImage(type, path);
+        await this.entityManager.flush();
+    }
+
+    @Put("episodes/:id/:type")
+    @HttpCode(204)
+    @AffectedEntity(Episode)
+    @UseInterceptors(uploadInterceptor)
+    async uploadEpisodeImage(
+        @Param("id", ParseUUIDPipe) id: string,
+        @Param("type", new ParseEnumPipe(EpisodeImageType)) type: EpisodeImageType,
+        @UploadedFile() file: UploadedImage | undefined,
+    ): Promise<void> {
+        const path = await this.storeUploaded(file);
+        const episode = await this.entityManager.findOneOrFail(Episode, id);
+        episode.chooseImage(type, path);
+        await this.entityManager.flush();
+    }
+
+    private async storeUploaded(file: UploadedImage | undefined): Promise<string> {
         const image = file && probe.sync(file.buffer);
         if (!image || !uploadTypes.includes(image.type) || image.width * image.height > MAX_UPLOAD_PIXELS) {
             throw new BadRequestException("Unsupported image");
         }
-        const title = await this.entityManager.findOneOrFail(Title, id);
-        title.chooseImage(type, await this.titleImageStorageService.storeUploaded(file.buffer, { extension: image.type, contentType: image.mime }));
-        await this.entityManager.flush();
+        return this.titleImageStorageService.storeUploaded(file.buffer, { extension: image.type, contentType: image.mime });
+    }
+
+    private async sendStoredImage(
+        path: string | null | undefined,
+        type: ImageType,
+        { width, accept, response }: { width: number; accept: string | undefined; response: Response },
+    ): Promise<void> {
+        if (!path) {
+            throw new NotFoundException();
+        }
+        const format = accept?.includes("image/avif") ? "avif" : "webp";
+        response.vary("Accept");
+        await this.sendImage(() => this.titleImageStorageService.getImage(path, type, width, format), width, response);
     }
 
     private async sendImage(getImage: () => Promise<TitleImageContent>, width: number, response: Response): Promise<void> {
