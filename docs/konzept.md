@@ -136,7 +136,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Die Seite eines Titels ist für Filme und Serien gleich aufgebaut: Banner mit Poster und Eckdaten, darunter Tabs für Dateien oder Folgen und für Details. Die Laufzeit im Kopf kommt von TMDB, die genaue steht bei jeder Datei.
 - Jede Folge hat eine eigene Seite, die gleich aufgebaut ist, mit einem Szenenbild als Banner. Name und Beschreibung lassen sich dort ändern und bleiben wie bei Titeln beim Scan erhalten. Auch Szenenbild und Poster lassen sich wählen oder hochladen. TMDB hat keine Poster für einzelne Folgen, deshalb zeigt eine Folge das der Staffel, sonst das der Serie.
 - Für jede Datei lassen sich im Admin die Standardspuren für Ton und Untertitel festlegen und Spuren im Player ausblenden. Das steht nur in Kodiac, die Datei bleibt unverändert. Verschobene Dateien behalten diese Einstellungen. Ändern sich die Spuren einer Datei, verfallen sie.
-- Scans laufen als Aufgabe regelmäßig und lassen sich im Admin starten.
+- Scans laufen als Aufgabe regelmäßig und lassen sich im Admin starten. Der Scan einer Bibliothek startet auch die Scans der anderen, die denselben Ordner verwenden, damit umbenannte und gelöschte Dateien nirgends stehen bleiben.
 - Titel ohne Dateien werden beim Scan entfernt. Fehlt einer der Ordner oder ist er leer, bricht der Scan ab und alle Titel bleiben, weil dann vermutlich ein Laufwerk nicht eingehängt ist.
 - Verschobene Dateien behalten ihren Titel samt manuellen Änderungen und Wiedergabestand, solange Name und Jahr im Pfad gleich bleiben.
 

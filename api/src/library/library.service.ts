@@ -48,6 +48,11 @@ export class LibraryService {
     }
 }
 
+/** A folder can also be below another one. */
+export function haveSharedFolder(folders: string[], otherFolders: string[]): boolean {
+    return folders.some((folder) => otherFolders.some((otherFolder) => areNested(folder, otherFolder)));
+}
+
 function areNested(folder: string, otherFolder: string): boolean {
     return `${folder}/`.startsWith(`${otherFolder}/`) || `${otherFolder}/`.startsWith(`${folder}/`);
 }
