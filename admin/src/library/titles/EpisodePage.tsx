@@ -14,6 +14,7 @@ import {
 import { ArrowLeft, ArrowRight, Image } from "@dextinity/admin-icons";
 import { IconButton } from "@mui/material";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
+import { CenteredContent } from "@src/common/CenteredContent";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
 import { type ReactElement, useEffect, useState } from "react";
@@ -91,8 +92,8 @@ export function EpisodePage({ id }: { id: string }) {
         return (
             <StackPageTitle title={title}>
                 <PageHeader title={title} />
-                <StackMainContent fullHeight={Boolean(error)}>
-                    {error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading behavior="fillPageHeight" />}
+                <StackMainContent>
+                    <CenteredContent>{error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading />}</CenteredContent>
                 </StackMainContent>
             </StackPageTitle>
         );

@@ -14,6 +14,7 @@ import {
     useSiteConfig,
 } from "@dextinity/cms-admin";
 import { IconButton, Stack } from "@mui/material";
+import { CenteredContent } from "@src/common/CenteredContent";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useRouteMatch } from "react-router";
 
@@ -88,7 +89,11 @@ export const EditPage = ({ id }: Props) => {
     }
 
     if (loading) {
-        return <Loading behavior="fillPageHeight" />;
+        return (
+            <CenteredContent>
+                <Loading />
+            </CenteredContent>
+        );
     }
 
     let previewUrl: string;

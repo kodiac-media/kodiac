@@ -1,22 +1,18 @@
-import { gql, useMutation, useQuery } from "@apollo/client";
-import { AutocompleteField, FieldSet, FinalForm, Loading, LocalErrorScopeApolloContext } from "@dextinity/admin";
+import { gql, useMutation } from "@apollo/client";
+import { AutocompleteField, FieldSet, FinalForm } from "@dextinity/admin";
 import { InfoTooltip } from "@src/common/InfoTooltip";
-import { QueryError } from "@src/common/QueryError";
 import { useMemo } from "react";
 import { FormattedMessage } from "react-intl";
 
 import type {
-    GQLGeneralSettingsQuery,
-    GQLGeneralSettingsQueryVariables,
+    GQLGeneralSettingsFormFragment,
     GQLUpdateGeneralSettingsMutation,
     GQLUpdateGeneralSettingsMutationVariables,
 } from "./GeneralSettingsForm.generated";
 
-const generalSettingsQuery = gql`
-    query GeneralSettings {
-        generalSettings {
-            timeZone
-        }
+export const generalSettingsFragment = gql`
+    fragment GeneralSettingsForm on GeneralSettings {
+        timeZone
     }
 `;
 
@@ -40,23 +36,17 @@ interface FormValues {
 // Browsers leave out UTC
 const timeZones: TimeZone[] = [...new Set([...Intl.supportedValuesOf("timeZone"), "UTC"])].map((name) => ({ name }));
 
-export function GeneralSettingsForm() {
-    const { data, error, refetch } = useQuery<GQLGeneralSettingsQuery, GQLGeneralSettingsQueryVariables>(generalSettingsQuery, {
-        context: LocalErrorScopeApolloContext,
-    });
+interface GeneralSettingsFormProps {
+    settings: GQLGeneralSettingsFormFragment;
+}
+
+/** The mutation loads the query of `SettingsPage` again. */
+export function GeneralSettingsForm({ settings: { timeZone } }: GeneralSettingsFormProps) {
     const [updateSettings] = useMutation<GQLUpdateGeneralSettingsMutation, GQLUpdateGeneralSettingsMutationVariables>(updateGeneralSettingsMutation, {
-        refetchQueries: [generalSettingsQuery],
+        refetchQueries: ["SettingsPage"],
         awaitRefetchQueries: true,
     });
-    const timeZone = data?.generalSettings.timeZone;
-    const initialValues = useMemo(() => (timeZone ? { timeZone: { name: timeZone } } : undefined), [timeZone]);
-
-    if (error) {
-        return <QueryError error={error} onRetry={() => refetch()} />;
-    }
-    if (!initialValues) {
-        return <Loading />;
-    }
+    const initialValues = useMemo(() => ({ timeZone: { name: timeZone } }), [timeZone]);
 
     return (
         <FinalForm<FormValues>

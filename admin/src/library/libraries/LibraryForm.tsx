@@ -1,8 +1,10 @@
 import { gql, useApolloClient, useQuery } from "@apollo/client";
-import { FieldSet, filterByFragment, FinalForm, Loading, TextField, useFormApiRef } from "@dextinity/admin";
+import { FieldSet, filterByFragment, FinalForm, Loading, LocalErrorScopeApolloContext, TextField, useFormApiRef } from "@dextinity/admin";
 import { queryUpdatedAt, resolveHasSaveConflict, useFormSaveConflict } from "@dextinity/cms-admin";
+import { CenteredContent } from "@src/common/CenteredContent";
 import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
 import { InfoTooltip } from "@src/common/InfoTooltip";
+import { QueryError } from "@src/common/QueryError";
 import type { GQLLibraryMutationErrorCode } from "@src/graphql.generated";
 import { FORM_ERROR } from "final-form";
 import isEqual from "lodash.isequal";
@@ -111,7 +113,7 @@ export function LibraryForm({ id, onSaveCanceled }: LibraryFormProps) {
 
     const { data, error, loading, refetch } = useQuery<GQLLibraryQuery, GQLLibraryQueryVariables>(
         libraryQuery,
-        id ? { variables: { id } } : { skip: true },
+        id ? { variables: { id }, context: LocalErrorScopeApolloContext } : { skip: true },
     );
 
     const initialValues = useMemo<Partial<FormValues>>(
@@ -161,10 +163,18 @@ export function LibraryForm({ id, onSaveCanceled }: LibraryFormProps) {
     };
 
     if (error) {
-        throw error;
+        return (
+            <CenteredContent>
+                <QueryError error={error} onRetry={() => refetch()} />
+            </CenteredContent>
+        );
     }
     if (loading) {
-        return <Loading behavior="fillPageHeight" />;
+        return (
+            <CenteredContent>
+                <Loading />
+            </CenteredContent>
+        );
     }
 
     const fields = (

@@ -1,5 +1,5 @@
-import { gql, useApolloClient, useMutation, useQuery } from "@apollo/client";
-import { CheckboxField, FieldSet, FinalForm, Loading, useFormApiRef } from "@dextinity/admin";
+import { gql, useApolloClient, useMutation } from "@apollo/client";
+import { CheckboxField, FieldSet, FinalForm, useFormApiRef } from "@dextinity/admin";
 import { Link } from "@mui/material";
 import { InfoTooltip } from "@src/common/InfoTooltip";
 import type { GQLMetadataSettingsMutationErrorCode } from "@src/graphql.generated";
@@ -10,8 +10,7 @@ import { useField } from "react-final-form";
 import { FormattedMessage } from "react-intl";
 
 import type {
-    GQLMetadataSettingsQuery,
-    GQLMetadataSettingsQueryVariables,
+    GQLMetadataSettingsFormFragment,
     GQLUpdateMetadataSettingsMutation,
     GQLUpdateMetadataSettingsMutationVariables,
 } from "./MetadataSettingsForm.generated";
@@ -19,12 +18,10 @@ import { SAVED_SECRET, SecretField } from "./SecretField";
 
 const TMDB_API_SETTINGS_URL = "https://www.themoviedb.org/settings/api";
 
-const metadataSettingsQuery = gql`
-    query MetadataSettings {
-        metadataSettings {
-            hasTmdbAccessToken
-            storeImages
-        }
+export const metadataSettingsFragment = gql`
+    fragment MetadataSettingsForm on MetadataSettings {
+        hasTmdbAccessToken
+        storeImages
     }
 `;
 
@@ -59,20 +56,24 @@ interface FormValues {
     storeImages: boolean;
 }
 
-function getFormValues({ hasTmdbAccessToken, storeImages }: GQLMetadataSettingsQuery["metadataSettings"]): FormValues {
+function getFormValues({ hasTmdbAccessToken, storeImages }: GQLMetadataSettingsFormFragment): FormValues {
     return { storeImages, ...(hasTmdbAccessToken ? { tmdbAccessToken: SAVED_SECRET } : {}) };
 }
 
-export function MetadataSettingsForm() {
+interface MetadataSettingsFormProps {
+    settings: GQLMetadataSettingsFormFragment;
+}
+
+/** The mutation loads the query of `SettingsPage` again. */
+export function MetadataSettingsForm({ settings }: MetadataSettingsFormProps) {
     const client = useApolloClient();
     const formApiRef = useFormApiRef<FormValues>();
-    const { data, error } = useQuery<GQLMetadataSettingsQuery, GQLMetadataSettingsQueryVariables>(metadataSettingsQuery);
     const [updateSettings] = useMutation<GQLUpdateMetadataSettingsMutation, GQLUpdateMetadataSettingsMutationVariables>(
         updateMetadataSettingsMutation,
-        { refetchQueries: [metadataSettingsQuery], awaitRefetchQueries: true },
+        { refetchQueries: ["SettingsPage"], awaitRefetchQueries: true },
     );
 
-    const initialValues = useMemo<FormValues | undefined>(() => (data ? getFormValues(data.metadataSettings) : undefined), [data]);
+    const initialValues = useMemo<FormValues>(() => getFormValues(settings), [settings]);
 
     const handleSubmit = async ({ tmdbAccessToken, storeImages }: FormValues, form: FormApi<FormValues>) => {
         const { data } = await updateSettings({
@@ -88,13 +89,6 @@ export function MetadataSettingsForm() {
         // Hides the new token. `FinalForm` resets to the submitted values first.
         setTimeout(() => form.initialize(getFormValues({ hasTmdbAccessToken: Boolean(tmdbAccessToken), storeImages })));
     };
-
-    if (error) {
-        throw error;
-    }
-    if (!data) {
-        return <Loading behavior="fillPageHeight" />;
-    }
 
     return (
         <FinalForm<FormValues>

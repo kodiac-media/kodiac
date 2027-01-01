@@ -3,6 +3,7 @@ import {
     Button,
     FullHeightContent,
     Loading,
+    LocalErrorScopeApolloContext,
     RouterTab,
     RouterTabs,
     SaveBoundary,
@@ -13,9 +14,11 @@ import {
     StackSwitch,
 } from "@dextinity/admin";
 import { Reload } from "@dextinity/admin-icons";
+import { CenteredContent } from "@src/common/CenteredContent";
 import { PageHeader } from "@src/common/PageHeader";
+import { QueryError } from "@src/common/QueryError";
 import { useEffect, useState } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { useLocation } from "react-router-dom";
 
 import { LibraryScanStatusChip } from "../enums/LibraryScanStatusChip";
@@ -49,8 +52,10 @@ const libraryPageQuery = gql`
 `;
 
 export function LibraryPage({ id }: { id: string }) {
-    const { data, error, startPolling, stopPolling } = useQuery<GQLLibraryPageQuery, GQLLibraryPageQueryVariables>(libraryPageQuery, {
+    const intl = useIntl();
+    const { data, error, refetch, startPolling, stopPolling } = useQuery<GQLLibraryPageQuery, GQLLibraryPageQueryVariables>(libraryPageQuery, {
         variables: { id },
+        context: LocalErrorScopeApolloContext,
         fetchPolicy: "cache-and-network",
     });
     const library = data?.library;
@@ -63,16 +68,25 @@ export function LibraryPage({ id }: { id: string }) {
         return stopPolling;
     }, [isScanning, startPolling, stopPolling]);
 
-    if (error) {
-        throw error;
-    }
+    const title = library?.name ?? intl.formatMessage({ id: "library.libraryPage.title", defaultMessage: "Library" });
 
     // `StackSwitch` is also rendered while loading. Otherwise the stack saves the URL of the subpage for this
     // breadcrumb when a title is opened directly, and the way back leads to the same title.
     return (
-        <StackPageTitle title={library?.name}>
+        <StackPageTitle title={title}>
             <StackSwitch>
-                <StackPage name="overview">{library ? <LibraryOverview library={library} /> : <Loading behavior="fillPageHeight" />}</StackPage>
+                <StackPage name="overview">
+                    {library ? (
+                        <LibraryOverview library={library} />
+                    ) : (
+                        <>
+                            <PageHeader title={title} />
+                            <StackMainContent>
+                                <CenteredContent>{error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading />}</CenteredContent>
+                            </StackMainContent>
+                        </>
+                    )}
+                </StackPage>
                 <StackPage name="media">{(titleId) => <TitlePage id={titleId} />}</StackPage>
             </StackSwitch>
         </StackPageTitle>

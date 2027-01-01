@@ -14,6 +14,7 @@ import {
     StackSwitch,
 } from "@dextinity/admin";
 import { Close, Play } from "@dextinity/admin-icons";
+import { CenteredContent } from "@src/common/CenteredContent";
 import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
 import type { GQLTaskName } from "@src/graphql.generated";
@@ -77,7 +78,7 @@ export function TaskPage({ name }: { name: GQLTaskName }) {
                                 )
                             }
                         />
-                        <StackMainContent fullHeight={!task && Boolean(error)}>
+                        <StackMainContent>
                             {task ? (
                                 <RouterTabs>
                                     <RouterTab path="" label={<FormattedMessage id="tasks.taskPage.runs" defaultMessage="Runs" />}>
@@ -93,10 +94,8 @@ export function TaskPage({ name }: { name: GQLTaskName }) {
                                         <TaskScheduleForm task={task} />
                                     </RouterTab>
                                 </RouterTabs>
-                            ) : error ? (
-                                <QueryError error={error} onRetry={() => refetch()} />
                             ) : (
-                                <Loading behavior="fillPageHeight" />
+                                <CenteredContent>{error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading />}</CenteredContent>
                             )}
                         </StackMainContent>
                     </SaveBoundary>
