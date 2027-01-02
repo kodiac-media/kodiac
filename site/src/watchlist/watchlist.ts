@@ -15,6 +15,7 @@ const graphQLFetch = createGraphQLFetch();
 let titleIds: ReadonlySet<string> | undefined;
 let loading: Promise<void> | undefined;
 let pendingUpdates: Promise<void> = Promise.resolve();
+let version = 0;
 const listeners = new Set<() => void>();
 
 function setTitleIds(newTitleIds: ReadonlySet<string>) {
@@ -63,8 +64,18 @@ export function useIsOnWatchlist(titleId: string): boolean | undefined {
     );
 }
 
+/** Changes with every click on a bookmark, so that lists of saved titles know when to load again. */
+export function useWatchlistVersion(): number {
+    return useSyncExternalStore(
+        subscribe,
+        () => version,
+        () => 0,
+    );
+}
+
 /** Shows the change immediately and takes it back if it fails. */
 export function updateWatchlist(titleId: string, isSaved: boolean): void {
+    version++;
     setSaved(titleId, isSaved);
     // One after the other, so that the last click wins
     pendingUpdates = pendingUpdates.then(async () => {

@@ -13,6 +13,7 @@ import { Row } from "@src/row/Row";
 import type { GQLRowPosterFragment } from "@src/row/RowCard.fragment.generated";
 import { RowSkeleton } from "@src/row/RowSkeleton";
 import { usePersonalRow } from "@src/row/usePersonalRow";
+import { useWatchlistVersion } from "@src/watchlist/watchlist";
 import type { ReactNode } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
@@ -111,7 +112,7 @@ const ContinueWatchingRow = ({ data }: TitleRowProps) => {
 };
 
 const WatchlistRow = ({ data }: TitleRowProps) => {
-    const titles = usePersonalRow(fetchWatchlistRow);
+    const titles = usePersonalRow(fetchWatchlistRow, useWatchlistVersion());
     if (titles === undefined) {
         return <RowSkeleton />;
     }
