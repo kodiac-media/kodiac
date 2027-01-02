@@ -146,9 +146,11 @@ export class PlaybackService {
             method,
             url: this.getUrl(token, method === PlaybackMethod.directPlay ? "file" : "index.m3u8"),
             stopUrl: this.getUrl(token, "stop"),
+            statisticsUrl: method === PlaybackMethod.directPlay ? undefined : this.getUrl(token, "statistics"),
             token,
             renewIntervalSeconds: RENEW_INTERVAL_SECONDS,
             audioStreamIndex: audio?.index,
+            isAudioConverted: decision.method !== PlaybackMethod.directPlay && !!decision.audioMode && decision.audioMode !== "copy",
             subtitles: getPlayableSubtitles(file).map(({ index, language, title, isForced }) => ({
                 index,
                 language: language ?? undefined,

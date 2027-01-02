@@ -1095,6 +1095,7 @@ type PlaybackSource {
 
   """Index of the subtitles that are shown if users choose no other ones"""
   defaultSubtitleIndex: Int
+  isAudioConverted: Boolean!
 
   """Quality that the viewer has chosen. Missing for the original."""
   maxHeight: Int
@@ -1105,6 +1106,11 @@ type PlaybackSource {
 
   """Lower qualities that the viewer can choose, from the best to the worst"""
   selectableHeights: [Int!]!
+
+  """
+  Returns technical details of the conversion as JSON. Missing for unchanged files.
+  """
+  statisticsUrl: String
 
   """
   Clients send a POST request to this address when they stop. Without it, resources are freed later.
