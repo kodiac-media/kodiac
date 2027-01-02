@@ -2,6 +2,7 @@ import { gql } from "@dextinity/site-nextjs";
 import { Typography } from "@src/common/components/Typography";
 import type { GQLLibraryType, GQLTitleFilter, GQLTitleType } from "@src/graphql.generated";
 import { PageLayout } from "@src/layout/PageLayout";
+import { rowPosterFragment } from "@src/row/RowCard.fragment";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 
 import { getContentLanguage } from "./getContentLanguage";
@@ -15,7 +16,6 @@ import type {
 import styles from "./LibraryOverview.module.scss";
 import { LibraryTitles } from "./LibraryTitles";
 import { ShowLibraryLink } from "./ShowLibraryLink";
-import { titleCardFragment } from "./TitleCard.fragment";
 import { TitleGrid } from "./TitleGrid";
 
 /** Pages of the default site. The site builder replaces this with blocks. */
@@ -88,11 +88,11 @@ async function fetchTitles(libraryId: string, language: string, isStartPage: boo
                 titles(filter: $filter, language: $language, limit: $limit, sort: $sort) {
                     totalCount
                     nodes {
-                        ...TitleCard
+                        ...RowPoster
                     }
                 }
             }
-            ${titleCardFragment}
+            ${rowPosterFragment}
         `,
         {
             filter: getFilter(libraryId, type),

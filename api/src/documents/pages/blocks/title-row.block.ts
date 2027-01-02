@@ -12,6 +12,7 @@ import {
 import { Spacing } from "@src/common/blocks/space.block";
 import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from "class-validator";
 
+import { PosterCardBlock } from "./poster-card.block";
 import { TitleSelectionBlock } from "./title-selection.block";
 
 const MAX_HEADING_LENGTH = 80;
@@ -36,6 +37,10 @@ class TitleRowBlockData extends BlockData {
     @BlockField()
     showRanks: boolean;
 
+    // Only for cards with a poster. Without a value, they show everything.
+    @ChildBlock(PosterCardBlock, { nullable: true })
+    card?: BlockDataInterface;
+
     // Without a value, the site shows a heading that fits the content
     @BlockField({ nullable: true })
     headingDe?: string;
@@ -59,6 +64,9 @@ class TitleRowBlockInput extends BlockInput {
     @BlockField()
     @IsBoolean()
     showRanks: boolean;
+
+    @ChildBlockInput(PosterCardBlock, { nullable: true })
+    card?: ExtractBlockInput<typeof PosterCardBlock>;
 
     @BlockField({ nullable: true })
     @IsOptional()

@@ -1,8 +1,18 @@
-import { BlockData, BlockField, BlockInput, blockInputToData, createBlock } from "@dextinity/cms-api";
-import { Spacing } from "@src/common/blocks/space.block";
+import {
+    BlockData,
+    BlockDataInterface,
+    BlockField,
+    BlockInput,
+    blockInputToData,
+    ChildBlock,
+    ChildBlockInput,
+    createBlock,
+    ExtractBlockInput,
+} from "@dextinity/cms-api";
 import { Genre } from "@src/library/entities/library.enums";
 import { IsEnum, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
 
+import { PosterCardBlock } from "./poster-card.block";
 import { TitleKind } from "./title-selection.block";
 
 const MAX_HEADING_LENGTH = 80;
@@ -35,8 +45,8 @@ class TitleGridBlockData extends BlockData {
     @BlockField({ nullable: true })
     headingEn?: string;
 
-    @BlockField({ type: "enum", enum: Spacing, nullable: true })
-    spaceBelow?: Spacing;
+    @ChildBlock(PosterCardBlock)
+    card: BlockDataInterface;
 }
 
 class TitleGridBlockInput extends BlockInput {
@@ -71,10 +81,8 @@ class TitleGridBlockInput extends BlockInput {
     @MaxLength(MAX_HEADING_LENGTH)
     headingEn?: string;
 
-    @BlockField({ type: "enum", enum: Spacing, nullable: true })
-    @IsOptional()
-    @IsEnum(Spacing)
-    spaceBelow?: Spacing;
+    @ChildBlockInput(PosterCardBlock)
+    card: ExtractBlockInput<typeof PosterCardBlock>;
 
     transformToBlockData(): TitleGridBlockData {
         return blockInputToData(TitleGridBlockData, this);

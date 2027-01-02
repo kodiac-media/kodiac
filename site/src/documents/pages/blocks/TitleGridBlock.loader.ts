@@ -4,7 +4,7 @@ import type { GQLTitleSort } from "@src/graphql.generated";
 import { getContentLanguage } from "@src/library/getContentLanguage";
 import { libraryFetchOptions } from "@src/library/libraryFetchOptions";
 import type { TitleListVariables } from "@src/library/LibraryTitles";
-import { titleCardFragment } from "@src/library/TitleCard.fragment";
+import { rowPosterFragment } from "@src/row/RowCard.fragment";
 
 import type { GQLTitleGridTitlesQuery, GQLTitleGridTitlesQueryVariables } from "./TitleGridBlock.loader.generated";
 import { getTitleFilterVariables } from "./titleSelection";
@@ -58,11 +58,11 @@ export async function loadTitleGrid({ blockData, graphQLFetch }: BlockLoaderOpti
                 ) {
                     totalCount
                     nodes {
-                        ...TitleCard
+                        ...RowPoster
                     }
                 }
             }
-            ${titleCardFragment}
+            ${rowPosterFragment}
         `,
         { ...variables, language: getContentLanguage(language), limit: FIRST_PAGE_SIZE },
         libraryFetchOptions,

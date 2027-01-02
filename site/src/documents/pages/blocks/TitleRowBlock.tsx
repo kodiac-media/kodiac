@@ -1,6 +1,6 @@
 "use client";
 import { PreviewSkeleton, type PropsWithData, withPreview } from "@dextinity/site-nextjs";
-import type { TitleRowBlockData } from "@src/blocks.generated";
+import type { PosterCardBlockData, TitleRowBlockData } from "@src/blocks.generated";
 import { ShowAllLink } from "@src/library/ShowAllLink";
 import { getWatchPath } from "@src/playback/itemsToWatch";
 import { ItemToWatchDetails } from "@src/playback/ItemToWatchDetails";
@@ -73,10 +73,16 @@ const HiddenIfEmpty = ({ hasContent, children }: { hasContent: boolean; children
     );
 };
 
-const PosterCards = ({ titles, showRanks = false }: { titles: GQLRowPosterFragment[]; showRanks?: boolean }) => {
+interface PosterCardsProps {
+    titles: GQLRowPosterFragment[];
+    showRanks?: boolean;
+    settings?: PosterCardBlockData;
+}
+
+const PosterCards = ({ titles, showRanks = false, settings }: PosterCardsProps) => {
     const states = usePlaybackStates(titles.filter(({ type }) => type === "movie").map(({ id }) => id));
     return titles.map((title, index) => (
-        <PosterCard key={title.id} title={title} state={states.get(title.id)} rank={showRanks ? index + 1 : undefined} />
+        <PosterCard key={title.id} title={title} state={states.get(title.id)} rank={showRanks ? index + 1 : undefined} settings={settings} />
     ));
 };
 
@@ -94,7 +100,7 @@ const TitlesRow = ({ data }: TitleRowProps) => {
                     !selection.kind && <ShowAllLink path={`/library/${selection.libraryId}`} />
                 }
             >
-                <PosterCards titles={loaded.titles} showRanks={showRanks} />
+                <PosterCards titles={loaded.titles} showRanks={showRanks} settings={data.card} />
             </Row>
         </HiddenIfEmpty>
     );
@@ -148,7 +154,7 @@ const WatchlistRow = ({ data, containerRef }: TitleRowProps & { containerRef: Re
     return (
         <HiddenIfEmpty hasContent={titles.length > 0}>
             <Row heading={<TitleRowHeading data={data} />} link={<ShowAllLink path="/watchlist" />}>
-                <PosterCards titles={titles} />
+                <PosterCards titles={titles} settings={data.card} />
             </Row>
         </HiddenIfEmpty>
     );
@@ -162,7 +168,7 @@ const RecommendationRow = ({ data }: TitleRowProps) => {
     return (
         <HiddenIfEmpty hasContent={Boolean(recommendation?.titles.length)}>
             <Row heading={<TitleRowHeading data={data} watchedTitle={recommendation?.basedOn.name} />}>
-                <PosterCards titles={recommendation?.titles ?? []} />
+                <PosterCards titles={recommendation?.titles ?? []} settings={data.card} />
             </Row>
         </HiddenIfEmpty>
     );

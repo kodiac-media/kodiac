@@ -1737,6 +1737,74 @@
         ]
     },
     {
+        "name": "PosterCard",
+        "description": "What the cards of a title row or title grid show.",
+        "fields": [
+            {
+                "name": "showRating",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showGenres",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showBookmark",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showProgress",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showName",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showYear",
+                "kind": "Boolean",
+                "nullable": false
+            }
+        ],
+        "inputFields": [
+            {
+                "name": "showRating",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showGenres",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showBookmark",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showProgress",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showName",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showYear",
+                "kind": "Boolean",
+                "nullable": false
+            }
+        ]
+    },
+    {
         "name": "RedirectsExternalLink",
         "fields": [
             {
@@ -2452,21 +2520,10 @@
                 "nullable": true
             },
             {
-                "name": "spaceBelow",
-                "kind": "Enum",
-                "enum": [
-                    "d100",
-                    "d200",
-                    "d300",
-                    "d400",
-                    "s100",
-                    "s200",
-                    "s300",
-                    "s400",
-                    "s500",
-                    "s600"
-                ],
-                "nullable": true
+                "name": "card",
+                "kind": "Block",
+                "block": "PosterCard",
+                "nullable": false
             }
         ],
         "inputFields": [
@@ -2537,21 +2594,10 @@
                 "nullable": true
             },
             {
-                "name": "spaceBelow",
-                "kind": "Enum",
-                "enum": [
-                    "d100",
-                    "d200",
-                    "d300",
-                    "d400",
-                    "s100",
-                    "s200",
-                    "s300",
-                    "s400",
-                    "s500",
-                    "s600"
-                ],
-                "nullable": true
+                "name": "card",
+                "kind": "Block",
+                "block": "PosterCard",
+                "nullable": false
             }
         ]
     },
@@ -2581,6 +2627,12 @@
                 "name": "showRanks",
                 "kind": "Boolean",
                 "nullable": false
+            },
+            {
+                "name": "card",
+                "kind": "Block",
+                "block": "PosterCard",
+                "nullable": true
             },
             {
                 "name": "headingDe",
@@ -2633,6 +2685,12 @@
                 "name": "showRanks",
                 "kind": "Boolean",
                 "nullable": false
+            },
+            {
+                "name": "card",
+                "kind": "Block",
+                "block": "PosterCard",
+                "nullable": true
             },
             {
                 "name": "headingDe",

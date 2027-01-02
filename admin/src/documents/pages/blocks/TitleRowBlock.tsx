@@ -2,12 +2,13 @@ import { Alert, SelectField, SwitchField } from "@dextinity/admin";
 import { BlockCategory, BlocksFinalForm, createCompositeBlock, createCompositeBlockField } from "@dextinity/cms-admin";
 import type { TitleRowBlockData } from "@src/blocks.generated";
 import { BlockSection } from "@src/common/blocks/BlockSection";
+import { spacingOptions } from "@src/common/blocks/SpaceBlock";
 import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum";
 import { defineMessage, FormattedMessage } from "react-intl";
 
 import { getAutomaticHeading } from "./getAutomaticHeading";
 import { HeadingSection } from "./HeadingSection";
-import { LayoutSection } from "./LayoutSection";
+import { defaultPosterCard, PosterCardSection } from "./PosterCardSection";
 import { createTitleSelectionBlock } from "./TitleSelectionBlock";
 
 const MAX_TITLES = 30;
@@ -25,6 +26,9 @@ const TitleSelectionBlock = createTitleSelectionBlock({ maxCount: MAX_TITLES, de
 // The component of the block shows all fields itself, because the automatic heading depends on the other fields
 const createField = <Value,>(defaultValue: Value) => ({ block: createCompositeBlockField<Value>({ defaultValue, AdminComponent: () => null }) });
 
+// Selects cannot have an empty value
+const NO_SPACE = "none";
+
 export const TitleRowBlock = createCompositeBlock(
     {
         name: "TitleRow",
@@ -38,6 +42,7 @@ export const TitleRowBlock = createCompositeBlock(
             content: createField<TitleRowBlockData["content"]>("titles"),
             selection: { block: TitleSelectionBlock },
             showRanks: createField<boolean>(false),
+            card: createField<TitleRowBlockData["card"]>(defaultPosterCard),
             headingDe: createField<string | undefined>(undefined),
             headingEn: createField<string | undefined>(undefined),
             spaceBelow: createField<TitleRowBlockData["spaceBelow"]>("d200"),
@@ -108,7 +113,35 @@ export const TitleRowBlock = createCompositeBlock(
                             <FormattedMessage id="titleRowBlock.heading.helperText" defaultMessage="Leave empty to use the automatic heading" />
                         }
                     />
-                    <LayoutSection spaceBelow={state.spaceBelow} onChange={(spaceBelow) => updateState((current) => ({ ...current, spaceBelow }))} />
+                    {(state.content === "titles" || state.content === "watchlist" || state.content === "recommendation") && (
+                        <PosterCardSection
+                            state={state.card ?? defaultPosterCard}
+                            onChange={(card) => updateState((current) => ({ ...current, card }))}
+                        />
+                    )}
+                    <BlockSection title={<FormattedMessage id="titleRowBlock.layout" defaultMessage="Layout" />}>
+                        <BlocksFinalForm<{ spaceBelow: string }>
+                            initialValues={{ spaceBelow: state.spaceBelow ?? NO_SPACE }}
+                            onSubmit={({ spaceBelow }) =>
+                                updateState((current) => ({
+                                    ...current,
+                                    spaceBelow: spaceBelow === NO_SPACE ? undefined : (spaceBelow as TitleRowBlockData["spaceBelow"]),
+                                }))
+                            }
+                        >
+                            <SelectField
+                                name="spaceBelow"
+                                required
+                                fullWidth
+                                variant="horizontal"
+                                label={<FormattedMessage id="titleRowBlock.spaceBelow" defaultMessage="Space below" />}
+                                options={[
+                                    { value: NO_SPACE, label: <FormattedMessage id="titleRowBlock.spaceBelow.none" defaultMessage="None" /> },
+                                    ...spacingOptions,
+                                ]}
+                            />
+                        </BlocksFinalForm>
+                    </BlockSection>
                 </>
             );
         };

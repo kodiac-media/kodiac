@@ -14,7 +14,7 @@ type TitleGridProps = PropsWithData<TitleGridBlockData & { loaded: LoadedTitleGr
 
 /** All titles that fit the selection, such as all movies. */
 export const TitleGridBlock = withPreview(
-    ({ data: { headingDe, headingEn, spaceBelow, loaded } }: TitleGridProps) => {
+    ({ data: { headingDe, headingEn, card, loaded } }: TitleGridProps) => {
         const { locale } = useIntl();
         const headingId = useId();
         const heading = locale === "de" ? headingDe : headingEn;
@@ -22,11 +22,7 @@ export const TitleGridBlock = withPreview(
 
         return (
             <PageLayout grid>
-                <section
-                    className={styles.root}
-                    style={spaceBelow && { marginBottom: `var(--spacing-${spaceBelow})` }}
-                    aria-labelledby={heading ? headingId : undefined}
-                >
+                <section className={styles.root} aria-labelledby={heading ? headingId : undefined}>
                     {(heading || totalCount > 0) && (
                         <div className={styles.header}>
                             {heading && (
@@ -47,7 +43,13 @@ export const TitleGridBlock = withPreview(
                     )}
                     {totalCount > 0 ? (
                         // The key drops the titles that were loaded for another selection, which changes in the preview of the admin
-                        <LibraryTitles key={JSON.stringify(variables)} variables={variables} initialTitles={titles} totalCount={totalCount} />
+                        <LibraryTitles
+                            key={JSON.stringify(variables)}
+                            variables={variables}
+                            initialTitles={titles}
+                            totalCount={totalCount}
+                            card={card}
+                        />
                     ) : (
                         <Typography>
                             <FormattedMessage id="titleGrid.empty" defaultMessage="There are no titles here yet." />

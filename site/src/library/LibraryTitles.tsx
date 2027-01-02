@@ -1,14 +1,15 @@
 "use client";
 import { gql } from "@dextinity/site-nextjs";
+import type { PosterCardBlockData } from "@src/blocks.generated";
 import type { GQLQuerytitlesArgs } from "@src/graphql.generated";
+import { rowPosterFragment } from "@src/row/RowCard.fragment";
+import type { GQLRowPosterFragment } from "@src/row/RowCard.fragment.generated";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { getContentLanguage } from "./getContentLanguage";
 import type { GQLMoreTitlesQuery, GQLMoreTitlesQueryVariables } from "./LibraryTitles.generated";
-import { titleCardFragment } from "./TitleCard.fragment";
-import type { GQLTitleCardFragment } from "./TitleCard.fragment.generated";
 import { TitleGrid } from "./TitleGrid";
 
 const PAGE_SIZE = 60;
@@ -19,14 +20,16 @@ export type TitleListVariables = Pick<GQLQuerytitlesArgs, "filter" | "genres" | 
 interface LibraryTitlesProps {
     /** The same that loaded the first titles */
     variables: TitleListVariables;
-    initialTitles: GQLTitleCardFragment[];
+    initialTitles: GQLRowPosterFragment[];
     totalCount: number;
+    /** What the cards show, otherwise everything */
+    card?: PosterCardBlockData;
 }
 
 /** Shows all titles that fit the variables and loads more of them while scrolling. */
-export const LibraryTitles = ({ variables, initialTitles, totalCount }: LibraryTitlesProps) => {
+export const LibraryTitles = ({ variables, initialTitles, totalCount, card }: LibraryTitlesProps) => {
     const { locale } = useIntl();
-    const [moreTitles, setMoreTitles] = useState<GQLTitleCardFragment[]>([]);
+    const [moreTitles, setMoreTitles] = useState<GQLRowPosterFragment[]>([]);
     const endRef = useRef<HTMLDivElement>(null);
     const titles = [...initialTitles, ...moreTitles];
     const loadedCount = titles.length;
@@ -63,11 +66,11 @@ export const LibraryTitles = ({ variables, initialTitles, totalCount }: LibraryT
                             limit: $limit
                         ) {
                             nodes {
-                                ...TitleCard
+                                ...RowPoster
                             }
                         }
                     }
-                    ${titleCardFragment}
+                    ${rowPosterFragment}
                 `,
                 {
                     ...variables,
@@ -98,7 +101,7 @@ export const LibraryTitles = ({ variables, initialTitles, totalCount }: LibraryT
 
     return (
         <>
-            <TitleGrid titles={titles} />
+            <TitleGrid titles={titles} card={card} />
             {loadedCount < totalCount && <div ref={endRef} />}
         </>
     );
