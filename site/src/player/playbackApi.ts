@@ -37,9 +37,11 @@ export async function startPlayback({ signal, ...input }: StartOptions): Promise
                         method
                         url
                         stopUrl
+                        statisticsUrl
                         token
                         renewIntervalSeconds
                         audioStreamIndex
+                        isAudioConverted
                         maxHeight
                         selectableHeights
                         defaultSubtitleIndex
@@ -55,9 +57,13 @@ export async function startPlayback({ signal, ...input }: StartOptions): Promise
                         id
                         edition
                         durationMs
+                        bitRate
                         videoStreams {
                             codec
+                            profile
                             bitDepth
+                            frameRate
+                            dynamicRange
                             width
                             height
                         }
@@ -77,6 +83,28 @@ export async function startPlayback({ signal, ...input }: StartOptions): Promise
         { signal },
     );
     return data.startPlayback;
+}
+
+/** Details that only the media service knows */
+export interface ConversionStatistics {
+    /** `null` if the video is copied */
+    videoEncoder: "cpu" | "nvidia" | null;
+    /** How many seconds of the video are created per second */
+    speed: number | null;
+    /** In bits per second */
+    bitRate: number | null;
+    /** Since the start of the playback */
+    sentBytes: number;
+}
+
+/** Returns `null` if there are none, for example because the playback has not started yet. */
+export async function loadConversionStatistics(url: string, signal: AbortSignal): Promise<ConversionStatistics | null> {
+    try {
+        const response = await fetch(url, { signal });
+        return response.ok ? ((await response.json()) as ConversionStatistics) : null;
+    } catch {
+        return null;
+    }
 }
 
 /** Returns the address that extends the playback, or `null` if it has to start again. */

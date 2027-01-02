@@ -2,7 +2,16 @@ import { reportPlaybackProgress, waitForPlaybackReports } from "@src/playback/pl
 import type Hls from "hls.js/light";
 
 import { detectDevice, type Device } from "./detectDevice";
-import { type Playback, type PlaybackFile, type PlaybackSource, renewPlayback, startPlayback, type Subtitle } from "./playbackApi";
+import {
+    type ConversionStatistics,
+    loadConversionStatistics,
+    type Playback,
+    type PlaybackFile,
+    type PlaybackSource,
+    renewPlayback,
+    startPlayback,
+    type Subtitle,
+} from "./playbackApi";
 import { SubtitleTrack } from "./SubtitleTrack";
 
 export type PlayerError =
@@ -15,6 +24,7 @@ export interface PlayerState {
     file?: PlaybackFile | null;
     method?: PlaybackSource["method"];
     audioStreamIndex?: number | null;
+    isAudioConverted?: boolean;
     /** Quality that the viewer has chosen, `null` for the original */
     maxHeight?: number | null;
     selectableHeights?: number[];
@@ -30,6 +40,19 @@ export interface PlayerState {
     bufferedUntil: number;
     volume: number;
     isMuted: boolean;
+}
+
+export interface PlayerStatistics {
+    conversion: ConversionStatistics | null;
+    /** Size of the picture that the browser receives */
+    width: number;
+    height: number;
+    /** In CSS pixels */
+    displayWidth: number;
+    displayHeight: number;
+    frames: number;
+    droppedFrames: number;
+    bufferedSeconds: number;
 }
 
 interface PlayerOptions {
@@ -209,6 +232,23 @@ export class PlayerController {
         void this.reload();
     };
 
+    loadStatistics = async (signal: AbortSignal): Promise<PlayerStatistics> => {
+        const url = this.source?.statisticsUrl;
+        const conversion = url ? await loadConversionStatistics(url, signal) : null;
+        const { video } = this;
+        const { totalVideoFrames, droppedVideoFrames } = video.getVideoPlaybackQuality();
+        return {
+            conversion,
+            width: video.videoWidth,
+            height: video.videoHeight,
+            displayWidth: video.clientWidth,
+            displayHeight: video.clientHeight,
+            frames: totalVideoFrames,
+            droppedFrames: droppedVideoFrames,
+            bufferedSeconds: Math.max(this.getBufferedUntil() - video.currentTime, 0),
+        };
+    };
+
     destroy(): void {
         this.report();
         this.lifetime.abort();
@@ -257,8 +297,8 @@ export class PlayerController {
                 return;
             }
             this.source = source;
-            const { method, audioStreamIndex: selectedAudioIndex, maxHeight, selectableHeights, subtitles } = source;
-            this.update({ method, audioStreamIndex: selectedAudioIndex, maxHeight, selectableHeights, subtitles });
+            const { method, audioStreamIndex: selectedAudioIndex, isAudioConverted, maxHeight, selectableHeights, subtitles } = source;
+            this.update({ method, audioStreamIndex: selectedAudioIndex, isAudioConverted, maxHeight, selectableHeights, subtitles });
             this.selectSubtitle(this.state.subtitleIndex === undefined ? (source.defaultSubtitleIndex ?? null) : this.state.subtitleIndex);
             this.scheduleRenewal(source.renewIntervalSeconds * 1000);
             await this.open(source, signal);

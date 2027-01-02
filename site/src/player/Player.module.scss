@@ -62,7 +62,8 @@
     transition: opacity 0.2s ease-out;
 }
 
-.backLink {
+.backLink,
+.statisticsButton {
     flex-shrink: 0;
     padding: 10px;
     border-radius: var(--radius-small);
@@ -75,6 +76,7 @@
 
 .names {
     flex: 1;
+    min-width: 0;
 }
 
 .title {

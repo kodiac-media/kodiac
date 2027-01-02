@@ -1,0 +1,50 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    position: absolute;
+    top: 88px;
+    box-sizing: border-box;
+    left: max(var(--spacing-s400), env(safe-area-inset-left));
+    max-width: min(440px, calc(100vw - 2 * var(--spacing-s400)));
+    max-height: calc(100vh - 208px);
+    padding: var(--spacing-s300) var(--spacing-s400);
+    overflow-y: auto;
+    border-radius: var(--radius-medium);
+    background-color: with-opacity(var(--media-dark), 80%);
+    font-size: var(--font-size-200);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+}
+
+.close {
+    position: absolute;
+    top: var(--spacing-s100);
+    right: var(--spacing-s100);
+    padding: 8px;
+    border-radius: var(--radius-small);
+
+    &:hover {
+        color: var(--brand-primary-main);
+    }
+}
+
+.list {
+    margin: 0;
+    padding-right: var(--spacing-s600);
+}
+
+.row {
+    display: flex;
+    gap: var(--spacing-s300);
+}
+
+.label {
+    flex: 0 0 136px;
+    color: with-opacity(var(--media-light), 70%);
+}
+
+.value {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
