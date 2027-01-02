@@ -26,6 +26,7 @@
     "header.backButton.arialLabel": "Go back",
     "header.closeButton.arialLabel": "Close Menu",
     "header.closeMenu": "Close Menu",
+    "header.languageSwitch.label": "Language: {language}",
     "header.logo.label": "To the home page",
     "header.menu.arialLabel": "Menu",
     "header.overview": "Overview",

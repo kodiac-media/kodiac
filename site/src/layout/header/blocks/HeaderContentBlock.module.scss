@@ -15,6 +15,13 @@
     }
 }
 
+/* Keeps the button of the menu next to the language switch instead of in the middle */
+.menu:not(:first-child):has(+ .languageSwitch) {
+    @media (max-width: ($breakpoint-md - 1px)) {
+        margin-left: auto;
+    }
+}
+
 /* Only on pages that start with an image. On all others, the header would cover the content. */
 .overlaysImage:has(~ main > [data-has-image-at-top]:first-child) {
     position: absolute;

@@ -8,12 +8,17 @@ import { PageLayout } from "@src/layout/PageLayout";
 import clsx from "clsx";
 
 import styles from "./HeaderContentBlock.module.scss";
+import { LanguageSwitchBlock } from "./LanguageSwitchBlock";
 import { LogoBlock } from "./LogoBlock";
 import { MenuBlock } from "./MenuBlock";
 
 const supportedBlocks: SupportedBlocks = {
     logo: (props) => <LogoBlock data={props} />,
-    menu: (props) => <MenuBlock data={props} />,
+    menu: (props) => (
+        <div className={styles.menu}>
+            <MenuBlock data={props} />
+        </div>
+    ),
     richtext: (props) => (
         <div>
             <RichTextBlock data={props} disableLastBottomSpacing />
@@ -21,6 +26,11 @@ const supportedBlocks: SupportedBlocks = {
     ),
     callToActionList: (props) => <CallToActionListBlock data={props} />,
     linkList: (props) => <LinkListBlock data={props} />,
+    languageSwitch: (props) => (
+        <div className={styles.languageSwitch}>
+            <LanguageSwitchBlock data={props} />
+        </div>
+    ),
 };
 
 /** On top of an image, it needs to be a sibling of `<main>` that comes before it. */

@@ -6,6 +6,7 @@ import { LinkListBlock } from "@src/common/blocks/LinkListBlock";
 import { RichTextBlock } from "@src/common/blocks/RichTextBlock";
 import { FormattedMessage } from "react-intl";
 
+import { LanguageSwitchBlock } from "./LanguageSwitchBlock";
 import { LogoBlock } from "./LogoBlock";
 import { MenuBlock } from "./MenuBlock";
 
@@ -17,6 +18,7 @@ const HeaderBlocksBlock = createBlocksBlock({
         richtext: RichTextBlock,
         callToActionList: CallToActionListBlock,
         linkList: LinkListBlock,
+        languageSwitch: LanguageSwitchBlock,
     },
 });
 
