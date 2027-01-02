@@ -1,0 +1,82 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    display: none;
+
+    @media (min-width: $breakpoint-md) {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        animation: appear 0.3s ease-out;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Fades into the panel instead of ending at an edge */
+.image {
+    flex-shrink: 0;
+    width: 100%;
+    height: 290px;
+    object-fit: cover;
+    mask-image: var(--search-image-mask), linear-gradient(to right, transparent, var(--media-dark) 28%);
+    mask-composite: intersect;
+}
+
+.text {
+    /* In front of the image, which overlaps it */
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-s300);
+    padding: var(--spacing-s500);
+
+    .image + & {
+        margin-top: -96px;
+    }
+}
+
+.name {
+    --max-width: 240px;
+    --max-height: 90px;
+
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-900);
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.logo {
+    object-fit: contain;
+    object-position: left bottom;
+}
+
+.details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-s100) var(--spacing-s300);
+    color: var(--text-soft);
+    font-size: var(--font-size-300);
+    font-weight: 600;
+}
+
+.overview {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    color: var(--text-soft);
+    font-size: var(--font-size-300);
+    line-height: 1.6;
+    text-wrap: pretty;
+}

@@ -15,25 +15,30 @@
     }
 }
 
-/* The mobile menu contains the switches */
+/* The mobile menu contains the switches, but not the search */
 .content:has(> .menu) > .switch {
     @media (max-width: ($breakpoint-md - 1px)) {
         display: none;
     }
 }
 
-/* Two switches next to each other belong together, so the free space is only around both of them */
-.switch + .switch {
+/* The search and the switches belong together, so the free space is only around all of them */
+.content:has(> .action) > :not(:first-child, .action + .action, .menu + .action) {
+    margin-left: auto;
+}
+
+.action + .action {
+    margin-left: calc(-1 * var(--spacing-s300));
+
     @media (min-width: $breakpoint-md) {
         margin-left: calc(-1 * var(--spacing-s500));
     }
 }
 
-.content:has(> .switch + .switch) > :not(:first-child, .switch + .switch, .menu + .switch) {
-    margin-left: auto;
-}
+/* On phones, the button of the menu joins them */
+.menu + .action {
+    margin-left: calc(-1 * var(--spacing-s300));
 
-.menu + .switch:has(+ .switch) {
     @media (min-width: $breakpoint-md) {
         margin-left: auto;
     }

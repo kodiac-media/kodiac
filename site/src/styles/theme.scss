@@ -59,6 +59,8 @@
     --image-tint-display: none;
     --blurred-poster-filter: blur(38px) brightness(0.7);
     --blurred-poster-mask: none;
+    --search-glow-filter: blur(56px) saturate(1.5) opacity(0.38);
+    --search-image-mask: linear-gradient(to bottom, var(--background) 45%, transparent);
 
     /* The numbers of the top 10 */
     --rank-fill: var(--surface);
@@ -150,6 +152,14 @@
     --image-tint-display: block;
     --blurred-poster-filter: blur(38px) saturate(1.6) brightness(1.2) opacity(0.4);
     --blurred-poster-mask: linear-gradient(to top, transparent 0, var(--background) 45%);
+    --search-glow-filter: blur(56px) saturate(1.7) brightness(1.9) opacity(0.26);
+    --search-image-mask: linear-gradient(
+        to bottom,
+        var(--background) 38%,
+        #{with-opacity(var(--background), 50%)} 56%,
+        #{with-opacity(var(--background), 14%)} 72%,
+        transparent 92%
+    );
 
     --rank-fill: var(--surface-raised);
     --rank-stroke: var(--border);

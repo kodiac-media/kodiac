@@ -15,6 +15,7 @@ export enum TitleSortField {
     rating = "rating",
     random = "random",
     randomOfDay = "randomOfDay",
+    relevance = "relevance",
 }
 registerEnumType(TitleSortField, {
     name: "TitleSortField",
@@ -27,6 +28,7 @@ registerEnumType(TitleSortField, {
         },
         random: { description: "Different for every request" },
         randomOfDay: { description: "The same for every request on one day, in the time zone of the settings" },
+        relevance: { description: "How well the best name fits the search: the same, the same start, the start of a word, anything else" },
     },
 });
 

@@ -1973,6 +1973,11 @@ enum TitleSortField {
   """
   rating
 
+  """
+  How well the best name fits the search: the same, the same start, the start of a word, anything else
+  """
+  relevance
+
   """Size of all files"""
   size
 

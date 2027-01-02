@@ -9,6 +9,7 @@ import { FormattedMessage } from "react-intl";
 import { LanguageSwitchBlock } from "./LanguageSwitchBlock";
 import { LogoBlock } from "./LogoBlock";
 import { MenuBlock } from "./MenuBlock";
+import { SearchBlock } from "./SearchBlock";
 import { ThemeSwitchBlock } from "./ThemeSwitchBlock";
 
 const HeaderBlocksBlock = createBlocksBlock({
@@ -20,6 +21,7 @@ const HeaderBlocksBlock = createBlocksBlock({
         callToActionList: CallToActionListBlock,
         linkList: LinkListBlock,
         languageSwitch: LanguageSwitchBlock,
+        search: SearchBlock,
         themeSwitch: ThemeSwitchBlock,
     },
 });

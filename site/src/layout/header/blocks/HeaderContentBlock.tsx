@@ -14,6 +14,7 @@ import styles from "./HeaderContentBlock.module.scss";
 import { LanguageSwitchBlock } from "./LanguageSwitchBlock";
 import { LogoBlock } from "./LogoBlock";
 import { MenuBlock } from "./MenuBlock";
+import { SearchBlock } from "./SearchBlock";
 import { ThemeSwitchBlock } from "./ThemeSwitchBlock";
 
 const supportedBlocks: SupportedBlocks = {
@@ -26,12 +27,17 @@ const supportedBlocks: SupportedBlocks = {
     callToActionList: (props) => <CallToActionListBlock data={props} />,
     linkList: (props) => <LinkListBlock data={props} />,
     languageSwitch: (props) => (
-        <div className={styles.switch}>
+        <div className={clsx(styles.action, styles.switch)}>
             <LanguageSwitchBlock data={props} />
         </div>
     ),
+    search: (props) => (
+        <div className={styles.action}>
+            <SearchBlock data={props} />
+        </div>
+    ),
     themeSwitch: (props) => (
-        <div className={styles.switch}>
+        <div className={clsx(styles.action, styles.switch)}>
             <ThemeSwitchBlock data={props} />
         </div>
     ),

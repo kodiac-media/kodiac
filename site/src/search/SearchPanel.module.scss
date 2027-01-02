@@ -1,0 +1,178 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+/* The colors of the selected title shine through the whole panel */
+.glow {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    filter: var(--search-glow-filter);
+    pointer-events: none;
+}
+
+.glowImage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.45s ease-out;
+
+    &--active {
+        opacity: 1;
+    }
+}
+
+.field {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--spacing-s300);
+    height: 72px;
+    padding: 0 var(--spacing-s400) 0 var(--spacing-s500);
+    border-bottom: 1px solid with-opacity(var(--text-primary), 10%);
+}
+
+.icon {
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+
+.input {
+    flex: 1;
+    height: 100%;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: inherit;
+    caret-color: var(--brand-primary-main);
+    font-size: var(--font-size-800);
+    font-weight: 600;
+
+    &::placeholder {
+        color: var(--text-secondary);
+        font-weight: 500;
+        opacity: 1;
+    }
+}
+
+.close {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-full);
+    color: var(--text-soft);
+    transition: background-color 0.2s ease-out;
+
+    &:hover {
+        background-color: with-opacity(var(--text-primary), 12%);
+        color: var(--text-primary);
+    }
+}
+
+/* Only appears on a slow connection, otherwise it would flicker with every letter */
+.loading {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(to right, transparent, var(--brand-primary-main), transparent) no-repeat 0 0 / 40% 100%;
+    opacity: 0;
+    animation:
+        appear 0.2s ease-out 0.25s forwards,
+        slide 1s ease-in-out infinite;
+}
+
+@keyframes appear {
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes slide {
+    from {
+        background-position-x: -70%;
+    }
+
+    to {
+        background-position-x: 170%;
+    }
+}
+
+.content {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+
+    @media (min-width: $breakpoint-md) {
+        grid-template-columns: 1fr 420px;
+    }
+}
+
+.results {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--spacing-s400) var(--spacing-s300);
+    scroll-padding-block: var(--spacing-s400);
+    scrollbar-width: thin;
+    scrollbar-color: with-opacity(var(--text-primary), 20%) transparent;
+}
+
+.heading {
+    padding: 0 var(--spacing-s300) var(--spacing-s200);
+    color: var(--text-secondary);
+    font-size: var(--font-size-200);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.hints {
+    display: none;
+
+    /* Without a keyboard, they only take up space */
+    @media (min-width: $breakpoint-md) and (hover: hover) {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: var(--spacing-s500);
+        height: 44px;
+        padding: 0 var(--spacing-s500);
+        border-top: 1px solid with-opacity(var(--text-primary), 10%);
+        color: var(--text-secondary);
+        font-size: var(--font-size-100);
+    }
+
+    span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    kbd {
+        min-width: 20px;
+        box-sizing: border-box;
+        padding: 2px 6px;
+        border-radius: calc(var(--radius-small) / 2);
+        background-color: with-opacity(var(--text-primary), 10%);
+        color: var(--text-soft);
+        font-family: inherit;
+        text-align: center;
+    }
+}
+
+.hints .shortcut {
+    margin-left: auto;
+}
