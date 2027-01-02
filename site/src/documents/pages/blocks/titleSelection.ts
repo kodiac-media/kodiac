@@ -6,12 +6,13 @@ const sortBySource: Record<Exclude<TitleSelectionBlockData["source"], "manual" |
     bestRated: { field: "rating", direction: "DESC" },
 };
 
-type TitleSelectionVariables = Pick<GQLQuerytitlesArgs, "filter" | "genres" | "sort"> & { limit: number };
+type TitleSelectionVariables = Pick<GQLQuerytitlesArgs, "filter" | "genres" | "isAnime" | "sort"> & { limit: number };
 
 /** Returns `null` if no title is selected. */
 export function getTitleSelectionVariables({
     source,
     titleIds,
+    kind,
     libraryId,
     genre,
     count,
@@ -21,7 +22,11 @@ export function getTitleSelectionVariables({
         return titleIds.length > 0 ? { filter: { id: { isAnyOf: titleIds } }, limit: titleIds.length } : null;
     }
     return {
-        filter: libraryId ? { library: { equal: libraryId } } : undefined,
+        filter: {
+            ...(libraryId && { library: { equal: libraryId } }),
+            ...(kind && kind !== "anime" && { type: { equal: kind === "movies" ? "movie" : "series" } }),
+        },
+        isAnime: kind && kind === "anime",
         genres: genre ? [genre] : undefined,
         limit: count,
         sort: [source === "random" ? { field: randomChange === "everyVisit" ? "random" : "randomOfDay", direction: "ASC" } : sortBySource[source]],

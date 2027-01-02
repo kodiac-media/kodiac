@@ -1,0 +1,78 @@
+import {
+    BlockData,
+    BlockDataInterface,
+    BlockField,
+    BlockInput,
+    blockInputToData,
+    ChildBlock,
+    ChildBlockInput,
+    createBlock,
+    ExtractBlockInput,
+} from "@dextinity/cms-api";
+import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from "class-validator";
+
+import { TitleSelectionBlock } from "./title-selection.block";
+
+const MAX_HEADING_LENGTH = 80;
+
+export enum TitleRowContent {
+    titles = "titles",
+    continueWatching = "continueWatching",
+    watchlist = "watchlist",
+    recommendation = "recommendation",
+    upcomingEpisodes = "upcomingEpisodes",
+}
+
+class TitleRowBlockData extends BlockData {
+    @BlockField({ type: "enum", enum: TitleRowContent })
+    content: TitleRowContent;
+
+    // Only for `titles`
+    @ChildBlock(TitleSelectionBlock)
+    selection: BlockDataInterface;
+
+    // Only for `titles`
+    @BlockField()
+    showRanks: boolean;
+
+    // Without a value, the site shows a heading that fits the content
+    @BlockField({ nullable: true })
+    headingDe?: string;
+
+    @BlockField({ nullable: true })
+    headingEn?: string;
+}
+
+class TitleRowBlockInput extends BlockInput {
+    @BlockField({ type: "enum", enum: TitleRowContent })
+    @IsEnum(TitleRowContent)
+    content: TitleRowContent;
+
+    @ChildBlockInput(TitleSelectionBlock)
+    selection: ExtractBlockInput<typeof TitleSelectionBlock>;
+
+    @BlockField()
+    @IsBoolean()
+    showRanks: boolean;
+
+    @BlockField({ nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(MAX_HEADING_LENGTH)
+    headingDe?: string;
+
+    @BlockField({ nullable: true })
+    @IsOptional()
+    @IsString()
+    @MaxLength(MAX_HEADING_LENGTH)
+    headingEn?: string;
+
+    transformToBlockData(): TitleRowBlockData {
+        return blockInputToData(TitleRowBlockData, this);
+    }
+}
+
+export const TitleRowBlock = createBlock(TitleRowBlockData, TitleRowBlockInput, {
+    name: "TitleRow",
+    description: "Row of titles to browse. Stores only what it shows, the site loads the titles. Is hidden while there are none.",
+});

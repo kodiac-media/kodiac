@@ -1603,7 +1603,8 @@
                                 "media": "StandaloneMedia",
                                 "mediaBar": "MediaBar",
                                 "richtext": "RichText",
-                                "space": "Space"
+                                "space": "Space",
+                                "titleRow": "TitleRow"
                             },
                             "nullable": false
                         }
@@ -1642,7 +1643,8 @@
                                 "media": "StandaloneMedia",
                                 "mediaBar": "MediaBar",
                                 "richtext": "RichText",
-                                "space": "Space"
+                                "space": "Space",
+                                "titleRow": "TitleRow"
                             },
                             "nullable": false
                         }
@@ -2666,6 +2668,80 @@
         ]
     },
     {
+        "name": "TitleRow",
+        "description": "Row of titles to browse. Stores only what it shows, the site loads the titles. Is hidden while there are none.",
+        "fields": [
+            {
+                "name": "content",
+                "kind": "Enum",
+                "enum": [
+                    "titles",
+                    "continueWatching",
+                    "watchlist",
+                    "recommendation",
+                    "upcomingEpisodes"
+                ],
+                "nullable": false
+            },
+            {
+                "name": "selection",
+                "kind": "Block",
+                "block": "TitleSelection",
+                "nullable": false
+            },
+            {
+                "name": "showRanks",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "headingDe",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "headingEn",
+                "kind": "String",
+                "nullable": true
+            }
+        ],
+        "inputFields": [
+            {
+                "name": "content",
+                "kind": "Enum",
+                "enum": [
+                    "titles",
+                    "continueWatching",
+                    "watchlist",
+                    "recommendation",
+                    "upcomingEpisodes"
+                ],
+                "nullable": false
+            },
+            {
+                "name": "selection",
+                "kind": "Block",
+                "block": "TitleSelection",
+                "nullable": false
+            },
+            {
+                "name": "showRanks",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "headingDe",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "headingEn",
+                "kind": "String",
+                "nullable": true
+            }
+        ]
+    },
+    {
         "name": "TitleSelection",
         "fields": [
             {
@@ -2684,6 +2760,16 @@
                 "kind": "String",
                 "nullable": false,
                 "array": true
+            },
+            {
+                "name": "kind",
+                "kind": "Enum",
+                "enum": [
+                    "movies",
+                    "series",
+                    "anime"
+                ],
+                "nullable": true
             },
             {
                 "name": "libraryId",
@@ -2752,6 +2838,16 @@
                 "kind": "String",
                 "nullable": false,
                 "array": true
+            },
+            {
+                "name": "kind",
+                "kind": "Enum",
+                "enum": [
+                    "movies",
+                    "series",
+                    "anime"
+                ],
+                "nullable": true
             },
             {
                 "name": "libraryId",

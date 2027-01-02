@@ -15,6 +15,12 @@ describe("getTitleSelectionVariables", () => {
         });
     });
 
+    it("separates anime from movies and series", () => {
+        expect(getTitleSelectionVariables({ ...selection, kind: "anime" })).toMatchObject({ filter: {}, isAnime: true });
+        expect(getTitleSelectionVariables({ ...selection, kind: "series" })).toMatchObject({ filter: { type: { equal: "series" } }, isAnime: false });
+        expect(getTitleSelectionVariables(selection)?.isAnime).toBeUndefined();
+    });
+
     it("keeps random titles for a day unless they should change on every visit", () => {
         const getSort = (randomChange?: TitleSelectionBlockData["randomChange"]) =>
             getTitleSelectionVariables({ ...selection, source: "random", randomChange })?.sort;
