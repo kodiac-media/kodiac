@@ -196,6 +196,15 @@ function FilterButton({ libraryId, libraryType, filter, onChange }: FilterButton
                             label={<FormattedMessage id="library.titlesToolbar.missingEpisodes" defaultMessage="Only with missing episodes" />}
                         />
                     )}
+                    <FormControlLabel
+                        control={
+                            <Checkbox
+                                checked={filter.files.length > 0}
+                                onChange={(_, checked) => onChange({ ...filter, files: checked ? ["problem"] : [] })}
+                            />
+                        }
+                        label={<FormattedMessage id="library.titlesToolbar.fileProblems" defaultMessage="Only with files that don't fit" />}
+                    />
                     <Button variant="textDark" startIcon={<Reset />} disabled={count === 0} onClick={() => onChange(emptyTitlesFilter)}>
                         <FormattedMessage id="library.titlesToolbar.resetFilter" defaultMessage="Reset filter" />
                     </Button>

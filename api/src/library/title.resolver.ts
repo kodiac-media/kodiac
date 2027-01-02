@@ -7,6 +7,7 @@ import { CONFIG } from "@src/config/config.module";
 
 import { EntryAssignmentInput } from "./dto/entry-assignment.input";
 import { EntryEpisodes } from "./dto/entry-episodes.object";
+import { FileProblem } from "./dto/file-problem.object";
 import { MetadataCandidate } from "./dto/metadata-candidate.object";
 import { PaginatedTitles } from "./dto/paginated-titles";
 import { RatingsProviderInfo } from "./dto/ratings-provider-info.object";
@@ -307,6 +308,11 @@ export class TitleResolver {
     @ResolveField(() => Int, { description: "Aired episodes without a file, without specials" })
     async missingEpisodeCount(@Parent() title: Title): Promise<number> {
         return this.titleListService.getMissingEpisodeCount(title);
+    }
+
+    @ResolveField(() => [FileProblem], { description: "Files that don't fit to the movie or their episode" })
+    async fileProblems(@Parent() title: Title): Promise<FileProblem[]> {
+        return this.titleListService.getFileProblems(title);
     }
 
     @ResolveField(() => String, { nullable: true })

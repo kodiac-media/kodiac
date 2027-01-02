@@ -25,6 +25,7 @@ import { useLocation } from "react-router-dom";
 import { MetadataSourceMissingAlert } from "../MetadataSourceMissingAlert";
 import { EpisodePage } from "./EpisodePage";
 import { episodeTileFragment } from "./EpisodeTiles";
+import { FileProblems, fileProblemsFragment } from "./FileProblems";
 import { mediaFileFragment, MediaFiles } from "./MediaFiles";
 import { NotFoundReason, notFoundReasonFragment } from "./NotFoundReason";
 import { SeasonList } from "./SeasonList";
@@ -52,6 +53,7 @@ const titlePageQuery = gql`
             metadataLoadedAt
             ...TitleHead
             ...NotFoundReason
+            ...FileProblems
             files {
                 ...MediaFileDetails
             }
@@ -70,6 +72,7 @@ const titlePageQuery = gql`
     }
     ${titleHeadFragment}
     ${notFoundReasonFragment}
+    ${fileProblemsFragment}
     ${mediaFileFragment}
     ${episodeTileFragment}
     ${seasonPosterFragment}
@@ -156,6 +159,7 @@ function TitleOverview({ title, isMetadataSourceConfigured, onReload }: TitleOve
                     ) : (
                         <MetadataSourceMissingAlert sx={{ marginBottom: 4 }} />
                     ))}
+                <FileProblems title={title} />
                 <TitleHead title={title} onChangeImages={() => setIsChangingImages(true)} />
                 <RouterTabs>
                     <RouterTab

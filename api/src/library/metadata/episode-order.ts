@@ -11,8 +11,8 @@ export interface EpisodeLength extends EpisodePlace {
 
 const MINUTE_MS = 60_000;
 /** Runtimes of the metadata source are not exact, and files can have a longer opening or no credits. */
-const MAX_LENGTH_RATIO = 1.4;
-const MIN_LENGTH_DIFFERENCE = 6;
+export const MAX_LENGTH_RATIO = 1.4;
+export const MIN_LENGTH_DIFFERENCE = 6;
 /** Shorter files are incomplete, which says nothing about their number. */
 const MIN_COMPLETE_RATIO = 0.5;
 const MIN_DOUBLE_RATIO = 1.8;
