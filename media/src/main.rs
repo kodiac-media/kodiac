@@ -57,6 +57,7 @@ async fn serve() -> anyhow::Result<()> {
         cache_path: config.cache_path,
         max_cache_size: config.max_cache_size,
         max_processes: config.max_streams,
+        max_conversions: config.max_conversions,
     })?;
     tokio::spawn(sessions.clone().clean_up_regularly());
     let playback = Arc::new(Playback::new(&config.token, config.media_root.clone(), sessions.clone())?);

@@ -10,7 +10,7 @@ import { Title } from "@src/library/entities/title.entity";
 import { getDefaultAudioIndex, isTrackHidden } from "@src/library/media-file-tracks";
 import { randomUUID } from "crypto";
 
-import { decidePlayback, type PlaybackDecision, type PlaybackDevice, PlaybackMethod, PlaybackProblem } from "./decide-playback";
+import { compareDecisions, decidePlayback, type PlaybackDecision, type PlaybackDevice, PlaybackMethod, PlaybackProblem } from "./decide-playback";
 import type { PlayableItem, Playback, PlaybackSource } from "./dto/playback.object";
 import { findPlaybackStates } from "./find-playback-states";
 import { pickEdition, pickState } from "./pick-edition";
@@ -85,7 +85,7 @@ export class PlaybackService {
         const options = files
             .filter((file) => (fileId ? file.id === fileId : (file.edition ?? "") === edition))
             .map((file) => ({ file, decision: decidePlayback(file, device, getAudioIndex(file, audioStreamIndex)) }))
-            .sort((a, b) => getPriority(b) - getPriority(a));
+            .sort((a, b) => compareDecisions(a.decision, b.decision));
         const [best] = options;
         if (!best) {
             return { problem: PlaybackProblem.noFile };
@@ -125,6 +125,7 @@ export class PlaybackService {
                     : {
                           videoIndex: video.index,
                           videoCodec: video.codec,
+                          videoConversion: decision.method === PlaybackMethod.convertVideo ? decision.videoConversion : null,
                           audio: audio && decision.audioMode ? { index: audio.index, mode: decision.audioMode } : null,
                       },
             viewerId,
@@ -160,14 +161,4 @@ function getExpiry(): number {
 function getAudioIndex(file: MediaFile, selectedIndex?: number): number | undefined {
     const isAvailable = file.audioStreams.some(({ index }) => index === selectedIndex && !isTrackHidden(file, index));
     return isAvailable ? selectedIndex : getDefaultAudioIndex(file);
-}
-
-/** Prefers the highest resolution that the device plays, and then the way with the least work. */
-function getPriority({ file, decision }: { file: MediaFile; decision: PlaybackDecision }): number {
-    if (decision.method === null) {
-        return -1;
-    }
-    const methods = [PlaybackMethod.convertAudio, PlaybackMethod.remux, PlaybackMethod.directPlay];
-    const { width = 0, height = 0 } = file.videoStreams.at(0) ?? {};
-    return width * height * methods.length + methods.indexOf(decision.method);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { decidePlayback, type PlayableFile, type PlaybackDevice, PlaybackMethod, PlaybackProblem } from "./decide-playback";
+import { compareDecisions, decidePlayback, type PlayableFile, type PlaybackDevice, PlaybackMethod, PlaybackProblem } from "./decide-playback";
 
 type VideoStream = PlayableFile["videoStreams"][number];
 type AudioStream = PlayableFile["audioStreams"][number];
@@ -111,8 +111,69 @@ describe("decidePlayback", () => {
         ["Dolby Vision without a compatible picture", video({ dolbyVisionProfile: 5 }), PlaybackProblem.dolbyVision],
     ])("explains why it cannot play %s", (_, stream, problem) => {
         for (const file of [mp4({ videoStreams: [stream] }), mkv({ videoStreams: [stream] })]) {
-            expect(decidePlayback(file, browser)).toEqual({ method: null, problem });
+            expect(decidePlayback(file, { ...browser, hls: undefined })).toEqual({ method: null, problem });
         }
+    });
+
+    describe("with video that the device does not play", () => {
+        const hevc = video({ codec: "hevc", profile: "Main 10", bitDepth: 10, width: 3840, height: 2160 });
+
+        it.each([hevc, video({ profile: "High 10", bitDepth: 10 }), video({ width: 7680, height: 4320 })])("converts it", (stream) => {
+            for (const file of [mp4({ videoStreams: [stream] }), mkv({ videoStreams: [stream] })]) {
+                expect(decidePlayback(file, browser)).toMatchObject({
+                    method: PlaybackMethod.convertVideo,
+                    videoConversion: { maxHeight: 1080 },
+                    audioMode: "copy",
+                });
+            }
+        });
+
+        it("converts the audio only if necessary", () => {
+            const file = mkv({ videoStreams: [hevc], audioStreams: [audio({ codec: "dts", channels: 6 })] });
+            const unknownAudio = mkv({ videoStreams: [hevc], audioStreams: [audio({ codec: "unknown" })] });
+
+            expect(decidePlayback(file, browser)).toMatchObject({ method: PlaybackMethod.convertVideo, audioMode: "stereo" });
+            expect(decidePlayback(mkv({ videoStreams: [hevc], audioStreams: [] }), browser).method).toBe(PlaybackMethod.convertVideo);
+            expect(decidePlayback(unknownAudio, browser)).toEqual({ method: null, problem: PlaybackProblem.audioCodec });
+        });
+
+        it("respects the highest resolution of the device", () => {
+            const withLimit = (maxWidth: number, maxHeight: number) => ({
+                ...browser,
+                files: [],
+                hls: { video: [{ ...h264, maxWidth, maxHeight }], audio: [aac] },
+            });
+            const file = mkv({ videoStreams: [hevc] });
+
+            expect(decidePlayback(file, withLimit(1280, 720))).toMatchObject({ videoConversion: { maxHeight: 720 } });
+            expect(decidePlayback(file, withLimit(854, 480))).toMatchObject({ videoConversion: { maxHeight: 480 } });
+            expect(decidePlayback(file, withLimit(320, 240)).method).toBeNull();
+        });
+
+        it("does not convert HDR and unknown codecs", () => {
+            const hdr = mkv({ videoStreams: [{ ...hevc, dynamicRange: "hdr10" }] });
+            const dolbyVision = mkv({ videoStreams: [{ ...hevc, dynamicRange: "dolbyVision", dolbyVisionProfile: 5 }] });
+
+            expect(decidePlayback(hdr, browser)).toEqual({ method: null, problem: PlaybackProblem.videoCodec });
+            expect(decidePlayback(dolbyVision, browser).method).toBeNull();
+            expect(decidePlayback(mkv({ videoStreams: [video({ codec: "unknown" })] }), browser).method).toBeNull();
+        });
+    });
+
+    it("prefers a version that needs no converted video, and then the best picture with the least work", () => {
+        const size = (width: number, height: number) => ({ width, height });
+        const decide = (stream: Partial<VideoStream>, create = mkv) => decidePlayback(create({ videoStreams: [video(stream)] }), browser);
+        const sorted = [
+            decide({}, mp4),
+            decide({}),
+            decide(size(1280, 720), mp4),
+            decide({ codec: "hevc" }),
+            decide({ codec: "hevc", ...size(3840, 2160) }),
+            decide({ codec: "hevc", ...size(1280, 720) }),
+            decide({ codec: "hevc", dynamicRange: "hdr10" }),
+        ];
+
+        expect(sorted.toReversed().sort(compareDecisions)).toEqual(sorted);
     });
 
     it("plays portrait videos and other versions of Dolby Vision", () => {

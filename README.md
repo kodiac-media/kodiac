@@ -82,7 +82,7 @@ docker compose up -d
 
 5. Im Admin unter „Einstellungen“ das kostenlose „API Read Access Token“ von [TMDB](https://www.themoviedb.org/settings/api) eintragen und unter „Mediathek“ die Bibliotheken anlegen. Für Bewertungen von IMDb und Rotten Tomatoes dort auch den API-Key von [MDBList](https://mdblist.com/preferences/#api) eintragen.
 
-Den Media-Dienst begrenzen zwei Variablen in der `.env`: `MEDIA_CACHE_MAX_GB` für den Speicherplatz umgewandelter Videos und `MEDIA_MAX_STREAMS` für die Anzahl gleichzeitiger ffmpeg-Prozesse.
+Den Media-Dienst begrenzen drei Variablen in der `.env`: `MEDIA_CACHE_MAX_GB` für den Speicherplatz umgewandelter Videos, `MEDIA_MAX_STREAMS` für die Anzahl gleichzeitiger ffmpeg-Prozesse und `MEDIA_MAX_CONVERSIONS` dafür, wie viele davon das Bild umwandeln. Das Bild umzuwandeln lastet den Prozessor stark aus.
 
 Ob die GPU erkannt wurde, zeigt das Dashboard im Admin.
 

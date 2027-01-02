@@ -1,4 +1,4 @@
-//! Copies the video, copies or converts the audio, and cuts both into the segments of a plan.
+//! Copies or converts video and audio, and cuts both into the segments of a plan.
 //!
 //! ffmpeg writes one continuous stream to a pipe and Kodiac cuts it. The segmentation of ffmpeg itself counts from the
 //! position where ffmpeg starts, so its segments would not match the playlist after a seek.
@@ -21,6 +21,7 @@ use tokio::{
 };
 
 use crate::playback::{
+    convert::{self, VideoFormat},
     mp4::{self, OutputSample, OutputTrack, Sample, Track, Tracks},
     plan::{Plan, TICKS_PER_SECOND, from_seconds, to_seconds},
     token::{AudioMode, HlsSelection},
@@ -50,6 +51,8 @@ const SURROUND_DOWNMIX: &str = "surround_mix_level=0.5:rematrix_maxval=1";
 pub struct Source {
     pub file: PathBuf,
     pub selection: HlsSelection,
+    /// Only for converted video
+    pub video_format: Option<VideoFormat>,
 }
 
 pub struct Segment {
@@ -154,7 +157,7 @@ impl Remuxer {
     }
 }
 
-fn arguments(Source { file, selection }: &Source, plan: &Plan, first_segment: usize) -> Vec<std::ffi::OsString> {
+fn arguments(Source { file, selection, video_format }: &Source, plan: &Plan, first_segment: usize) -> Vec<std::ffi::OsString> {
     let start = to_seconds(plan.origin + plan.start(first_segment));
     let mut arguments: Vec<std::ffi::OsString> = Vec::new();
     let mut add = |values: &[&str]| arguments.extend(values.iter().map(Into::into));
@@ -168,10 +171,17 @@ fn arguments(Source { file, selection }: &Source, plan: &Plan, first_segment: us
     arguments.push(file.into());
 
     let mut add = |values: &[&str]| arguments.extend(values.iter().map(Into::into));
-    add(&["-map", &format!("0:{}", selection.video_index), "-c:v", "copy"]);
-    if selection.video_codec == "hevc" {
-        // Safari does not play the default tag `hev1`
-        add(&["-tag:v", "hvc1"]);
+    add(&["-map", &format!("0:{}", selection.video_index)]);
+    if let (Some(conversion), Some(format)) = (selection.video_conversion, video_format) {
+        for argument in convert::arguments(conversion, format, plan, first_segment) {
+            add(&[&argument]);
+        }
+    } else {
+        add(&["-c:v", "copy"]);
+        if selection.video_codec == "hevc" {
+            // Safari does not play the default tag `hev1`
+            add(&["-tag:v", "hvc1"]);
+        }
     }
     if let Some(audio) = &selection.audio {
         add(&["-map", &format!("0:{}", audio.index)]);
