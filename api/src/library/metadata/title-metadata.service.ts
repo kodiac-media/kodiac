@@ -456,11 +456,22 @@ export class TitleMetadataService {
         const previousOrder = title.episodeOrder;
         title.episodeOrder = null;
         this.applySeasons(em, title, splitSeasons(loaded, isContinuous ? [] : files, getSeasonStarts(title)));
-        const order = await this.findEpisodeOrder(title, metadataId, numbers, loaded, previousOrder);
-        if (order) {
+        const applyOrder = (order: EpisodeOrder) => {
             // The order contains the numbers of the metadata source
             this.applySeasons(em, title, splitSeasons(loaded, []));
             title.episodeOrder = order;
+        };
+        try {
+            const order = await this.findEpisodeOrder(title, metadataId, numbers, loaded, previousOrder);
+            if (order) {
+                applyOrder(order);
+            }
+        } catch (error) {
+            // Otherwise the files would get other episodes until the next scan
+            if (previousOrder) {
+                applyOrder(previousOrder);
+            }
+            throw error;
         }
     }
 
