@@ -81,7 +81,15 @@ pub struct Remuxer {
 
 impl Remuxer {
     pub fn start(ffmpeg_path: &Path, source: &Source, encoder: Encoder, plan: Arc<Plan>, first_segment: usize) -> anyhow::Result<Self> {
-        let mut process = Command::new(ffmpeg_path)
+        let mut command = Command::new(ffmpeg_path);
+        let conversion = source.selection.video_conversion.as_ref();
+        if encoder == Encoder::Nvidia
+            && let Some(gpu) = conversion.and_then(|conversion| conversion.device.as_ref())
+        {
+            // The order of several GPUs can change, their IDs stay the same
+            command.env("CUDA_VISIBLE_DEVICES", gpu);
+        }
+        let mut process = command
             .args(arguments(source, encoder, &plan, first_segment))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -180,7 +188,7 @@ fn arguments(
 
     let mut add = |values: &[&str]| arguments.extend(values.iter().map(Into::into));
     add(&["-map", &format!("0:{}", selection.video_index)]);
-    if let (Some(conversion), Some(format)) = (selection.video_conversion, video_format) {
+    if let (Some(conversion), Some(format)) = (&selection.video_conversion, video_format) {
         for argument in convert::arguments(encoder, conversion, format, plan, first_segment) {
             add(&[&argument]);
         }

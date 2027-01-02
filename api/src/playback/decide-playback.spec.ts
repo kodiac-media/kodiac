@@ -207,6 +207,45 @@ describe("decidePlayback", () => {
         });
     });
 
+    describe("with limits of the admins", () => {
+        const limits = { isVideoAllowed: true, isAudioAllowed: true, maxHeight: 1080 };
+        const hevc = mkv({ videoStreams: [video({ codec: "hevc", profile: "Main" })] });
+        const problem = PlaybackProblem.transcodingNotAllowed;
+
+        it("does not convert video", () => {
+            const choices = { limits: { ...limits, isVideoAllowed: false } };
+
+            expect(decidePlayback(hevc, browser, choices)).toEqual({ method: null, problem });
+            expect(getSelectableHeights(video(), browser, choices.limits)).toEqual([]);
+            expect(decidePlayback(mp4(), browser, { ...choices, maxHeight: 720 }).method).toBe(PlaybackMethod.directPlay);
+        });
+
+        it("does not convert audio", () => {
+            const choices = { limits: { ...limits, isAudioAllowed: false } };
+            const unsupportedAudio = mkv({ audioStreams: [audio({ codec: "dts" })] });
+
+            expect(decidePlayback(unsupportedAudio, browser, choices)).toEqual({ method: null, problem });
+            expect(decidePlayback(mkv(), browser, choices).method).toBe(PlaybackMethod.remux);
+        });
+
+        it("limits the resolution of converted videos, but not of others", () => {
+            const choices = { limits: { ...limits, maxHeight: 720 } };
+
+            expect(decidePlayback(hevc, browser, choices)).toMatchObject({ videoConversion: { maxHeight: 720 } });
+            expect(getSelectableHeights(video({ width: 3840, height: 2160 }), browser, choices.limits)).toEqual([720, 480]);
+            expect(decidePlayback(mp4(), browser, choices).method).toBe(PlaybackMethod.directPlay);
+        });
+
+        it("keeps the reason if the video could not be converted anyway", () => {
+            const hdr = mkv({ videoStreams: [video({ codec: "hevc", dynamicRange: "hdr10" })] });
+
+            expect(decidePlayback(hdr, browser, { limits: { ...limits, isVideoAllowed: false } })).toEqual({
+                method: null,
+                problem: PlaybackProblem.videoCodec,
+            });
+        });
+    });
+
     it("prefers a version that needs no converted video, and then the best picture with the least work", () => {
         const size = (width: number, height: number) => ({ width, height });
         const decide = (stream: Partial<VideoStream>, create = mkv) => decidePlayback(create({ videoStreams: [video(stream)] }), browser);

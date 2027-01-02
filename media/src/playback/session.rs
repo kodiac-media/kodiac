@@ -26,7 +26,7 @@ use crate::playback::{
     keyframes,
     plan::{Plan, TICKS_PER_SECOND, from_seconds, to_seconds},
     remux::{Output, Remuxer, Source},
-    token::HlsSelection,
+    token::{CPU_DEVICE, HlsSelection, VideoConversion},
 };
 
 /// ffmpeg waits when it is this far ahead of the client.
@@ -44,6 +44,9 @@ const CLEANUP_INTERVAL: Duration = Duration::from_secs(5);
 const MAX_CACHED_VIDEOS: usize = 100;
 /// A GPU that hangs does not report an error. Includes the time in which the first start compiles the code for the GPU.
 const GPU_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 6 } else { 15 });
+const DEFAULT_CPU_CONVERSIONS: usize = 2;
+/// Drivers of GPUs for consumers allow more, but other programs use them as well.
+const DEFAULT_GPU_CONVERSIONS: usize = 4;
 /// The reason can be temporary, for example if other programs use the GPU.
 const AVOID_GPU_FOR: Duration = Duration::from_mins(30);
 
@@ -54,8 +57,6 @@ pub struct Settings {
     pub cache_path: PathBuf,
     pub max_cache_size: u64,
     pub max_processes: usize,
-    /// Number of processes that convert video. They are part of `max_processes`.
-    pub max_conversions: usize,
     pub encoder: Encoder,
 }
 
@@ -232,12 +233,14 @@ pub struct Sessions {
     cache: Cache,
     cache_size: AtomicU64,
     processes: Arc<Semaphore>,
+    /// These processes are part of `processes`
     conversions: Arc<Semaphore>,
+    max_conversions: Mutex<usize>,
     next_run_id: AtomicU64,
     active: AsyncMutex<HashMap<String, Arc<Session>>>,
     videos: Mutex<VecDeque<(PlanKey, PreparedVideo)>>,
-    /// Files that the GPU could not convert
-    gpu_failures: Mutex<HashMap<PathBuf, Instant>>,
+    /// Files that a GPU could not convert, with the selected GPU
+    gpu_failures: Mutex<HashMap<(PathBuf, Option<String>), Instant>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -250,7 +253,8 @@ impl Sessions {
             cache: Cache::open(&settings.cache_path)?,
             cache_size: AtomicU64::new(0),
             processes: Arc::new(Semaphore::new(settings.max_processes)),
-            conversions: Arc::new(Semaphore::new(settings.max_conversions)),
+            conversions: Arc::new(Semaphore::new(0)),
+            max_conversions: Mutex::new(0),
             next_run_id: AtomicU64::new(0),
             active: AsyncMutex::default(),
             videos: Mutex::default(),
@@ -332,7 +336,7 @@ impl Sessions {
             return Ok(session.clone());
         }
         let session = Arc::new(Session {
-            encoder: Mutex::new(self.pick_encoder(&file)),
+            encoder: Mutex::new(self.pick_encoder(&file, selection.video_conversion.as_ref())),
             source: Source { file, selection, video_format: format },
             plan,
             folder: self.cache.create_folder(id).await?,
@@ -345,10 +349,31 @@ impl Sessions {
         Ok(session)
     }
 
-    fn pick_encoder(&self, file: &Path) -> Encoder {
+    fn pick_encoder(&self, file: &Path, conversion: Option<&VideoConversion>) -> Encoder {
         let mut failures = lock(&self.gpu_failures);
         failures.retain(|_, failed_at| failed_at.elapsed() < AVOID_GPU_FOR);
-        if failures.contains_key(file) { Encoder::Cpu } else { self.settings.encoder }
+        let device = conversion.and_then(|conversion| conversion.device.clone());
+        if failures.contains_key(&(file.to_owned(), device)) { Encoder::Cpu } else { self.preferred_encoder(conversion) }
+    }
+
+    fn preferred_encoder(&self, conversion: Option<&VideoConversion>) -> Encoder {
+        let is_gpu_avoided = conversion.is_some_and(|conversion| conversion.device.as_deref() == Some(CPU_DEVICE));
+        if is_gpu_avoided { Encoder::Cpu } else { self.settings.encoder }
+    }
+
+    /// Processes that already run stay, so a lower limit applies as soon as they end.
+    fn limit_conversions(&self, conversion: &VideoConversion) {
+        let limit = conversion.max_conversions.unwrap_or(match self.preferred_encoder(Some(conversion)) {
+            Encoder::Cpu => DEFAULT_CPU_CONVERSIONS,
+            Encoder::Nvidia => DEFAULT_GPU_CONVERSIONS,
+        });
+        let mut current = lock(&self.max_conversions);
+        if limit > *current {
+            self.conversions.add_permits(limit - *current);
+            *current = limit;
+        } else {
+            *current -= self.conversions.forget_permits(*current - limit);
+        }
     }
 
     async fn prepare_video(&self, file: &Path, selection: &HlsSelection) -> anyhow::Result<PreparedVideo> {
@@ -539,7 +564,8 @@ impl Sessions {
         }
 
         tracing::warn!(error = format!("{error:#}"), file = %session.source.file.display(), "The GPU cannot convert a file, using the CPU");
-        lock(&self.gpu_failures).insert(session.source.file.clone(), Instant::now());
+        let device = session.source.selection.video_conversion.as_ref().and_then(|conversion| conversion.device.clone());
+        lock(&self.gpu_failures).insert((session.source.file.clone(), device), Instant::now());
         if session.state.borrow().has_init {
             session.state.send_modify(|state| state.is_outdated = true);
             return result;
@@ -550,7 +576,8 @@ impl Sessions {
 
     async fn reserve_process(&self, session: &Arc<Session>) -> Result<Vec<OwnedSemaphorePermit>, SessionError> {
         let mut permits = Vec::new();
-        if session.is_converting() {
+        if let Some(conversion) = &session.source.selection.video_conversion {
+            self.limit_conversions(conversion);
             permits.push(self.reserve(&self.conversions, session, Session::is_converting).await?);
         }
         permits.push(self.reserve(&self.processes, session, |_| true).await?);

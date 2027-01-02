@@ -18,8 +18,6 @@ pub struct Config {
     pub max_cache_size: u64,
     /// Number of ffmpeg processes for playback
     pub max_streams: usize,
-    /// Number of these processes that convert video. The default depends on the encoder.
-    pub max_conversions: Option<usize>,
 }
 
 impl Config {
@@ -34,11 +32,6 @@ impl Config {
             bail!("MEDIA_MAX_STREAMS must be at least 1");
         }
 
-        let max_conversions = optional_number_from_env("MEDIA_MAX_CONVERSIONS")?;
-        if max_conversions == Some(0) {
-            bail!("MEDIA_MAX_CONVERSIONS must be at least 1");
-        }
-
         Ok(Self {
             host: env::var("SERVER_HOST").unwrap_or_else(|_| "localhost".into()),
             port: port_from_env()?,
@@ -49,7 +42,6 @@ impl Config {
             cache_path: env::var_os("MEDIA_CACHE_PATH").map_or_else(env::temp_dir, PathBuf::from),
             max_cache_size: number_from_env("MEDIA_CACHE_MAX_GB", DEFAULT_CACHE_MAX_GB)?.saturating_mul(1_000_000_000),
             max_streams,
-            max_conversions,
         })
     }
 }

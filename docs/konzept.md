@@ -56,6 +56,8 @@ Weitere Regeln:
 - Umgewandelte Videos haben eine feste Bildrate. Dadurch stehen die Segmentgrenzen ohne Keyframes der Originaldatei fest, und jeder ffmpeg-Prozess erzeugt dieselben Segmente.
 - Gibt es einen Titel in mehreren Dateien, spielt Kodiac zuerst die, deren Bild nicht umgewandelt werden muss, auch bei niedrigerer Auflösung.
 - Wie viele Videos gleichzeitig umgewandelt werden, ist eigens begrenzt. Ist kein Platz frei, sagt das der Player.
+- Admins stellen ein, ob Bild und Ton umgewandelt werden dürfen, mit welcher GPU oder der CPU, in welcher Qualität und wie viele Videos gleichzeitig. Die API gibt das dem Media-Dienst im Token jeder Wiedergabe mit. So fragt er nie bei der API nach, und er braucht keinen Neustart.
+- Offen: Transcoding pro User erlauben. Das geht erst mit dem Login, weil sich bis dahin alle Zuschauer einen User teilen.
 - H.264-Videos mit Open GOP können nach dem Springen abbrechen, wenn der Browser per Software dekodiert. Dort verweisen Bilder auf frühere Bilder, die nach dem Sprung fehlen. Hardware-Decoder wie D3D11 stört das nicht. Falls es nötig wird, entfernt der Media-Dienst diese Verweise im ersten Segment nach einem Sprung.
 - Kann das Gerät keinen Mehrkanalton, wird auf Stereo gemischt. Der Center-Kanal ist dabei lauter, damit Dialoge verständlich bleiben.
 - ffmpeg läuft als eigener Prozess und wird beendet, sobald niemand mehr zuschaut.

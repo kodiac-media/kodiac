@@ -2,6 +2,7 @@ mod api;
 mod config;
 mod ffmpeg;
 mod file_name;
+mod gpu;
 mod library;
 mod playback;
 mod probe;
@@ -25,9 +26,6 @@ use crate::{
     },
 };
 
-const DEFAULT_CPU_CONVERSIONS: usize = 2;
-/// Drivers of GPUs for consumers allow more, but other programs use them as well.
-const DEFAULT_GPU_CONVERSIONS: usize = 4;
 /// Running video downloads would delay the exit for a long time.
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
 
@@ -51,7 +49,8 @@ async fn serve() -> anyhow::Result<()> {
     let ffmpeg = ffmpeg::detect(&config.ffmpeg_path).await?;
     tracing::info!(version = ffmpeg.version, encoders = ?ffmpeg.encoders, "Detected ffmpeg");
     let encoder = Encoder::detect(&config.ffmpeg_path).await;
-    tracing::info!(?encoder, "Selected the encoder for playback");
+    let gpus = if encoder == Encoder::Nvidia { gpu::find().await } else { Vec::new() };
+    tracing::info!(?encoder, ?gpus, "Selected the encoder for playback");
 
     if !config.media_root.is_dir() {
         tracing::warn!(path = %config.media_root.display(), "MEDIA_ROOT is not a folder");
@@ -63,10 +62,6 @@ async fn serve() -> anyhow::Result<()> {
         cache_path: config.cache_path,
         max_cache_size: config.max_cache_size,
         max_processes: config.max_streams,
-        max_conversions: config.max_conversions.unwrap_or(match encoder {
-            Encoder::Cpu => DEFAULT_CPU_CONVERSIONS,
-            Encoder::Nvidia => DEFAULT_GPU_CONVERSIONS,
-        }),
         encoder,
     })?;
     tokio::spawn(sessions.clone().clean_up_regularly());
@@ -77,7 +72,7 @@ async fn serve() -> anyhow::Result<()> {
         .with_context(|| format!("Cannot listen on {}:{}", config.host, config.port))?;
     tracing::info!(address = %listener.local_addr()?, "Listening");
 
-    let state = Arc::new(AppState::new(config.token, ffmpeg, config.ffprobe_path, config.media_root));
+    let state = Arc::new(AppState::new(config.token, ffmpeg, gpus, config.ffprobe_path, config.media_root));
     let (shutdown, wait_for_shutdown) = tokio::sync::oneshot::channel::<()>();
     let server = axum::serve(listener, api::router(state, playback)).with_graceful_shutdown(async { drop(wait_for_shutdown.await) });
     let stop = async {

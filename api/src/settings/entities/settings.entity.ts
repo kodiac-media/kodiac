@@ -1,6 +1,8 @@
 import { BaseEntity, Entity, Enum, PrimaryKey, Property } from "@mikro-orm/postgresql";
 import { RatingSource } from "@src/library/entities/library.enums";
 
+import { TranscodingQuality } from "./settings.enums";
+
 export const SETTINGS_ID = "settings";
 
 /** Settings that apply to the whole installation. The table has at most one row. */
@@ -36,4 +38,24 @@ export class Settings extends BaseEntity {
 
     @Property({ columnType: "text", default: "Europe/Vienna" })
     timeZone: string = "Europe/Vienna";
+
+    @Property({ columnType: "boolean", default: true })
+    isVideoTranscodingAllowed: boolean = true;
+
+    @Property({ columnType: "boolean", default: true })
+    isAudioTranscodingAllowed: boolean = true;
+
+    // "cpu" or the ID of a GPU. Without it, the media service uses a GPU if there is one.
+    @Property({ columnType: "text", nullable: true })
+    transcodingDevice?: string | null;
+
+    @Enum({ items: () => TranscodingQuality, default: TranscodingQuality.balanced })
+    transcodingQuality: TranscodingQuality = TranscodingQuality.balanced;
+
+    @Property({ columnType: "integer", default: 1080 })
+    maxTranscodingHeight: number = 1080;
+
+    // Without it, the media service decides depending on the device
+    @Property({ columnType: "integer", nullable: true })
+    maxVideoTranscodings?: number | null;
 }

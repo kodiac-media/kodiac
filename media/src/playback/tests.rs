@@ -24,7 +24,7 @@ use crate::playback::{
     routes::{self, Playback},
     session::{Sessions, Settings},
     test_videos::create_video,
-    token::{AudioMode, AudioSelection, HlsSelection, PlaybackClaims, TokenKey, VideoConversion, now},
+    token::{AudioMode, AudioSelection, CPU_DEVICE, ConversionQuality, HlsSelection, PlaybackClaims, TokenKey, VideoConversion, now},
 };
 
 const SERVICE_TOKEN: &str = "test-token-with-enough-characters";
@@ -61,7 +61,6 @@ impl Server {
             cache_path: cache.path().into(),
             max_cache_size,
             max_processes,
-            max_conversions: 1,
             encoder,
         })
         .unwrap();
@@ -594,8 +593,13 @@ async fn encoders() -> Vec<Encoder> {
 }
 
 fn conversion_token(session: &str, path: &str, max_height: u32, audio: Option<(u32, AudioMode)>) -> String {
+    let conversion = VideoConversion { max_height, quality: ConversionQuality::Balanced, device: None, max_conversions: Some(1) };
+    custom_conversion_token(session, path, conversion, audio)
+}
+
+fn custom_conversion_token(session: &str, path: &str, conversion: VideoConversion, audio: Option<(u32, AudioMode)>) -> String {
     let audio = audio.map(|(index, mode)| AudioSelection { index, mode });
-    let video_conversion = Some(VideoConversion { max_height });
+    let video_conversion = Some(conversion);
     seal(session, path, now() + 60, Some(HlsSelection { video_index: 0, video_codec: "hevc".into(), video_conversion, audio }))
 }
 
@@ -751,6 +755,20 @@ async fn limits_the_number_of_conversions() {
     // Copied videos need almost no computing power
     server.get(&format!("{copied}/0.m4s")).await;
 
+    // A higher limit applies to the next playback, a lower one does not stop those that run
+    let conversion = |max_conversions| VideoConversion {
+        max_height: 1080,
+        quality: ConversionQuality::Balanced,
+        device: None,
+        max_conversions: Some(max_conversions),
+    };
+    let higher = custom_conversion_token("higher", "video.mkv", conversion(2), None);
+    assert_eq!(server.status(Method::POST, &format!("{copied}/stop")).await, StatusCode::NO_CONTENT);
+    server.get(&format!("{higher}/0.m4s")).await;
+    assert_eq!(server.status(Method::GET, &format!("{second}/0.m4s")).await, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(server.status(Method::POST, &format!("{higher}/stop")).await, StatusCode::NO_CONTENT);
+    assert_eq!(server.status(Method::GET, &format!("{second}/0.m4s")).await, StatusCode::SERVICE_UNAVAILABLE);
+
     assert_eq!(server.status(Method::POST, &format!("{first}/stop")).await, StatusCode::NO_CONTENT);
     server.get(&format!("{second}/0.m4s")).await;
 }
@@ -784,6 +802,25 @@ async fn continues_with_the_cpu_if_the_gpu_does_not_start() {
 
         assert_eq!(decode_pictures(&join(&init, &segments)).await.len(), 480, "{name}");
     }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn uses_the_selected_device() {
+    let tools = tempdir().unwrap();
+    let used_gpus = tools.path().join("gpus.txt");
+    let script = format!("echo \"$CUDA_VISIBLE_DEVICES\" >> '{}'; exit 1", used_gpus.display());
+    let server = Server::with_ffmpeg(create_fake_ffmpeg(tools.path(), &script), 4, u64::MAX, Encoder::Nvidia);
+
+    server.add_video("video.mkv", &["-c:a", "aac"]).await;
+    for (name, device) in [("cpu", CPU_DEVICE), ("first", "GPU-1"), ("again", "GPU-1"), ("second", "GPU-2")] {
+        let conversion =
+            VideoConversion { max_height: 720, quality: ConversionQuality::High, device: Some(device.into()), max_conversions: None };
+        server.get(&format!("{}/0.m4s", custom_conversion_token(name, "video.mkv", conversion, None))).await;
+    }
+
+    // A GPU that has failed is avoided for this file, but another one can still be selected
+    assert_eq!(std::fs::read_to_string(used_gpus).unwrap(), "GPU-1\nGPU-2\n");
 }
 
 #[cfg(unix)]

@@ -112,5 +112,12 @@ function getFormatExplanation({ problem, file }: Extract<PlayerError, { type: "f
                     defaultMessage="Kodiac cannot convert the sound of this video for your device or browser."
                 />
             );
+        case "transcodingNotAllowed":
+            return (
+                <FormattedMessage
+                    id="player.error.transcodingNotAllowed"
+                    defaultMessage="Your device or browser can only play this video after transcoding, and that is turned off on this server."
+                />
+            );
     }
 }

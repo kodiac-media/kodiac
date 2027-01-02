@@ -10,6 +10,7 @@ import { GeneralSettingsForm, generalSettingsFragment } from "./GeneralSettingsF
 import { MetadataSettingsForm, metadataSettingsFragment } from "./MetadataSettingsForm";
 import { RatingSettingsForm, ratingSettingsFragment } from "./RatingSettingsForm";
 import type { GQLSettingsPageQuery, GQLSettingsPageQueryVariables } from "./SettingsPage.generated";
+import { TranscodingSettingsForm, transcodingSettingsFragment } from "./TranscodingSettingsForm";
 
 const settingsPageQuery = gql`
     query SettingsPage {
@@ -22,10 +23,14 @@ const settingsPageQuery = gql`
         ratingSettings {
             ...RatingSettingsForm
         }
+        transcodingSettings {
+            ...TranscodingSettingsForm
+        }
     }
     ${generalSettingsFragment}
     ${metadataSettingsFragment}
     ${ratingSettingsFragment}
+    ${transcodingSettingsFragment}
 `;
 
 export function SettingsPage() {
@@ -47,6 +52,7 @@ export function SettingsPage() {
                             <GeneralSettingsForm settings={data.generalSettings} />
                             <MetadataSettingsForm settings={data.metadataSettings} />
                             <RatingSettingsForm settings={data.ratingSettings} />
+                            <TranscodingSettingsForm settings={data.transcodingSettings} />
                         </Sections>
                     ) : (
                         <CenteredContent>{error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading />}</CenteredContent>

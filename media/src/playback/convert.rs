@@ -11,7 +11,7 @@ use tokio::{process::Command, time::timeout};
 
 use crate::playback::{
     plan::{FrameRate, Plan, from_seconds, to_seconds},
-    token::VideoConversion,
+    token::{ConversionQuality, VideoConversion},
 };
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(60);
@@ -169,20 +169,18 @@ pub fn input_arguments(encoder: Encoder) -> &'static [&'static str] {
 }
 
 /// Options of ffmpeg that create the video from the start of the segment.
-pub fn arguments(
-    encoder: Encoder,
-    VideoConversion { max_height }: VideoConversion,
-    format: &VideoFormat,
-    plan: &Plan,
-    first_segment: usize,
-) -> Vec<String> {
-    let filter = [timing_filter(format, plan, first_segment), picture_filter(encoder, max_height, format.is_interlaced)].join(",");
+pub fn arguments(encoder: Encoder, conversion: &VideoConversion, format: &VideoFormat, plan: &Plan, first_segment: usize) -> Vec<String> {
+    let filter =
+        [timing_filter(format, plan, first_segment), picture_filter(encoder, conversion.max_height, format.is_interlaced)].join(",");
     let frames_per_segment = format.frame_rate.frames_per_segment().to_string();
-    let max_bit_rate = max_bit_rate(max_height);
+    let max_bit_rate = max_bit_rate(conversion);
+    let quality_level = quality_level(encoder, conversion.quality).to_string();
     let encoding: &[&str] = match encoder {
         // The first frame is the start of a segment, so that each segment starts with a keyframe
-        Encoder::Cpu => &["-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-keyint_min", &frames_per_segment, "-sc_threshold", "0"],
-        Encoder::Nvidia => &["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "23", "-b:v", "0"],
+        Encoder::Cpu => {
+            &["-c:v", "libx264", "-preset", "veryfast", "-crf", &quality_level, "-keyint_min", &frames_per_segment, "-sc_threshold", "0"]
+        }
+        Encoder::Nvidia => &["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", &quality_level, "-b:v", "0"],
     };
     let (max_rate, buffer_size) = (format!("{max_bit_rate}k"), format!("{}k", 2 * max_bit_rate));
     let limits = ["-profile:v", "high", "-g", &frames_per_segment, "-maxrate", &max_rate, "-bufsize", &buffer_size];
@@ -220,12 +218,30 @@ fn picture_filter(encoder: Encoder, max_height: u32, is_interlaced: bool) -> Str
     }
 }
 
+/// Both encoders need fewer bits with a higher value.
+fn quality_level(encoder: Encoder, quality: ConversionQuality) -> u32 {
+    let balanced = match encoder {
+        Encoder::Cpu => 22,
+        Encoder::Nvidia => 23,
+    };
+    match quality {
+        ConversionQuality::DataSaver => balanced + 4,
+        ConversionQuality::Balanced => balanced,
+        ConversionQuality::High => balanced - 3,
+    }
+}
+
 /// In kilobits per second
-fn max_bit_rate(max_height: u32) -> u32 {
-    match max_height {
+fn max_bit_rate(VideoConversion { max_height, quality, .. }: &VideoConversion) -> u32 {
+    let balanced = match max_height {
         0..=480 => 2_500,
         481..=720 => 5_000,
         _ => 10_000,
+    };
+    match quality {
+        ConversionQuality::DataSaver => balanced * 6 / 10,
+        ConversionQuality::Balanced => balanced,
+        ConversionQuality::High => balanced * 16 / 10,
     }
 }
 

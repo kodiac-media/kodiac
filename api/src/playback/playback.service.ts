@@ -8,6 +8,8 @@ import { TitleType } from "@src/library/entities/library.enums";
 import { MediaFile } from "@src/library/entities/media-file.entity";
 import { Title } from "@src/library/entities/title.entity";
 import { getDefaultAudioIndex, isTrackHidden } from "@src/library/media-file-tracks";
+import type { Settings } from "@src/settings/entities/settings.entity";
+import { SettingsService } from "@src/settings/settings.service";
 import { randomUUID } from "crypto";
 
 import {
@@ -18,6 +20,7 @@ import {
     type PlaybackDevice,
     PlaybackMethod,
     PlaybackProblem,
+    type TranscodingLimits,
 } from "./decide-playback";
 import type { PlayableItem, Playback, PlaybackSource } from "./dto/playback.object";
 import { findPlaybackStates } from "./find-playback-states";
@@ -48,6 +51,7 @@ export class PlaybackService {
     constructor(
         @Inject(CONFIG) private readonly config: Config,
         private readonly entityManager: EntityManager,
+        private readonly settingsService: SettingsService,
         private readonly tokenService: PlaybackTokenService,
     ) {}
 
@@ -91,9 +95,18 @@ export class PlaybackService {
         const states = await findPlaybackStates(this.entityManager, viewerId, [itemId]);
         const editions = groupByEdition(files).map(({ name }) => name);
         const edition = pickEdition(editions, states, requestedEdition);
+        const settings = await this.settingsService.get();
+        const limits: TranscodingLimits = {
+            isVideoAllowed: settings.isVideoTranscodingAllowed,
+            isAudioAllowed: settings.isAudioTranscodingAllowed,
+            maxHeight: settings.maxTranscodingHeight,
+        };
         const options = files
             .filter((file) => (fileId ? file.id === fileId : (file.edition ?? "") === edition))
-            .map((file) => ({ file, decision: decidePlayback(file, device, { audioStreamIndex: getAudioIndex(file, audioStreamIndex), maxHeight }) }))
+            .map((file) => ({
+                file,
+                decision: decidePlayback(file, device, { audioStreamIndex: getAudioIndex(file, audioStreamIndex), maxHeight, limits }),
+            }))
             .sort((a, b) => compareDecisions(a.decision, b.decision));
         const [best] = options;
         if (!best) {
@@ -107,7 +120,7 @@ export class PlaybackService {
             resumePositionMs,
             ...(decision.method === null
                 ? { problem: decision.problem }
-                : { source: { ...this.createSource(file, decision, viewerId), ...getQuality(decision, device, maxHeight) } }),
+                : { source: { ...this.createSource(file, decision, settings, viewerId), ...getQuality(decision, device, limits, maxHeight) } }),
         };
     }
 
@@ -124,7 +137,12 @@ export class PlaybackService {
         return this.getUrl(this.tokenService.seal({ ...content, expiresAt: getExpiry() }), "renew");
     }
 
-    private createSource(file: MediaFile, decision: SuccessfulDecision, viewerId: string): Omit<PlaybackSource, "maxHeight" | "selectableHeights"> {
+    private createSource(
+        file: MediaFile,
+        decision: SuccessfulDecision,
+        settings: Settings,
+        viewerId: string,
+    ): Omit<PlaybackSource, "maxHeight" | "selectableHeights"> {
         const { method, video, audio } = decision;
         const token = this.tokenService.seal({
             session: randomUUID(),
@@ -136,7 +154,15 @@ export class PlaybackService {
                     : {
                           videoIndex: video.index,
                           videoCodec: video.codec,
-                          videoConversion: decision.method === PlaybackMethod.convertVideo ? decision.videoConversion : null,
+                          videoConversion:
+                              decision.method === PlaybackMethod.convertVideo
+                                  ? {
+                                        ...decision.videoConversion,
+                                        quality: settings.transcodingQuality,
+                                        device: settings.transcodingDevice,
+                                        maxConversions: settings.maxVideoTranscodings,
+                                    }
+                                  : null,
                           audio: audio && decision.audioMode ? { index: audio.index, mode: decision.audioMode } : null,
                       },
             viewerId,
@@ -170,9 +196,10 @@ export class PlaybackService {
 function getQuality(
     { video }: SuccessfulDecision,
     device: PlaybackDevice,
+    limits: TranscodingLimits,
     maxHeight?: number,
 ): Pick<PlaybackSource, "maxHeight" | "selectableHeights"> {
-    const selectableHeights = getSelectableHeights(video, device);
+    const selectableHeights = getSelectableHeights(video, device, limits);
     return { selectableHeights, maxHeight: selectableHeights.find((height) => height === maxHeight) };
 }
 

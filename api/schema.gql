@@ -831,6 +831,7 @@ type Mutation {
   Scans keep a chosen logo. It is also shown if the name was changed manually.
   """
   updateTitleLogo(id: ID!, input: TitleLogoUpdateInput!): Title!
+  updateTranscodingSettings(input: TranscodingSettingsInput!): TranscodingSettings!
 
   """Returns false if the title does not exist anymore"""
   updateWatchlist(isSaved: Boolean!, titleId: ID!): Boolean!
@@ -1070,6 +1071,7 @@ enum PlaybackProblem {
   dolbyVision
   noFile
   resolution
+  transcodingNotAllowed
   videoCodec
 
   """The device plays the codec, but not with this profile or bit depth"""
@@ -1297,6 +1299,7 @@ type Query {
     """
     withoutDuplicates: Boolean! = false
   ): PaginatedTitles!
+  transcodingSettings: TranscodingSettings!
 
   """The next episode of each series that airs today or later"""
   upcomingEpisodes(limit: Int! = 20): [UpcomingEpisode!]!
@@ -2002,6 +2005,45 @@ input TitleUpdateInput {
 
   """Uses the year from the metadata source if empty"""
   year: Int
+}
+
+type TranscodingGpu {
+  id: String!
+  name: String!
+}
+
+enum TranscodingQuality {
+  balanced
+  dataSaver
+  high
+}
+
+type TranscodingSettings {
+  """`cpu` or the ID of a GPU. Null if a GPU is used when there is one."""
+  device: String
+
+  """Null if the media service cannot be reached"""
+  gpus: [TranscodingGpu!]
+  isAudioAllowed: Boolean!
+  isVideoAllowed: Boolean!
+
+  """Highest resolution of transcoded videos"""
+  maxHeight: Int!
+
+  """
+  Number of videos that are transcoded at the same time. Null for the default of the device.
+  """
+  maxVideos: Int
+  quality: TranscodingQuality!
+}
+
+input TranscodingSettingsInput {
+  device: String
+  isAudioAllowed: Boolean!
+  isVideoAllowed: Boolean!
+  maxHeight: Int!
+  maxVideos: Int
+  quality: TranscodingQuality!
 }
 
 enum TranslatedField {
