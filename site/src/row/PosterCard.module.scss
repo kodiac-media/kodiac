@@ -146,6 +146,11 @@
     stroke: with-opacity(var(--text-secondary), 75%);
     stroke-width: 6px;
     stroke-linejoin: round;
+
+    @include in-light-theme {
+        fill: var(--surface-raised);
+        stroke: var(--border);
+    }
 }
 
 .root--wideRank .rank {

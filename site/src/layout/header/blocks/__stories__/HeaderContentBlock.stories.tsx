@@ -129,20 +129,6 @@ export const OnTopOfImage: Story = {
     },
 };
 
-/** There, the image is a card below the header. */
-export const OnTopOfImageInLightTheme: Story = {
-    ...OnTopOfImage,
-    beforeEach: () => {
-        document.documentElement.dataset.theme = "light";
-        return () => {
-            delete document.documentElement.dataset.theme;
-        };
-    },
-    play: async ({ canvasElement }) => {
-        await expect(getComputedStyle(within(canvasElement).getByRole("banner")).position).toBe("static");
-    },
-};
-
 /** The header must not cover the text. */
 export const OnTopOfImageWithoutImage: Story = {
     args: { data: overlayData },

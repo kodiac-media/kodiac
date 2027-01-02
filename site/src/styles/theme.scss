@@ -38,6 +38,9 @@
     --logo-accent: #0f6;
     --logo-text: #f2fff7;
 
+    --white-logo-filter: none;
+    --partly-white-logo-filter: none;
+
     /* Of posters and other images on the page */
     --shadow-image: none;
     --shadow-small: 0 4px 16px rgb(16 16 18 / 50%);
@@ -71,6 +74,10 @@
     --logo-accent: #00d956;
     --logo-text: #041208;
 
+    /* White logos of titles would not be visible on the light background */
+    --white-logo-filter: invert(1) hue-rotate(180deg);
+    --partly-white-logo-filter: url("#partly-white-logo");
+
     --shadow-image: 0 1px 2px rgb(20 26 23 / 16%), 0 6px 16px rgb(20 26 23 / 12%);
     --shadow-small: 0 4px 16px rgb(20 26 23 / 14%);
     --shadow-large: 0 12px 32px rgb(20 26 23 / 24%);
@@ -78,9 +85,6 @@
 
 @mixin theme-values {
     @include dark-colors;
-
-    /* Of dark cards on the light page. Not one of the colors, because `always-dark` would overwrite it. */
-    --shadow-dark-card: 0 10px 30px rgb(20 26 23 / 20%);
 
     /* Small: parts of a control or menu. Medium: images, cards and menus. Large: buttons and large areas. Full: always round. */
     --radius-small: 10px;
@@ -167,7 +171,10 @@
     --cta-inline-link-hover: var(--brand-primary-main);
 }
 
-/* For what only looks different in the light theme. Most differences only need other values of the variables. */
+/*
+ * For what needs more than other values of the variables in the light theme.
+ * Only for colors and effects, because the layout has to be the same in every theme.
+ */
 @mixin in-light-theme {
     :root[data-theme="light"] & {
         @content;

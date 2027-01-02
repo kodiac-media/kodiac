@@ -90,10 +90,10 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - „Erfolg“ ist in der Site Petrol, damit es sich vom Markengrün unterscheidet.
 - Schriften: Outfit für Titel in der Site und die Namen auf den Bibliothekskarten im Admin, Plus Jakarta Sans für alles andere, JetBrains Mono für Codecs und Dateipfade. Sie werden mit ausgeliefert und nicht von Google geladen.
 - Die Werte stehen in `site/src/styles/theme.scss` und `admin/src/theme.ts`.
-- In der Site kommen Farben, Rundungen, Schatten und Schriftgrößen nur aus dem Theme. Ein weiteres Theme ändert dort nur die Grundwerte, alles andere leitet sich davon ab. Alles, was auf Bildern und Videos liegt, bleibt in jedem Theme dunkel: Player, Media-Bar und die Angaben auf Postern.
-- Im hellen Theme ist die Media-Bar eine dunkle Karte unter dem Header. Ein Verlauf ins Helle würde das Bild milchig machen, und ein Header auf dem Bild wäre schlecht lesbar. Die Seite eines Titels beginnt dort mit einer Karte in den Farben des Posters. Gefüllte Buttons haben das Grün des hellen Logos. Grüne Texte und Icons sind dunkler (`#00753A`), weil sie sonst nicht lesbar sind. Das Logo von Kodiac hat dort dunkle Schrift.
+- In der Site kommen Farben, Rundungen, Schatten und Schriftgrößen nur aus dem Theme. Ein weiteres Theme ändert dort nur die Grundwerte, alles andere leitet sich davon ab. Das Layout ist in jedem Theme gleich. Der Player und die Angaben auf Postern bleiben in jedem Theme dunkel.
+- Im hellen Theme haben die Media-Bar und die Seite eines Titels einen hellen Hintergrund in den Farben des Bilds. Das Bild läuft nur dort aus, wo Text steht, damit es nicht milchig wirkt. Header und Steuerung liegen auf einer Fläche wie Milchglas, damit sie auf dunklen Bildern lesbar sind. Gefüllte Buttons haben das Grün des hellen Logos. Grüne Texte und Icons sind dunkler (`#00753A`), weil sie sonst nicht lesbar sind. Das Logo von Kodiac hat dort dunkle Schrift.
 - Die Site ist weich gerundet: Buttons und große Flächen am stärksten, Poster, Karten und Menüs etwas weniger.
-- Logos von Titeln sind meist für dunkle Hintergründe gemacht. Sie stehen deshalb in jedem Theme auf einem dunklen Hintergrund und werden nie verändert.
+- Logos von Titeln sind oft weiß. Der Browser misst das beim Laden und macht im hellen Theme weiße Logos und weiße Wörter neben farbigen schwarz. Alle anderen Logos bleiben im Original, auch farbige mit weißer Kontur.
 - Offen: Ein eigenes Logo im Header gibt es nur einmal, es muss also zu beiden Themes passen.
 
 ## Site-Builder

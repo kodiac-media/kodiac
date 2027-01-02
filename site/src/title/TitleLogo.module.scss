@@ -4,3 +4,16 @@
     width: min(100%, var(--max-width), var(--max-height) * var(--aspect-ratio));
     aspect-ratio: var(--aspect-ratio);
 }
+
+.root--white {
+    filter: var(--white-logo-filter);
+}
+
+.root--partlyWhite {
+    filter: var(--partly-white-logo-filter);
+}
+
+/* Otherwise a white logo would be visible for a moment before it turns black */
+:root[data-theme="light"] .isPending {
+    opacity: 0;
+}

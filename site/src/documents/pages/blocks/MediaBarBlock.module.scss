@@ -1,9 +1,6 @@
-@use "@src/styles/theme" as *;
 @use "@src/styles/variables" as *;
 
 .root {
-    @include always-dark;
-
     --side-shade: 0%;
 
     position: relative;
@@ -29,16 +26,6 @@
     @media (min-width: $breakpoint-md) {
         /* Leaves space for the start of the first row of posters below, but never gets higher than the whole image */
         min-height: clamp(540px, calc(var(--full-viewport-height) * 0.75), max(56.25vw, 640px));
-    }
-
-    /* A card on the light page, as wide as the rows below */
-    @include in-light-theme {
-        max-width: calc(2560px * 22 / 24);
-        margin: 0 max(calc(100% / 24), calc((100% - 2560px * 22 / 24) / 2)) var(--spacing-s600);
-        overflow: hidden;
-        border-radius: var(--radius-large);
-        background: var(--background);
-        box-shadow: var(--shadow-dark-card);
     }
 }
 
