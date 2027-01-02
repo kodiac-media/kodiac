@@ -255,4 +255,51 @@ describe("TmdbProvider", () => {
         expect(provider.getImageUrl("/a.jpg", "backdrop", 1920)).toBe("https://images.example.com/original/a.jpg");
         expect(provider.getImageUrl("/a.jpg", "poster", 1080)).toBe("https://images.example.com/original/a.jpg");
     });
+
+    it("returns other orders of the episodes", async () => {
+        const episodes = (season: number, ...numbers: number[]) =>
+            numbers.map((episode_number, index) => ({ season_number: season, episode_number, order: index }));
+        respond = ({ pathname }) => {
+            if (pathname === "/3/tv/1/episode_groups") {
+                return { body: { results: [{ id: "a" }, { id: "b" }, { id: "gone" }] } };
+            }
+            if (pathname === "/3/tv/episode_group/a") {
+                return { body: { name: "Absolute", groups: [{ order: 0, episodes: episodes(1, 2, 1).reverse() }] } };
+            }
+            return pathname === "/3/tv/episode_group/b"
+                ? {
+                      body: {
+                          name: "DVD",
+                          groups: [
+                              { order: 2, episodes: episodes(2, 1) },
+                              { order: 0, episodes: episodes(0, 1) },
+                              { order: 1, episodes: episodes(1, 1) },
+                          ],
+                      },
+                  }
+                : { status: 404 };
+        };
+
+        await expect(provider.getEpisodeOrders("1")).resolves.toEqual([
+            {
+                name: "Absolute",
+                seasons: [
+                    {
+                        number: 0,
+                        episodes: [
+                            { season: 1, episode: 2 },
+                            { season: 1, episode: 1 },
+                        ],
+                    },
+                ],
+            },
+            {
+                name: "DVD",
+                seasons: [
+                    { number: 1, episodes: [{ season: 1, episode: 1 }] },
+                    { number: 2, episodes: [{ season: 2, episode: 1 }] },
+                ],
+            },
+        ]);
+    });
 });

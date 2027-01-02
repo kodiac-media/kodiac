@@ -29,6 +29,15 @@ export interface SeasonEpisodeCount {
     firstNumber?: number;
 }
 
+/** Another order of the episodes than the one of the seasons in the metadata source */
+export interface EpisodeOrder {
+    /** `null` if it does not come from the metadata source */
+    name: string | null;
+    /** The numbers of the files continue across all seasons */
+    isContinuous: boolean;
+    seasons: { number: number; episodes: { season: number; episode: number }[] }[];
+}
+
 @Entity()
 @ObjectType()
 @Unique({ properties: ["library", "type", "detectedKey"] })
@@ -96,6 +105,10 @@ export class Title extends BaseEntity {
     // Episodes per season in the metadata source, including specials
     @Property({ type: "json", columnType: "jsonb" })
     seasonEpisodeCounts: SeasonEpisodeCount[] = [];
+
+    /** Only set if the numbers of the files don't follow the seasons of the metadata source */
+    @Property({ type: "jsonb", nullable: true })
+    episodeOrder?: EpisodeOrder | null;
 
     @Enum({ items: () => MetadataStatus })
     @Field(() => MetadataStatus)

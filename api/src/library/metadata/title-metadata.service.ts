@@ -20,12 +20,13 @@ import {
 } from "../entities/library.enums";
 import { MediaFile } from "../entities/media-file.entity";
 import { Season } from "../entities/season.entity";
-import { type SeasonEpisodeCount, Title } from "../entities/title.entity";
+import { type EpisodeOrder, type SeasonEpisodeCount, Title } from "../entities/title.entity";
 import { TitleRating } from "../entities/title-rating.entity";
 import { TitleTranslation } from "../entities/title-translation.entity";
 import type { LoadedRating } from "../ratings/ratings-provider";
 import { applyTranslation } from "../update-translations";
 import { isUploadedImage } from "../uploaded-image";
+import { createContinuousOrders, isFitting, pickEpisodeOrder, placeInOrder } from "./episode-order";
 import { type MetadataCandidate, MetadataProvider, type TitleImage, type TitleImages, type TitleLogo, type TitleMetadata } from "./metadata-provider";
 import { moveEpisodeData } from "./move-episode-data";
 import { getNotFoundReason, pickBestMatch } from "./pick-best-match";
@@ -118,6 +119,7 @@ export class TitleMetadataService {
                 metadataLoadedAt: null,
                 // Images and ratings of the previous entry don't fit anymore
                 ...(isOtherEntry && {
+                    episodeOrder: null,
                     imdbId: null,
                     ratingsLoadedAt: null,
                     lockedImages: getUploadedImages(title),
@@ -163,6 +165,7 @@ export class TitleMetadataService {
             title.lockedImages = getUploadedImages(title);
         }
         title.metadataId = metadataId;
+        title.episodeOrder = null;
         title.metadataStatus = MetadataStatus.pending;
         title.metadataLoadedAt = null;
     }
@@ -450,8 +453,52 @@ export class TitleMetadataService {
             countEpisodes(loaded),
             automatic.map(([file]) => getCurrentPlaces(title, file)),
         );
-        const seasons = splitSeasons(loaded, isContinuous ? [] : files, getSeasonStarts(title));
+        const previousOrder = title.episodeOrder;
+        title.episodeOrder = null;
+        this.applySeasons(em, title, splitSeasons(loaded, isContinuous ? [] : files, getSeasonStarts(title)));
+        const order = await this.findEpisodeOrder(title, metadataId, numbers, loaded, previousOrder);
+        if (order) {
+            // The order contains the numbers of the metadata source
+            this.applySeasons(em, title, splitSeasons(loaded, []));
+            title.episodeOrder = order;
+        }
+    }
 
+    /** Only requests other orders if files don't fit, so that nothing changes for all other titles. */
+    private async findEpisodeOrder(
+        title: Title,
+        metadataId: string,
+        numbers: FileNumbers,
+        seasons: NumberedSeason[],
+        previousOrder?: EpisodeOrder | null,
+    ): Promise<EpisodeOrder | null> {
+        const places = findPlaces(title, numbers);
+        const automatic = getAutomaticNumbers(numbers);
+        const applied = title.seasons
+            .getItems()
+            .flatMap((season) =>
+                getKnownEpisodes(season).map(({ number, runtimeMinutes }) => ({ season: season.number, episode: number, runtimeMinutes })),
+            );
+        if (automatic.every(([file]) => isFitting(places.get(file) ?? [], file.durationMs, applied))) {
+            return null;
+        }
+
+        const files = automatic.map(([{ durationMs }, { season, episodes }]) => ({ season, episodes, durationMs }));
+        const lengths = seasons.flatMap(({ number: season, episodes }) =>
+            episodes.map(({ number: episode, runtimeMinutes }) => ({ season, episode, runtimeMinutes })),
+        );
+        const assigned = title.files.getItems().flatMap((file) => (file.isAssignedManually ? (places.get(file) ?? []) : []));
+        const orders = [...createContinuousOrders(files, lengths, assigned), ...(await this.metadataProvider.getEpisodeOrders(metadataId))];
+        return pickEpisodeOrder(
+            files,
+            automatic.map(([file]) => places.get(file) ?? []),
+            orders,
+            lengths,
+            previousOrder,
+        );
+    }
+
+    private applySeasons(em: EntityManager, title: Title, seasons: SplitSeason[]): void {
         title.seasonEpisodeCounts = countEpisodes(seasons);
         for (const season of title.seasons) {
             const known = seasons.find(({ number }) => number === season.number)?.episodes ?? [];
@@ -510,7 +557,11 @@ function findPlaces(title: Title, numbers: FileNumbers): Map<MediaFile, EpisodeP
         title.seasonEpisodeCounts,
         automatic.map(([file]) => getCurrentPlaces(title, file)),
     );
-    automatic.forEach(([file], index) => places.set(file, placed[index]));
+    const { episodeOrder } = title;
+    automatic.forEach(([file, fileNumbers], index) => places.set(file, (episodeOrder && placeInOrder(fileNumbers, episodeOrder)) ?? placed[index]));
+    if (episodeOrder) {
+        return places;
+    }
     const numbered = [...places].flatMap(([file, filePlaces]) => {
         const place = filePlaces.at(0);
         return place && !file.isAssignedManually
@@ -527,16 +578,13 @@ function findPlaces(title: Title, numbers: FileNumbers): Map<MediaFile, EpisodeP
             : [];
     });
     const episodes = title.seasons.getItems().flatMap((season) =>
-        season.episodes
-            .getItems()
-            .filter(({ isInMetadataSource }) => isInMetadataSource)
-            .map(({ number, airDate, runtimeMinutes, translations }) => ({
-                season: season.number,
-                number,
-                airDate,
-                runtimeMinutes,
-                names: translations.getItems().flatMap(({ name }) => name ?? []),
-            })),
+        getKnownEpisodes(season).map(({ number, airDate, runtimeMinutes, translations }) => ({
+            season: season.number,
+            number,
+            airDate,
+            runtimeMinutes,
+            names: translations.getItems().flatMap(({ name }) => name ?? []),
+        })),
     );
     const assignedFiles = new Map<number, number>();
     for (const { isAssignedManually, detectedSeason } of title.files) {
@@ -561,14 +609,15 @@ function getCurrentPlaces(title: Title, file: MediaFile): EpisodePlace[] {
 /** Returns where the seasons begin in the metadata source. */
 function getSeasonStarts(title: Title): { metadataSeason: number; metadataNumber: number }[] {
     return title.seasons.getItems().flatMap((season) => {
-        const [first] = season.episodes
-            .getItems()
-            .filter(({ isInMetadataSource }) => isInMetadataSource)
-            .toSorted((a, b) => a.number - b.number);
+        const [first] = getKnownEpisodes(season).toSorted((a, b) => a.number - b.number);
         return first?.metadataSeason != null && first.metadataNumber != null
             ? [{ metadataSeason: first.metadataSeason, metadataNumber: first.metadataNumber }]
             : [];
     });
+}
+
+function getKnownEpisodes(season: Season): Episode[] {
+    return season.episodes.getItems().filter(({ isInMetadataSource }) => isInMetadataSource);
 }
 
 function getOrCreateEpisode(em: EntityManager, title: Title, place: { season: number; episode: number }): Episode {
@@ -677,6 +726,7 @@ function clearMetadata(title: Title): void {
     title.originalName = null;
     title.runtimeMinutes = null;
     title.seasonEpisodeCounts = [];
+    title.episodeOrder = null;
     for (const translation of title.translations) {
         applyTranslation(translation, { name: null, overview: null });
         if (!translation.isLogoLocked) {
