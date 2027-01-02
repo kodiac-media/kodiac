@@ -278,7 +278,7 @@ export class TitleResolver {
         return this.getImageUrl(title, TitleImageType.backdrop, title.backdropPath, width);
     }
 
-    @ResolveField(() => TitleLogo, { nullable: true, description: "Image with the name of the title in this language" })
+    @ResolveField(() => TitleLogo, { nullable: true, description: "Image with the name of the title. Falls back to another language." })
     async logo(@Parent() title: Title, @Args("language", { type: () => Language }) language: Language): Promise<TitleLogo | null> {
         const logo = getTitleLogo(await title.translations.loadItems(), language);
         return logo && { ...logo, titleId: title.id, isUploaded: logo.isChosen && isUploadedImage(logo.path) };

@@ -249,7 +249,7 @@
     "library.titleImages.allLanguages": "All",
     "library.titleImages.automatic": "Automatic",
     "library.titleImages.automatic.description": "Always the image from TMDB",
-    "library.titleImages.automaticLogo.description": "A logo chosen for another language if the title is the same, otherwise the one from TMDB",
+    "library.titleImages.automaticLogo.description": "A logo chosen for another language if the title is the same, otherwise the one from TMDB. If there is none, the logo of another language.",
     "library.titleImages.backdrop": "Background",
     "library.titleImages.backdropSaved": "Background of “{name}” changed",
     "library.titleImages.empty": "TMDB has no images yet.",
