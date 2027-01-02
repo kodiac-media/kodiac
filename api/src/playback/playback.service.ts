@@ -107,7 +107,7 @@ export class PlaybackService {
                 file,
                 decision: decidePlayback(file, device, { audioStreamIndex: getAudioIndex(file, audioStreamIndex), maxHeight, limits }),
             }))
-            .sort((a, b) => compareDecisions(a.decision, b.decision));
+            .sort((a, b) => compareDecisions(a.decision, b.decision, maxHeight));
         const [best] = options;
         if (!best) {
             return { problem: PlaybackProblem.noFile };
@@ -194,12 +194,12 @@ export class PlaybackService {
 }
 
 function getQuality(
-    { video }: SuccessfulDecision,
+    decision: SuccessfulDecision,
     device: PlaybackDevice,
     limits: TranscodingLimits,
     maxHeight?: number,
 ): Pick<PlaybackSource, "maxHeight" | "selectableHeights"> {
-    const selectableHeights = getSelectableHeights(video, device, limits);
+    const selectableHeights = getSelectableHeights(decision, device, limits);
     return { selectableHeights, maxHeight: selectableHeights.find((height) => height === maxHeight) };
 }
 

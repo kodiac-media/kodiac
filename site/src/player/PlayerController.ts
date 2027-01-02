@@ -225,8 +225,9 @@ export class PlayerController {
 
     retry = (): void => {
         this.lastRecoveryAt = -Infinity;
-        if (this.state.error?.type === "busy") {
-            // The original may not have to be converted
+        const errorType = this.state.error?.type;
+        if (errorType === "busy" || errorType === "playback") {
+            // The original may not have to be converted. Without a connection, the quality is not the reason.
             storeQuality(null);
         }
         void this.reload();

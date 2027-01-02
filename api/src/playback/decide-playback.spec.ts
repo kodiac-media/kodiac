@@ -184,11 +184,11 @@ describe("decidePlayback", () => {
             ["a video that is converted to 1080p anyway", video({ ...hevc, width: 3840, height: 2160 }), [720, 480]],
             ["HDR", video({ width: 3840, height: 2160, dynamicRange: "hdr10" }), []],
         ])("offers only lower qualities for %s", (_, stream, heights) => {
-            expect(getSelectableHeights(stream, browser)).toEqual(heights);
+            expect(getSelectableHeights({ video: stream }, browser)).toEqual(heights);
         });
 
         it("offers nothing without HLS", () => {
-            expect(getSelectableHeights(video(), { ...browser, hls: undefined })).toEqual([]);
+            expect(getSelectableHeights({ video: video() }, { ...browser, hls: undefined })).toEqual([]);
         });
 
         it("converts a video that the device could play", () => {
@@ -216,7 +216,7 @@ describe("decidePlayback", () => {
             const choices = { limits: { ...limits, isVideoAllowed: false } };
 
             expect(decidePlayback(hevc, browser, choices)).toEqual({ method: null, problem });
-            expect(getSelectableHeights(video(), browser, choices.limits)).toEqual([]);
+            expect(getSelectableHeights({ video: video() }, browser, choices.limits)).toEqual([]);
             expect(decidePlayback(mp4(), browser, { ...choices, maxHeight: 720 }).method).toBe(PlaybackMethod.directPlay);
         });
 
@@ -228,11 +228,21 @@ describe("decidePlayback", () => {
             expect(decidePlayback(mkv(), browser, choices).method).toBe(PlaybackMethod.remux);
         });
 
+        it("offers no lower quality if it would need converted audio that is not allowed", () => {
+            const choices = { limits: { ...limits, isAudioAllowed: false }, maxHeight: 480 };
+            const mp3 = { codec: "mp3", maxChannels: 2 };
+            const device = { ...browser, files: [{ container: "mp4", video: [h264], audio: [mp3] }] };
+            const file = mp4({ audioStreams: [audio({ codec: "mp3" })] });
+
+            expect(getSelectableHeights({ video: video(), audio: file.audioStreams[0] }, device, choices.limits)).toEqual([]);
+            expect(decidePlayback(file, device, choices).method).toBe(PlaybackMethod.directPlay);
+        });
+
         it("limits the resolution of converted videos, but not of others", () => {
             const choices = { limits: { ...limits, maxHeight: 720 } };
 
             expect(decidePlayback(hevc, browser, choices)).toMatchObject({ videoConversion: { maxHeight: 720 } });
-            expect(getSelectableHeights(video({ width: 3840, height: 2160 }), browser, choices.limits)).toEqual([720, 480]);
+            expect(getSelectableHeights({ video: video({ width: 3840, height: 2160 }) }, browser, choices.limits)).toEqual([720, 480]);
             expect(decidePlayback(mp4(), browser, choices).method).toBe(PlaybackMethod.directPlay);
         });
 
@@ -260,6 +270,17 @@ describe("decidePlayback", () => {
         ];
 
         expect(sorted.toReversed().sort(compareDecisions)).toEqual(sorted);
+    });
+
+    it("prefers a version in the chosen quality to a larger one that cannot be converted", () => {
+        const hdr = mp4({ videoStreams: [video({ width: 3840, height: 2160, dynamicRange: "hdr10" })] });
+        const small = mp4({ videoStreams: [video({ width: 720, height: 480 })] });
+        const sort = (files: PlayableFile[], maxHeight?: number) =>
+            files.map((file) => decidePlayback(file, browser, { maxHeight })).sort((a, b) => compareDecisions(a, b, maxHeight));
+
+        expect(sort([hdr, mp4()], 480)[0]).toMatchObject({ method: PlaybackMethod.convertVideo, video: { height: 1080 } });
+        expect(sort([hdr, mp4(), small], 480)[0]).toMatchObject({ method: PlaybackMethod.directPlay, video: { height: 480 } });
+        expect(sort([mp4(), hdr])[0]).toMatchObject({ method: PlaybackMethod.directPlay, video: { height: 2160 } });
     });
 
     it("plays portrait videos and other versions of Dolby Vision", () => {
