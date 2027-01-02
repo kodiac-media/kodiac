@@ -1,3 +1,4 @@
+@use "@src/styles/menu" as *;
 @use "@src/styles/variables" as *;
 
 .desktopHeaderFullHeightNav {
@@ -19,6 +20,8 @@
 }
 
 .subLevelNavigation {
+    @include menu;
+
     display: none;
     flex-direction: column;
     gap: var(--spacing-s200);
@@ -27,12 +30,8 @@
     left: 50%;
     transform: translateX(-50%);
     white-space: nowrap;
+    padding: var(--spacing-s300) var(--spacing-s400);
     list-style-type: none;
-    padding: var(--spacing-s100);
-    background-color: var(--brand-grey-800);
-    border-left: 1px solid var(--brand-grey-700);
-    border-bottom: 1px solid var(--brand-grey-700);
-    border-right: 1px solid var(--brand-grey-700);
 
     &--expanded {
         display: flex;
@@ -79,7 +78,7 @@
 
 .closeSublevelNavigationButton {
     opacity: 0;
-    background-color: var(--brand-grey-800);
+    background-color: var(--surface-raised);
     position: absolute;
     top: 0;
     right: 0;

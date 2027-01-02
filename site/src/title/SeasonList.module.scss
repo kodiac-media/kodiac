@@ -12,7 +12,7 @@
 
 /* Browsers skip entries outside of the viewport in long lists */
 .item {
-    border-top: 1px solid var(--brand-grey-800);
+    border-top: 1px solid var(--surface-raised);
     content-visibility: auto;
     contain-intrinsic-size: auto 57px;
 }
@@ -26,7 +26,7 @@
     text-decoration: none;
 
     &:hover {
-        background-color: var(--brand-grey-900);
+        background-color: var(--surface);
     }
 
     &:focus-visible {
@@ -50,7 +50,7 @@
 }
 
 .name {
-    font-size: 15px;
+    font-size: var(--font-size-400);
     font-weight: 600;
     line-height: 1.35;
 }
@@ -58,7 +58,7 @@
 .runtime {
     flex-shrink: 0;
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-size-200);
 }
 
 .icon {

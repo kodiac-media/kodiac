@@ -4,8 +4,8 @@
     place-items: center;
     aspect-ratio: 2 / 3;
     overflow: hidden;
-    border-radius: 4px;
-    background-color: var(--brand-grey-800);
+    border-radius: var(--radius-medium);
+    background-color: var(--surface-raised);
 }
 
 .image {
@@ -18,7 +18,7 @@
     padding: var(--spacing-s300);
     color: var(--text-secondary);
     font-family: var(--font-family-heading);
-    font-size: 18px;
+    font-size: var(--font-size-600);
     font-weight: 700;
     line-height: 1.25;
     text-align: center;

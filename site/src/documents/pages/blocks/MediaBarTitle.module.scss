@@ -50,15 +50,15 @@
     margin-bottom: var(--spacing-s300);
     padding: 6px 12px;
     border-radius: var(--radius-small);
-    background-color: var(--brand-grey-050);
+    background-color: var(--text-primary);
     color: var(--background);
-    font-size: 13px;
+    font-size: var(--font-size-200);
     font-weight: 700;
     line-height: 1.3;
 
     @media (min-width: $breakpoint-md) {
         margin-bottom: 22px;
-        font-size: 14px;
+        font-size: var(--font-size-300);
     }
 }
 
@@ -71,18 +71,18 @@
     margin-bottom: var(--spacing-s400);
     padding-bottom: 0.08em;
     font-family: var(--font-family-heading);
-    font-size: 42px;
+    font-size: var(--font-size-1100);
     font-weight: 800;
     line-height: 1.04;
     letter-spacing: -0.025em;
     overflow-wrap: anywhere;
 
     @media (min-width: $breakpoint-md) {
-        font-size: 72px;
+        font-size: var(--font-size-1200);
     }
 
     @media (min-width: $breakpoint-xl) {
-        font-size: 84px;
+        font-size: var(--font-size-1300);
     }
 
     /* A logo has no text that could be cut off */
@@ -96,11 +96,11 @@
 
 .isLong {
     -webkit-line-clamp: 4;
-    font-size: 28px;
+    font-size: var(--font-size-900);
     line-height: 1.1;
 
     @media (min-width: $breakpoint-md) {
-        font-size: 44px;
+        font-size: var(--font-size-1100);
     }
 }
 
@@ -124,14 +124,14 @@
     gap: var(--spacing-s100) 0;
     margin: 0 0 14px calc(-2 * var(--gap) - 4px);
     clip-path: inset(0 0 0 calc(2 * var(--gap) + 2px));
-    font-size: 14px;
+    font-size: var(--font-size-300);
     font-weight: 600;
     line-height: 1.5;
 
     @media (min-width: $breakpoint-md) {
         --gap: 12px;
 
-        font-size: 17px;
+        font-size: var(--font-size-500);
     }
 
     > * {
@@ -144,7 +144,7 @@
             height: 4px;
             margin: 0 var(--gap);
             border-radius: 50%;
-            background-color: var(--brand-grey-300);
+            background-color: var(--text-secondary);
             content: "";
         }
     }
@@ -156,20 +156,18 @@
     -webkit-line-clamp: 3;
     overflow: hidden;
     max-width: 54ch;
-    color: var(--brand-grey-100);
-    font-size: 15px;
+    color: var(--text-soft);
+    font-size: var(--font-size-400);
     font-weight: 500;
     line-height: 1.55;
     text-wrap: pretty;
 
     @media (min-width: $breakpoint-md) {
-        font-size: 18px;
+        font-size: var(--font-size-600);
     }
 }
 
 .buttons {
-    --cta-outlined-default-border: rgb(255 255 255 / 20%);
-
     display: flex;
     gap: var(--spacing-s300);
     width: 100%;
@@ -182,7 +180,6 @@
     > a {
         flex: 1;
         min-height: 54px;
-        border-radius: var(--radius-control);
         box-sizing: border-box;
         white-space: nowrap;
 
@@ -218,7 +215,7 @@
 .progressText {
     display: flex;
     gap: var(--spacing-s300);
-    color: var(--brand-grey-200);
-    font-size: 14px;
+    color: var(--text-soft);
+    font-size: var(--font-size-300);
     line-height: 1.35;
 }

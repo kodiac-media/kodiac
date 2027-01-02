@@ -21,28 +21,28 @@
         background: linear-gradient(
             to top,
             var(--background) 0,
-            rgb(16 16 18 / 92%) 22%,
-            rgb(16 16 18 / 74%) 42%,
-            rgb(16 16 18 / 55%) 54%,
-            rgb(16 16 18 / 20%) 68%,
-            rgb(16 16 18 / 0%) 82%
+            with-opacity(var(--background), 92%) 22%,
+            with-opacity(var(--background), 74%) 42%,
+            with-opacity(var(--background), 55%) 54%,
+            with-opacity(var(--background), 20%) 68%,
+            transparent 82%
         );
         content: "";
 
         @media (min-width: $breakpoint-md) {
             background:
-                linear-gradient(to right, rgb(16 16 18 / var(--side-shade)) 46%, rgb(16 16 18 / 0%) 72%),
+                linear-gradient(to right, with-opacity(var(--background), var(--side-shade)) 46%, transparent 72%),
                 linear-gradient(
                     to right,
-                    rgb(16 16 18 / 90%) 0,
-                    rgb(16 16 18 / 84%) 22%,
-                    rgb(16 16 18 / 68%) 36%,
-                    rgb(16 16 18 / 42%) 49%,
-                    rgb(16 16 18 / 17%) 62%,
-                    rgb(16 16 18 / 5%) 71%,
-                    rgb(16 16 18 / 0%) 80%
+                    with-opacity(var(--background), 90%) 0,
+                    with-opacity(var(--background), 84%) 22%,
+                    with-opacity(var(--background), 68%) 36%,
+                    with-opacity(var(--background), 42%) 49%,
+                    with-opacity(var(--background), 17%) 62%,
+                    with-opacity(var(--background), 5%) 71%,
+                    transparent 80%
                 ),
-                linear-gradient(to top, var(--background) 0, rgb(16 16 18 / 76%) 16%, rgb(16 16 18 / 52%) 32%, rgb(16 16 18 / 0%) 60%);
+                linear-gradient(to top, var(--background) 0, with-opacity(var(--background), 76%) 16%, with-opacity(var(--background), 52%) 32%, transparent 60%);
             background-repeat: no-repeat;
             background-position: left, left, bottom;
 
@@ -92,7 +92,7 @@
 
         /* Mostly cuts off the lower part, which is darkened anyway, and not the heads */
         object-position: 65% 10%;
-        mask-image: linear-gradient(to right, transparent 0, #000 32%);
+        mask-image: linear-gradient(to right, transparent 0, var(--background) 32%);
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -141,7 +141,7 @@
     left: 50%;
     height: min(230px, calc(100% - 290px - var(--header-overlap, 0px)));
     aspect-ratio: 2 / 3;
-    border-radius: var(--radius-image);
+    border-radius: var(--radius-large);
     object-fit: cover;
     transform: translateX(-50%);
 

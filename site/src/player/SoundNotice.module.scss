@@ -3,8 +3,9 @@
     top: 88px;
     left: 50%;
     padding: var(--spacing-s200) var(--spacing-s400);
-    border-radius: 4px;
-    background-color: var(--brand-grey-900);
-    font-size: 15px;
+    border-radius: var(--radius-medium);
+    background-color: var(--surface);
+    color: var(--text-primary);
+    font-size: var(--font-size-400);
     transform: translateX(-50%);
 }

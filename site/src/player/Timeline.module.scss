@@ -1,3 +1,5 @@
+@use "@src/styles/variables" as *;
+
 .root {
     position: relative;
     padding-bottom: var(--spacing-s100);
@@ -12,8 +14,8 @@
     background: linear-gradient(
             to right,
             var(--brand-primary-main) var(--position),
-            rgb(255 255 255 / 55%) var(--position) var(--buffered),
-            rgb(255 255 255 / 25%) max(var(--position), var(--buffered))
+            with-opacity(var(--media-light), 55%) var(--position) var(--buffered),
+            with-opacity(var(--media-light), 25%) max(var(--position), var(--buffered))
         )
         center / 100% 4px no-repeat;
     cursor: pointer;
@@ -41,9 +43,10 @@
     bottom: 100%;
     left: clamp(32px, var(--position), calc(100% - 32px));
     padding: 2px 8px;
-    border-radius: 4px;
-    background-color: var(--brand-grey-800);
-    font-size: 13px;
+    border-radius: var(--radius-small);
+    background-color: var(--surface-raised);
+    color: var(--text-primary);
+    font-size: var(--font-size-200);
     font-variant-numeric: tabular-nums;
     transform: translateX(-50%);
 }
