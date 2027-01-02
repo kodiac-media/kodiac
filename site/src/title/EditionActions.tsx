@@ -1,6 +1,6 @@
 import type { GQLVideoQuality } from "@src/graphql.generated";
 import { fetchEditionPlaybackStates, type PlaybackState } from "@src/playback/playbackStates";
-import { useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import styles from "./EditionActions.module.scss";
@@ -10,12 +10,14 @@ import type { GQLTitleDetailFragment } from "./TitleDetail.fragment.generated";
 interface EditionActionsProps {
     id: string;
     editions: GQLTitleDetailFragment["editions"];
+    /** More buttons */
+    children?: ReactNode;
 }
 
 const qualityNames: Record<GQLVideoQuality, string> = { uhd: "4K", fullHd: "1080p", hd: "720p", sd: "SD" };
 
 /** Lets the viewer choose the edition of a movie. Starts with the last watched one. */
-export const EditionActions = ({ id, editions }: EditionActionsProps) => {
+export const EditionActions = ({ id, editions, children }: EditionActionsProps) => {
     const groupName = useId();
     const [states, setStates] = useState<ReadonlyMap<string, PlaybackState>>(new Map());
     const [chosenName, setChosenName] = useState<string>();
@@ -63,7 +65,9 @@ export const EditionActions = ({ id, editions }: EditionActionsProps) => {
                     </label>
                 ))}
             </fieldset>
-            <MovieActions id={id} edition={selectedName} state={states.get(selectedName)} />
+            <MovieActions id={id} edition={selectedName} state={states.get(selectedName)}>
+                {children}
+            </MovieActions>
         </div>
     );
 };

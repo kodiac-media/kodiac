@@ -743,6 +743,9 @@ type Mutation {
   Scans keep a chosen logo. It is also shown if the name was changed manually.
   """
   updateTitleLogo(id: ID!, input: TitleLogoUpdateInput!): Title!
+
+  """Returns false if the title does not exist anymore"""
+  updateWatchlist(isSaved: Boolean!, titleId: ID!): Boolean!
   userPermissionsCreatePermission(input: UserPermissionInput!, userId: String!): UserPermission!
   userPermissionsDeletePermission(id: ID!): Boolean!
   userPermissionsUpdateContentScopes(input: UserContentScopesInput!, userId: String!): Boolean!
@@ -1169,6 +1172,17 @@ type Query {
   userPermissionsPermissionList(userId: String!): [UserPermission!]!
   userPermissionsUserById(id: String!): UserPermissionsUser!
   userPermissionsUsers(filter: UserPermissionsUserFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [UserPermissionsUserSort!]): UserPermissionPaginatedUserList!
+
+  """
+  Titles that the current user has saved, the last one first. Leaves out titles that cannot be played, and contains a title of several libraries only once.
+  """
+  watchlist(
+    """All titles if it is not set"""
+    limit: Int
+  ): [Title!]!
+
+  """IDs of all titles that the current user has saved"""
+  watchlistTitleIds: [ID!]!
 }
 
 type RatingSettings {

@@ -19,6 +19,7 @@ const MAX_TITLES = 30;
 const { Component: TitleRowContent, options: contentOptions } = createTranslatableEnum<TitleRowBlockData["content"]>({
     titles: defineMessage({ id: "titleRowBlock.content.titles", defaultMessage: "Titles of the library" }),
     continueWatching: defineMessage({ id: "titleRowBlock.content.continueWatching", defaultMessage: "Continue watching" }),
+    watchlist: defineMessage({ id: "titleRowBlock.content.watchlist", defaultMessage: "My list" }),
     recommendation: defineMessage({ id: "titleRowBlock.content.recommendation", defaultMessage: "Similar to the last watched title" }),
     upcomingEpisodes: defineMessage({ id: "titleRowBlock.content.upcomingEpisodes", defaultMessage: "New episodes soon" }),
 });

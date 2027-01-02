@@ -134,5 +134,13 @@
     "titleRow.titles": "Discover",
     "titleRow.top": "Top {count} at home",
     "titleRow.topOf": "Top {count}: {topic}",
-    "titleRow.upcomingEpisodes": "New episodes soon"
+    "titleRow.upcomingEpisodes": "New episodes soon",
+    "titleRow.watchlist": "My list",
+    "watchlist.add": "Add “{name}” to my list",
+    "watchlist.empty": "Nothing saved yet. The bookmark on a movie or series adds it to this list.",
+    "watchlist.error": "The list could not be loaded.",
+    "watchlist.remove": "Remove “{name}” from my list",
+    "watchlist.save": "Save",
+    "watchlist.saved": "Saved",
+    "watchlist.title": "My list"
 }

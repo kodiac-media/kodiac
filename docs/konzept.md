@@ -100,8 +100,11 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Beim ersten Start wird eine Default-Site mit Startseite, Filmen, Serien und Anime angelegt.
 - Erste Blöcke: Media-Bar, Titelreihe, Kategorien, Medien-Grid, Text. Davon gibt es bisher Media-Bar, Titelreihe und Text.
 - Die Media-Bar zeigt groß einen Titel der Mediathek und wechselt zwischen mehreren. Die Titel sind von Hand gewählt oder automatisch: zufällig, neu hinzugefügt oder am besten bewertet, voreingestellt ist zufällig, auf Wunsch nur aus einer Bibliothek oder einem Genre. Zufällige Titel wechseln täglich und sind für alle gleich, auf Wunsch wechseln sie bei jedem Aufruf. Der Block speichert nur die Auswahl, die Titel lädt die Site. Gelöschte und nicht abspielbare Titel fehlen deshalb von selbst.
-- Die Titelreihe ist ein Block für alle Reihen. Sie zeigt Titel der Mediathek mit derselben Auswahl wie die Media-Bar, auf Wunsch mit großen Ziffern als Top 10, oder Weiterschauen, Ähnliches zum zuletzt gesehenen Titel und Bald neue Folgen. Ohne eigene Überschrift zeigt die Site eine automatische, die zum Inhalt passt. Der Admin zeigt sie im leeren Feld. Reihen ohne Titel blendet die Site aus. Der Abstand darunter gehört deshalb zur Reihe und wird dort eingestellt, sonst bliebe er von einer leeren Reihe übrig.
-- Weiterschauen und Ähnliches lädt erst der Browser, weil die Seiten für alle Zuschauer vorab erzeugt werden. Sie gehören bis zum Login dem Standard-User.
+- Die Titelreihe ist ein Block für alle Reihen. Sie zeigt Titel der Mediathek mit derselben Auswahl wie die Media-Bar, auf Wunsch mit großen Ziffern als Top 10, oder Weiterschauen, Meine Liste, Ähnliches zum zuletzt gesehenen Titel und Bald neue Folgen. Ohne eigene Überschrift zeigt die Site eine automatische, die zum Inhalt passt. Der Admin zeigt sie im leeren Feld. Reihen ohne Titel blendet die Site aus. Der Abstand darunter gehört deshalb zur Reihe und wird dort eingestellt, sonst bliebe er von einer leeren Reihe übrig.
+- Weiterschauen, Meine Liste und Ähnliches lädt erst der Browser, weil die Seiten für alle Zuschauer vorab erzeugt werden. Sie gehören bis zum Login dem Standard-User.
+- Jeder User hat eine eigene Merkliste für Filme und Serien, „Meine Liste“. Die Datenbank speichert je User und Titel einen Eintrag. Wird der Titel gelöscht, verschwindet auch der Eintrag. Mehrere Listen und Favoriten gibt es nicht.
+- Gemerkt wird mit einem Lesezeichen auf dem Poster, das beim Hover erscheint und gefüllt sichtbar bleibt, oder mit einem Knopf auf der Detailseite. Ohne Maus gibt es nur den Knopf, auf den Postern stehen dort nur die Lesezeichen gemerkter Titel, weil sie für Finger zu klein sind.
+- „Meine Liste“ zeigt zuletzt Gemerktes zuerst, als Titelreihe und auf einer eigenen Seite unter `/watchlist`, zu der die Reihe verlinkt. Ein entfernter Titel bleibt dort bis zum nächsten Aufruf stehen, damit ein falscher Klick sich rückgängig machen lässt.
 - „Filme“ und „Serien“ enthalten in der Auswahl keine Anime. Entscheidend ist der Typ der Bibliothek.
 - Die Startseite einer neuen Installation beginnt mit einer Media-Bar und allen Reihen. Vorhandene Seiten bleiben, wie sie sind. Sobald die Startseite eine Titelreihe enthält, entfällt dort die Übersicht der Bibliotheken.
 - Filmreihen als Sammlungen gibt es noch nicht, weil Kodiac die Zugehörigkeit von TMDB noch nicht speichert.
@@ -116,7 +119,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Offen: Eigene Blöcke nur für Header und Footer kommen später dazu.
 - Der Text der Media-Bar steht oben, in der Mitte oder unten, voreingestellt ist unten. Am Handy steht er immer unten, damit er das Bild nicht verdeckt.
 - Die Media-Bar wird im Admin selbst auf eine Seite gesetzt. Kodiac ändert dafür keine vorhandene Seite. Die Übersicht der Bibliotheken steht weiterhin unter den Blöcken.
-- Fest programmiert sind Detailseite, Player, Suche und Einstellungen. Ihre Pfade sind im Seitenbaum gesperrt.
+- Fest programmiert sind Detailseite, Player, Meine Liste, Suche und Einstellungen. Ihre Pfade sind im Seitenbaum gesperrt.
 - Es gibt genau eine Site. Unterschiedliche Ansichten, z. B. für Kinder, kommen später über Profile.
 - Content Scopes werden nicht verwendet. Dextinity kommt aber nicht ganz ohne aus: Seitenbaum und Redirects laden nur, wenn der `PageTreeNode` einen Scope hat. Deshalb gibt es einen festen, rein technischen Scope. Er steht in `api/src/dextinity-config.json` und ist im Admin nur noch in der URL und in der Benutzerverwaltung von Dextinity zu sehen.
 - Welche Medien ein User sehen darf, regeln eigene Bibliotheksrechte.
@@ -245,4 +248,4 @@ Umgesetzt sind die Schritte 1 bis 3.
 
 Der Jellyfin-Adapter liegt neben der Kodiac-API und nutzt dieselbe Logik und Datenbank. Das Video kommt direkt vom Media-Dienst. Nur Jellyfin-Apps nutzen ihn, und dort darf es etwas langsamer sein. Offen ist die Anmeldung, weil diese Apps kein Zitadel unterstützen.
 
-Bis Schritt 7 ist Kodiac nicht für den Zugriff aus dem Internet gedacht: Die Site ist ohne Login erreichbar, Admins werden über ihre E-Mail-Adresse festgelegt, und die Benutzerliste im Admin zeigt nur die Test-User. Der Wiedergabestand gehört bis dahin einem festen Standard-User, alle Zuschauer teilen ihn sich.
+Bis Schritt 7 ist Kodiac nicht für den Zugriff aus dem Internet gedacht: Die Site ist ohne Login erreichbar, Admins werden über ihre E-Mail-Adresse festgelegt, und die Benutzerliste im Admin zeigt nur die Test-User. Wiedergabestand und Merkliste gehören bis dahin einem festen Standard-User, alle Zuschauer teilen sie sich.

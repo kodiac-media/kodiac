@@ -7,7 +7,7 @@ import { ItemToWatchDetails } from "@src/playback/ItemToWatchDetails";
 import { PlaybackProgress } from "@src/playback/PlaybackProgress";
 import { usePlaybackStates } from "@src/playback/usePlaybackStates";
 import { LandscapeCard } from "@src/row/LandscapeCard";
-import { fetchContinueWatching, fetchRecommendation } from "@src/row/personalRows";
+import { fetchContinueWatching, fetchRecommendation, fetchWatchlistRow } from "@src/row/personalRows";
 import { PosterCard } from "@src/row/PosterCard";
 import { Row } from "@src/row/Row";
 import type { GQLRowPosterFragment } from "@src/row/RowCard.fragment.generated";
@@ -26,6 +26,8 @@ const TitleRow = ({ data }: TitleRowProps) => {
     switch (data.content) {
         case "continueWatching":
             return <ContinueWatchingRow data={data} />;
+        case "watchlist":
+            return <WatchlistRow data={data} />;
         case "recommendation":
             return <RecommendationRow data={data} />;
         case "upcomingEpisodes":
@@ -76,7 +78,7 @@ const TitlesRow = ({ data }: TitleRowProps) => {
                     selection.libraryId &&
                     selection.source !== "manual" &&
                     !selection.genre &&
-                    !selection.kind && <ShowAllLink id={selection.libraryId} />
+                    !selection.kind && <ShowAllLink path={`/library/${selection.libraryId}`} />
                 }
             >
                 <PosterCards titles={loaded.titles} showRanks={showRanks} />
@@ -103,6 +105,20 @@ const ContinueWatchingRow = ({ data }: TitleRowProps) => {
                         details={<ItemToWatchDetails item={item} />}
                     />
                 ))}
+            </Row>
+        </HiddenIfEmpty>
+    );
+};
+
+const WatchlistRow = ({ data }: TitleRowProps) => {
+    const titles = usePersonalRow(fetchWatchlistRow);
+    if (titles === undefined) {
+        return <RowSkeleton />;
+    }
+    return (
+        <HiddenIfEmpty hasContent={Boolean(titles?.length)}>
+            <Row heading={<TitleRowHeading data={data} />} link={<ShowAllLink path="/watchlist" />}>
+                <PosterCards titles={titles ?? []} />
             </Row>
         </HiddenIfEmpty>
     );

@@ -19,6 +19,7 @@ const MAX_HEADING_LENGTH = 80;
 export enum TitleRowContent {
     titles = "titles",
     continueWatching = "continueWatching",
+    watchlist = "watchlist",
     recommendation = "recommendation",
     upcomingEpisodes = "upcomingEpisodes",
 }
