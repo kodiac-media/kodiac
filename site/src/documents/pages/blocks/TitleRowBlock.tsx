@@ -11,7 +11,7 @@ import { fetchContinueWatching, fetchRecommendation, fetchWatchlistRow } from "@
 import { PosterCard } from "@src/row/PosterCard";
 import { Row } from "@src/row/Row";
 import type { GQLRowPosterFragment } from "@src/row/RowCard.fragment.generated";
-import { RowSkeleton } from "@src/row/RowSkeleton";
+import { RowPlaceholder } from "@src/row/RowPlaceholder";
 import { useAnimatedRow } from "@src/row/useAnimatedRow";
 import { usePersonalRow } from "@src/row/usePersonalRow";
 import { useWatchlistVersion } from "@src/watchlist/watchlist";
@@ -98,7 +98,7 @@ const TitlesRow = ({ data }: TitleRowProps) => {
 const ContinueWatchingRow = ({ data }: TitleRowProps) => {
     const items = usePersonalRow(fetchContinueWatching);
     if (items === undefined) {
-        return <RowSkeleton isLandscape />;
+        return <RowPlaceholder isLandscape />;
     }
     return (
         <HiddenIfEmpty hasContent={Boolean(items?.length)}>
@@ -122,7 +122,7 @@ const WatchlistRow = ({ data, containerRef }: TitleRowProps & { containerRef: Re
     const loadedTitles = usePersonalRow(fetchWatchlistRow, useWatchlistVersion());
     const titles = useAnimatedRow(containerRef, loadedTitles === null ? NO_TITLES : loadedTitles);
     if (titles === undefined) {
-        return <RowSkeleton />;
+        return <RowPlaceholder />;
     }
     return (
         <HiddenIfEmpty hasContent={titles.length > 0}>
@@ -136,7 +136,7 @@ const WatchlistRow = ({ data, containerRef }: TitleRowProps & { containerRef: Re
 const RecommendationRow = ({ data }: TitleRowProps) => {
     const recommendation = usePersonalRow(fetchRecommendation);
     if (recommendation === undefined) {
-        return <RowSkeleton />;
+        return <RowPlaceholder />;
     }
     return (
         <HiddenIfEmpty hasContent={Boolean(recommendation?.titles.length)}>
