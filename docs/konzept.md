@@ -115,6 +115,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Der Header ist eine Liste von Blöcken und wird im Admin unter „Site“ zusammengestellt. Erlaubt sind Logo, Menü, Rich Text, Buttons, Linkliste, Sprachauswahl und Theme-Umschalter. Die Liste steht im Code, und zwar mit denselben Namen in API, Admin und Site. Es gibt einen Header für alle Seiten, nur der Player hat keinen. Ohne Blöcke zeigt die Site keinen Header.
 - Das Menü hat keine eigenen Einstellungen. Es zeigt die Seiten aus dem Seitenbaum, neue erscheinen dort von selbst. Ohne eigenes Bild zeigt der Logo-Block das Logo von Kodiac.
 - Die Sprachauswahl hat ebenfalls keine Einstellungen. Sie zeigt alle Sprachen der Site und bleibt beim Wechseln auf derselben Seite. Die Wahl steht nur in der URL und wird nicht gespeichert.
+- Am Handy stehen Sprachauswahl und Theme-Umschalter im Menü, weil der Header sonst zweizeilig wird. Nur ohne Menü-Block bleiben sie im Header.
 - Auch der Theme-Umschalter hat keine Einstellungen. Die Wahl speichert der Browser, weil alle Zuschauer dieselben vorab erzeugten Seiten bekommen. Die Einstellung des Geräts ändert nichts.
 - Das Logo wird direkt im Block hochgeladen. Ein SVG wird nur umgewandelt ausgeliefert, weil es Skripte enthalten kann.
 - Der Header kann über dem Bild liegen, mit dem eine Seite beginnt, also über einer Media-Bar. Auf allen anderen Seiten steht er auch dann darüber, damit er keinen Inhalt verdeckt.

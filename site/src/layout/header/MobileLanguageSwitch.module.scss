@@ -1,0 +1,33 @@
+.root {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-s300);
+    padding: var(--spacing-s300) 0;
+}
+
+.icon {
+    flex-shrink: 0;
+}
+
+.list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-s200);
+    margin: 0;
+    padding: 0;
+    list-style-type: none;
+}
+
+.link {
+    display: block;
+    padding: 10px var(--spacing-s400);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-large);
+    color: var(--text-primary);
+    text-decoration: none;
+
+    &--selected {
+        border-color: var(--text-primary);
+        font-weight: 600;
+    }
+}

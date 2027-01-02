@@ -69,6 +69,27 @@ export const AllBlocks: Story = {
     },
 };
 
+/** The header has no space for the switches next to the button of the menu. */
+export const SwitchesInMobileMenu: Story = {
+    globals: { viewport: { value: "mobile1" } },
+    args: { data: createHeader(logo, menu, themeSwitch, languageSwitch) },
+    beforeEach: () => () => {
+        delete document.documentElement.dataset.theme;
+        localStorage.removeItem(THEME_STORAGE_KEY);
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.queryByRole("button", { name: "Switch to light theme" })).not.toBeInTheDocument();
+        await expect(canvas.queryByRole("button", { name: "Language: English" })).not.toBeInTheDocument();
+
+        await userEvent.click(canvas.getByRole("button", { name: "Menu" }));
+        await expect(canvas.getByRole("link", { name: "Deutsch" })).toHaveAttribute("href", "/de/products");
+        await userEvent.click(canvas.getByRole("button", { name: "Switch to light theme" }));
+        await expect(await canvas.findByRole("button", { name: "Switch to dark theme" })).toBeVisible();
+        await expect(document.documentElement.dataset.theme).toBe("light");
+    },
+};
+
 export const LanguageSwitch: Story = {
     args: { data: createHeader(logo, menu, languageSwitch) },
     play: async ({ canvasElement }) => {

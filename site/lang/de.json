@@ -27,6 +27,7 @@
     "header.closeButton.arialLabel": "Menü schließen",
     "header.closeMenu": "Menü schließen",
     "header.languageSwitch.label": "Sprache: {language}",
+    "header.languages": "Sprache",
     "header.logo.label": "Zur Startseite",
     "header.menu.arialLabel": "Menü",
     "header.overview": "Übersicht",

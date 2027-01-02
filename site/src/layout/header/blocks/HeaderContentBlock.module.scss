@@ -15,10 +15,10 @@
     }
 }
 
-/* Keeps the button of the menu next to the switches instead of in the middle */
-.menu:not(:first-child):has(+ .switch) {
+/* The mobile menu contains the switches */
+.content:has(> .menu) > .switch {
     @media (max-width: ($breakpoint-md - 1px)) {
-        margin-left: auto;
+        display: none;
     }
 }
 
@@ -26,13 +26,6 @@
 .switch + .switch {
     @media (min-width: $breakpoint-md) {
         margin-left: calc(-1 * var(--spacing-s500));
-    }
-}
-
-/* Leaves enough space for both switches on phones from 360px */
-.content:has(> .switch + .switch) {
-    @media (max-width: ($breakpoint-md - 1px)) {
-        column-gap: var(--spacing-s400);
     }
 }
 
