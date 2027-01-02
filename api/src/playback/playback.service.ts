@@ -29,6 +29,8 @@ interface StartOptions {
     fileId?: string;
     audioStreamIndex?: number;
     viewerId: string;
+    /** For clients that cannot renew the token */
+    tokenLifetimeSeconds?: number;
 }
 
 type SuccessfulDecision = Exclude<PlaybackDecision, { method: null }>;
@@ -70,15 +72,16 @@ export class PlaybackService {
         return { id, title: season.title.getEntity(), episode, nextEpisode: nextEpisode ?? undefined };
     }
 
-    async start({ itemId, device, edition: requestedEdition, fileId, audioStreamIndex, viewerId }: StartOptions): Promise<Playback> {
-        const files = await this.entityManager.find(
-            MediaFile,
-            {
-                problem: null,
-                $or: [{ title: { id: itemId, type: TitleType.movie } }, { episodes: { id: itemId } }],
-            },
-            { orderBy: { path: "asc" } },
-        );
+    async start({
+        itemId,
+        device,
+        edition: requestedEdition,
+        fileId,
+        audioStreamIndex,
+        viewerId,
+        tokenLifetimeSeconds,
+    }: StartOptions): Promise<Playback> {
+        const files = await this.findFiles(itemId);
         const states = await findPlaybackStates(this.entityManager, viewerId, [itemId]);
         const editions = groupByEdition(files).map(({ name }) => name);
         const edition = pickEdition(editions, states, requestedEdition);
@@ -96,8 +99,22 @@ export class PlaybackService {
         return {
             file,
             resumePositionMs,
-            ...(decision.method === null ? { problem: decision.problem } : { source: this.createSource(file, decision, viewerId) }),
+            ...(decision.method === null
+                ? { problem: decision.problem }
+                : { source: this.createSource(file, decision, { viewerId, tokenLifetimeSeconds }) }),
         };
+    }
+
+    /** Returns the address of the file itself, for clients that know already that they can play it. `null` if the movie or episode has no such file. */
+    async createFileUrl({ itemId, fileId, viewerId, tokenLifetimeSeconds }: Omit<StartOptions, "device">): Promise<string | null> {
+        const files = await this.findFiles(itemId);
+        const file = fileId ? files.find(({ id }) => id === fileId) : groupByEdition(files).at(0)?.files[0];
+        if (!file) {
+            return null;
+        }
+        const expiresAt = getExpiry(tokenLifetimeSeconds);
+        const token = this.tokenService.seal({ session: randomUUID(), expiresAt, path: file.path, hls: null, viewerId, fileId: file.id });
+        return this.getUrl(token, "file");
     }
 
     /** Returns the address that extends the playback, or `null` if the viewer may not continue. */
@@ -113,11 +130,26 @@ export class PlaybackService {
         return this.getUrl(this.tokenService.seal({ ...content, expiresAt: getExpiry() }), "renew");
     }
 
-    private createSource(file: MediaFile, decision: SuccessfulDecision, viewerId: string): PlaybackSource {
+    private findFiles(itemId: string): Promise<MediaFile[]> {
+        return this.entityManager.find(
+            MediaFile,
+            {
+                problem: null,
+                $or: [{ title: { id: itemId, type: TitleType.movie } }, { episodes: { id: itemId } }],
+            },
+            { orderBy: { path: "asc" } },
+        );
+    }
+
+    private createSource(
+        file: MediaFile,
+        decision: SuccessfulDecision,
+        { viewerId, tokenLifetimeSeconds }: Pick<StartOptions, "viewerId" | "tokenLifetimeSeconds">,
+    ): PlaybackSource {
         const { method, video, audio } = decision;
         const token = this.tokenService.seal({
             session: randomUUID(),
-            expiresAt: getExpiry(),
+            expiresAt: getExpiry(tokenLifetimeSeconds),
             path: file.path,
             hls:
                 decision.method === PlaybackMethod.directPlay
@@ -148,13 +180,13 @@ export class PlaybackService {
         };
     }
 
-    private getUrl(token: string, name: string): string {
+    getUrl(token: string, name: string): string {
         return `${this.config.mediaService.publicUrl}/${token}/${name}`;
     }
 }
 
-function getExpiry(): number {
-    return Math.floor(Date.now() / 1000) + TOKEN_LIFETIME_SECONDS;
+function getExpiry(lifetimeSeconds = TOKEN_LIFETIME_SECONDS): number {
+    return Math.floor(Date.now() / 1000) + lifetimeSeconds;
 }
 
 function getAudioIndex(file: MediaFile, selectedIndex?: number): number | undefined {

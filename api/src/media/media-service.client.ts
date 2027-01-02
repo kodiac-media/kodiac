@@ -49,7 +49,24 @@ export class MediaServiceClient {
         return this.request("/internal/analyze", { body: options, timeoutMs: FILE_ACCESS_TIMEOUT_MS, signal });
     }
 
-    private async request<Response>(path: string, { body, timeoutMs = TIMEOUT_MS, signal }: RequestOptions = {}): Promise<Response> {
+    /** Returns WebVTT. The token of the playback decides which file it is. */
+    async getSubtitles(token: string, index: number, range: { from: number; to: number }, signal?: AbortSignal): Promise<string> {
+        const query = new URLSearchParams({ from: String(range.from), to: String(range.to) });
+        const response = await this.send(`/media/${token}/subtitles/${index}?${query}`, { timeoutMs: FILE_ACCESS_TIMEOUT_MS, signal });
+        return response.text();
+    }
+
+    /** Ends a playback early, so that it does not use resources anymore. */
+    async stopPlayback(token: string): Promise<void> {
+        await this.send(`/media/${token}/stop`, { body: {} });
+    }
+
+    private async request<Response>(path: string, options?: RequestOptions): Promise<Response> {
+        const response = await this.send(path, options);
+        return (await response.json()) as Response;
+    }
+
+    private async send(path: string, { body, timeoutMs = TIMEOUT_MS, signal }: RequestOptions = {}): Promise<Response> {
         const { url, token } = this.config.mediaService;
         const headers = { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) };
 
@@ -66,6 +83,6 @@ export class MediaServiceClient {
             const isEndpointError = response.headers.get("content-type")?.startsWith("application/json");
             throw new MediaServiceError(`Media service responded with ${response.status} for ${path}`, isEndpointError ? response.status : undefined);
         }
-        return (await response.json()) as Response;
+        return response;
     }
 }

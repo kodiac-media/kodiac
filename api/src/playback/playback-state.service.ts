@@ -17,6 +17,7 @@ interface Progress {
     edition?: string;
     positionMs: number;
     durationMs: number;
+    lastWatchedAt?: Date;
 }
 
 /** Stores how far a viewer has watched. Independent of GraphQL, so that other APIs can use it as well. */
@@ -28,7 +29,10 @@ export class PlaybackStateService {
     ) {}
 
     /** Returns `null` if there is no movie or episode with this ID. */
-    async report(viewerId: string, { itemId, edition = "", positionMs, durationMs }: Progress): Promise<PlaybackState | null> {
+    async report(
+        viewerId: string,
+        { itemId, edition = "", positionMs, durationMs, lastWatchedAt = new Date() }: Progress,
+    ): Promise<PlaybackState | null> {
         const item = await this.playbackService.findItem(itemId);
         if (!item) {
             return null;
@@ -49,13 +53,29 @@ export class PlaybackStateService {
                 edition: episode ? "" : edition,
                 ...progress,
                 isWatched: existing.some(({ isWatched }) => isWatched) || hasReachedEnd(progress),
-                lastWatchedAt: new Date(),
+                lastWatchedAt,
             },
             {
                 onConflictFields: episode ? ["viewerId", "episode"] : ["viewerId", "title", "edition"],
                 onConflictMergeFields: ["positionMs", "durationMs", "isWatched", "lastWatchedAt"],
             },
         );
+    }
+
+    /** Marks movies and episodes in the order in which they are watched. Without the mark, their progress is deleted as well. */
+    async setWatched(viewerId: string, items: { itemId: string; durationMs: number }[], isWatched: boolean): Promise<void> {
+        if (!isWatched) {
+            const itemIds = items.map(({ itemId }) => itemId);
+            await this.entityManager.nativeDelete(PlaybackState, { viewerId, $or: [{ title: { $in: itemIds } }, { episode: { $in: itemIds } }] });
+            return;
+        }
+        const now = Date.now();
+        for (const [index, { itemId, durationMs }] of items.entries()) {
+            // The last one is the one that was watched last, so that the series continues after it
+            const lastWatchedAt = new Date(now - (items.length - 1 - index));
+            const [state] = await this.find(viewerId, [itemId]);
+            await this.report(viewerId, { itemId, edition: state?.edition, positionMs: durationMs, durationMs, lastWatchedAt });
+        }
     }
 
     /** Returns one state for each item. For a movie, it is the one of the last watched edition. */

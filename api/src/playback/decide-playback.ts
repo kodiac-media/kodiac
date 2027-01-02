@@ -100,7 +100,7 @@ function pickAudioStream(streams: AudioStream[], index?: number | null): AudioSt
     return streams.find((stream) => stream.index === index) ?? streams.find((stream) => stream.isDefault) ?? streams.at(0);
 }
 
-function getContainer({ container, path }: PlayableFile): string {
+export function getContainer({ container, path }: Pick<PlayableFile, "container" | "path">): string {
     const names = container?.split(",") ?? [];
     if (names.includes("mp4")) {
         return "mp4";

@@ -10,5 +10,6 @@ import { PlaybackTokenService } from "./playback-token.service";
 @Module({
     imports: [MikroOrmModule.forFeature([PlaybackState])],
     providers: [PlaybackResolver, PlaybackService, PlaybackStateService, PlaybackTokenService],
+    exports: [PlaybackService, PlaybackStateService, PlaybackTokenService],
 })
 export class PlaybackModule {}

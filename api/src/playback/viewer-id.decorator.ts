@@ -1,6 +1,7 @@
 import { createParamDecorator } from "@nestjs/common";
 
-const DEFAULT_VIEWER_ID = "default";
+/** Also used by the apps of other servers, which have no account in Kodiac. */
+export const DEFAULT_VIEWER_ID = "default";
 
 /**
  * ID of the user who watches. Clients cannot choose it.
