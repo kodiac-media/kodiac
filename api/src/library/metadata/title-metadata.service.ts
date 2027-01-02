@@ -224,8 +224,14 @@ export class TitleMetadataService {
     }
 
     private async loadTitle(em: EntityManager, title: Title): Promise<void> {
-        const { metadataId, source } = await this.getMatch(title);
-        const metadata = metadataId ? await this.getMetadata(title.type, metadataId) : null;
+        let match = await this.getMatch(title);
+        let metadata = match.metadataId ? await this.getMetadata(title.type, match.metadataId) : null;
+        if (!metadata && match.source === MatchSource.anidb) {
+            // The metadata source has deleted the entry, but the list still contains its ID
+            match = (await this.searchMatch(title)) ?? {};
+            metadata = match.metadataId ? await this.getMetadata(title.type, match.metadataId) : null;
+        }
+        const { metadataId, source } = match;
         // Not earlier, so that the next scan searches again after an error
         title.isMatchOutdated = false;
         if (!metadataId || !metadata) {
@@ -299,7 +305,14 @@ export class TitleMetadataService {
         if (animeIds.size === 1) {
             return { metadataId: anime[0].metadataId, source: MatchSource.anidb };
         }
+        return this.searchMatch(title, animeIds);
+    }
 
+    /** Searches for the name in the metadata source. `animeIds` are the entries that AniDB knows with this name. */
+    private async searchMatch(
+        { type, detectedName: name, detectedYear: year }: Title,
+        animeIds: ReadonlySet<string> = new Set(),
+    ): Promise<Match | undefined> {
         // The year in the file name can differ by one, for example because of a later release in another country
         const attempts = [...(year ? [year] : []), undefined].flatMap((searchYear) =>
             [Language.en, Language.de].map((language) => ({ searchYear, language })),
