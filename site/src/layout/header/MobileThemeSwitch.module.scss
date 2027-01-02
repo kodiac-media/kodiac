@@ -1,0 +1,15 @@
+.button {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-s300);
+    width: 100%;
+    padding: var(--spacing-s500) 0;
+}
+
+.sun {
+    display: var(--switch-to-light-display);
+}
+
+.moon {
+    display: var(--switch-to-dark-display);
+}

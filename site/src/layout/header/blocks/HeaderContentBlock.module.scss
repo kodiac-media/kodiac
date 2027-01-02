@@ -15,9 +15,26 @@
     }
 }
 
-/* Keeps the button of the menu next to the language switch instead of in the middle */
-.menu:not(:first-child):has(+ .languageSwitch) {
+/* The mobile menu contains the switches */
+.content:has(> .menu) > .switch {
     @media (max-width: ($breakpoint-md - 1px)) {
+        display: none;
+    }
+}
+
+/* Two switches next to each other belong together, so the free space is only around both of them */
+.switch + .switch {
+    @media (min-width: $breakpoint-md) {
+        margin-left: calc(-1 * var(--spacing-s500));
+    }
+}
+
+.content:has(> .switch + .switch) > :not(:first-child, .switch + .switch, .menu + .switch) {
+    margin-left: auto;
+}
+
+.menu + .switch:has(+ .switch) {
+    @media (min-width: $breakpoint-md) {
         margin-left: auto;
     }
 }
@@ -30,8 +47,15 @@
     right: 0;
     left: 0;
 
-    /* Keeps the header readable on bright images */
-    background: linear-gradient(to bottom, with-opacity(var(--background), 80%) 0, with-opacity(var(--background), 45%) 60%, transparent 100%);
+    /* Keeps the header readable on the image. A separate element, because it can end below the header. */
+    &::before {
+        position: absolute;
+        z-index: -1;
+        inset: 0 0 var(--header-shade-bottom);
+        background: var(--header-shade);
+        content: "";
+        pointer-events: none;
+    }
 
     /* What must not be below the header moves down by this space */
     & ~ main > [data-has-image-at-top]:first-child {

@@ -1,4 +1,10 @@
+@use "@src/styles/theme" as *;
 @use "@src/styles/variables" as *;
+
+/* On posters, but not in the preview of a card, which has the colors of the theme */
+.root:where(:not(.root--round)) {
+    @include always-dark;
+}
 
 /* As high as the rating on the other side of the poster */
 .root {

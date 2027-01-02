@@ -22,8 +22,15 @@ export default {
             "font-size": ["/^\\d+px/"],
         },
         "function-disallowed-list": ["/^rgba?$/", "/^hsla?$/"],
+
+        // A theme only changes the values of variables, so components never depend on the active one
+        "selector-disallowed-list": ["/data-theme/"],
     },
     overrides: [
+        {
+            files: ["src/styles/global.scss"],
+            rules: { "selector-disallowed-list": null },
+        },
         {
             files: ["src/styles/theme.scss"],
             rules: { "color-no-hex": null, "function-disallowed-list": null },

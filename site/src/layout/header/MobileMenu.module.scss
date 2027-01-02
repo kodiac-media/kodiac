@@ -43,6 +43,11 @@
     margin: 0;
 }
 
+.switches {
+    padding-block: var(--spacing-s200) var(--spacing-s500);
+    border-top: 1px solid var(--border);
+}
+
 .subLevelNavigation {
     list-style-type: none;
     position: fixed;

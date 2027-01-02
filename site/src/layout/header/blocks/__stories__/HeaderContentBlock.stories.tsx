@@ -2,8 +2,9 @@ import type { CallToActionListBlockData, HeaderContentBlockData, LinkListBlockDa
 import { HeaderContentBlock } from "@src/layout/header/blocks/HeaderContentBlock";
 import { createBlocksItems, createExternalLink, createInternalLink } from "@src/storybook/blockFixtures";
 import { navigationNodes } from "@src/storybook/pageTreeFixtures";
+import { THEME_STORAGE_KEY } from "@src/util/theme";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 const linkList: LinkListBlockData = {
     blocks: [
@@ -24,6 +25,7 @@ const callToActionList: CallToActionListBlockData = {
 
 const logo = { type: "logo", props: {} };
 const languageSwitch = { type: "languageSwitch", props: {} };
+const themeSwitch = { type: "themeSwitch", props: {} };
 const menu = { type: "menu", props: { loaded: navigationNodes } };
 
 function createHeader(...blocks: Array<{ type: string; props: unknown }>) {
@@ -67,6 +69,27 @@ export const AllBlocks: Story = {
     },
 };
 
+/** The header has no space for the switches next to the button of the menu. */
+export const SwitchesInMobileMenu: Story = {
+    globals: { viewport: { value: "mobile1" } },
+    args: { data: createHeader(logo, menu, themeSwitch, languageSwitch) },
+    beforeEach: () => () => {
+        delete document.documentElement.dataset.theme;
+        localStorage.removeItem(THEME_STORAGE_KEY);
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.queryByRole("button", { name: "Switch to light theme" })).not.toBeInTheDocument();
+        await expect(canvas.queryByRole("button", { name: "Language: English" })).not.toBeInTheDocument();
+
+        await userEvent.click(canvas.getByRole("button", { name: "Menu" }));
+        await expect(canvas.getByRole("link", { name: "Deutsch" })).toHaveAttribute("href", "/de/products");
+        await userEvent.click(canvas.getByRole("button", { name: "Switch to light theme" }));
+        await expect(await canvas.findByRole("button", { name: "Switch to dark theme" })).toBeVisible();
+        await expect(document.documentElement.dataset.theme).toBe("light");
+    },
+};
+
 export const LanguageSwitch: Story = {
     args: { data: createHeader(logo, menu, languageSwitch) },
     play: async ({ canvasElement }) => {
@@ -80,6 +103,26 @@ export const LanguageSwitch: Story = {
         await userEvent.keyboard("{Escape}");
         await expect(canvas.queryByRole("link", { name: "Deutsch" })).not.toBeInTheDocument();
         await expect(button).toHaveFocus();
+    },
+};
+
+export const ThemeSwitch: Story = {
+    args: { data: createHeader(logo, menu, themeSwitch, languageSwitch) },
+    beforeEach: () => () => {
+        delete document.documentElement.dataset.theme;
+        localStorage.removeItem(THEME_STORAGE_KEY);
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+
+        await userEvent.click(canvas.getByRole("button", { name: "Switch to light theme" }));
+        const button = await canvas.findByRole("button", { name: "Switch to dark theme" });
+        await expect(getComputedStyle(document.documentElement).colorScheme).toBe("light");
+        await expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+
+        await userEvent.click(button);
+        await waitFor(() => expect(getComputedStyle(document.documentElement).colorScheme).toBe("dark"));
+        await expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
     },
 };
 

@@ -18,6 +18,11 @@
     @include theme-derived;
 }
 
+/* Set by `ThemeScript` */
+:root[data-theme="light"] {
+    @include light-colors;
+}
+
 /* Fix a problem with Flexbox to avoid overflows: https://defensivecss.dev/tip/flexbox-min-content-size/ */
 * {
     min-width: 0;

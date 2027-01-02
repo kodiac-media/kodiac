@@ -1,6 +1,7 @@
 "use client";
 import { Typography } from "@src/common/components/Typography";
 import { PageLayout } from "@src/layout/PageLayout";
+import { getTitleImagePath } from "@src/library/titleImage";
 import { TitlePoster } from "@src/library/TitlePoster";
 import { usePlaybackStates } from "@src/playback/usePlaybackStates";
 import { createSitePath } from "@src/util/createSitePath";
@@ -41,6 +42,8 @@ export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
 
     return (
         <PageLayout grid>
+            {/* Lazy, so that it is not loaded in the dark theme, which hides it */}
+            {posterSmall && <img className={styles.tint} src={getTitleImagePath(posterSmall)} alt="" loading="lazy" />}
             <div className={styles.root}>
                 <TitlePoster
                     className={styles.poster}

@@ -21,7 +21,7 @@ interface MediaBarBackdropProps {
 
 /** The image behind a title. Without a backdrop, it is the poster, which is blurred to fill the whole width. */
 export const MediaBarBackdrop = ({ title, isInitial, hasEntrance, fadesIn, isSelected, isPrevious }: MediaBarBackdropProps) => {
-    const { backdrop828, backdrop1200, backdrop1920, backdrop2560, poster64, poster256, poster384, poster640 } = title;
+    const { backdrop256, backdrop828, backdrop1200, backdrop1920, backdrop2560, poster64, poster256, poster384, poster640 } = title;
     const hasBackdrop = backdrop828 && backdrop1200 && backdrop1920 && backdrop2560;
     const hasPoster = poster64 && poster256 && poster384 && poster640;
     const [isLoaded, setIsLoaded] = useState(isInitial || (!hasBackdrop && !hasPoster));
@@ -45,14 +45,18 @@ export const MediaBarBackdrop = ({ title, isInitial, hasEntrance, fadesIn, isSel
             aria-hidden
         >
             {hasBackdrop ? (
-                <img
-                    {...imageProps}
-                    className={styles.backdrop}
-                    srcSet={createSrcSet({ 828: backdrop828, 1200: backdrop1200, 1920: backdrop1920, 2560: backdrop2560 })}
-                    // Phones only show a part of the image
-                    sizes="(min-width: 900px) max(100vw, 120vh), 400px"
-                    src={getTitleImagePath(backdrop1200)}
-                />
+                <>
+                    {/* Lazy, so that it is not loaded in the dark theme, which hides it */}
+                    {backdrop256 && <img className={styles.tint} src={getTitleImagePath(backdrop256)} alt="" loading="lazy" />}
+                    <img
+                        {...imageProps}
+                        className={styles.backdrop}
+                        srcSet={createSrcSet({ 828: backdrop828, 1200: backdrop1200, 1920: backdrop1920, 2560: backdrop2560 })}
+                        // Phones only show a part of the image
+                        sizes="(min-width: 900px) max(100vw, 120vh), 400px"
+                        src={getTitleImagePath(backdrop1200)}
+                    />
+                </>
             ) : (
                 hasPoster && (
                     <>

@@ -18,6 +18,7 @@
 
         /* Without the extra pixel, the image shows as a thin line if the height is not a whole number */
         inset: 0 0 -1px;
+        display: var(--media-bar-shade-display);
         background: linear-gradient(
             to top,
             var(--background) 0,
@@ -78,10 +79,12 @@
 }
 
 .backdrop {
+    position: relative;
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: 65% 30%;
+    mask-image: var(--media-bar-mask-on-phone);
 
     @media (min-width: $breakpoint-md) {
         /* In very wide windows, the image does not fill the whole width, so that at most a sixth of its height is cut off */
@@ -92,7 +95,8 @@
 
         /* Mostly cuts off the lower part, which is darkened anyway, and not the heads */
         object-position: 65% 10%;
-        mask-image: linear-gradient(to right, transparent 0, var(--background) 32%);
+        mask-image: var(--media-bar-mask);
+        mask-composite: intersect;
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -132,7 +136,8 @@
     max-width: none;
     height: calc(100% + 120px);
     object-fit: cover;
-    filter: blur(38px) brightness(0.7);
+    filter: var(--blurred-poster-filter);
+    mask-image: var(--blurred-poster-mask);
 }
 
 .poster {
@@ -158,4 +163,20 @@
     @media (min-width: $breakpoint-lg) {
         height: calc(100% - 300px - var(--header-overlap, 0px));
     }
+}
+
+/* A hint of the colors of the image, where it fades out */
+.tint {
+    position: absolute;
+    inset: 0;
+    display: var(--image-tint-display);
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.22;
+
+    /* So blurred that no shapes are visible next to the image */
+    filter: blur(140px) saturate(1.8) brightness(1.25);
+    transform: scale(1.4);
+    mask-image: linear-gradient(to top, transparent 15%, var(--background) 60%);
 }

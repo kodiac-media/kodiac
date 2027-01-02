@@ -4,7 +4,7 @@ import { PageLink } from "@src/layout/header/PageLink";
 import { PageLayout } from "@src/layout/PageLayout";
 import { useEscapeKeyPressed } from "@src/util/useEscapeKeyPressed";
 import clsx from "clsx";
-import { type CSSProperties, type MouseEvent, useState } from "react";
+import { type CSSProperties, type MouseEvent, type ReactNode, useState } from "react";
 import FocusLock from "react-focus-lock";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -13,9 +13,11 @@ import styles from "./MobileMenu.module.scss";
 
 interface Props {
     menu: GQLMobileMenuFragment[];
+    /** Below the pages */
+    children?: ReactNode;
 }
 
-export const MobileMenu = ({ menu }: Props) => {
+export const MobileMenu = ({ menu, children }: Props) => {
     const intl = useIntl();
     const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
     const [expandedSubLevelNavigation, setExpandedSubLevelNavigation] = useState<string | null>(null);
@@ -151,6 +153,7 @@ export const MobileMenu = ({ menu }: Props) => {
                                     );
                                 })}
                             </ol>
+                            {children && <div className={styles.switches}>{children}</div>}
                         </FocusLock>
                     </div>
                 </PageLayout>
