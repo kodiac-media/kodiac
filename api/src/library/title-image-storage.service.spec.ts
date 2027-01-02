@@ -38,7 +38,13 @@ describe("TitleImageStorageService", () => {
                 [Title, [{ posterPath: "/poster.jpg", backdropPath: uploadedPath }]],
                 [Season, [{ posterPath: "/season.jpg" }]],
                 [Episode, [{ stillPath: "/still.jpg" }]],
-                [TitleTranslation, [{ logoPath: "/logo.png" }, { logoPath: null }]],
+                [
+                    TitleTranslation,
+                    [
+                        { logoPath: "/logo.png", thumbnailPath: "/thumbnail.jpg" },
+                        { logoPath: null, thumbnailPath: null },
+                    ],
+                ],
                 [
                     Header,
                     [
@@ -174,11 +180,11 @@ describe("TitleImageStorageService", () => {
     });
 
     it("removes only images that no title, season or episode uses", async () => {
-        files = new Set(["poster.jpg", "poster.jpg@320.avif", "season.jpg", "still.jpg", "unused.jpg", "unused.jpg@320.avif"]);
+        files = new Set(["poster.jpg", "poster.jpg@320.avif", "season.jpg", "still.jpg", "thumbnail.jpg", "unused.jpg", "unused.jpg@320.avif"]);
 
         await service.removeUnused({ log: () => undefined, signal: new AbortController().signal });
 
-        expect([...files]).toEqual(["poster.jpg", "poster.jpg@320.avif", "season.jpg", "still.jpg"]);
+        expect([...files]).toEqual(["poster.jpg", "poster.jpg@320.avif", "season.jpg", "still.jpg", "thumbnail.jpg"]);
     });
 
     it("removes all images if storing them is turned off", async () => {

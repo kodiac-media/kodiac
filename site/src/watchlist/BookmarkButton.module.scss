@@ -39,6 +39,26 @@
     }
 }
 
+.root--round {
+    width: 44px;
+    height: 44px;
+    box-sizing: border-box;
+    border: 2px solid with-opacity(var(--text-primary), 40%);
+    border-radius: var(--radius-full);
+    background: none;
+    opacity: 1;
+    transition: border-color 0.2s ease-out;
+
+    &::after {
+        content: none;
+    }
+
+    &:hover {
+        border-color: var(--text-primary);
+        color: inherit;
+    }
+}
+
 .icon {
     fill: none;
 }

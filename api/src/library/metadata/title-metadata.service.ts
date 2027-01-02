@@ -190,6 +190,13 @@ export class TitleMetadataService {
         return (await this.loadImages(title))?.logos ?? null;
     }
 
+    /** Returns `null` if the title has no entry in the metadata source. */
+    async getThumbnails(title: Title): Promise<TitleImage[] | null> {
+        const images = await this.loadImages(title);
+        // Without text, the name of the title is missing
+        return images && images.backdrops.filter(({ language }) => language !== null);
+    }
+
     /** Returns the image that the metadata source uses for the title. */
     async getDefaultImagePath(title: Title, type: TitleImageType): Promise<string | null> {
         const metadata = await this.getCurrentMetadata(title);
@@ -208,6 +215,11 @@ export class TitleMetadataService {
     /** Returns the logo that fits the name in the metadata source. */
     async getDefaultLogo(title: Title, language: Language): Promise<TitleLogo | null> {
         return (await this.getCurrentMetadata(title))?.logos[language] ?? null;
+    }
+
+    /** Returns the thumbnail that fits the name in the metadata source. */
+    async getDefaultThumbnail(title: Title, language: Language): Promise<string | null> {
+        return (await this.getCurrentMetadata(title))?.thumbnails[language] ?? null;
     }
 
     /** Returns `null` if the series has no entry in the metadata source. */
@@ -274,7 +286,7 @@ export class TitleMetadataService {
             return;
         }
 
-        const { translations, logos, genres, year, posterPath, backdropPath, imdbId, rating, ...values } = metadata;
+        const { translations, logos, thumbnails, genres, year, posterPath, backdropPath, imdbId, rating, ...values } = metadata;
         applyImdbId(title, imdbId);
         applyRating(em, title, rating);
         if (!title.lockedImages.includes(TitleImageType.poster)) {
@@ -295,6 +307,9 @@ export class TitleMetadataService {
             applyTranslation(translation, translations[language]);
             if (!translation.isLogoLocked) {
                 translation.resetLogo(logos[language]);
+            }
+            if (!translation.isThumbnailLocked) {
+                translation.resetThumbnail(thumbnails[language]);
             }
         }
     }
@@ -775,8 +790,9 @@ async function resetChosenImages(em: EntityManager, title: Title): Promise<void>
     for (const episode of await em.find(Episode, { season: { title }, isStillLocked: true })) {
         episode.isStillLocked = isUploadedImage(episode.stillPath);
     }
-    for (const translation of await em.find(TitleTranslation, { title, isLogoLocked: true })) {
-        translation.isLogoLocked = isUploadedImage(translation.logoPath);
+    for (const translation of await em.find(TitleTranslation, { title, $or: [{ isLogoLocked: true }, { isThumbnailLocked: true }] })) {
+        translation.isLogoLocked &&= isUploadedImage(translation.logoPath);
+        translation.isThumbnailLocked &&= isUploadedImage(translation.thumbnailPath);
     }
     await em.flush();
 }

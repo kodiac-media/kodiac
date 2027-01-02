@@ -21,5 +21,6 @@
 }
 
 .card--landscape {
-    height: calc(var(--landscape-width) * 9 / 16 + var(--text-height));
+    /* With the progress below the image */
+    height: calc(var(--landscape-width) * 9 / 16 + 12px + var(--text-height));
 }

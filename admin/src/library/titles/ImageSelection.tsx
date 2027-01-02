@@ -79,6 +79,11 @@ export function ImageSelection({
                                 id="library.titleImages.automaticLogo.description"
                                 defaultMessage="A logo chosen for another language if the title is the same, otherwise the one from TMDB"
                             />
+                        ) : type === "thumbnail" ? (
+                            <FormattedMessage
+                                id="library.titleImages.automaticThumbnail.description"
+                                defaultMessage="An image with the title from TMDB, otherwise the background with the logo"
+                            />
                         ) : (
                             <FormattedMessage id="library.titleImages.automatic.description" defaultMessage="Always the image from TMDB" />
                         )}
@@ -123,7 +128,11 @@ function AvailableImages({ images: availableImages, error, onRetry, type, disabl
     if (availableImages.length === 0) {
         return (
             <Alert severity="info">
-                <FormattedMessage id="library.titleImages.empty" defaultMessage="TMDB has no images yet." />
+                {type === "thumbnail" ? (
+                    <FormattedMessage id="library.titleImages.emptyThumbnail" defaultMessage="TMDB has no landscape images with the title yet." />
+                ) : (
+                    <FormattedMessage id="library.titleImages.empty" defaultMessage="TMDB has no images yet." />
+                )}
             </Alert>
         );
     }
@@ -147,8 +156,8 @@ function AvailableImages({ images: availableImages, error, onRetry, type, disabl
 
     return (
         <>
-            {/* Logos are already sorted by the selected language */}
-            {type !== "logo" && filterValues.length > 1 && (
+            {/* Thumbnails and logos are already sorted by the selected language */}
+            {type !== "thumbnail" && type !== "logo" && filterValues.length > 1 && (
                 <ToggleButtonGroup
                     exclusive
                     size="small"

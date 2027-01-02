@@ -11,10 +11,11 @@ interface TitleLogoProps {
     className: string;
     sizes: string;
     isPriority?: boolean;
+    isLazy?: boolean;
 }
 
 /** Shows the name of the title as its logo, or as text if it has none. */
-export const TitleLogo = ({ title: { name, logo }, className, sizes, isPriority = false }: TitleLogoProps) =>
+export const TitleLogo = ({ title: { name, logo }, className, sizes, isPriority = false, isLazy = false }: TitleLogoProps) =>
     logo ? (
         <img
             className={clsx(styles.root, className)}
@@ -24,6 +25,7 @@ export const TitleLogo = ({ title: { name, logo }, className, sizes, isPriority 
             src={getTitleImagePath(logo.medium)}
             alt={name}
             fetchPriority={isPriority ? "high" : undefined}
+            loading={isLazy ? "lazy" : undefined}
         />
     ) : (
         name

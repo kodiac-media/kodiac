@@ -13,7 +13,7 @@ import { getResumePosition } from "../playback-progress";
 @Unique({ properties: ["viewerId", "episode"] })
 @Check({ name: "playback_state_item_check", expression: `num_nonnulls("title", "episode") = 1` })
 export class PlaybackState extends BaseEntity {
-    [OptionalProps]?: "edition" | "itemId" | "resumePositionMs";
+    [OptionalProps]?: "edition" | "isDismissed" | "itemId" | "resumePositionMs";
 
     @PrimaryKey({ type: "uuid" })
     id: string = randomUUID();
@@ -44,6 +44,10 @@ export class PlaybackState extends BaseEntity {
     @Property()
     @Field({ description: "Stays true when the viewer starts again or watches another edition" })
     isWatched: boolean;
+
+    /** The viewer does not want to continue the title. Watching it again resets this. */
+    @Property()
+    isDismissed: boolean = false;
 
     @Property({ columnType: "timestamp with time zone" })
     @Field()

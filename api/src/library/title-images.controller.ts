@@ -78,6 +78,18 @@ export class TitleImagesController {
         await this.sendStoredImage(translation?.logoPath, "logo", { width, accept, response });
     }
 
+    @Get(":id/thumbnail/:language/:width")
+    async thumbnail(
+        @Param("id", ParseUUIDPipe) id: string,
+        @Param("language", new ParseEnumPipe(Language)) language: Language,
+        @Param("width", ParseIntPipe) width: number,
+        @Headers("accept") accept: string | undefined,
+        @Res() response: Response,
+    ): Promise<void> {
+        const translation = await this.entityManager.findOne(TitleTranslation, { title: id, language });
+        await this.sendStoredImage(translation?.thumbnailPath, "backdrop", { width, accept, response });
+    }
+
     @Get("seasons/:id/poster/:width")
     async seasonPoster(
         @Param("id", ParseUUIDPipe) id: string,
@@ -112,6 +124,21 @@ export class TitleImagesController {
         const { path, aspectRatio } = await this.storeUploaded(file);
         const title = await this.entityManager.findOneOrFail(Title, id, { populate: ["translations"] });
         getOrCreateTranslation(this.entityManager, title, language).chooseLogo({ path, aspectRatio });
+        await this.entityManager.flush();
+    }
+
+    @Put(":id/thumbnail/:language")
+    @HttpCode(204)
+    @AffectedEntity(Title)
+    @UseInterceptors(uploadInterceptor)
+    async uploadThumbnail(
+        @Param("id", ParseUUIDPipe) id: string,
+        @Param("language", new ParseEnumPipe(Language)) language: Language,
+        @UploadedFile() file: UploadedImage | undefined,
+    ): Promise<void> {
+        const { path } = await this.storeUploaded(file);
+        const title = await this.entityManager.findOneOrFail(Title, id, { populate: ["translations"] });
+        getOrCreateTranslation(this.entityManager, title, language).chooseThumbnail(path);
         await this.entityManager.flush();
     }
 

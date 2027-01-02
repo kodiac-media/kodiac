@@ -37,6 +37,13 @@ class StartedItemsArgs {
     limit: number;
 }
 
+@ArgsType()
+class ResetPlaybackProgressArgs {
+    @Field(() => ID)
+    @IsUUID()
+    titleId: string;
+}
+
 @Resolver()
 @RequiredPermission(["library"], { skipScopeCheck: true })
 export class PlaybackResolver {
@@ -106,5 +113,13 @@ export class PlaybackResolver {
         @ViewerId() viewerId: string,
     ): Promise<PlaybackState | null> {
         return this.playbackStateService.report(viewerId, input);
+    }
+
+    @Mutation(() => Boolean, {
+        description:
+            "Forgets how far the current user is in a movie or series and removes it from `startedItems`. Watched episodes stay watched. Returns false if the user has not started it.",
+    })
+    async resetPlaybackProgress(@Args() { titleId }: ResetPlaybackProgressArgs, @ViewerId() viewerId: string): Promise<boolean> {
+        return this.playbackStateService.reset(viewerId, titleId);
     }
 }

@@ -18,6 +18,8 @@ import { TitleImageUpdateInput } from "./dto/title-image.input";
 import { TitleImage } from "./dto/title-image.object";
 import { TitleLogoUpdateInput } from "./dto/title-logo.input";
 import { TitleLogo } from "./dto/title-logo.object";
+import { TitleThumbnailUpdateInput } from "./dto/title-thumbnail.input";
+import { TitleThumbnail } from "./dto/title-thumbnail.object";
 import { TitlesArgs } from "./dto/titles.args";
 import { groupByEdition } from "./editions";
 import { Episode } from "./entities/episode.entity";
@@ -30,6 +32,7 @@ import { TitleRating } from "./entities/title-rating.entity";
 import { TitleTranslation } from "./entities/title-translation.entity";
 import { getImageUrl } from "./get-image-url";
 import { getTitleLogo } from "./get-title-logo";
+import { getTitleThumbnail } from "./get-title-thumbnail";
 import { MetadataProvider } from "./metadata/metadata-provider";
 import { TitleCandidatesService } from "./metadata/title-candidates.service";
 import { getOrCreateTranslation, TitleMetadataService } from "./metadata/title-metadata.service";
@@ -141,6 +144,23 @@ export class TitleResolver {
             translation.chooseLogo(await this.titleMetadataService.getLogo(title, path));
         } else {
             translation.resetLogo(await this.titleMetadataService.getDefaultLogo(title, language));
+        }
+        await this.entityManager.flush();
+        return title;
+    }
+
+    @Mutation(() => Title, { description: "Scans keep a chosen thumbnail. It is also shown if the name was changed manually." })
+    @AffectedEntity(Title)
+    async updateTitleThumbnail(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("input", { type: () => TitleThumbnailUpdateInput }) { language, path }: TitleThumbnailUpdateInput,
+    ): Promise<Title> {
+        const title = await this.entityManager.findOneOrFail(Title, id, { populate: ["translations"] });
+        const translation = getOrCreateTranslation(this.entityManager, title, language);
+        if (path) {
+            translation.chooseThumbnail(path);
+        } else {
+            translation.resetThumbnail(await this.titleMetadataService.getDefaultThumbnail(title, language));
         }
         await this.entityManager.flush();
         return title;
@@ -258,6 +278,16 @@ export class TitleResolver {
         return logos && logos.map((logo) => ({ ...logo, type: "logo", isCurrent: logo.path === currentPath }));
     }
 
+    @ResolveField(() => [TitleImage], {
+        nullable: true,
+        description: "Landscape images with text in the metadata source, the best rated ones first. `null` if the title has no entry there.",
+    })
+    async availableThumbnails(@Parent() title: Title, @Args("language", { type: () => Language }) language: Language): Promise<TitleImage[] | null> {
+        const images = await this.titleMetadataService.getThumbnails(title);
+        const currentPath = (await title.translations.loadItems()).find((translation) => translation.language === language)?.thumbnailPath;
+        return images && images.map((image) => ({ ...image, type: "backdrop", isCurrent: image.path === currentPath }));
+    }
+
     @ResolveField(() => [TitleImageType], { description: "Images that were uploaded instead of coming from the metadata source" })
     uploadedImages(@Parent() title: Title): TitleImageType[] {
         return Object.values(TitleImageType).filter((type) => isUploadedImage(title.getImagePath(type)));
@@ -343,6 +373,12 @@ export class TitleResolver {
     async logo(@Parent() title: Title, @Args("language", { type: () => Language }) language: Language): Promise<TitleLogo | null> {
         const logo = getTitleLogo(await title.translations.loadItems(), language);
         return logo && { ...logo, titleId: title.id, isUploaded: logo.isChosen && isUploadedImage(logo.path) };
+    }
+
+    @ResolveField(() => TitleThumbnail, { nullable: true, description: "Landscape image that contains the name of the title in this language" })
+    async thumbnail(@Parent() title: Title, @Args("language", { type: () => Language }) language: Language): Promise<TitleThumbnail | null> {
+        const thumbnail = getTitleThumbnail(await title.translations.loadItems(), language);
+        return thumbnail && { ...thumbnail, titleId: title.id, isUploaded: thumbnail.isChosen && isUploadedImage(thumbnail.path) };
     }
 
     @ResolveField(() => TitleBadge, { nullable: true, description: "Why the title stands out. `null` for most titles." })

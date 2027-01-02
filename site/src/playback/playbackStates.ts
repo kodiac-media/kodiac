@@ -1,5 +1,6 @@
 import { gql } from "@dextinity/site-nextjs";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
+import { useSyncExternalStore } from "react";
 
 import type {
     GQLEditionPlaybackStatesQuery,
@@ -8,6 +9,8 @@ import type {
     GQLPlaybackStatesQueryVariables,
     GQLReportPlaybackProgressMutation,
     GQLReportPlaybackProgressMutationVariables,
+    GQLResetPlaybackProgressMutation,
+    GQLResetPlaybackProgressMutationVariables,
 } from "./playbackStates.generated";
 
 export type PlaybackState = GQLPlaybackStatesQuery["playbackStates"][number];
@@ -15,6 +18,8 @@ export type PlaybackState = GQLPlaybackStatesQuery["playbackStates"][number];
 const graphQLFetch = createGraphQLFetch();
 
 let pendingReports: Promise<unknown> = Promise.resolve();
+let version = 0;
+const listeners = new Set<() => void>();
 
 interface Progress {
     itemId: string;
@@ -38,6 +43,39 @@ export function reportPlaybackProgress(input: Progress): void {
         { keepalive: true },
     ).catch(console.error);
     pendingReports = Promise.all([pendingReports, report]);
+}
+
+/** Forgets how far the viewer is in a movie or series. Call `reloadPlaybackStates` afterwards, which allows to finish an animation before. */
+export async function resetPlaybackProgress(titleId: string): Promise<void> {
+    await waitForPlaybackReports();
+    await graphQLFetch<GQLResetPlaybackProgressMutation, GQLResetPlaybackProgressMutationVariables>(
+        gql`
+            mutation ResetPlaybackProgress($titleId: ID!) {
+                resetPlaybackProgress(titleId: $titleId)
+            }
+        `,
+        { titleId },
+        // The request continues when the viewer leaves the page
+        { keepalive: true },
+    );
+}
+
+/** Everything on the page that shows progress loads it again. */
+export function reloadPlaybackStates(): void {
+    version++;
+    listeners.forEach((listener) => listener());
+}
+
+/** Changes when the progress has to be loaded again. */
+export function usePlaybackVersion(): number {
+    return useSyncExternalStore(
+        (listener) => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+        },
+        () => version,
+        () => 0,
+    );
 }
 
 /** The player reports the last position when the viewer closes it, so requests would otherwise return the previous one. */
