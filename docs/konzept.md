@@ -47,7 +47,7 @@ Zielhardware ist eine NVIDIA RTX 3080 Laptop GPU:
 - Scheitert die GPU an einem Video oder hängt sie, macht die CPU weiter. Hat der Player schon einen Teil geladen, startet er die Wiedergabe an derselben Stelle neu, weil die Bilddaten beider Encoder nicht zusammenpassen.
 - H.264 mit 10 Bit, verbreitet bei älteren Anime-Releases, kann die GPU nicht decodieren. Das übernimmt die CPU, die GPU encodiert.
 - GPUs von AMD und Intel nutzt der Media-Dienst über VAAPI, weil das unter Linux mit beiden geht. Quick Sync bräuchte einen eigenen Weg nur für Intel. Gibt es mehrere GPUs, nimmt er ohne Auswahl im Admin die von NVIDIA.
-- Jede GPU wird beim Start einzeln getestet. Manche von Intel haben nur den sparsamen Encoder, den probiert er als Zweites.
+- Jede GPU wird beim Start einzeln getestet. Manche von Intel haben nur den sparsamen Encoder, den probiert er als Zweites. Kann der die Bitrate nicht begrenzen, gilt nur die Qualität.
 
 Weitere Regeln:
 

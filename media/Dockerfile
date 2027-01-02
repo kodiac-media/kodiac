@@ -7,8 +7,8 @@ COPY src src
 RUN touch src/main.rs && cargo build --release --locked
 
 FROM debian:trixie-slim
-# The drivers are for GPUs of AMD and Intel, the one for NVIDIA comes from the server. Only the non-free driver of Intel
-# contains the encoder for all models. `pci.ids` contains the names of the GPUs.
+# The drivers are for GPUs of AMD and Intel, the one for NVIDIA comes from the server. With the free driver, Intel GPUs
+# cannot limit the bit rate. `pci.ids` contains the names of the GPUs.
 RUN sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.list.d/debian.sources \
     && apt-get update \
     && apt-get install --yes --no-install-recommends ffmpeg intel-media-va-driver-non-free mesa-va-drivers pci.ids \
