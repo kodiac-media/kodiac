@@ -386,6 +386,7 @@
     "mediaServiceStatus.version": "Version {version}, ffmpeg {ffmpegVersion}",
     "menu.dam": "Assets",
     "menu.dashboard": "Dashboard",
+    "menu.footer": "Footer",
     "menu.header": "Header",
     "menu.library": "Mediathek",
     "menu.pageTree": "Seitenbaum",

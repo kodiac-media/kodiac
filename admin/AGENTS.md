@@ -7,6 +7,7 @@ Read the section for the part you build. Labels in this file are the English `de
 Use these from `src/common/`, or the given folder, on every page:
 
 - `PageHeader`: header of every page. `status` is for a badge, `actions` for buttons, `isTopLevel` for pages opened from the menu. They have no breadcrumbs, because these would only repeat the title.
+- `EditSitePartPage`: page to edit blocks that the site shows on every page, such as the header and the footer.
 - `CenteredContent`: around the loading, empty or error state of a page or tab, so that it is in the middle of the free space. Lists and dialogs with a fixed height don't need it.
 - `EmptyState`: every empty list or page.
 - `QueryError`: every failed query of a page or list, instead of `throw error`.

@@ -103,7 +103,8 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Das Logo wird direkt im Block hochgeladen und nicht im DAM, weil das DAM entfernt werden soll. Ein SVG wird nur umgewandelt ausgeliefert, weil es Skripte enthalten kann.
 - Der Header kann über dem Bild liegen, mit dem eine Seite beginnt, also über einer Media-Bar oder Stage. Auf allen anderen Seiten steht er auch dann darüber, damit er keinen Inhalt verdeckt.
 - Blöcke, die im Header nicht nebeneinander passen, rutschen in die nächste Zeile.
-- Offen: Der Footer wird genauso aufgebaut, mit einer eigenen Liste erlaubter Blöcke.
+- Der Footer ist genauso aufgebaut und wird an derselben Stelle zusammengestellt. Erlaubt sind Rich Text, Buttons, Linkliste und Abstand. Ein Abstand beginnt eine neue Zeile.
+- Offen: Eigene Blöcke nur für Header und Footer kommen später dazu.
 - Der Text der Media-Bar steht oben, in der Mitte oder unten, voreingestellt ist unten. Am Handy steht er immer unten, damit er das Bild nicht verdeckt.
 - Die Media-Bar wird im Admin selbst auf eine Seite gesetzt. Kodiac ändert dafür keine vorhandene Seite. Die Übersicht der Bibliotheken steht weiterhin unter den Blöcken.
 - Fest programmiert sind Detailseite, Player, Suche und Einstellungen. Ihre Pfade sind im Seitenbaum gesperrt.
@@ -193,7 +194,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 **Bleibt:** API, Admin, Site, Seitenbaum, Menüs, Block-Vorschau, Redirects, Dependencies-Modul, DAM, Blob Storage, imgproxy, Benutzerrechte, Healthcheck, Lint und Tests.
 
-**Fliegt raus:** Accordion, Footer, Warnings-Modul, YouTube- und Vimeo-Videos, Jaeger, Valkey, DigitalOcean, Deploy-Preview, Greptile, `create-app`, die Lang-Repos, `@mui/x-data-grid-pro` sowie die mitgelieferten Workflows, Test-User und Zugriffsregeln.
+**Fliegt raus:** Accordion, Warnings-Modul, YouTube- und Vimeo-Videos, Jaeger, Valkey, DigitalOcean, Deploy-Preview, Greptile, `create-app`, die Lang-Repos, `@mui/x-data-grid-pro` sowie die mitgelieferten Workflows, Test-User und Zugriffsregeln.
 
 Redirects und Dependencies-Modul bleiben, weil Seitenbaum und DAM in Dextinity sie voraussetzen.
 

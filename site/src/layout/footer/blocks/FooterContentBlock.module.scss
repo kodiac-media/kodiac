@@ -1,0 +1,25 @@
+@use "@src/styles/variables" as *;
+
+/* At the bottom of the window if the page is shorter */
+.root {
+    margin-top: auto;
+}
+
+.content {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2 / -2;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-s500);
+    padding-block: var(--spacing-d300) var(--spacing-d100);
+
+    @media (min-width: $breakpoint-md) {
+        column-gap: var(--spacing-s600);
+    }
+}
+
+/* Takes a whole row, so that the blocks after it start in a new one */
+.space {
+    width: 100%;
+}
