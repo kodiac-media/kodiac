@@ -14,6 +14,7 @@ use tokio::process::Command;
 use tower::ServiceExt;
 
 use crate::playback::{
+    convert::Encoder,
     mp4,
     routes::{self, Playback},
     session::{Sessions, Settings},
@@ -40,6 +41,10 @@ impl Server {
     }
 
     fn with_limits(max_processes: usize, max_cache_size: u64) -> Self {
+        Self::with_encoder(max_processes, max_cache_size, Encoder::Cpu)
+    }
+
+    fn with_encoder(max_processes: usize, max_cache_size: u64, encoder: Encoder) -> Self {
         let (media, cache) = (tempdir().unwrap(), tempdir().unwrap());
         let sessions = Sessions::new(Settings {
             ffmpeg_path: "ffmpeg".into(),
@@ -48,6 +53,7 @@ impl Server {
             max_cache_size,
             max_processes,
             max_conversions: 1,
+            encoder,
         })
         .unwrap();
         let playback = Playback::new(SERVICE_TOKEN, media.path().into(), sessions.clone()).unwrap();
@@ -570,6 +576,14 @@ fn deletes_only_its_own_files_after_a_crash() {
     assert!(cache.path().join("other.txt").exists());
 }
 
+/// The NVIDIA GPU is only tested where there is one.
+async fn encoders() -> Vec<Encoder> {
+    match Encoder::detect(Path::new("ffmpeg")).await {
+        Encoder::Cpu => vec![Encoder::Cpu],
+        Encoder::Nvidia => vec![Encoder::Cpu, Encoder::Nvidia],
+    }
+}
+
 fn conversion_token(session: &str, path: &str, max_height: u32, audio: Option<(u32, AudioMode)>) -> String {
     let audio = audio.map(|(index, mode)| AudioSelection { index, mode });
     let video_conversion = Some(VideoConversion { max_height });
@@ -600,86 +614,94 @@ async fn describe_video(data: &[u8]) -> String {
 
 #[tokio::test]
 async fn converts_video_with_the_same_segments_after_jumps() {
-    let server = Server::new();
-    let hevc = ["-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "log-level=none:keyint=100", "-pix_fmt", "yuv420p10le"];
-    // The keyframes of the original don't match the segments
-    let options = [hevc.as_slice(), &["-r", "24000/1001", "-c:a", "ac3"]].concat();
-    create_video(&server.media.path().join("video.mkv"), &options).await;
-    let source = std::fs::read(server.media.path().join("video.mkv")).unwrap();
+    for encoder in encoders().await {
+        let server = Server::with_encoder(4, u64::MAX, encoder);
+        let hevc = ["-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "log-level=none:keyint=100", "-pix_fmt", "yuv420p10le"];
+        // The keyframes of the original don't match the segments
+        let options = [hevc.as_slice(), &["-r", "24000/1001", "-c:a", "ac3"]].concat();
+        create_video(&server.media.path().join("video.mkv"), &options).await;
+        let source = std::fs::read(server.media.path().join("video.mkv")).unwrap();
 
-    let token = conversion_token("sequential", "video.mkv", 1080, Some((1, AudioMode::Stereo)));
-    let playlist = String::from_utf8(server.get(&format!("{token}/index.m3u8")).await.to_vec()).unwrap();
-    assert_eq!(playlist.matches("#EXTINF:2.00200,").count(), 10);
-    let (init, segments) = server.load(&token, &ALL_SEGMENTS).await;
-    let sequential = join(&init, &segments);
-    assert_eq!(describe_video(&sequential).await, "h264,High,320,180,yuv420p\n");
-    let times = segment_times(&init, &segments);
-    assert!(times.0.windows(2).all(|pair| (pair[1] - pair[0] - 1001.0 / 24.0).abs() < 0.02));
-    let pictures = decode_pictures(&sequential).await;
-    assert_same_pictures(&pictures, &decode_pictures(&source).await);
+        let token = conversion_token("sequential", "video.mkv", 1080, Some((1, AudioMode::Stereo)));
+        let playlist = String::from_utf8(server.get(&format!("{token}/index.m3u8")).await.to_vec()).unwrap();
+        assert_eq!(playlist.matches("#EXTINF:2.00200,").count(), 10);
+        let (init, segments) = server.load(&token, &ALL_SEGMENTS).await;
+        let sequential = join(&init, &segments);
+        assert_eq!(describe_video(&sequential).await, "h264,High,320,180,yuv420p\n");
+        let times = segment_times(&init, &segments);
+        assert!(times.0.windows(2).all(|pair| (pair[1] - pair[0] - 1001.0 / 24.0).abs() < 0.02));
+        let pictures = decode_pictures(&sequential).await;
+        assert_same_pictures(&pictures, &decode_pictures(&source).await);
 
-    let token = conversion_token("jumps", "video.mkv", 1080, Some((1, AudioMode::Stereo)));
-    let (_, segments) = server.load(&token, &[6, 2, 9, 0, 4, 7, 3, 8, 1, 5]).await;
-    let after_jumps = segment_times(&init, &segments);
-    assert_close(&after_jumps.0, &times.0, 0.02);
-    assert_close(&after_jumps.1, &times.1, 0.02);
-    for (index, segment) in segments.iter().enumerate() {
-        let start = segment_times(&init, std::slice::from_ref(segment)).0[0];
-        #[expect(clippy::cast_precision_loss, reason = "The number is small")]
-        let expected = index as f64 * 2002.0;
-        assert!((start - expected).abs() < 0.02, "Segment {index} starts at {start}");
+        let token = conversion_token("jumps", "video.mkv", 1080, Some((1, AudioMode::Stereo)));
+        let (_, segments) = server.load(&token, &[6, 2, 9, 0, 4, 7, 3, 8, 1, 5]).await;
+        let after_jumps = segment_times(&init, &segments);
+        assert_close(&after_jumps.0, &times.0, 0.02);
+        assert_close(&after_jumps.1, &times.1, 0.02);
+        for (index, segment) in segments.iter().enumerate() {
+            let start = segment_times(&init, std::slice::from_ref(segment)).0[0];
+            #[expect(clippy::cast_precision_loss, reason = "The number is small")]
+            let expected = index as f64 * 2002.0;
+            assert!((start - expected).abs() < 0.02, "Segment {index} starts at {start}");
+        }
+        assert_same_pictures(&decode_pictures(&join(&init, &segments)).await, &pictures);
     }
-    assert_same_pictures(&decode_pictures(&join(&init, &segments)).await, &pictures);
 }
 
 #[tokio::test]
 async fn converts_video_with_variable_frame_rate() {
-    let server = Server::new();
-    // Leaves out pictures between 5 and 12 seconds
-    let options = ["-vf", "select='not(between(t,5,12))+not(mod(n,6))'", "-fps_mode", "vfr", "-c:v", "libx264", "-c:a", "aac"];
-    create_video(&server.media.path().join("video.mkv"), &options).await;
+    for encoder in encoders().await {
+        let server = Server::with_encoder(4, u64::MAX, encoder);
+        // Leaves out pictures between 5 and 12 seconds
+        let options = ["-vf", "select='not(between(t,5,12))+not(mod(n,6))'", "-fps_mode", "vfr", "-c:v", "libx264", "-c:a", "aac"];
+        create_video(&server.media.path().join("video.mkv"), &options).await;
 
-    for (name, order) in [("sequential", ALL_SEGMENTS), ("jumps", [9, 8, 7, 6, 5, 4, 3, 2, 1, 0])] {
-        let token = conversion_token(name, "video.mkv", 1080, Some((1, AudioMode::Copy)));
-        let (init, segments) = server.load(&token, &order).await;
+        for (name, order) in [("sequential", ALL_SEGMENTS), ("jumps", [9, 8, 7, 6, 5, 4, 3, 2, 1, 0])] {
+            let token = conversion_token(name, "video.mkv", 1080, Some((1, AudioMode::Copy)));
+            let (init, segments) = server.load(&token, &order).await;
 
-        decode_audio(&join(&init, &segments)).await;
-        let (video_times, _) = segment_times(&init, &segments);
-        let distance = video_times[1] - video_times[0];
-        assert!(video_times[0].abs() < 0.02 && *video_times.last().unwrap() > 19_900.0, "{name}");
-        assert!(video_times.windows(2).all(|pair| (pair[1] - pair[0] - distance).abs() < 0.03), "{name}");
+            decode_audio(&join(&init, &segments)).await;
+            let (video_times, _) = segment_times(&init, &segments);
+            let distance = video_times[1] - video_times[0];
+            assert!(video_times[0].abs() < 0.02 && *video_times.last().unwrap() > 19_900.0, "{name}");
+            assert!(video_times.windows(2).all(|pair| (pair[1] - pair[0] - distance).abs() < 0.03), "{name}");
+        }
     }
 }
 
 #[tokio::test]
 async fn converts_recordings() {
-    let server = Server::new();
-    server.add_video("video.ts", &["-c:a", "ac3"]).await;
-    let token = conversion_token("recording", "video.ts", 1080, Some((1, AudioMode::Stereo)));
+    for encoder in encoders().await {
+        let server = Server::with_encoder(4, u64::MAX, encoder);
+        server.add_video("video.ts", &["-c:a", "ac3"]).await;
+        let token = conversion_token("recording", "video.ts", 1080, Some((1, AudioMode::Stereo)));
 
-    let (init, segments) = server.load(&token, &[6, 0, 1, 2, 3, 4, 5, 7, 8, 9]).await;
+        let (init, segments) = server.load(&token, &[6, 0, 1, 2, 3, 4, 5, 7, 8, 9]).await;
 
-    let pictures = decode_pictures(&join(&init, &segments)).await;
-    assert!((479..=481).contains(&pictures.len()), "{}", pictures.len());
-    let (video_times, audio_times) = segment_times(&init, &segments);
-    assert!(video_times[0].abs() < 0.1 && audio_times[0] < 25.0);
+        let pictures = decode_pictures(&join(&init, &segments)).await;
+        assert!((479..=481).contains(&pictures.len()), "{}", pictures.len());
+        let (video_times, audio_times) = segment_times(&init, &segments);
+        assert!(video_times[0].abs() < 0.1 && audio_times[0] < 25.0);
+    }
 }
 
 #[tokio::test]
 async fn scales_large_videos_down() {
-    let server = Server::new();
-    for (name, size, max_height, expected) in [
-        ("wide.mkv", "1920:800", 480, "852,356"),
-        ("small.mkv", "320:180", 480, "320,180"),
-        ("portrait.mkv", "720:1280", 480, "480,852"),
-        ("odd.mkv", "321:181", 480, "320,180"),
-    ] {
-        let scale = format!("scale={size},format=yuv444p");
-        let options = ["-vf", &scale, "-c:v", "libx264", "-preset", "ultrafast", "-t", "3", "-c:a", "aac"];
-        create_video(&server.media.path().join(name), &options).await;
-        let token = conversion_token(name, name, max_height, None);
-        let (init, segments) = server.load(&token, &[0]).await;
-        assert_eq!(describe_video(&join(&init, &segments)).await, format!("h264,High,{expected},yuv420p\n"), "{name}");
+    for encoder in encoders().await {
+        let server = Server::with_encoder(4, u64::MAX, encoder);
+        for (name, size, max_height, expected) in [
+            ("wide.mkv", "1920:800", 480, "852,356"),
+            ("small.mkv", "320:180", 480, "320,180"),
+            ("portrait.mkv", "720:1280", 480, "480,852"),
+            ("odd.mkv", "321:181", 480, "320,180"),
+        ] {
+            let scale = format!("scale={size},format=yuv444p");
+            let options = ["-vf", &scale, "-c:v", "libx264", "-preset", "ultrafast", "-t", "3", "-c:a", "aac"];
+            create_video(&server.media.path().join(name), &options).await;
+            let token = conversion_token(name, name, max_height, None);
+            let (init, segments) = server.load(&token, &[0]).await;
+            assert_eq!(describe_video(&join(&init, &segments)).await, format!("h264,High,{expected},yuv420p\n"), "{name}");
+        }
     }
 }
 

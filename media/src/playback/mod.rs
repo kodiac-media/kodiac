@@ -1,7 +1,7 @@
 //! Delivers the video files to the clients, unchanged or as HLS.
 
 pub mod cache;
-mod convert;
+pub mod convert;
 pub mod keyframes;
 pub mod matroska;
 pub mod mp4;

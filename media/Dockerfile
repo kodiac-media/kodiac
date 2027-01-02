@@ -12,5 +12,7 @@ COPY --from=build /app/target/release/kodiac-media /usr/local/bin/
 # A new volume takes over the owner of this folder
 RUN install --directory --owner=nobody --group=nogroup /cache
 ENV MEDIA_CACHE_PATH=/cache
+# Without the compiled code of the last start, the first conversion with an NVIDIA GPU takes several seconds longer
+ENV CUDA_CACHE_PATH=/cache/cuda
 USER nobody
 CMD ["kodiac-media"]

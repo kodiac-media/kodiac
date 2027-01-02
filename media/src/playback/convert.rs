@@ -31,6 +31,49 @@ const COMMON_FRAME_RATES: [FrameRate; 8] = [
 /// The video is often a little shorter than the file. Its last picture stays visible for at most this time.
 const MAX_PADDING_SECONDS: u32 = 10;
 
+const NVIDIA_INPUT: [&str; 10] = [
+    "-init_hw_device",
+    "cuda=gpu",
+    "-filter_hw_device",
+    "gpu",
+    "-hwaccel",
+    "cuda",
+    "-hwaccel_device",
+    "gpu",
+    "-hwaccel_output_format",
+    "cuda",
+];
+const ENCODER_TEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Encoder {
+    Cpu,
+    Nvidia,
+}
+
+impl Encoder {
+    /// Converts a few pictures to find out whether everything works that is needed for playback: driver, filters and encoder.
+    pub async fn detect(ffmpeg_path: &Path) -> Self {
+        let filter = picture_filter(Self::Nvidia, 720, false);
+        let output = Command::new(ffmpeg_path)
+            .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-init_hw_device", "cuda=gpu", "-filter_hw_device", "gpu"])
+            .args(["-f", "lavfi", "-i", "color=size=1920x1080:rate=25,format=p010le", "-frames:v", "5"])
+            .args(["-vf", &filter, "-c:v", "h264_nvenc", "-f", "null", "-"])
+            .stdin(Stdio::null())
+            .kill_on_drop(true)
+            .output();
+        match timeout(ENCODER_TEST_TIMEOUT, output).await {
+            Ok(Ok(output)) if output.status.success() => Self::Nvidia,
+            Ok(Ok(output)) => {
+                let message = String::from_utf8_lossy(&output.stderr);
+                tracing::info!(reason = message.lines().next(), "Cannot convert video with an NVIDIA GPU, using the CPU");
+                Self::Cpu
+            }
+            _ => Self::Cpu,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct VideoFormat {
     pub frame_rate: FrameRate,
@@ -116,39 +159,64 @@ fn limit_frame_rate(rate: FrameRate) -> FrameRate {
     }
 }
 
-/// Options of ffmpeg that create the video from the start of the segment.
-pub fn arguments(conversion: VideoConversion, format: &VideoFormat, plan: &Plan, first_segment: usize) -> Vec<String> {
-    let frames_per_segment = format.frame_rate.frames_per_segment().to_string();
-    let max_bit_rate = max_bit_rate(conversion.max_height);
-    let arguments = [
-        ["-vf", &filter(conversion, format, plan, first_segment)],
-        ["-c:v", "libx264"],
-        ["-preset", "veryfast"],
-        ["-profile:v", "high"],
-        ["-crf", "22"],
-        ["-maxrate", &format!("{max_bit_rate}k")],
-        ["-bufsize", &format!("{}k", 2 * max_bit_rate)],
-        // The first frame is the start of a segment, so that each segment starts with a keyframe
-        ["-g", &frames_per_segment],
-        ["-keyint_min", &frames_per_segment],
-        ["-sc_threshold", "0"],
-    ];
-    arguments.iter().flatten().map(ToString::to_string).collect()
+/// Options of ffmpeg in front of the input
+pub fn input_arguments(encoder: Encoder) -> &'static [&'static str] {
+    match encoder {
+        Encoder::Cpu => &[],
+        Encoder::Nvidia => &NVIDIA_INPUT,
+    }
 }
 
-fn filter(VideoConversion { max_height }: VideoConversion, format: &VideoFormat, plan: &Plan, first_segment: usize) -> String {
-    let deinterlace = if format.is_interlaced { "bwdif=mode=send_frame," } else { "" };
+/// Options of ffmpeg that create the video from the start of the segment.
+pub fn arguments(
+    encoder: Encoder,
+    VideoConversion { max_height }: VideoConversion,
+    format: &VideoFormat,
+    plan: &Plan,
+    first_segment: usize,
+) -> Vec<String> {
+    let filter = [timing_filter(format, plan, first_segment), picture_filter(encoder, max_height, format.is_interlaced)].join(",");
+    let frames_per_segment = format.frame_rate.frames_per_segment().to_string();
+    let max_bit_rate = max_bit_rate(max_height);
+    let encoding: &[&str] = match encoder {
+        // The first frame is the start of a segment, so that each segment starts with a keyframe
+        Encoder::Cpu => &["-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-keyint_min", &frames_per_segment, "-sc_threshold", "0"],
+        Encoder::Nvidia => &["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "23", "-b:v", "0"],
+    };
+    let (max_rate, buffer_size) = (format!("{max_bit_rate}k"), format!("{}k", 2 * max_bit_rate));
+    let limits = ["-profile:v", "high", "-g", &frames_per_segment, "-maxrate", &max_rate, "-bufsize", &buffer_size];
+    ["-vf", &filter].iter().chain(encoding).chain(&limits).map(ToString::to_string).collect()
+}
+
+/// Creates a constant frame rate from the start of the segment to the end of the plan.
+fn timing_filter(format: &VideoFormat, plan: &Plan, first_segment: usize) -> String {
     let FrameRate { numerator, denominator } = format.frame_rate;
     let half_frame = 0.5 / format.frame_rate.per_second();
     let start = to_seconds(plan.origin + plan.start(first_segment));
     let end = to_seconds(plan.origin + plan.start(plan.segment_count())) - half_frame;
-    let max_width = max_height * 16 / 9;
     format!(
-        "{deinterlace}fps={numerator}/{denominator}:start_time={start:.6},\
-         tpad=stop_mode=clone:stop_duration={MAX_PADDING_SECONDS},trim=end={end:.6},\
-         scale=w='min(iw,if(gte(iw,ih),{max_width},{max_height}))':h='min(ih,if(gte(iw,ih),{max_height},{max_width}))'\
-         :force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p"
+        "fps={numerator}/{denominator}:start_time={start:.6},\
+         tpad=stop_mode=clone:stop_duration={MAX_PADDING_SECONDS},trim=end={end:.6}"
     )
+}
+
+fn picture_filter(encoder: Encoder, max_height: u32, is_interlaced: bool) -> String {
+    let max_width = max_height * 16 / 9;
+    let size = format!(
+        "w='min(iw,if(gte(iw,ih),{max_width},{max_height}))':h='min(ih,if(gte(iw,ih),{max_height},{max_width}))'\
+         :force_original_aspect_ratio=decrease:force_divisible_by=2"
+    );
+    match encoder {
+        Encoder::Cpu => {
+            let deinterlace = if is_interlaced { "bwdif=mode=send_frame," } else { "" };
+            format!("{deinterlace}scale={size},format=yuv420p")
+        }
+        Encoder::Nvidia => {
+            let deinterlace = if is_interlaced { "bwdif_cuda=mode=send_frame," } else { "" };
+            // The GPU cannot decode every format. ffmpeg then decodes with the CPU, and the pictures have to be uploaded.
+            format!("format=nv12|p010le|cuda,hwupload,{deinterlace}scale_cuda={size}:format=yuv420p")
+        }
+    }
 }
 
 /// In kilobits per second

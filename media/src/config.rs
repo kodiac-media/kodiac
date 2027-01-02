@@ -5,7 +5,6 @@ use anyhow::{Context, anyhow, bail};
 const MIN_TOKEN_LENGTH: usize = 16;
 const DEFAULT_CACHE_MAX_GB: u64 = 10;
 const DEFAULT_MAX_STREAMS: usize = 8;
-const DEFAULT_MAX_CONVERSIONS: usize = 2;
 
 pub struct Config {
     pub host: String,
@@ -19,8 +18,8 @@ pub struct Config {
     pub max_cache_size: u64,
     /// Number of ffmpeg processes for playback
     pub max_streams: usize,
-    /// Number of these processes that convert video
-    pub max_conversions: usize,
+    /// Number of these processes that convert video. The default depends on the encoder.
+    pub max_conversions: Option<usize>,
 }
 
 impl Config {
@@ -35,8 +34,8 @@ impl Config {
             bail!("MEDIA_MAX_STREAMS must be at least 1");
         }
 
-        let max_conversions = number_from_env("MEDIA_MAX_CONVERSIONS", DEFAULT_MAX_CONVERSIONS)?;
-        if max_conversions == 0 {
+        let max_conversions = optional_number_from_env("MEDIA_MAX_CONVERSIONS")?;
+        if max_conversions == Some(0) {
             bail!("MEDIA_MAX_CONVERSIONS must be at least 1");
         }
 
@@ -56,9 +55,14 @@ impl Config {
 }
 
 fn number_from_env<T: FromStr>(name: &str, default: T) -> anyhow::Result<T> {
+    Ok(optional_number_from_env(name)?.unwrap_or(default))
+}
+
+/// Docker Compose passes variables without a value as an empty text.
+fn optional_number_from_env<T: FromStr>(name: &str) -> anyhow::Result<Option<T>> {
     match env::var(name) {
-        Ok(value) => value.parse().map_err(|_| anyhow!("{name} must be a whole number")),
-        Err(_) => Ok(default),
+        Ok(value) if !value.is_empty() => value.parse().map(Some).map_err(|_| anyhow!("{name} must be a whole number")),
+        _ => Ok(None),
     }
 }
 

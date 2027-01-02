@@ -36,13 +36,14 @@ Wie schnell transcodiert wird, bestimmen ffmpeg und die Hardware, nicht die Prog
 1. **Direct Play:** Datei unverändert mit HTTP-Range-Requests ausliefern.
 2. **Remux:** Nur den Container wechseln, z. B. MKV zu fMP4. Bild und Ton bleiben gleich.
 3. **Nur Ton transcodieren:** Bild kopieren, Ton z. B. zu AAC wandeln.
-4. **Voll transcodieren:** Das Bild mit der CPU zu H.264 wandeln, mit 8 Bit und höchstens 1080p. Die GPU folgt in Schritt 4. Bei HDR zeigt der Player bis zum Tone Mapping, woran die Wiedergabe scheitert, weil die Farben sonst falsch wären.
+4. **Voll transcodieren:** Das Bild zu H.264 wandeln, mit 8 Bit und höchstens 1080p. Das übernimmt die GPU, sonst die CPU. Bei HDR zeigt der Player bis zum Tone Mapping, woran die Wiedergabe scheitert, weil die Farben sonst falsch wären.
 
 Diese Entscheidung und der Wiedergabestand liegen in eigenen Services der API, damit später auch der Jellyfin-Adapter sie nutzen kann.
 
 Zielhardware ist eine NVIDIA RTX 3080 Laptop GPU:
 
-- Transcodiert wird zu H.264 oder HEVC. AV1 kann die GPU nur decodieren, nicht encodieren.
+- Transcodiert wird zu H.264, weil das jedes Gerät abspielt. AV1 kann die GPU nur decodieren, nicht encodieren.
+- Beim Start wandelt der Media-Dienst ein paar Testbilder um. Nur wenn das klappt, nutzt er die GPU.
 - H.264 mit 10 Bit, verbreitet bei älteren Anime-Releases, kann die GPU nicht decodieren. Das übernimmt die CPU, die GPU encodiert.
 - Andere GPUs (Quick Sync, VAAPI) werden zunächst nicht unterstützt, die Auswahl des Encoders bleibt aber austauschbar.
 
