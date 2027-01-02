@@ -1,4 +1,5 @@
 "use client";
+import { Tooltip } from "@src/common/components/Tooltip";
 import { SvgUse } from "@src/common/helpers/SvgUse";
 import clsx from "clsx";
 import { useState } from "react";
@@ -27,28 +28,29 @@ export const BookmarkButton = ({ title: { id, name }, variant = "poster", classN
         ? intl.formatMessage({ id: "watchlist.remove", defaultMessage: "Remove “{name}” from my list" }, { name })
         : intl.formatMessage({ id: "watchlist.add", defaultMessage: "Add “{name}” to my list" }, { name });
     return (
-        <button
-            type="button"
-            className={clsx(
-                styles.root,
-                variant === "round" && styles["root--round"],
-                isSaved && styles["root--saved"],
-                isSaved && isClicked && styles["root--animated"],
-                className,
-            )}
-            title={label}
-            aria-label={label}
-            onClick={() => {
-                setIsClicked(true);
-                updateWatchlist(id, !isSaved);
-            }}
-        >
-            <SvgUse
-                href="/assets/icons/bookmark.svg#root"
-                width={variant === "round" ? 22 : 18}
-                height={variant === "round" ? 22 : 18}
-                className={styles.icon}
-            />
-        </button>
+        <Tooltip text={label}>
+            <button
+                type="button"
+                className={clsx(
+                    styles.root,
+                    variant === "round" && styles["root--round"],
+                    isSaved && styles["root--saved"],
+                    isSaved && isClicked && styles["root--animated"],
+                    className,
+                )}
+                aria-label={label}
+                onClick={() => {
+                    setIsClicked(true);
+                    updateWatchlist(id, !isSaved);
+                }}
+            >
+                <SvgUse
+                    href="/assets/icons/bookmark.svg#root"
+                    width={variant === "round" ? 22 : 18}
+                    height={variant === "round" ? 22 : 18}
+                    className={styles.icon}
+                />
+            </button>
+        </Tooltip>
     );
 };

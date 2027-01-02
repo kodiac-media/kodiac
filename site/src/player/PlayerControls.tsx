@@ -1,3 +1,4 @@
+import { Tooltip } from "@src/common/components/Tooltip";
 import { SvgUse } from "@src/common/helpers/SvgUse";
 import { formatTime } from "@src/util/formatTime";
 import type { ReactNode } from "react";
@@ -143,8 +144,10 @@ interface ControlButtonProps {
 }
 
 const ControlButton = ({ icon, label, onClick, children }: ControlButtonProps) => (
-    <button type="button" className={styles.button} aria-label={label} title={label} onClick={onClick}>
-        <SvgUse href={`/assets/icons/${icon}.svg#root`} width={28} height={28} />
-        {children}
-    </button>
+    <Tooltip text={label}>
+        <button type="button" className={styles.button} aria-label={label} onClick={onClick}>
+            <SvgUse href={`/assets/icons/${icon}.svg#root`} width={28} height={28} />
+            {children}
+        </button>
+    </Tooltip>
 );

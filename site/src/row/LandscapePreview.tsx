@@ -1,3 +1,4 @@
+import { Tooltip } from "@src/common/components/Tooltip";
 import { SvgUse } from "@src/common/helpers/SvgUse";
 import { BookmarkButton } from "@src/watchlist/BookmarkButton";
 import clsx from "clsx";
@@ -69,16 +70,11 @@ export const LandscapePreview = ({
                         </Link>
                         <BookmarkButton title={title} variant="round" />
                         {onRemove && (
-                            <button
-                                type="button"
-                                className={styles.remove}
-                                tabIndex={-1}
-                                title={removeLabel}
-                                aria-label={removeLabel}
-                                onClick={onRemove}
-                            >
-                                <SvgUse href="/assets/icons/close.svg#root" width={22} height={22} />
-                            </button>
+                            <Tooltip text={removeLabel}>
+                                <button type="button" className={styles.remove} tabIndex={-1} aria-label={removeLabel} onClick={onRemove}>
+                                    <SvgUse href="/assets/icons/close.svg#root" width={22} height={22} />
+                                </button>
+                            </Tooltip>
                         )}
                         <Link
                             className={styles.detailsLink}

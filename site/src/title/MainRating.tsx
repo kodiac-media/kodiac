@@ -1,3 +1,4 @@
+import { Tooltip } from "@src/common/components/Tooltip";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { formatRating } from "./formatRating";
@@ -25,22 +26,23 @@ export const MainRating = ({ rating, provider }: MainRatingProps) => {
           )
         : sourceName;
     return (
-        <span
-            className={styles.root}
-            role="img"
-            title={sourceName}
-            aria-label={intl.formatMessage(
-                { id: "title.rating", defaultMessage: "Rated {value} out of {scale} on {source}" },
-                { value, scale: rating.scale, source },
-            )}
-        >
-            <RatingIcon rating={rating} height={20} className={styles.icon} />
-            {value}
-            {providerName && (
-                <small className={styles.provider}>
-                    <FormattedMessage id="title.rating.viaProvider" defaultMessage="via {provider}" values={{ provider: providerName }} />
-                </small>
-            )}
-        </span>
+        <Tooltip text={sourceName}>
+            <span
+                className={styles.root}
+                role="img"
+                aria-label={intl.formatMessage(
+                    { id: "title.rating", defaultMessage: "Rated {value} out of {scale} on {source}" },
+                    { value, scale: rating.scale, source },
+                )}
+            >
+                <RatingIcon rating={rating} height={20} className={styles.icon} />
+                {value}
+                {providerName && (
+                    <small className={styles.provider}>
+                        <FormattedMessage id="title.rating.viaProvider" defaultMessage="via {provider}" values={{ provider: providerName }} />
+                    </small>
+                )}
+            </span>
+        </Tooltip>
     );
 };
