@@ -3,6 +3,8 @@ import { DataloaderType, EntityCaseNamingStrategy, LoadStrategy, TextType, Type 
 import { defineConfig } from "@mikro-orm/postgresql";
 import path from "path";
 
+import { UpOnlyMigrationGenerator } from "./up-only-migration-generator";
+
 export const ormConfig = createOrmConfig(
     defineConfig({
         host: process.env.POSTGRESQL_HOST,
@@ -33,6 +35,7 @@ export const ormConfig = createOrmConfig(
             disableForeignKeys: false,
             dropTables: false,
             snapshot: false,
+            generator: UpOnlyMigrationGenerator,
         },
         dataloader: DataloaderType.ALL,
         // One query with joins returns every combination of episodes and files, which needs gigabytes of memory for a long series
