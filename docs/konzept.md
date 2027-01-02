@@ -90,10 +90,10 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - „Erfolg“ ist in der Site Petrol, damit es sich vom Markengrün unterscheidet.
 - Schriften: Outfit für Titel in der Site und die Namen auf den Bibliothekskarten im Admin, Plus Jakarta Sans für alles andere, JetBrains Mono für Codecs und Dateipfade. Sie werden mit ausgeliefert und nicht von Google geladen.
 - Die Werte stehen in `site/src/styles/theme.scss` und `admin/src/theme.ts`.
-- In der Site kommen Farben, Rundungen, Schatten und Schriftgrößen nur aus dem Theme. Ein weiteres Theme ändert dort nur die Grundwerte, alles andere leitet sich davon ab. Player, Media-Bar und ein Header über dem Bild bleiben in jedem Theme dunkel, weil Logos und Texte dort auf Bildern und Videos liegen.
-- Im hellen Theme ist das Grün dunkler (`#007D32`) und hat weiße Schrift, weil das Markengrün als Text auf hellem Hintergrund nicht lesbar ist. Das Logo von Kodiac hat dort dunkle Schrift.
+- In der Site kommen Farben, Rundungen, Schatten und Schriftgrößen nur aus dem Theme. Ein weiteres Theme ändert dort nur die Grundwerte, alles andere leitet sich davon ab. Der Player und alles, was direkt auf Postern liegt, bleibt in jedem Theme dunkel. Media-Bar und Header folgen dem Theme.
+- Der Hintergrund des hellen Themes ist ein weiches Grau statt Weiß, weil die meist dunklen Bilder sonst zu hart davor stehen. Gefüllte Buttons haben das Grün des hellen Logos. Grüne Texte und Icons sind dunkler (`#00753A`), weil sie sonst nicht lesbar sind. Das Logo von Kodiac hat dort dunkle Schrift.
 - Die Site ist weich gerundet: Buttons und große Flächen am stärksten, Poster, Karten und Menüs etwas weniger.
-- Logos von Titeln sind oft weiß und bekommen im hellen Theme deshalb eine dunkle Kontur.
+- Logos von Titeln sind oft weiß. Der Browser misst das beim Laden und dunkelt im hellen Theme die hellen Stellen solcher Logos ab. Weiß wird fast schwarz, kräftige Farben bleiben.
 - Offen: Ein eigenes Logo im Header gibt es nur einmal, es muss also zu beiden Themes passen.
 
 ## Site-Builder

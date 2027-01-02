@@ -3,5 +3,13 @@
     display: block;
     width: min(100%, var(--max-width), var(--max-height) * var(--aspect-ratio));
     aspect-ratio: var(--aspect-ratio);
-    filter: var(--title-logo-filter);
+}
+
+.isBright {
+    filter: var(--bright-logo-filter);
+}
+
+/* Otherwise a white logo would be visible for a moment before it turns black */
+:root[data-theme="light"] .isPending {
+    opacity: 0;
 }

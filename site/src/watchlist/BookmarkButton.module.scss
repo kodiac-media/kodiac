@@ -1,7 +1,10 @@
+@use "@src/styles/theme" as *;
 @use "@src/styles/variables" as *;
 
 /* As high as the rating on the other side of the poster */
 .root {
+    @include always-dark;
+
     display: grid;
     place-items: center;
     width: 28px;

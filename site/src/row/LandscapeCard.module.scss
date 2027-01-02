@@ -1,3 +1,4 @@
+@use "@src/styles/theme" as *;
 @use "@src/styles/variables" as *;
 
 .root {
@@ -43,6 +44,8 @@
 }
 
 .play {
+    @include always-dark;
+
     position: absolute;
     display: grid;
     place-items: center;
@@ -59,6 +62,8 @@
 }
 
 .progress {
+    @include always-dark;
+
     position: absolute;
     inset: auto 10px 10px;
 }

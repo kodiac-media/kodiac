@@ -9,10 +9,13 @@
     color-scheme: dark;
 
     /* Accent */
-    --brand-primary-light: #66ff9e;
     --brand-primary-main: #0f6;
     --brand-primary-dark: #007d32;
     --brand-primary-contrast: #041208;
+
+    /* Background of buttons, with `--brand-primary-contrast` as text */
+    --brand-fill: #0f6;
+    --brand-fill-hover: #66ff9e;
 
     /* From the page in the back to what lies on top of it */
     --background: #101012;
@@ -34,7 +37,7 @@
 
     --logo-accent: #0f6;
     --logo-text: #f2fff7;
-    --title-logo-filter: none;
+    --bright-logo-filter: none;
 
     --shadow-small: 0 4px 16px rgb(16 16 18 / 50%);
     --shadow-large: 0 12px 32px rgb(0 0 0 / 50%);
@@ -44,31 +47,34 @@
     color-scheme: light;
 
     /* Darker than the green of the brand, which is not readable as text on a light background */
-    --brand-primary-light: #006b2b;
-    --brand-primary-main: #007d32;
-    --brand-primary-dark: #005c25;
-    --brand-primary-contrast: #fff;
+    --brand-primary-main: #00753a;
+    --brand-primary-dark: #005c2c;
+    --brand-primary-contrast: #041208;
 
-    --background: #f6f6f8;
-    --surface: #fff;
-    --surface-raised: #e9e9ed;
-    --border: #cfcfd6;
+    --brand-fill: #00d956;
+    --brand-fill-hover: #00c44e;
 
-    --text-primary: #101012;
-    --text-soft: #45454c;
-    --text-secondary: #65656e;
-    --text-disabled: #a0a0a8;
+    /* Not white, because the mostly dark images would stand out too much */
+    --background: #eaedeb;
+    --surface: #f6f8f7;
+    --surface-raised: #d9dedb;
+    --border: #bcc3bf;
 
-    --functional-success-light: #0f766e;
+    --text-primary: #141a17;
+    --text-soft: #37403b;
+    --text-secondary: #56605a;
+    --text-disabled: #939c97;
+
+    --functional-success-light: #0b6b63;
 
     --logo-accent: #00d956;
     --logo-text: #041208;
 
-    /* Most logos of titles are made for dark backgrounds and often white, so they get an outline */
-    --title-logo-filter: drop-shadow(0 0 1px rgb(16 16 18 / 85%)) drop-shadow(0 1px 3px rgb(16 16 18 / 45%));
+    /* Most logos of titles are made for dark backgrounds. Defined in `BrightLogoFilter`. */
+    --bright-logo-filter: url("#bright-logo-filter");
 
-    --shadow-small: 0 4px 16px rgb(16 16 18 / 12%);
-    --shadow-large: 0 12px 32px rgb(16 16 18 / 18%);
+    --shadow-small: 0 4px 16px rgb(20 26 23 / 14%);
+    --shadow-large: 0 12px 32px rgb(20 26 23 / 24%);
 }
 
 @mixin theme-values {
@@ -133,11 +139,11 @@
 
 /* Has to be on the same element as the values, because it is calculated there */
 @mixin theme-derived {
-    --cta-contained-default-bg: var(--brand-primary-main);
-    --cta-contained-default-border: var(--brand-primary-main);
+    --cta-contained-default-bg: var(--brand-fill);
+    --cta-contained-default-border: var(--brand-fill);
     --cta-contained-default-text: var(--brand-primary-contrast);
-    --cta-contained-hover-bg: var(--brand-primary-light);
-    --cta-contained-hover-border: var(--brand-primary-light);
+    --cta-contained-hover-bg: var(--brand-fill-hover);
+    --cta-contained-hover-border: var(--brand-fill-hover);
     --cta-contained-hover-text: var(--brand-primary-contrast);
     --cta-contained-disabled-bg: var(--surface-raised);
     --cta-contained-disabled-border: var(--surface-raised);
@@ -159,7 +165,7 @@
     --cta-inline-link-hover: var(--brand-primary-main);
 }
 
-/* For areas on top of images and videos, which stay dark in every theme */
+/* For what lies directly on top of posters and videos, which stays dark in every theme */
 @mixin always-dark {
     @include dark-colors;
     @include theme-derived;

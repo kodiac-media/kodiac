@@ -129,20 +129,6 @@ export const OnTopOfImage: Story = {
     },
 };
 
-/** Stays dark, because the text is on top of the image. */
-export const OnTopOfImageInLightTheme: Story = {
-    ...OnTopOfImage,
-    beforeEach: () => {
-        document.documentElement.dataset.theme = "light";
-        return () => {
-            delete document.documentElement.dataset.theme;
-        };
-    },
-    play: async ({ canvasElement }) => {
-        await expect(getComputedStyle(within(canvasElement).getByRole("banner")).colorScheme).toBe("dark");
-    },
-};
-
 /** The header must not cover the text. */
 export const OnTopOfImageWithoutImage: Story = {
     args: { data: overlayData },

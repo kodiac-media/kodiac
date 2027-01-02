@@ -1,4 +1,3 @@
-@use "@src/styles/theme" as *;
 @use "@src/styles/variables" as *;
 
 .content {
@@ -49,8 +48,6 @@
 
 /* Only on pages that start with an image. On all others, the header would cover the content. */
 .overlaysImage:has(~ main > [data-has-image-at-top]:first-child) {
-    @include always-dark;
-
     position: absolute;
     z-index: 30;
     top: 0;
