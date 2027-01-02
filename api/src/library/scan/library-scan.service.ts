@@ -1,5 +1,5 @@
 import { EntityManager, ref } from "@mikro-orm/postgresql";
-import { Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { MediaServiceClient, MediaServiceError } from "@src/media/media-service.client";
 import type { components } from "@src/media/media-service.generated";
 import { TaskName } from "@src/tasks/entities/task.enums";
@@ -125,10 +125,10 @@ export class LibraryScanService {
         }
     }
 
-    /** Searches the metadata of all titles again, except for those that were assigned manually. Does nothing during a scan. */
+    /** Searches the metadata of all titles again, except for those that were assigned manually. Throws during a scan. */
     async recognizeAgain(library: Library): Promise<void> {
         if (library.scanStatus === LibraryScanStatus.running) {
-            return;
+            throw new BadRequestException("The library is being scanned");
         }
         const em = this.entityManager.fork();
         await em.nativeUpdate(
