@@ -315,18 +315,21 @@ export class TitleMetadataService {
 
     /** Anime only get other numbers in the entry that AniDB assigns them to, so that an entry chosen by hand or by the path is never wrong. */
     private async getNumbers({ type, metadataId, files }: Title): Promise<FileNumbers> {
-        const places = new Map<string, ReturnType<typeof findAnimePlace>>();
-        const numbers: FileNumbers = new Map();
-        for (const file of files) {
-            const { animeKey, detectedSeason: season, detectedEpisodes: episodes, isAssignedManually } = file;
-            if (!animeKey || isAssignedManually) {
-                numbers.set(file, { season, episodes });
-                continue;
+        const numbers: FileNumbers = new Map(
+            files.getItems().map((file) => [file, { season: file.detectedSeason, episodes: file.detectedEpisodes }]),
+        );
+        const filesByAnime = Map.groupBy(files.getItems(), ({ animeKey, isAssignedManually }) => (isAssignedManually ? null : animeKey));
+        for (const [animeKey, animeFiles] of filesByAnime) {
+            const place = animeKey && metadataId ? findAnimePlace(await this.animeListService.findNames(animeKey, type), metadataId) : undefined;
+            if (metadataId && place) {
+                const parts = await this.animeListService.findParts(metadataId, type);
+                const placed = placeAnimeEpisodes(
+                    animeFiles.map((file) => ({ season: file.detectedSeason, episodes: file.detectedEpisodes })),
+                    place,
+                    parts,
+                );
+                animeFiles.forEach((file, index) => numbers.set(file, placed[index]));
             }
-            if (!places.has(animeKey)) {
-                places.set(animeKey, findAnimePlace(await this.animeListService.findByKey(animeKey, type), metadataId));
-            }
-            numbers.set(file, placeAnimeEpisodes({ season, episodes }, places.get(animeKey)));
         }
         return numbers;
     }

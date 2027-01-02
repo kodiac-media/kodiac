@@ -6,6 +6,11 @@ export type AnimeNameData = Pick<AnimeName, "key" | "type" | "isOfficial" | "ani
 
 type AnimePlace = Pick<AnimeName, "type" | "metadataId" | "season" | "episodeOffset">;
 
+interface SeasonPlace {
+    season: number;
+    episodeOffset: number;
+}
+
 interface DetectedEpisodes {
     season?: number | null;
     episodes: number[];
@@ -99,26 +104,65 @@ export function pickCertainNames<Name extends Pick<AnimeName, "isOfficial">>(nam
     return official.length > 0 ? official : names;
 }
 
-/** Returns the place of the anime in an entry of the metadata source, or nothing if the anime is not part of it or if the name stands for several seasons. */
+/**
+ * Returns the place of the anime in an entry of the metadata source, or nothing if the anime is not part of it or if the name stands
+ * for several seasons. AniDB also splits seasons and often gives the parts the same name, then it is the first one.
+ */
 export function findAnimePlace<Name extends AnimePlace & Pick<AnimeName, "isOfficial">>(
     names: Name[],
     metadataId: string | null | undefined,
 ): Name | undefined {
     const [first, ...others] = pickCertainNames(names.filter((name) => name.metadataId === metadataId));
-    return others.every(({ season, episodeOffset }) => season === first.season && episodeOffset === first.episodeOffset) ? first : undefined;
+    return others.every(({ season }) => season === first.season)
+        ? others.reduce((earliest, name) => (name.episodeOffset < earliest.episodeOffset ? name : earliest), first)
+        : undefined;
 }
 
 /**
  * Converts the numbers of an anime that is a later season in the metadata source, for example `Kimetsu no Yaiba: Yuukaku Hen - 05`.
- * Files with another season than the first one already have the numbers of the whole series.
+ * Files with only other seasons than the first one already have the numbers of the whole series. Otherwise, their season 2 is the
+ * anime after `place`. `parts` are all anime of the entry.
  */
-export function placeAnimeEpisodes<Detected extends DetectedEpisodes>(detected: Detected, place: AnimePlace | undefined): Detected {
-    if (place?.season == null || (detected.season ?? 1) !== 1) {
-        return detected;
-    }
+export function placeAnimeEpisodes<Detected extends DetectedEpisodes>(
+    files: Detected[],
+    place: AnimePlace | undefined,
+    parts: AnimePlace[],
+): Detected[] {
     // Numbers without a season can continue across all seasons
-    if (place.season === 1 && place.episodeOffset === 0) {
-        return detected;
+    if (place?.season == null || (place.season === 1 && place.episodeOffset === 0)) {
+        return files;
     }
-    return { ...detected, season: place.season, episodes: detected.episodes.map((episode) => episode + place.episodeOffset) };
+    const first = { season: place.season, episodeOffset: place.episodeOffset };
+    const firstNumbers = new Map<number, number>();
+    for (const { season, episodes } of files) {
+        firstNumbers.set(season ?? 1, Math.min(firstNumbers.get(season ?? 1) ?? Infinity, ...episodes));
+    }
+    const getPart = (season: number): SeasonPlace | undefined => {
+        if (season === 1) {
+            return first;
+        }
+        if (season === 0 || !firstNumbers.has(1)) {
+            return undefined;
+        }
+        const part = findLaterPart(first, parts, season - 1);
+        // For example `S01E13` and then `S02E14`
+        const isContinued = part.season === first.season && (firstNumbers.get(season) ?? 0) > part.episodeOffset - first.episodeOffset;
+        return isContinued ? first : part;
+    };
+    return files.map((file) => {
+        const part = getPart(file.season ?? 1);
+        return part ? { ...file, season: part.season, episodes: file.episodes.map((episode) => episode + part.episodeOffset) } : file;
+    });
+}
+
+function findLaterPart(place: SeasonPlace, parts: AnimePlace[], distance: number): SeasonPlace {
+    const later = new Map<string, SeasonPlace>();
+    for (const { season, episodeOffset } of parts) {
+        if (season != null && (season > place.season || (season === place.season && episodeOffset > place.episodeOffset))) {
+            later.set(`${season}|${episodeOffset}`, { season, episodeOffset });
+        }
+    }
+    const sorted = [...later.values()].sort((a, b) => a.season - b.season || a.episodeOffset - b.episodeOffset);
+    // An unknown season is better than the episodes of another one
+    return sorted[distance - 1] ?? { season: (sorted.at(-1) ?? place).season + distance - sorted.length, episodeOffset: 0 };
 }

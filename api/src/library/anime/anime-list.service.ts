@@ -33,7 +33,7 @@ export interface RecognizedAnime {
     key: string;
     title: string;
     year?: number | null;
-    /** Missing if several anime have this name, or if the year cannot be checked */
+    /** Missing if several anime have this name, or if the year cannot be checked. Then files stay in the title that they already have. */
     metadataId?: string;
 }
 
@@ -133,11 +133,18 @@ export class AnimeListService {
         return this.filterByYear(await this.findByKey(getAnimeKey(name), type), year, type);
     }
 
-    async findByKey(key: string, type: TitleType): Promise<AnimeName[]> {
-        if (!key || !(await this.settingsService.get()).isAnimeListUsed) {
-            return [];
-        }
+    private async findByKey(key: string, type: TitleType): Promise<AnimeName[]> {
+        return key && (await this.settingsService.get()).isAnimeListUsed ? this.findNames(key, type) : [];
+    }
+
+    /** Also works if the list is turned off, so that anime that are already recognized stay as they are. */
+    async findNames(key: string, type: TitleType): Promise<AnimeName[]> {
         return this.entityManager.fork().find(AnimeName, { key, type }, { orderBy: { anidbId: "asc" } });
+    }
+
+    /** Returns all anime that belong to an entry of the metadata source. */
+    async findParts(metadataId: string, type: TitleType): Promise<AnimeName[]> {
+        return this.entityManager.fork().find(AnimeName, { metadataId, type });
     }
 
     /** Uses the name of the folder, or the one of the files if it is more precise or only that one is known. */

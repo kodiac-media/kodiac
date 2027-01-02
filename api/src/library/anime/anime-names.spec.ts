@@ -105,25 +105,57 @@ describe("findAnimePlace", () => {
         expect(findAnimePlace([names[0], { ...names[0], season: 2 }], "85937")).toBeUndefined();
     });
 
+    it("returns the first part if the name stands for several parts of a season", () => {
+        const parts = [16, 0, 28].map((episodeOffset) => ({ ...place, season: 4, episodeOffset, isOfficial: true }));
+
+        expect(findAnimePlace(parts, "85937")).toBe(parts[1]);
+    });
+
     it("prefers official names of this entry", () => {
         expect(findAnimePlace([{ ...names[0], season: 2, isOfficial: false }, names[0]], "85937")).toBe(names[0]);
     });
 });
 
 describe("placeAnimeEpisodes", () => {
+    const placeOne = (season: number | null, episodes: number[], animePlace?: Parameters<typeof placeAnimeEpisodes>[1]) =>
+        placeAnimeEpisodes([{ season, episodes }], animePlace, [])[0];
+
     it("converts the numbers of a later season", () => {
         const laterSeason = { ...place, season: 3, episodeOffset: 7 };
 
-        expect(placeAnimeEpisodes({ season: null, episodes: [5] }, laterSeason)).toEqual({ season: 3, episodes: [12] });
-        expect(placeAnimeEpisodes({ season: 1, episodes: [1, 2] }, laterSeason)).toEqual({ season: 3, episodes: [8, 9] });
+        expect(placeOne(null, [5], laterSeason)).toEqual({ season: 3, episodes: [12] });
+        expect(placeOne(1, [1, 2], laterSeason)).toEqual({ season: 3, episodes: [8, 9] });
     });
 
-    it("keeps the numbers of the first season, of another season and of an unknown one", () => {
-        const withoutSeason = { season: null, episodes: [30] };
+    it("keeps the numbers of the first season, of another season, of specials and of an unknown one", () => {
+        expect(placeOne(null, [30], { ...place, season: 1 })).toEqual({ season: null, episodes: [30] });
+        expect(placeOne(null, [30], { ...place, season: null })).toEqual({ season: null, episodes: [30] });
+        expect(placeOne(2, [5], { ...place, season: 3 })).toEqual({ season: 2, episodes: [5] });
+        expect(placeOne(0, [5], { ...place, season: 3 })).toEqual({ season: 0, episodes: [5] });
+        expect(placeOne(null, [30])).toEqual({ season: null, episodes: [30] });
+    });
 
-        expect(placeAnimeEpisodes(withoutSeason, { ...place, season: 1 })).toEqual(withoutSeason);
-        expect(placeAnimeEpisodes(withoutSeason, { ...place, season: null })).toEqual(withoutSeason);
-        expect(placeAnimeEpisodes({ season: 2, episodes: [5] }, { ...place, season: 3 })).toEqual({ season: 2, episodes: [5] });
-        expect(placeAnimeEpisodes(withoutSeason, undefined)).toEqual(withoutSeason);
+    describe("with own seasons of the files", () => {
+        // For example `Bleach Thousand-Year Blood War`, which is season 2 of Bleach in TMDB and has several parts
+        const bloodWar = { ...place, season: 2 };
+        const parts = [{ ...place, season: 1 }, { ...place, season: 2, episodeOffset: 13 }, bloodWar, { ...bloodWar }];
+        const placeAll = (...files: [season: number, episode: number][]) =>
+            placeAnimeEpisodes(
+                files.map(([season, episode]) => ({ season, episodes: [episode] })),
+                bloodWar,
+                parts,
+            ).map(({ season, episodes }) => `${season}x${episodes}`);
+
+        it("places their second season after the first one", () => {
+            expect(placeAll([1, 1], [1, 13], [2, 1])).toEqual(["2x1", "2x13", "2x14"]);
+        });
+
+        it("supports numbers that continue in the second season", () => {
+            expect(placeAll([1, 13], [2, 14], [2, 15])).toEqual(["2x13", "2x14", "2x15"]);
+        });
+
+        it("never puts an unknown season on other episodes", () => {
+            expect(placeAll([1, 1], [2, 1], [3, 1], [4, 1])).toEqual(["2x1", "2x14", "3x1", "4x1"]);
+        });
     });
 });
