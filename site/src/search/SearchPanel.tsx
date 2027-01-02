@@ -4,7 +4,7 @@ import { createSitePath } from "@src/util/createSitePath";
 import { useIsAppleDevice } from "@src/util/useIsAppleDevice";
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
-import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { Fragment, type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import styles from "./SearchPanel.module.scss";
@@ -202,9 +202,10 @@ export const SearchPanel = ({ value, isOpen, onChange, onClose }: SearchPanelPro
                         values={{
                             slash: <kbd key="slash">/</kbd>,
                             combination: (
-                                <kbd key="combination">
-                                    {isAppleDevice ? "⌘" : <FormattedMessage id="search.hint.controlKey" defaultMessage="Ctrl" />} K
-                                </kbd>
+                                <Fragment key="combination">
+                                    <kbd>{isAppleDevice ? "⌘" : <FormattedMessage id="search.hint.controlKey" defaultMessage="Ctrl" />}</kbd>+
+                                    <kbd>K</kbd>
+                                </Fragment>
                             ),
                         }}
                     />
