@@ -5,7 +5,7 @@ import type { EntryAssignmentInput } from "./dto/entry-assignment.input";
 import type { EntryEpisode, EntryEpisodes } from "./dto/entry-episodes.object";
 import { Episode } from "./entities/episode.entity";
 import { Library } from "./entities/library.entity";
-import { Language, MatchSource, TitleType } from "./entities/library.enums";
+import { Language, LibraryScanStatus, MatchSource, TitleType } from "./entities/library.enums";
 import type { MediaFile } from "./entities/media-file.entity";
 import { Title } from "./entities/title.entity";
 import { MediaFileAssignmentService } from "./media-file-assignment.service";
@@ -58,14 +58,27 @@ export class TitleAssignmentService {
         return target.id;
     }
 
-    /** Starts a scan, because only the media service can read the name and the ID from the path. */
+    /** Starts a scan, because only the media service can read the name and the ID from the path. Throws during a scan, which would miss the change. */
     async reset(titleId: string): Promise<void> {
-        await this.titleMetadataService.removeMatch(titleId);
         const em = this.entityManager.fork();
-        const title = await em.findOneOrFail(Title, titleId);
+        const title = await em.findOneOrFail(Title, titleId, { populate: ["library", "files"] });
+        const library = title.library.$;
+        if (library.scanStatus === LibraryScanStatus.running) {
+            throw new BadRequestException("The library is being scanned");
+        }
+
+        await this.titleMetadataService.removeMatch(titleId);
+        const [file, ...otherFiles] = title.files;
+        // `assignToEntry` also assigns the file, which would keep it in this title. Several files were assigned one by one.
+        if (file?.isAssignedManually && otherFiles.length === 0) {
+            file.isAssignedManually = false;
+            // The scan handles the file as changed
+            file.modifiedAtMs = 0;
+            await em.flush();
+        }
         // The scan reads all paths again
-        await em.nativeUpdate(Library, { id: title.library.id }, { scannedType: null });
-        await this.libraryScanService.start(await em.findOneOrFail(Library, title.library.id));
+        await em.nativeUpdate(Library, { id: library.id }, { scannedType: null });
+        await this.libraryScanService.start(library);
     }
 
     private findTitle(em: EntityManager, library: string, type: TitleType, metadataId: string): Promise<Title | null> {
