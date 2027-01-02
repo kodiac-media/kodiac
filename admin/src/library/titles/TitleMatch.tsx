@@ -170,6 +170,8 @@ function CandidateSearch({ title, onMatched, onMoved, onReset }: CandidateSearch
     const saveError = matchError ?? moveError ?? resetError;
 
     const found = search.trim() && !error ? (data ?? previousData)?.metadataCandidates : undefined;
+    // The previous results can be of the other type, whose IDs stand for other entries
+    const isOutdated = !data;
     const candidates = found?.filter(({ sources }) => source === "all" || sources.includes(source));
     const matchedStatus = matchData?.matchTitle.metadataStatus;
 
@@ -323,7 +325,7 @@ function CandidateSearch({ title, onMatched, onMoved, onReset }: CandidateSearch
                             candidate={candidate}
                             isAssigned={candidate.id === assignedId}
                             isSaving={isSaving && chosen?.id === candidate.id}
-                            disabled={isSaving}
+                            disabled={isSaving || isOutdated}
                             hasSources={library.type === "anime"}
                             onAssign={() => assign(candidate)}
                         />
