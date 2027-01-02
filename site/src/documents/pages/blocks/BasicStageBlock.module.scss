@@ -23,7 +23,7 @@
 
 .content {
     grid-column: 2 / -2;
-    padding: var(--spacing-d200) 0;
+    padding: calc(var(--spacing-d200) + var(--header-overlap, 0px)) 0 var(--spacing-d200);
     display: flex;
     flex: 1;
     flex-direction: column;

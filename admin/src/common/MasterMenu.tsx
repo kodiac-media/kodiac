@@ -51,6 +51,15 @@ export const masterMenuData: MasterMenuData = [
         items: [
             {
                 type: "route",
+                primary: <FormattedMessage id="menu.header" defaultMessage="Header" />,
+                route: {
+                    path: "/pages/header",
+                    component: EditHeaderPage,
+                },
+                requiredPermission: "pageTree",
+            },
+            {
+                type: "route",
                 primary: <FormattedMessage id="menu.pageTree" defaultMessage="Page tree" />,
                 route: {
                     path: "/pages/pagetree/main-navigation",
@@ -62,15 +71,6 @@ export const masterMenuData: MasterMenuData = [
                             renderContentScopeIndicator={() => null}
                         />
                     ),
-                },
-                requiredPermission: "pageTree",
-            },
-            {
-                type: "route",
-                primary: <FormattedMessage id="menu.header" defaultMessage="Header" />,
-                route: {
-                    path: "/pages/header",
-                    component: EditHeaderPage,
                 },
                 requiredPermission: "pageTree",
             },

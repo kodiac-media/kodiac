@@ -2,15 +2,11 @@
     display: block;
     flex-shrink: 0;
     max-width: 100%;
+}
 
-    /* SVG images and the default logo */
-    img {
-        width: auto;
-        height: var(--header-logo-height);
-    }
-
-    /* Pixel images fill their container, which would otherwise be as wide as possible */
-    div {
-        width: calc(var(--header-logo-height) * var(--aspect-ratio));
-    }
+/* Has its final size before it is loaded */
+.image {
+    width: calc(var(--header-logo-height) * var(--aspect-ratio));
+    aspect-ratio: var(--aspect-ratio);
+    object-fit: contain;
 }

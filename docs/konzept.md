@@ -100,6 +100,8 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Ein Badge haben nur wenige Titel, unabhängig von der Auswahl: „Neu hinzugefügt“ die neuesten, „Neue Folgen“ Serien mit Folgen, die später dazukamen, und „Top bewertet“ die besten.
 - Der Header ist eine Liste von Blöcken und wird im Admin unter „Site“ zusammengestellt. Erlaubt sind Logo, Menü, Rich Text, Buttons und Linkliste. Die Liste steht im Code, und zwar mit denselben Namen in API, Admin und Site. Es gibt einen Header für alle Seiten, nur der Player hat keinen. Ohne Blöcke zeigt die Site keinen Header.
 - Das Menü hat keine eigenen Einstellungen. Es zeigt die Seiten aus dem Seitenbaum, neue erscheinen dort von selbst. Ohne eigenes Bild zeigt der Logo-Block das Logo von Kodiac.
+- Das Logo wird direkt im Block hochgeladen und nicht im DAM, weil das DAM entfernt werden soll. Ein SVG wird nur umgewandelt ausgeliefert, weil es Skripte enthalten kann.
+- Der Header kann über dem Bild liegen, mit dem eine Seite beginnt, also über einer Media-Bar oder Stage. Auf allen anderen Seiten steht er auch dann darüber, damit er keinen Inhalt verdeckt.
 - Blöcke, die im Header nicht nebeneinander passen, rutschen in die nächste Zeile.
 - Offen: Der Footer wird genauso aufgebaut, mit einer eigenen Liste erlaubter Blöcke.
 - Der Text der Media-Bar steht oben, in der Mitte oder unten, voreingestellt ist unten. Am Handy steht er immer unten, damit er das Bild nicht verdeckt.
@@ -161,7 +163,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Genres sind eine feste Liste, unabhängig von der Sprache. Die Genres von TMDB werden ihr zugeordnet. Kombinierte wie „Sci-Fi & Fantasy“ bei Serien werden dabei zu zwei Genres.
 - Texte, Genres und Jahr lassen sich im Admin ändern. Scans überschreiben geänderte Werte nicht, ein geleertes Feld kommt wieder von TMDB.
 - Anime ist eine eigene Bibliothek, technisch aber wie Filme und Serien aufgebaut.
-- Poster, Hintergrund- und Szenenbilder sowie Titel-Logos werden im Blob Storage gespeichert, getrennt vom DAM: das Original und jede angezeigte Größe, die imgproxy daraus erzeugt. Beim ersten Anzeigen reicht die API das Bild sofort von TMDB durch und speichert es im Hintergrund, weil das Skalieren Sekunden dauert. Das lässt sich im Admin ausschalten. Bilder, die kein Titel, keine Staffel und keine Folge mehr verwendet, löscht eine Aufgabe, bei ausgeschaltetem Speichern alle außer den hochgeladenen. Jede neue Verwendung eines gespeicherten Bildes muss sie berücksichtigen. Browser laden Bilder nur von Kodiac.
+- Poster, Hintergrund- und Szenenbilder sowie Titel-Logos werden im Blob Storage gespeichert, getrennt vom DAM: das Original und jede angezeigte Größe, die imgproxy daraus erzeugt. Beim ersten Anzeigen reicht die API das Bild sofort von TMDB durch und speichert es im Hintergrund, weil das Skalieren Sekunden dauert. Das lässt sich im Admin ausschalten. Auch das Logo des Headers liegt dort. Bilder, die nichts mehr verwendet, löscht eine Aufgabe, hochgeladene frühestens nach einem Tag, weil der Block dazu vielleicht noch nicht gespeichert ist. Bei ausgeschaltetem Speichern löscht sie alle außer den hochgeladenen. Jede neue Verwendung eines gespeicherten Bildes muss sie berücksichtigen. Browser laden Bilder nur von Kodiac.
 - Poster und Hintergrundbild lassen sich im Admin aus den Vorschlägen von TMDB wählen. Angeboten werden Bilder ohne Text, auf Deutsch, Englisch und in der Originalsprache. Eigene Bilder lassen sich hochladen, sie liegen im selben Ordner. Wird ein Titel neu zugeordnet, verfällt die Auswahl, weil sie den alten Eintrag zeigt. Hochgeladene Bilder bleiben.
 - Media-Bar und Detailseite zeigen statt des Namens das Logo des Titels. Es kommt von TMDB, pro Sprache eines. Fehlt es, gilt das der anderen Sprache nur, wenn der Titel dort gleich heißt. Im Admin lässt sich ein anderes wählen oder hochladen, wie bei Postern. Es gilt für die gewählte Sprache und für alle anderen, in denen der Titel gleich heißt und kein eigenes gewählt ist, damit man es bei vielen Sprachen nur einmal wählen muss. Ohne Logo zeigt die Site den Namen als Text, bei einem im Admin geänderten Namen auch, außer das Logo ist gewählt. In der Media-Bar lassen sich die Logos ausschalten.
 - Manuell geänderte Felder und gewählte Bilder werden von späteren Scans nicht überschrieben.
@@ -195,7 +197,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 Redirects und Dependencies-Modul bleiben, weil Seitenbaum und DAM in Dextinity sie voraussetzen.
 
-Das DAM enthält nur Bilder für die Site, z. B. Logo und Hero. Filmdateien und Poster liegen nicht im DAM.
+Das DAM enthält nur Bilder für die Site, z. B. Hero. Das Logo des Headers liegt nicht im DAM. Filmdateien und Poster liegen nicht im DAM.
 
 Offen: Das DAM soll komplett entfernt werden, weil es derzeit nicht gebraucht wird. Damit fallen auch Bilder, Videos und Datei-Downloads im Seitenbaukasten sowie das Vorschaubild für Links weg, und vorhandene Assets werden gelöscht.
 

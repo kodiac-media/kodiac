@@ -171,7 +171,7 @@ function TitleImageSelection({ titleId, type, onSelected }: TitleImageSelectionP
         { context: LocalErrorScopeApolloContext, onCompleted: onSelected, onError: () => {} },
     );
     const { upload, isUploading, uploadError } = useUploadImage({
-        path: `${titleId}/${type}`,
+        path: `title-images/${titleId}/${type}`,
         onUploaded: async () => {
             // Updates the image everywhere in the admin
             await client.query<GQLUploadedTitleQuery, GQLUploadedTitleQueryVariables>({

@@ -11,7 +11,7 @@ import styles from "./BasicStageBlock.module.scss";
 
 export const BasicStageBlock = withPreview(
     ({ data: { media, heading, text, overlay, alignment } }: PropsWithData<BasicStageBlockData>) => (
-        <div className={styles.root}>
+        <div data-has-image-at-top className={styles.root}>
             <div className={styles.mediaPhone}>
                 <MediaBlock data={media} aspectRatio="1x2" fill />
             </div>

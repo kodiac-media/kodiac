@@ -9,6 +9,8 @@ import { recursivelyLoadBlockData } from "@src/util/recursivelyLoadBlockData";
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
+import styles from "./page.module.scss";
+
 const cachingFetch = createFetchInMemoryCache(fetch);
 
 export default withBlockPreview(() => {
@@ -36,5 +38,16 @@ export default withBlockPreview(() => {
         load();
     }, [iFrameBridge.block, locale]);
 
-    return blockData ? <HeaderContentBlock data={blockData} /> : null;
+    return (
+        blockData && (
+            <>
+                <HeaderContentBlock data={blockData} />
+                {blockData.overlaysImage && (
+                    <main>
+                        <div data-has-image-at-top className={styles.image} />
+                    </main>
+                )}
+            </>
+        )
+    );
 });

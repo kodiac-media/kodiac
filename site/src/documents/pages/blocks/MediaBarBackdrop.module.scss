@@ -44,10 +44,7 @@
                 ),
                 linear-gradient(to top, var(--background) 0, rgb(16 16 18 / 76%) 16%, rgb(16 16 18 / 52%) 32%, rgb(16 16 18 / 0%) 60%);
             background-repeat: no-repeat;
-            background-position:
-                left,
-                left,
-                bottom;
+            background-position: left, left, bottom;
 
             /* The text does not get smaller with the window, so neither does the dark area behind it */
             background-size:
@@ -140,9 +137,9 @@
 
 .poster {
     position: absolute;
-    top: 24px;
+    top: calc(24px + var(--header-overlap, 0px));
     left: 50%;
-    height: min(230px, calc(100% - 290px));
+    height: min(230px, calc(100% - 290px - var(--header-overlap, 0px)));
     aspect-ratio: 2 / 3;
     border-radius: var(--radius-image);
     object-fit: cover;
@@ -151,14 +148,14 @@
     @media (min-width: $breakpoint-md) {
         /* Not darkened, because there is no text in front of it */
         z-index: 1;
-        top: 32px;
+        top: calc(32px + var(--header-overlap, 0px));
         right: calc(100% / 24);
         left: auto;
-        height: calc(100% - 340px);
+        height: calc(100% - 340px - var(--header-overlap, 0px));
         transform: none;
     }
 
     @media (min-width: $breakpoint-lg) {
-        height: calc(100% - 300px);
+        height: calc(100% - 300px - var(--header-overlap, 0px));
     }
 }

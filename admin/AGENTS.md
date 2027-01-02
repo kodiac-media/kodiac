@@ -20,8 +20,10 @@ Use these from `src/common/`, or the given folder, on every page:
 - `SliderField`: whole number in a small range where the exact value matters little, such as a duration. Otherwise `NumberField`.
 - `ExpandableText`: long texts outside of forms. Shows three lines and "Show more".
 - `InfoTooltip`: explanation of a section, as an icon after the title of its `FieldSet`.
-- `library/ImageOptions`: every selection of an image in a dialog. One click applies it and closes the dialog. The first option is "Automatic", if there is a default.
+- `library/ImageOptions`: every selection of an image in a dialog or block. One click applies it and closes the dialog. The first option is "Automatic", if there is a default.
 - `library/titles/MediaTile`: tile with an image, a name, details and a menu, for titles, seasons and episodes. `MissingMediaTile` keeps the place of something without a file.
+- `LanguageTabs`: above the fields that have a text for every language, so that only those of one language are visible.
+- `blocks/BlockSection`: every group of fields in a block. Fields never lie directly on the grey background.
 - `LoadMore`: at the end of a list with images, such as the catalog, which loads more while scrolling. Tables have pages instead.
 - `RelativeTime`: times such as "2 hours ago".
 

@@ -1,6 +1,6 @@
 import type { CallToActionListBlockData, HeaderContentBlockData, LinkListBlockData } from "@src/blocks.generated";
 import { HeaderContentBlock } from "@src/layout/header/blocks/HeaderContentBlock";
-import { createBlocksItems, createExternalLink, createInternalLink, emptyDamImage } from "@src/storybook/blockFixtures";
+import { createBlocksItems, createExternalLink, createInternalLink } from "@src/storybook/blockFixtures";
 import { navigationNodes } from "@src/storybook/pageTreeFixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
@@ -22,11 +22,11 @@ const callToActionList: CallToActionListBlockData = {
     ],
 };
 
-const logo = { type: "logo", props: emptyDamImage };
+const logo = { type: "logo", props: {} };
 const menu = { type: "menu", props: { loaded: navigationNodes } };
 
 function createHeader(...blocks: Array<{ type: string; props: unknown }>) {
-    return { blocks: createBlocksItems(blocks) } as HeaderContentBlockData;
+    return { overlaysImage: false, blocks: { blocks: createBlocksItems(blocks) } } as HeaderContentBlockData;
 }
 
 const meta: Meta<typeof HeaderContentBlock> = {
@@ -70,6 +70,37 @@ export const WithoutBlocks: Story = {
     args: { data: createHeader() },
     play: async ({ canvasElement }) => {
         await expect(within(canvasElement).queryByRole("banner")).not.toBeInTheDocument();
+    },
+};
+
+const overlayData = { ...createHeader(logo, menu), overlaysImage: true };
+
+export const OnTopOfImage: Story = {
+    args: { data: overlayData },
+    render: (args) => (
+        <>
+            <HeaderContentBlock {...args} />
+            <main>
+                <div data-has-image-at-top style={{ height: 400, backgroundColor: "#75757d" }} />
+            </main>
+        </>
+    ),
+    play: async ({ canvasElement }) => {
+        await expect(getComputedStyle(within(canvasElement).getByRole("banner")).position).toBe("absolute");
+    },
+};
+
+/** The header must not cover the text. */
+export const OnTopOfImageWithoutImage: Story = {
+    args: { data: overlayData },
+    render: (args) => (
+        <>
+            <HeaderContentBlock {...args} />
+            <main>Text</main>
+        </>
+    ),
+    play: async ({ canvasElement }) => {
+        await expect(getComputedStyle(within(canvasElement).getByRole("banner")).position).toBe("static");
     },
 };
 

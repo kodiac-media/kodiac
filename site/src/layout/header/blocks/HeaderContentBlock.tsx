@@ -5,6 +5,7 @@ import { CallToActionListBlock } from "@src/common/blocks/CallToActionListBlock"
 import { LinkListBlock } from "@src/common/blocks/LinkListBlock";
 import { RichTextBlock } from "@src/common/blocks/RichTextBlock";
 import { PageLayout } from "@src/layout/PageLayout";
+import clsx from "clsx";
 
 import styles from "./HeaderContentBlock.module.scss";
 import { LogoBlock } from "./LogoBlock";
@@ -22,16 +23,17 @@ const supportedBlocks: SupportedBlocks = {
     linkList: (props) => <LinkListBlock data={props} />,
 };
 
-export const HeaderContentBlock = ({ data }: PropsWithData<HeaderContentBlockData>) => {
-    if (data.blocks.length === 0) {
+/** On top of an image, it needs to be a sibling of `<main>` that comes before it. */
+export const HeaderContentBlock = ({ data: { overlaysImage, blocks } }: PropsWithData<HeaderContentBlockData>) => {
+    if (blocks.blocks.length === 0) {
         return null;
     }
 
     return (
-        <header>
+        <header className={clsx(overlaysImage && styles.overlaysImage)}>
             <PageLayout grid>
                 <div className={styles.content}>
-                    <BlocksBlock data={data} supportedBlocks={supportedBlocks} />
+                    <BlocksBlock data={blocks} supportedBlocks={supportedBlocks} />
                 </div>
             </PageLayout>
         </header>

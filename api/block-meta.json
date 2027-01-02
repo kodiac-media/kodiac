@@ -637,7 +637,7 @@
         ]
     },
     {
-        "name": "HeaderContent",
+        "name": "HeaderBlocks",
         "description": "A list of blocks of several types. Each entry in `blocks` has a unique `key` (e.g. a UUID), `visible` (`false` hides the entry on the site), a `type` and the `props` of the block that type names in the `blocks` of the `props` field. The order of `blocks` is the display order. An empty block is `{\"blocks\":[]}`.",
         "fields": [
             {
@@ -664,7 +664,7 @@
                             "name": "props",
                             "kind": "OneOfBlocks",
                             "blocks": {
-                                "logo": "DamImage",
+                                "logo": "Logo",
                                 "menu": "Menu",
                                 "richtext": "RichText",
                                 "callToActionList": "CallToActionList",
@@ -702,7 +702,7 @@
                             "name": "props",
                             "kind": "OneOfBlocks",
                             "blocks": {
-                                "logo": "DamImage",
+                                "logo": "Logo",
                                 "menu": "Menu",
                                 "richtext": "RichText",
                                 "callToActionList": "CallToActionList",
@@ -712,6 +712,35 @@
                         }
                     ]
                 },
+                "nullable": false
+            }
+        ]
+    },
+    {
+        "name": "HeaderContent",
+        "fields": [
+            {
+                "name": "overlaysImage",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "blocks",
+                "kind": "Block",
+                "block": "HeaderBlocks",
+                "nullable": false
+            }
+        ],
+        "inputFields": [
+            {
+                "name": "overlaysImage",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "blocks",
+                "kind": "Block",
+                "block": "HeaderBlocks",
                 "nullable": false
             }
         ]
@@ -1192,6 +1221,33 @@
                     ]
                 },
                 "nullable": false
+            }
+        ]
+    },
+    {
+        "name": "Logo",
+        "fields": [
+            {
+                "name": "imagePath",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "aspectRatio",
+                "kind": "Number",
+                "nullable": true
+            }
+        ],
+        "inputFields": [
+            {
+                "name": "imagePath",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "aspectRatio",
+                "kind": "Number",
+                "nullable": true
             }
         ]
     },
