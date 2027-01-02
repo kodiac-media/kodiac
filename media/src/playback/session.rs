@@ -375,8 +375,8 @@ impl Sessions {
         if failures.contains_key(&(file.to_owned(), selected)) { Device::Cpu } else { device }
     }
 
-    /// Processes that already run stay, so a lower limit applies as soon as they end.
-    fn limit_conversions(&self, conversion: &VideoConversion) {
+    /// Processes that already run stay, so a lower limit applies as soon as they end. Returns whether more run than allowed.
+    fn limit_conversions(&self, conversion: &VideoConversion) -> bool {
         let limit = conversion.max_conversions.unwrap_or(self.settings.max_processes);
         let mut current = lock(&self.max_conversions);
         if limit > *current {
@@ -385,6 +385,7 @@ impl Sessions {
         } else {
             *current -= self.conversions.forget_permits(*current - limit);
         }
+        *current > limit
     }
 
     async fn prepare_video(&self, file: &Path, selection: &HlsSelection) -> anyhow::Result<PreparedVideo> {
@@ -589,8 +590,9 @@ impl Sessions {
     async fn reserve_process(&self, session: &Arc<Session>) -> Result<Vec<OwnedSemaphorePermit>, SessionError> {
         let mut permits = Vec::new();
         if let Some(conversion) = &session.source.selection.video_conversion {
-            self.limit_conversions(conversion);
-            permits.push(self.reserve(&self.conversions, session, Session::is_converting).await?);
+            let is_above_limit = self.limit_conversions(conversion);
+            // Taking the place of another session would keep the number above the limit
+            permits.push(self.reserve(&self.conversions, session, |other| !is_above_limit && other.is_converting()).await?);
         }
         permits.push(self.reserve(&self.processes, session, |_| true).await?);
         Ok(permits)

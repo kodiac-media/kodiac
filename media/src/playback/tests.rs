@@ -788,12 +788,39 @@ async fn limits_the_number_of_conversions() {
     let higher = custom_conversion_token("higher", "video.mkv", conversion(2), None);
     assert_eq!(server.status(Method::POST, &format!("{copied}/stop")).await, StatusCode::NO_CONTENT);
     server.get(&format!("{higher}/0.m4s")).await;
+    // Another playback may take the place of a client that requests nothing for a while, such as on a slow computer
+    server.get(&format!("{first}/init.mp4")).await;
     assert_eq!(server.status(Method::GET, &format!("{second}/0.m4s")).await, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(server.status(Method::POST, &format!("{higher}/stop")).await, StatusCode::NO_CONTENT);
+    server.get(&format!("{first}/init.mp4")).await;
     assert_eq!(server.status(Method::GET, &format!("{second}/0.m4s")).await, StatusCode::SERVICE_UNAVAILABLE);
 
     assert_eq!(server.status(Method::POST, &format!("{first}/stop")).await, StatusCode::NO_CONTENT);
     server.get(&format!("{second}/0.m4s")).await;
+}
+
+#[tokio::test]
+async fn takes_the_place_of_an_idle_conversion_only_within_the_limit() {
+    let server = Server::with_limits(3, 100_000);
+    server.add_video("video.mkv", &["-c:a", "aac"]).await;
+    let token = |session, max_conversions| {
+        let conversion = VideoConversion {
+            max_height: 1080,
+            quality: ConversionQuality::Balanced,
+            device: None,
+            max_conversions: Some(max_conversions),
+        };
+        custom_conversion_token(session, "video.mkv", conversion, None)
+    };
+    let active = token("active", 2);
+    server.get(&format!("{active}/0.m4s")).await;
+    server.get(&format!("{}/0.m4s", token("idle", 2))).await;
+    tokio::time::sleep(Duration::from_secs(13)).await;
+    server.get(&format!("{active}/init.mp4")).await;
+
+    let lower_limit = token("lower-limit", 1);
+    assert_eq!(server.status(Method::GET, &format!("{lower_limit}/0.m4s")).await, StatusCode::SERVICE_UNAVAILABLE);
+    server.get(&format!("{}/0.m4s", token("same-limit", 2))).await;
 }
 
 #[cfg(unix)]
