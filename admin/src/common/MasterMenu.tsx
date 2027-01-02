@@ -11,6 +11,7 @@ import {
 import { DashboardPage } from "@src/dashboard/DashboardPage";
 import { Link } from "@src/documents/links/Link";
 import { Page } from "@src/documents/pages/Page";
+import { EditFooterPage } from "@src/footers/EditFooterPage";
 import { EditHeaderPage } from "@src/headers/EditHeaderPage";
 import { LibrariesPage } from "@src/library/libraries/LibrariesPage";
 import { SettingsPage } from "@src/settings/SettingsPage";
@@ -71,6 +72,15 @@ export const masterMenuData: MasterMenuData = [
                             renderContentScopeIndicator={() => null}
                         />
                     ),
+                },
+                requiredPermission: "pageTree",
+            },
+            {
+                type: "route",
+                primary: <FormattedMessage id="menu.footer" defaultMessage="Footer" />,
+                route: {
+                    path: "/pages/footer",
+                    component: EditFooterPage,
                 },
                 requiredPermission: "pageTree",
             },

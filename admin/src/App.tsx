@@ -39,6 +39,7 @@ import { AppMasterMenu, masterMenuData, pageTreeDocumentTypes } from "./common/M
 import { createConfig } from "./config";
 import { Link } from "./documents/links/Link";
 import { Page } from "./documents/pages/Page";
+import { Footer } from "./footers/Footer";
 import { Header } from "./headers/Header";
 
 const GlobalStyle = () => (
@@ -86,6 +87,7 @@ export function App() {
                     Page,
                     Link,
                     Header,
+                    Footer,
                     DamFile: createDamFileDependency(),
                 },
             }}

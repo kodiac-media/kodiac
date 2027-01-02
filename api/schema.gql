@@ -416,6 +416,22 @@ input FolderFilterInput {
   searchText: String
 }
 
+type Footer {
+  content: FooterContentBlockData!
+  id: ID!
+  updatedAt: DateTime!
+}
+
+"""FooterContent root block data"""
+scalar FooterContentBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
+
+"""FooterContent root block input"""
+scalar FooterContentBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
+
+input FooterInput {
+  content: FooterContentBlockInput!
+}
+
 type GeneralSettings {
   """Time zone of the schedules of tasks, for example Europe/Vienna"""
   timeZone: String!
@@ -859,6 +875,7 @@ type Mutation {
   resetMediaFileEdition(id: ID!): MediaFile!
   restoreDamFile(id: ID!): DamFile!
   restoreDamFiles(ids: [ID!]!): [DamFile!]!
+  saveFooter(input: FooterInput!, lastUpdatedAt: DateTime): Footer!
   saveHeader(input: HeaderInput!, lastUpdatedAt: DateTime): Header!
   saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
   savePage(attachedPageTreeNodeId: ID, input: PageInput!, lastUpdatedAt: DateTime, pageId: ID!): Page!
@@ -1290,6 +1307,9 @@ type Query {
   """Episode with which the current user continues the series"""
   episodeToWatch(titleId: ID!): Episode
   findCopiesOfFileInScope(id: ID!, imageCropArea: ImageCropAreaInput, scope: DamScopeInput! = {}): [DamFile!]!
+
+  """Is `null` until the footer was saved for the first time"""
+  footer: Footer
   generalSettings: GeneralSettings!
 
   """Is `null` until the header was saved for the first time"""
