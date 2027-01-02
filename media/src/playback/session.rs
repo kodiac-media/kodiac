@@ -20,7 +20,7 @@ use tokio::{
 
 use crate::playback::{
     cache::{self, Cache},
-    convert::{self, VideoFormat},
+    convert::{self, Encoder, VideoFormat},
     keyframes,
     plan::{Plan, TICKS_PER_SECOND, from_seconds},
     remux::{Output, Remuxer, Source},
@@ -50,6 +50,7 @@ pub struct Settings {
     pub max_processes: usize,
     /// Number of processes that convert video. They are part of `max_processes`.
     pub max_conversions: usize,
+    pub encoder: Encoder,
 }
 
 #[derive(Debug)]
@@ -265,7 +266,7 @@ impl Sessions {
             return Ok(session.clone());
         }
         let session = Arc::new(Session {
-            source: Source { file, selection, video_format: format },
+            source: Source { file, selection, video_format: format, encoder: self.settings.encoder },
             plan,
             folder: self.cache.create_folder(id).await?,
             state: watch::Sender::default(),

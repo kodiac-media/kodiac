@@ -21,7 +21,7 @@ use tokio::{
 };
 
 use crate::playback::{
-    convert::{self, VideoFormat},
+    convert::{self, Encoder, VideoFormat},
     mp4::{self, OutputSample, OutputTrack, Sample, Track, Tracks},
     plan::{Plan, TICKS_PER_SECOND, from_seconds, to_seconds},
     token::{AudioMode, HlsSelection},
@@ -53,6 +53,7 @@ pub struct Source {
     pub selection: HlsSelection,
     /// Only for converted video
     pub video_format: Option<VideoFormat>,
+    pub encoder: Encoder,
 }
 
 pub struct Segment {
@@ -157,7 +158,7 @@ impl Remuxer {
     }
 }
 
-fn arguments(Source { file, selection, video_format }: &Source, plan: &Plan, first_segment: usize) -> Vec<std::ffi::OsString> {
+fn arguments(Source { file, selection, video_format, encoder }: &Source, plan: &Plan, first_segment: usize) -> Vec<std::ffi::OsString> {
     let start = to_seconds(plan.origin + plan.start(first_segment));
     let mut arguments: Vec<std::ffi::OsString> = Vec::new();
     let mut add = |values: &[&str]| arguments.extend(values.iter().map(Into::into));
@@ -167,13 +168,16 @@ fn arguments(Source { file, selection, video_format }: &Source, plan: &Plan, fir
         // Jumps to the last keyframe before this time
         add(&["-noaccurate_seek", "-seek_timestamp", "1", "-ss", &format!("{:.6}", (start - LEAD_TIME).max(0.0))]);
     }
+    if video_format.is_some() {
+        add(convert::input_arguments(*encoder));
+    }
     add(&["-i"]);
     arguments.push(file.into());
 
     let mut add = |values: &[&str]| arguments.extend(values.iter().map(Into::into));
     add(&["-map", &format!("0:{}", selection.video_index)]);
     if let (Some(conversion), Some(format)) = (selection.video_conversion, video_format) {
-        for argument in convert::arguments(conversion, format, plan, first_segment) {
+        for argument in convert::arguments(*encoder, conversion, format, plan, first_segment) {
             add(&[&argument]);
         }
     } else {
