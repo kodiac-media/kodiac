@@ -1,0 +1,8 @@
+{
+    "mcpServers": {
+        "plannr-cloud": {
+            "type": "http",
+            "url": "${PLANNR_MCP_URL}"
+        }
+    }
+}
