@@ -11,6 +11,11 @@ http://{$KODIAC_HOST} {
 	handle /media/* {
 		reverse_proxy media:4100
 	}
+	# Jellyfin apps, which have their own login. The rest of the API stays internal.
+	handle /jellyfin/* {
+		rewrite * /api{uri}
+		reverse_proxy api:4000
+	}
 	handle {
 		encode zstd gzip
 		reverse_proxy site:3000

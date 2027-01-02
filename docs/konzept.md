@@ -199,6 +199,18 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Login über Zitadel per OIDC. Rollen aus Zitadel bestimmen, wer Admin und wer User ist.
 - In der Entwicklung läuft ein lokaler Test-Login, damit kein Zugriff auf Zitadel nötig ist.
 
+- Jellyfin-Apps unterstützen kein Zitadel. Sie haben deshalb einen eigenen Zugang mit Benutzername und Passwort, siehe „Jellyfin-Apps“.
+
+## Jellyfin-Apps
+
+- Ein Adapter in `api/src/jellyfin` übersetzt die Anfragen der Apps. Er nutzt die vorhandenen Services und ändert weder Datenmodell noch Streaming. Vorbild ist die öffentliche OpenAPI-Beschreibung von Jellyfin 12.4, entwickelt wird zuerst für Swiftfin.
+- Die Apps verbinden sich mit der Adresse der Site und `/jellyfin` am Ende. Der Reverse Proxy leitet nur diesen Pfad an die API, alles andere der API bleibt intern.
+- Der Zugang ist ausgeschaltet, bis ein Admin ihn in den Einstellungen erlaubt. Es gibt genau ein Konto. Das Passwort wird mit scrypt gehasht, Tokens sind zufällig und stehen nur als Hash in der Datenbank. Geräte, die 90 Tage nicht verwendet wurden, müssen sich neu anmelden.
+- Nach 10 falschen Anmeldungen in 15 Minuten nimmt Kodiac keine weitere an. Das gilt für alle Geräte zusammen, weil die Adresse eines Geräts hinter einem Reverse Proxy nicht verlässlich ist. Angemeldete Geräte stört das nicht.
+- Die Apps laden Bilder ohne Token. Die Adresse jedes Bildes enthält deshalb eine Signatur, die nur angemeldete Apps bekommen. Sie gilt auch nach dem Abmelden weiter, aber nur für dieses eine Bild.
+- Die Apps nennen keine Sprache. Titel und Beschreibung richten sich nach der Sprache, die das Gerät bei jeder Anfrage mitschickt.
+- Bibliotheken mit Filmen und Serien, also Anime und Gemischt, zeigen die Apps wie Ordner.
+
 ## Starter: was bleibt, was fliegt
 
 **Bleibt:** API, Admin, Site, Seitenbaum, Menüs, Block-Vorschau, Redirects, Dependencies-Modul, Blob Storage, imgproxy, Benutzerrechte, Healthcheck, Lint und Tests.
@@ -243,6 +255,6 @@ Renovate aktualisiert npm, Cargo, Dockerfiles, Compose und GitHub Actions. Patch
 
 Umgesetzt sind die Schritte 1 bis 3.
 
-Der Jellyfin-Adapter liegt neben der Kodiac-API und nutzt dieselbe Logik und Datenbank. Das Video kommt direkt vom Media-Dienst. Nur Jellyfin-Apps nutzen ihn, und dort darf es etwas langsamer sein. Offen ist die Anmeldung, weil diese Apps kein Zitadel unterstützen.
+Der Jellyfin-Adapter liegt neben der Kodiac-API und nutzt dieselbe Logik und Datenbank. Das Video kommt direkt vom Media-Dienst. Nur Jellyfin-Apps nutzen ihn, und dort darf es etwas langsamer sein.
 
 Bis Schritt 7 ist Kodiac nicht für den Zugriff aus dem Internet gedacht: Die Site ist ohne Login erreichbar, Admins werden über ihre E-Mail-Adresse festgelegt, und die Benutzerliste im Admin zeigt nur die Test-User. Der Wiedergabestand gehört bis dahin einem festen Standard-User, alle Zuschauer teilen ihn sich.
