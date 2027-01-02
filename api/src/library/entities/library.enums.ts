@@ -64,6 +64,22 @@ registerEnumType(MatchSource, {
     },
 });
 
+export enum NotFoundReason {
+    noResults = "noResults",
+    differentName = "differentName",
+    differentYear = "differentYear",
+    missingEntry = "missingEntry",
+}
+registerEnumType(NotFoundReason, {
+    name: "NotFoundReason",
+    valuesMap: {
+        noResults: { description: "The search of the metadata source finds nothing" },
+        differentName: { description: "The search only finds entries with another name" },
+        differentYear: { description: "Entries with this name are from another year" },
+        missingEntry: { description: "The assigned entry does not exist" },
+    },
+});
+
 export enum Language {
     de = "de",
     en = "en",

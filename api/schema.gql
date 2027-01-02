@@ -775,6 +775,20 @@ type Mutation {
   userPermissionsUpdatePermission(id: String!, input: UserPermissionInput!): UserPermission!
 }
 
+enum NotFoundReason {
+  """The search only finds entries with another name"""
+  differentName
+
+  """Entries with this name are from another year"""
+  differentYear
+
+  """The assigned entry does not exist"""
+  missingEntry
+
+  """The search of the metadata source finds nothing"""
+  noResults
+}
+
 input NumberFilter {
   equal: Float
   greaterThan: Float
@@ -1640,6 +1654,11 @@ type Title {
 
   """Falls back to English, the original name and the name from the path"""
   name(language: Language! = en): String!
+
+  """
+  Only for titles that were not found. Missing if the last search was long ago.
+  """
+  notFoundReason: NotFoundReason
   originalName: String
 
   """Falls back to English"""

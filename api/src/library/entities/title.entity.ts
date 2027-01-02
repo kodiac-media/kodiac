@@ -16,7 +16,7 @@ import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
 import { randomUUID } from "crypto";
 
 import { Library } from "./library.entity";
-import { Genre, MatchSource, MetadataStatus, TitleField, TitleImageType, TitleType } from "./library.enums";
+import { Genre, MatchSource, MetadataStatus, NotFoundReason, TitleField, TitleImageType, TitleType } from "./library.enums";
 import { MediaFile } from "./media-file.entity";
 import { Season } from "./season.entity";
 import { TitleRating } from "./title-rating.entity";
@@ -108,6 +108,10 @@ export class Title extends BaseEntity {
     @Enum({ items: () => MatchSource, nullable: true })
     @Field(() => MatchSource, { nullable: true, description: "Missing without an entry in the metadata source" })
     matchSource?: MatchSource | null;
+
+    @Enum({ items: () => NotFoundReason, nullable: true })
+    @Field(() => NotFoundReason, { nullable: true, description: "Only for titles that were not found. Missing if the last search was long ago." })
+    notFoundReason?: NotFoundReason | null;
 
     // The next refresh searches for the entry in the metadata source again
     @Property({ columnType: "boolean" })
