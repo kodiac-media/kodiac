@@ -15,10 +15,11 @@ import { episodeTileFragment, EpisodeTiles } from "./EpisodeTiles";
 import { getSeasonName } from "./getSeasonName";
 import { BannerButton, MediaHead } from "./MediaHead";
 import { EpisodeCount } from "./MissingEpisodes";
+import { Runtime } from "./Runtime";
 import { SeasonActionsMenu } from "./SeasonActionsMenu";
 import type { GQLSeasonPageQuery, GQLSeasonPageQueryVariables } from "./SeasonPage.generated";
 import { SeasonPosterDialog, seasonPosterFragment } from "./SeasonPosterDialog";
-import { getSeasonSize } from "./seasonSummary";
+import { getSeasonSize, getTotalRuntime } from "./seasonSummary";
 import { titleBackdropFragment } from "./TitleHead";
 
 const seasonPageQuery = gql`
@@ -91,6 +92,7 @@ export function SeasonPage({ id }: { id: string }) {
 
 function SeasonOverview({ season, name }: { season: GQLSeasonPageQuery["season"]; name: string }) {
     const { id, number, posterUrl, episodeCount, missingEpisodeCount, year, episodes, title } = season;
+    const runtime = getTotalRuntime(episodes);
     const [isChangingPoster, setIsChangingPoster] = useState(false);
 
     return (
@@ -111,6 +113,11 @@ function SeasonOverview({ season, name }: { season: GQLSeasonPageQuery["season"]
                                 <EpisodeCount episodeCount={episodeCount} missingEpisodeCount={missingEpisodeCount} />
                             </Fact>
                             {year && <Fact label={<FormattedMessage id="library.season.year" defaultMessage="Year" />}>{year}</Fact>}
+                            {runtime > 0 && (
+                                <Fact label={<FormattedMessage id="library.title.totalRuntime" defaultMessage="Total running time" />}>
+                                    <Runtime minutes={runtime} />
+                                </Fact>
+                            )}
                             {episodeCount > 0 && (
                                 <Fact label={<FormattedMessage id="library.season.size" defaultMessage="Size" />}>
                                     <PrettyBytes value={getSeasonSize(episodes)} />
