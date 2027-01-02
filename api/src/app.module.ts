@@ -36,6 +36,7 @@ import { SYSTEM_USER_NAME } from "./auth/constants";
 import { StaticUsersUserService } from "./auth/static-users.user.service";
 import { Config } from "./config/config";
 import { ConfigModule } from "./config/config.module";
+import { JellyfinModule } from "./jellyfin/jellyfin.module";
 import { LibraryModule } from "./library/library.module";
 import { MediaModule } from "./media/media.module";
 import { MenusModule } from "./menus/menus.module";
@@ -121,6 +122,7 @@ export class AppModule {
                 FootersModule,
                 HeadersModule,
                 HealthcheckModule,
+                JellyfinModule,
                 LibraryModule,
                 MediaModule,
                 MenusModule,

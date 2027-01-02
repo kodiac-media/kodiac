@@ -25,4 +25,14 @@ export class Settings extends BaseEntity {
 
     @Property({ columnType: "text", default: "Europe/Vienna" })
     timeZone: string = "Europe/Vienna";
+
+    @Property({ columnType: "boolean", default: false })
+    isJellyfinEnabled: boolean = false;
+
+    @Property({ columnType: "text", nullable: true })
+    jellyfinUsername?: string | null;
+
+    // Must never be part of a response of the API
+    @Property({ columnType: "text", nullable: true })
+    jellyfinPasswordHash?: string | null;
 }
