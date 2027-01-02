@@ -415,11 +415,13 @@ export class TitleMetadataService {
         const files = [...numbers.values()].flatMap(({ season, episodes }) =>
             season == null ? [] : episodes.map((episode) => ({ season, episode })),
         );
+        const automatic = getAutomaticNumbers(numbers);
         const isContinuous = hasContinuousNumbers(
-            getAutomaticNumbers(numbers).map(([, fileNumbers]) => fileNumbers),
+            automatic.map(([, fileNumbers]) => fileNumbers),
             countEpisodes(loaded),
+            automatic.map(([file]) => getCurrentPlaces(title, file)),
         );
-        const seasons = splitSeasons(loaded, isContinuous ? [] : files);
+        const seasons = splitSeasons(loaded, isContinuous ? [] : files, getSeasonStarts(title));
 
         title.seasonEpisodeCounts = countEpisodes(seasons);
         for (const season of title.seasons) {
@@ -477,6 +479,7 @@ function findPlaces(title: Title, numbers: FileNumbers): Map<MediaFile, EpisodeP
     const placed = placeEpisodes(
         automatic.map(([, fileNumbers]) => fileNumbers),
         title.seasonEpisodeCounts,
+        automatic.map(([file]) => getCurrentPlaces(title, file)),
     );
     automatic.forEach(([file], index) => places.set(file, placed[index]));
     const numbered = [...places].flatMap(([file, filePlaces]) => {
@@ -516,6 +519,27 @@ function findPlaces(title: Title, numbers: FileNumbers): Map<MediaFile, EpisodeP
         places.set(file, filePlaces);
     }
     return places;
+}
+
+/** Returns nothing for episodes of another title, which a scan has moved the file from. */
+function getCurrentPlaces(title: Title, file: MediaFile): EpisodePlace[] {
+    return file.episodes.getItems().flatMap(({ season, number }) => {
+        const { title: owner, number: seasonNumber } = season.getEntity();
+        return owner.id === title.id ? [{ season: seasonNumber, episode: number }] : [];
+    });
+}
+
+/** Returns where the seasons begin in the metadata source. */
+function getSeasonStarts(title: Title): { metadataSeason: number; metadataNumber: number }[] {
+    return title.seasons.getItems().flatMap((season) => {
+        const [first] = season.episodes
+            .getItems()
+            .filter(({ isInMetadataSource }) => isInMetadataSource)
+            .toSorted((a, b) => a.number - b.number);
+        return first?.metadataSeason != null && first.metadataNumber != null
+            ? [{ metadataSeason: first.metadataSeason, metadataNumber: first.metadataNumber }]
+            : [];
+    });
 }
 
 function getOrCreateEpisode(em: EntityManager, title: Title, place: { season: number; episode: number }): Episode {

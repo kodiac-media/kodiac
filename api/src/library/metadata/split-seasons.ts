@@ -26,9 +26,14 @@ const MIN_BREAK_DAYS = 60;
 /**
  * TMDB often has a single season for anime that is sold as several ones. If the files have more seasons, the seasons of the
  * metadata source are split: like the files if they are complete, otherwise at the longest breaks between two episodes.
- * Nothing is split if the files don't fit into the result.
+ * If this is not possible, for example because the metadata source does not know a new season yet, the seasons stay split at
+ * `previousStarts`, or the last season of the files is ignored. Nothing is split if the files don't fit into the result.
  */
-export function splitSeasons(seasons: NumberedSeason[], files: { season: number; episode: number }[]): SplitSeason[] {
+export function splitSeasons(
+    seasons: NumberedSeason[],
+    files: { season: number; episode: number }[],
+    previousStarts: SourcePlace[] = [],
+): SplitSeason[] {
     const unchanged = seasons.map((season) => ({
         ...season,
         metadataNumber: season.number,
@@ -39,13 +44,35 @@ export function splitSeasons(seasons: NumberedSeason[], files: { season: number;
     for (const { season, episode } of files.filter(({ season }) => season > 0)) {
         lastNumbers.set(season, Math.max(episode, lastNumbers.get(season) ?? 0));
     }
-    const missingSeasons = Math.max(0, ...lastNumbers.keys()) - Math.max(0, ...regular.map(({ number }) => number));
-    if (regular.length === 0 || missingSeasons <= 0) {
+    if (regular.length === 0) {
         return unchanged;
     }
 
-    const parts = splitLikeFiles(regular, lastNumbers) ?? splitAtBreaks(regular, lastNumbers, missingSeasons);
+    const parts = splitForFiles(regular, lastNumbers, previousStarts);
     return parts ? [...unchanged.filter(({ number }) => number === 0), ...parts] : unchanged;
+}
+
+function splitForFiles(seasons: SplitSeason[], lastNumbers: ReadonlyMap<number, number>, previousStarts: SourcePlace[]): SplitSeason[] | undefined {
+    const lastSeason = Math.max(0, ...lastNumbers.keys());
+    const missingSeasons = lastSeason - Math.max(...seasons.map(({ number }) => number));
+    if (missingSeasons <= 0) {
+        return undefined;
+    }
+    return (
+        splitLikeFiles(seasons, lastNumbers) ??
+        splitAtBreaks(seasons, lastNumbers, missingSeasons) ??
+        splitLikeBefore(seasons, lastNumbers, previousStarts) ??
+        splitForFiles(seasons, new Map([...lastNumbers].filter(([season]) => season !== lastSeason)), [])
+    );
+}
+
+/** The last seasons of the files can be missing. */
+function splitLikeBefore(seasons: SplitSeason[], lastNumbers: ReadonlyMap<number, number>, previousStarts: SourcePlace[]): SplitSeason[] | undefined {
+    const isStart = ({ metadataSeason, metadataNumber }: SourcePlace) =>
+        previousStarts.some((start) => start.metadataSeason === metadataSeason && start.metadataNumber === metadataNumber);
+    const parts = split(seasons, new Set(seasons.flatMap(({ episodes }) => episodes).filter(isStart)));
+    const isFitting = fits(parts, new Map([...lastNumbers].filter(([season]) => season <= parts.length)));
+    return parts.length > seasons.length && isFitting ? parts : undefined;
 }
 
 /** Only possible if the seasons of the files together are exactly as long as one or more seasons of the metadata source. */

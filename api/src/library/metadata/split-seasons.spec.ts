@@ -90,4 +90,30 @@ describe("splitSeasons", () => {
         ).toEqual(expected);
         expect(getLengths(splitSeasons(source, [{ season: 2, episode: 13 }]))).toEqual(expected);
     });
+
+    describe("with the first file of a season that the metadata source does not know yet", () => {
+        const files = [
+            { season: 1, episode: 25 },
+            { season: 2, episode: 12 },
+        ];
+        const split = [
+            [1, 25],
+            [2, 12],
+        ];
+
+        it("splits the other seasons like the files", () => {
+            const source = [createSeason(1, ["2006-10-03", 37])];
+            expect(getLengths(splitSeasons(source, files))).toEqual(split);
+            expect(getLengths(splitSeasons(source, [...files, { season: 3, episode: 1 }]))).toEqual(split);
+        });
+
+        it("keeps the previous split if the metadata source has more episodes", () => {
+            const source = [createSeason(1, ["2006-10-03", 40])];
+            const starts = [1, 26].map((metadataNumber) => ({ metadataSeason: 1, metadataNumber }));
+            expect(getLengths(splitSeasons(source, [...files, { season: 3, episode: 1 }], starts))).toEqual([
+                [1, 25],
+                [2, 15],
+            ]);
+        });
+    });
 });
