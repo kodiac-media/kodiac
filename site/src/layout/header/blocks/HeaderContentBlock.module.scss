@@ -9,7 +9,6 @@
     gap: var(--spacing-s300) var(--spacing-s500);
     min-height: var(--header-height);
     padding-block: var(--spacing-s300);
-    border-bottom: 1px solid var(--brand-grey-700);
 
     @media (min-width: $breakpoint-md) {
         gap: var(--spacing-s300) var(--spacing-s600);
@@ -26,10 +25,6 @@
 
     /* Keeps the header readable on bright images */
     background: linear-gradient(to bottom, rgb(16 16 18 / 80%) 0, rgb(16 16 18 / 45%) 60%, rgb(16 16 18 / 0%) 100%);
-
-    .content {
-        border-bottom-color: transparent;
-    }
 
     /* What must not be below the header moves down by this space */
     & ~ main > [data-has-image-at-top]:first-child {
