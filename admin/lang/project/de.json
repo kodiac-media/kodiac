@@ -259,6 +259,7 @@
     "library.title.runtimePerEpisode": "{minutes} Min. pro Folge",
     "library.title.seasons": "Staffeln",
     "library.title.size": "Größe",
+    "library.title.totalRuntime": "Gesamtlaufzeit",
     "library.title.type": "Typ",
     "library.title.year": "Jahr",
     "library.titleActions.changeImages": "Bilder ändern",

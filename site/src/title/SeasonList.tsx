@@ -3,7 +3,6 @@ import { SvgUse } from "@src/common/helpers/SvgUse";
 import { PlaybackProgress, WatchedBadge } from "@src/playback/PlaybackProgress";
 import type { PlaybackState } from "@src/playback/playbackStates";
 import { createSitePath } from "@src/util/createSitePath";
-import { formatFileSize } from "@src/util/formatFileSize";
 import clsx from "clsx";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -11,7 +10,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { getEpisodeNumbers } from "./getEpisodeNumbers";
 import styles from "./SeasonList.module.scss";
 import type { GQLTitleDetailFragment } from "./TitleDetail.fragment.generated";
-import { TotalRuntime } from "./TotalRuntime";
 
 interface SeasonListProps {
     seasons: GQLTitleDetailFragment["seasons"];
@@ -24,25 +22,14 @@ export const SeasonList = ({ seasons, states, className }: SeasonListProps) => {
     const { locale } = intl;
     return (
         <div className={clsx(styles.root, className)}>
-            {seasons.map(({ id, number, episodeCount, fileSize, episodes }) => (
+            {seasons.map(({ id, number, episodes }) => (
                 <section key={id}>
-                    <Typography variant="headline550">
+                    <Typography variant="headline550" bottomSpacing>
                         {number === 0 ? (
                             <FormattedMessage id="title.specials" defaultMessage="Specials" />
                         ) : (
                             <FormattedMessage id="title.season" defaultMessage="Season {number}" values={{ number }} />
                         )}
-                    </Typography>
-                    <Typography className={styles.details}>
-                        <span>
-                            <FormattedMessage
-                                id="title.episodeCount"
-                                defaultMessage="{count, plural, one {# episode} other {# episodes}}"
-                                values={{ count: episodeCount }}
-                            />
-                        </span>
-                        <TotalRuntime episodes={episodes} />
-                        {fileSize > 0 && <span>{formatFileSize(intl, fileSize)}</span>}
                     </Typography>
                     <ol className={styles.episodes}>
                         {episodes.map((episode) => {

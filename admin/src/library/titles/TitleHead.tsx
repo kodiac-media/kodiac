@@ -8,6 +8,7 @@ import { useGenreNames } from "../useGenreNames";
 import { BannerButton, MediaHead } from "./MediaHead";
 import { EpisodeCount } from "./MissingEpisodes";
 import { Runtime } from "./Runtime";
+import { SeriesFileFacts, seriesFileFactsFragment } from "./SeriesFileFacts";
 import type { GQLTitleHeadFragment } from "./TitleHead.generated";
 
 export const titleBackdropFragment = gql`
@@ -35,8 +36,10 @@ export const titleHeadFragment = gql`
         files {
             id
         }
+        ...SeriesFileFacts
     }
     ${titleBackdropFragment}
+    ${seriesFileFactsFragment}
 `;
 
 interface TitleHeadProps {
@@ -105,9 +108,12 @@ export function TitleHead({ title, onChangeImages }: TitleHeadProps) {
                     {isMovie ? (
                         <Fact label={<FormattedMessage id="library.title.files" defaultMessage="Files" />}>{files.length}</Fact>
                     ) : (
-                        <Fact label={<FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />}>
-                            <EpisodeCount episodeCount={episodeCount} missingEpisodeCount={missingEpisodeCount} />
-                        </Fact>
+                        <>
+                            <Fact label={<FormattedMessage id="library.title.episodes" defaultMessage="Episodes" />}>
+                                <EpisodeCount episodeCount={episodeCount} missingEpisodeCount={missingEpisodeCount} />
+                            </Fact>
+                            <SeriesFileFacts title={title} />
+                        </>
                     )}
                 </>
             }

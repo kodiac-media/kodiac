@@ -1,7 +1,7 @@
 import { AffectedEntity, RequiredPermission } from "@dextinity/cms-api";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject } from "@nestjs/common";
-import { Args, Float, ID, Int, Mutation, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
+import { Args, ID, Int, Mutation, Parent, Query, ResolveField, Resolver } from "@nestjs/graphql";
 import { Config } from "@src/config/config";
 import { CONFIG } from "@src/config/config.module";
 
@@ -11,7 +11,6 @@ import { Episode } from "./entities/episode.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
 import { isFirstInFile } from "./episodes-in-file";
-import { getFileSize } from "./get-file-size";
 import { getImageUrl } from "./get-image-url";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { isMissing } from "./missing-episodes";
@@ -87,11 +86,6 @@ export class SeasonResolver {
     @ResolveField(() => Int, { description: "Episodes with a file" })
     async episodeCount(@Parent() season: Season): Promise<number> {
         return (await loadEpisodes(season)).filter(({ files }) => files.length > 0).length;
-    }
-
-    @ResolveField(() => Float, { description: "Size of all files in bytes" })
-    async fileSize(@Parent() season: Season): Promise<number> {
-        return getFileSize(await loadEpisodes(season));
     }
 
     @ResolveField(() => Int, { description: "Aired episodes without a file. Always 0 for specials." })

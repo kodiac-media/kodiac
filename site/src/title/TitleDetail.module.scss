@@ -73,8 +73,7 @@
 
 .details {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--spacing-s400);
+    gap: var(--spacing-s400);
     color: var(--text-secondary);
 }
 

@@ -29,12 +29,6 @@ export const titleDetailFragment = gql`
             durationMs
             quality
         }
-        fileSummary {
-            size
-            quality
-            dynamicRange
-            audioLanguages
-        }
         library {
             id
             name
@@ -42,8 +36,6 @@ export const titleDetailFragment = gql`
         seasons {
             id
             number
-            episodeCount
-            fileSize
             episodes(isOnePerFile: true) {
                 id
                 fileRuntimeMinutes

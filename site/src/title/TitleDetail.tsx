@@ -10,7 +10,6 @@ import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { EditionActions } from "./EditionActions";
-import { FileFacts } from "./FileFacts";
 import { MovieActions } from "./MovieActions";
 import { Ratings } from "./Ratings";
 import { SeasonList } from "./SeasonList";
@@ -18,7 +17,6 @@ import { SeriesActions } from "./SeriesActions";
 import type { GQLTitleDetailFragment } from "./TitleDetail.fragment.generated";
 import styles from "./TitleDetail.module.scss";
 import { TitleLogo } from "./TitleLogo";
-import { TotalRuntime } from "./TotalRuntime";
 
 export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
     const { locale } = useIntl();
@@ -34,15 +32,11 @@ export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
         library,
         seasons,
         editions,
-        fileSummary,
         mainRating,
         ratings,
         ratingsProvider,
     } = title;
     const isMovie = type === "movie";
-    // Specials have the number 0
-    const regularSeasons = seasons.filter(({ number }) => number > 0);
-    const episodeCount = regularSeasons.reduce((sum, season) => sum + season.episodeCount, 0);
     const states = usePlaybackStates(isMovie ? [id] : seasons.flatMap(({ episodes }) => episodes.map((episode) => episode.id)));
     const watchlistButton = <WatchlistButton titleId={id} />;
 
@@ -78,20 +72,10 @@ export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
                                 <FormattedMessage
                                     id="title.seasonCount"
                                     defaultMessage="{count, plural, one {# season} other {# seasons}}"
-                                    values={{ count: regularSeasons.length }}
+                                    values={{ count: seasons.filter(({ number }) => number > 0).length }}
                                 />
                             </span>
                         )}
-                        {!isMovie && episodeCount > 0 && (
-                            <span>
-                                <FormattedMessage
-                                    id="title.episodeCount"
-                                    defaultMessage="{count, plural, one {# episode} other {# episodes}}"
-                                    values={{ count: episodeCount }}
-                                />
-                            </span>
-                        )}
-                        {!isMovie && <TotalRuntime episodes={regularSeasons.flatMap(({ episodes }) => episodes)} />}
                     </Typography>
                     <Ratings mainRating={mainRating} ratings={ratings} ratingsProvider={ratingsProvider} />
                     <div className={styles.actions}>
@@ -112,7 +96,6 @@ export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
                             ))}
                     </div>
                     {overview && <Typography className={styles.overview}>{overview}</Typography>}
-                    {!isMovie && <FileFacts summary={fileSummary} />}
                 </div>
                 {!isMovie && <SeasonList className={styles.seasons} seasons={seasons} states={states} />}
             </div>
