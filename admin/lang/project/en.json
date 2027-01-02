@@ -286,6 +286,7 @@
     "library.titleMatch.empty.description": "A different spelling may help.",
     "library.titleMatch.empty.title": "Nothing found",
     "library.titleMatch.error": "TMDB cannot be reached or rejected the access token.",
+    "library.titleMatch.otherType": "Moves the file to the chosen entry and deletes this title, including its manually changed texts and images.",
     "library.titleMatch.search": "Name, TMDB ID or link",
     "library.titleMatch.source": "Found by",
     "library.titleMatch.unknownYear": "Year unknown",

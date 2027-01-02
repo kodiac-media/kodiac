@@ -226,10 +226,17 @@ function CandidateSearch({ title, onMatched, onMoved, onReset }: CandidateSearch
                 </Alert>
             )}
             <Typography>
-                <FormattedMessage
-                    id="library.titleMatch.description"
-                    defaultMessage="Loads names, descriptions and images of the chosen entry from TMDB. Manually changed texts stay."
-                />
+                {type === title.type ? (
+                    <FormattedMessage
+                        id="library.titleMatch.description"
+                        defaultMessage="Loads names, descriptions and images of the chosen entry from TMDB. Manually changed texts stay."
+                    />
+                ) : (
+                    <FormattedMessage
+                        id="library.titleMatch.otherType"
+                        defaultMessage="Moves the file to the chosen entry and deletes this title, including its manually changed texts and images."
+                    />
+                )}
                 {library.type === "anime" && (
                     <>
                         {" "}

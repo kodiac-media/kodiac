@@ -286,6 +286,7 @@
     "library.titleMatch.empty.description": "Vielleicht hilft eine andere Schreibweise.",
     "library.titleMatch.empty.title": "Nichts gefunden",
     "library.titleMatch.error": "TMDB ist nicht erreichbar oder hat das Zugriffstoken abgelehnt.",
+    "library.titleMatch.otherType": "Verschiebt die Datei zum gewählten Eintrag und löscht diesen Titel samt selbst geänderten Texten und Bildern.",
     "library.titleMatch.search": "Name, TMDB-ID oder Link",
     "library.titleMatch.source": "Gefunden über",
     "library.titleMatch.unknownYear": "Jahr unbekannt",
