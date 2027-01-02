@@ -15,8 +15,19 @@ use crate::playback::{
 };
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(60);
-const MAX_FRAME_RATE: f64 = 60.0;
+const MAX_FRAME_RATE: f64 = 60.1;
 const DEFAULT_FRAME_RATE: FrameRate = FrameRate { numerator: 25, denominator: 1 };
+const HIGHEST_COMMON_FRAME_RATE: FrameRate = FrameRate { numerator: 60_000, denominator: 1_001 };
+const COMMON_FRAME_RATES: [FrameRate; 8] = [
+    FrameRate { numerator: 24_000, denominator: 1_001 },
+    FrameRate { numerator: 24, denominator: 1 },
+    FrameRate { numerator: 25, denominator: 1 },
+    FrameRate { numerator: 30_000, denominator: 1_001 },
+    FrameRate { numerator: 30, denominator: 1 },
+    FrameRate { numerator: 50, denominator: 1 },
+    HIGHEST_COMMON_FRAME_RATE,
+    FrameRate { numerator: 60, denominator: 1 },
+];
 /// The video is often a little shorter than the file. Its last picture stays visible for at most this time.
 const MAX_PADDING_SECONDS: u32 = 10;
 
@@ -78,16 +89,31 @@ fn parse(output: &[u8]) -> anyhow::Result<VideoFormat> {
     })
 }
 
-/// The base rate is exact, but too high for interlaced videos and for videos with a variable frame rate.
+/// ffprobe knows two rates. The base rate fits to the timestamps of all frames, the average rate counts the frames.
 fn pick_frame_rate(base: Option<&str>, average: Option<&str>) -> FrameRate {
     let [base, average] = [base, average].map(|rate| rate.and_then(FrameRate::parse));
-    let rate = match (base, average) {
-        (Some(base), Some(average)) if base.per_second() > 1.9 * average.per_second() => average,
-        (Some(rate), _) | (None, Some(rate)) => rate,
-        (None, None) => DEFAULT_FRAME_RATE,
-    };
-    let divisor = [1, 2, 4].into_iter().find(|divisor| rate.per_second() / f64::from(*divisor) <= MAX_FRAME_RATE + 0.1);
-    divisor.map_or(DEFAULT_FRAME_RATE, |divisor| FrameRate { denominator: rate.denominator * i64::from(divisor), ..rate })
+    if let (Some(base), Some(average)) = (base, average)
+        // Interlaced videos have two fields per frame
+        && is_close(base, average, 2.0)
+    {
+        return average;
+    }
+    let Some(rate) = base.or(average) else { return DEFAULT_FRAME_RATE };
+    let find_common = |rate: FrameRate| COMMON_FRAME_RATES.into_iter().find(|common| is_close(*common, rate, 1.0));
+    find_common(rate).or_else(|| average.and_then(find_common)).unwrap_or_else(|| limit_frame_rate(rate))
+}
+
+fn is_close(rate: FrameRate, other: FrameRate, factor: f64) -> bool {
+    (rate.per_second() / (factor * other.per_second()) - 1.0).abs() < 0.0005
+}
+
+fn limit_frame_rate(rate: FrameRate) -> FrameRate {
+    let divisor = [1, 2, 4].into_iter().find(|divisor| rate.per_second() / f64::from(*divisor) <= MAX_FRAME_RATE);
+    match divisor {
+        Some(divisor) if matches!(rate.denominator, 1 | 1_001) => FrameRate { denominator: rate.denominator * i64::from(divisor), ..rate },
+        // Videos that switch between 24 and 30 frames have an odd rate. With more frames, both stay smooth.
+        _ => HIGHEST_COMMON_FRAME_RATE,
+    }
 }
 
 /// Options of ffmpeg that create the video from the start of the segment.
@@ -145,12 +171,20 @@ mod tests {
             ("25/1", "0/0", (25, 1)),
             // Interlaced
             ("50/1", "25/1", (25, 1)),
-            // Variable
-            ("90000/1", "30/1", (30, 1)),
+            // Timestamps in milliseconds
+            ("1000/1", "23976/1000", (24_000, 1_001)),
+            ("120/1", "30/1", (30, 1)),
+            // Switches between 24 and 30 frames
+            ("60000/1001", "26620/1000", (60_000, 1_001)),
+            ("120000/1001", "26620/1000", (120_000, 2_002)),
+            ("90000/1", "26620/1000", (60_000, 1_001)),
+            ("13183/500", "13183/500", (60_000, 1_001)),
             ("120/1", "120/1", (120, 2)),
-            ("60000/1001", "60000/1001", (60_000, 1_001)),
+            ("15/1", "15/1", (15, 1)),
+            ("2997/125", "2997/125", (24_000, 1_001)),
+            ("24000/1001", "24390/1001", (24_000, 1_001)),
             ("0/0", "0/0", (25, 1)),
-            ("90000/1", "0/0", (25, 1)),
+            ("90000/1", "0/0", (60_000, 1_001)),
         ] {
             let FrameRate { numerator, denominator } = pick_frame_rate(Some(base), Some(average));
             assert_eq!((numerator, denominator), expected, "{base} {average}");
