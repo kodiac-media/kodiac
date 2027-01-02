@@ -90,6 +90,9 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - „Erfolg“ ist in der Site Petrol, damit es sich vom Markengrün unterscheidet.
 - Schriften: Outfit für Titel in der Site und die Namen auf den Bibliothekskarten im Admin, Plus Jakarta Sans für alles andere, JetBrains Mono für Codecs und Dateipfade. Sie werden mit ausgeliefert und nicht von Google geladen.
 - Die Werte stehen in `site/src/styles/theme.scss` und `admin/src/theme.ts`.
+- In der Site kommen Farben, Rundungen, Schatten und Schriftgrößen nur aus dem Theme. Ein weiteres Theme ändert dort nur die Grundwerte, alles andere leitet sich davon ab. Auf Videos bleibt die Bedienung in jedem Theme hell auf dunkel.
+- Die Site ist weich gerundet: Buttons und große Flächen am stärksten, Poster, Karten und Menüs etwas weniger.
+- Offen: Das Logo von Kodiac hat weiße Schrift und passt deshalb nur zu einem dunklen Theme.
 
 ## Site-Builder
 

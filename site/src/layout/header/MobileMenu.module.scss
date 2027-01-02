@@ -102,7 +102,7 @@
 .backButton {
     @extend %buttonBase;
     align-items: center;
-    border-bottom: 1px solid var(--brand-grey-700);
+    border-bottom: 1px solid var(--border);
 }
 
 .overviewButton {

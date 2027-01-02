@@ -1,3 +1,5 @@
+@use "@src/styles/variables" as *;
+
 .button {
     position: absolute;
     left: 8px;
@@ -7,9 +9,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: rgb(0 0 0 / 70%);
-    color: white;
+    background-color: with-opacity(var(--media-dark), 70%);
+    color: var(--media-light);
     z-index: 10;
+    border-radius: var(--radius-small);
 
     &:hover {
         background-color: var(--brand-primary-main);
@@ -18,11 +21,7 @@
 
     &:active {
         background-color: var(--brand-primary-dark);
-        color: white;
-    }
-
-    &:focus {
-        border-radius: 6px;
+        color: var(--media-light);
     }
 }
 

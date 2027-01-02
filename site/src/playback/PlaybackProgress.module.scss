@@ -1,7 +1,7 @@
 .root {
     height: 4px;
-    border-radius: 2px;
-    background: linear-gradient(to right, var(--brand-primary-main) var(--share), var(--brand-grey-700) var(--share));
+    border-radius: var(--radius-full);
+    background: linear-gradient(to right, var(--brand-primary-main) var(--share), var(--border) var(--share));
 }
 
 .watched {
@@ -9,6 +9,6 @@
     align-items: center;
     gap: var(--spacing-s100);
     color: var(--functional-success-light);
-    font-size: 13px;
+    font-size: var(--font-size-200);
     font-weight: 600;
 }

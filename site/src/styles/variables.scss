@@ -5,3 +5,7 @@ $breakpoint-sm: 600px;
 $breakpoint-md: 900px;
 $breakpoint-lg: 1200px;
 $breakpoint-xl: 1600px;
+
+@function with-opacity($color, $opacity) {
+    @return color-mix(in srgb, $color $opacity, transparent);
+}

@@ -1,0 +1,24 @@
+/* The same look for everything that opens next to a button */
+
+@mixin menu {
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-medium);
+    background-color: var(--surface);
+    box-shadow: var(--shadow-large);
+    color: var(--text-primary);
+}
+
+@mixin menu-item {
+    padding: 10px var(--spacing-s300);
+    border-radius: var(--radius-small);
+    font-size: var(--font-size-400);
+
+    &:hover {
+        background-color: var(--surface-raised);
+    }
+
+    &:focus-visible {
+        outline-offset: -3px;
+    }
+}

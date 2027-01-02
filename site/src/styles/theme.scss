@@ -1,222 +1,121 @@
-@mixin global-theme-default {
+@use "./variables" as *;
+
+/*
+ * Everything that decides what the site looks like. Another theme only overrides the values of `theme-values`,
+ * the rest is derived from them. Styles of components only use these variables, which stylelint checks.
+ */
+
+@mixin theme-values {
+    color-scheme: dark;
+
+    /* Accent */
     --brand-primary-light: #66ff9e;
     --brand-primary-main: #0f6;
     --brand-primary-dark: #007d32;
     --brand-primary-contrast: #041208;
 
-    --brand-grey-050: #f5f5f6;
-    --brand-grey-100: #e9e9eb;
-    --brand-grey-200: #d1d1d5;
-    --brand-grey-300: #b1b1b7;
-    --brand-grey-400: #93939b;
-    --brand-grey-500: #75757d;
-    --brand-grey-600: #595960;
-    --brand-grey-700: #3d3d43;
-    --brand-grey-800: #242428;
-    --brand-grey-900: #161618;
-
-    --brand-honey: #ffbe55;
-
-    --functional-error-main: #d91b38;
-    --functional-error-light: #ff6b7e;
-    --functional-error-dark: #991025;
-    --functional-error-contrast: #fff;
-
-    --functional-warning-main: #ffb000;
-    --functional-warning-light: #ffd05b;
-    --functional-warning-dark: #8f5900;
-    --functional-warning-contrast: #0e1012;
-
-    --functional-info-main: #0369a1;
-    --functional-info-light: #5cc8ff;
-    --functional-info-dark: #024970;
-    --functional-info-contrast: #fff;
-
-    --functional-success-main: #0b7a75;
-    --functional-success-light: #2dd4bf;
-    --functional-success-dark: #065450;
-    --functional-success-contrast: #fff;
-
-    --functional-focus-main: #1e78eb;
-    --accessibility-focus-border: var(--functional-focus-main);
-    --accessibility-focus-contrast: #fff;
-
-    --accordion-border: var(--brand-grey-200);
-    --accordion-default-text: var(--brand-grey-900);
-    --accordion-default-icon: var(--brand-primary-dark);
-    --accordion-default-iconBg: rgb(255 255 255 / 0%);
-    --accordion-hover-text: var(--brand-primary-dark);
-    --accordion-hover-icon: var(--brand-primary-contrast);
-    --accordion-hover-iconBg: var(--brand-primary-main);
-
-    --contact-form-border-border: var(--brand-grey-300);
-    --contact-form-border-hover: var(--brand-grey-800);
-    --contact-form-border-focus: var(--brand-primary-dark);
-    --contact-form-border-error: var(--functional-error-main);
-
-    --contact-form-checkbox-bg-default: #fff;
-    --contact-form-checkbox-bg-hover: var(--brand-grey-050);
-    --contact-form-checkbox-bg-selected: var(--brand-grey-700);
-    --contact-form-checkbox-border-selected-hover: var(--brand-grey-900);
-    --contact-form-checkbox-border: var(--brand-grey-300);
-    --contact-form-checkbox-border-hover: var(--brand-grey-800);
-    --contact-form-checkbox-border-focus: var(--brand-primary-dark);
-    --contact-form-checkbox-border-error: var(--functional-error-main);
-
-    --contact-form-dropdown-text-default: var(--text-primary);
-    --contact-form-dropdown-text-selected: var(--brand-primary-contrast);
-    --contact-form-dropdown-bg-default: #fff;
-    --contact-form-dropdown-bg-hover: var(--brand-grey-050);
-    --contact-form-dropdown-bg-selected: var(--brand-primary-main);
-    --contact-form-dropdown-bg-selected-hover: var(--brand-primary-light);
-
-    --contact-form-icon-default: var(--brand-grey-700);
-    --contact-form-icon-hover: var(--brand-grey-800);
-    --contact-form-icon-inverse: #fff;
-
-    --contact-form-text-label: var(--brand-grey-800);
-    --contact-form-text-placeholder: var(--brand-grey-600);
-    --contact-form-text-input-text: var(--text-primary);
-    --contact-form-helper-text: var(--brand-grey-600);
-    --contact-form-text-error: var(--functional-error-main);
-
-    --cta-contained-default-bg: var(--brand-primary-main);
-    --cta-contained-default-border: var(--brand-primary-main);
-    --cta-contained-default-text: var(--brand-primary-contrast);
-    --cta-contained-hover-bg: var(--brand-primary-light);
-    --cta-contained-hover-border: var(--brand-primary-light);
-    --cta-contained-hover-text: var(--brand-primary-contrast);
-    --cta-contained-disabled-bg: var(--brand-grey-200);
-    --cta-contained-disabled-border: var(--brand-grey-200);
-    --cta-contained-disabled-text: var(--brand-grey-400);
-
-    --cta-outlined-default-bg: rgb(255 255 255 / 0%);
-    --cta-outlined-default-border: var(--brand-primary-dark);
-    --cta-outlined-default-text: var(--brand-primary-dark);
-    --cta-outlined-hover-bg: var(--brand-primary-dark);
-    --cta-outlined-hover-border: var(--brand-primary-dark);
-    --cta-outlined-hover-text: #fff;
-    --cta-outlined-disabled-bg: rgb(255 255 255 / 0%);
-    --cta-outlined-disabled-border: var(--brand-grey-300);
-    --cta-outlined-disabled-text: var(--brand-grey-400);
-
-    --cta-text-default: var(--brand-primary-dark);
-    --cta-text-hover: var(--brand-grey-900);
-    --cta-text-disabled: var(--brand-grey-400);
-
-    --cta-inline-link-default: var(--brand-primary-dark);
-    --cta-inline-link-hover: var(--brand-grey-900);
-
-    --media-gallery-button-default-bg: rgb(250 250 250 / 0%);
-    --media-gallery-button-default-contrast: var(--brand-grey-700);
-    --media-gallery-button-hover-bg: var(--brand-grey-100);
-    --media-gallery-button-hover-contrast: var(--brand-grey-900);
-    --media-gallery-button-disabled-bg: var(--brand-grey-100);
-    --media-gallery-button-disabled-contrast: var(--brand-grey-300);
-    --media-gallery-dot-navigation-default: var(--brand-grey-300);
-    --media-gallery-dot-navigation-hover: var(--brand-grey-400);
-    --media-gallery-dot-navigation-active: var(--brand-primary-dark);
-    --media-gallery-dot-navigation-active-hover: var(--brand-grey-900);
-
-    --table-border: var(--brand-grey-300);
-    --table-default-bg: #fff;
-    --table-default-text: var(--brand-grey-900);
-    --table-highlight-bg: var(--brand-grey-200);
-    --table-highlight-text: var(--brand-grey-900);
-
-    --text-primary: var(--brand-grey-900);
-    --text-secondary: var(--brand-grey-600);
-    --text-disabled: var(--brand-grey-400);
-}
-
-@mixin global-theme-inverted {
-    --accessibility-focus-border: var(--functional-focus-main);
-    --accessibility-focus-contrast: #000;
-
-    --accordion-border: var(--brand-grey-700);
-    --accordion-default-text: #fff;
-    --accordion-default-icon: var(--brand-primary-light);
-    --accordion-default-iconBg: rgb(0 0 0 / 0%);
-    --accordion-hover-text: var(--brand-primary-main);
-    --accordion-hover-icon: var(--brand-primary-contrast);
-    --accordion-hover-iconBg: var(--brand-primary-main);
-
-    --contact-form-border-border: var(--brand-grey-700);
-    --contact-form-border-hover: var(--brand-grey-200);
-    --contact-form-border-focus: var(--brand-primary-main);
-    --contact-form-border-error: var(--functional-error-light);
-
-    --contact-form-checkbox-bg-default: var(--brand-grey-900);
-    --contact-form-checkbox-bg-hover: var(--brand-grey-800);
-    --contact-form-checkbox-bg-selected: var(--brand-grey-500);
-    --contact-form-checkbox-border-selected-hover: var(--brand-grey-200);
-    --contact-form-checkbox-border: var(--brand-grey-700);
-    --contact-form-checkbox-border-hover: var(--brand-grey-200);
-    --contact-form-checkbox-border-focus: var(--brand-primary-main);
-    --contact-form-checkbox-border-error: var(--functional-error-light);
-
-    --contact-form-dropdown-text-default: var(--text-primary);
-    --contact-form-dropdown-text-selected: #fff;
-    --contact-form-dropdown-bg-default: var(--brand-grey-900);
-    --contact-form-dropdown-bg-hover: var(--brand-grey-800);
-    --contact-form-dropdown-bg-selected: var(--brand-grey-600);
-    --contact-form-dropdown-bg-selected-hover: var(--brand-grey-600);
-
-    --contact-form-icon-default: var(--brand-grey-300);
-    --contact-form-icon-hover: var(--brand-grey-050);
-    --contact-form-icon-inverse: #000;
-
-    --contact-form-text-label: var(--brand-grey-100);
-    --contact-form-text-placeholder: var(--brand-grey-500);
-    --contact-form-text-input-text: var(--text-primary);
-    --contact-form-helper-text: var(--brand-grey-400);
-    --contact-form-text-error: var(--functional-error-light);
-
-    --cta-contained-default-bg: var(--brand-primary-main);
-    --cta-contained-default-border: var(--brand-primary-main);
-    --cta-contained-default-text: var(--brand-primary-contrast);
-    --cta-contained-hover-bg: var(--brand-primary-light);
-    --cta-contained-hover-border: var(--brand-primary-light);
-    --cta-contained-hover-text: var(--brand-primary-contrast);
-    --cta-contained-disabled-bg: var(--brand-grey-800);
-    --cta-contained-disabled-border: var(--brand-grey-800);
-    --cta-contained-disabled-text: var(--brand-grey-600);
-
-    --cta-outlined-default-bg: rgb(255 255 255 / 0%);
-    --cta-outlined-default-border: #fff;
-    --cta-outlined-default-text: #fff;
-    --cta-outlined-hover-bg: #fff;
-    --cta-outlined-hover-border: #fff;
-    --cta-outlined-hover-text: var(--brand-grey-900);
-    --cta-outlined-disabled-bg: rgb(255 255 255 / 0%);
-    --cta-outlined-disabled-border: var(--brand-grey-800);
-    --cta-outlined-disabled-text: var(--brand-grey-600);
-
-    --cta-text-default: #fff;
-    --cta-text-hover: var(--brand-grey-200);
-    --cta-text-disabled: var(--brand-grey-600);
-
-    --cta-inline-link-default: #fff;
-    --cta-inline-link-hover: var(--brand-primary-main);
-
-    --media-gallery-button-default-bg: rgb(255 255 255 / 0%);
-    --media-gallery-button-default-contrast: var(--brand-grey-400);
-    --media-gallery-button-hover-bg: var(--brand-grey-800);
-    --media-gallery-button-hover-contrast: var(--brand-grey-050);
-    --media-gallery-button-disabled-bg: var(--brand-grey-800);
-    --media-gallery-button-disabled-contrast: var(--brand-grey-700);
-    --media-gallery-dot-navi-default: #fff;
-    --media-gallery-dot-navi-hover: var(--brand-grey-100);
-    --media-gallery-dot-navi-active: var(--brand-primary-main);
-    --media-gallery-dot-navi-active-hover: var(--brand-primary-light);
-
-    --table-border: var(--brand-grey-700);
-    --table-default-bg: var(--brand-grey-900);
-    --table-default-text: #fff;
-    --table-highlight-bg: var(--brand-grey-800);
-    --table-highlight-text: #fff;
+    /* From the page in the back to what lies on top of it */
+    --background: #101012;
+    --surface: #161618;
+    --surface-raised: #242428;
+    --border: #3d3d43;
 
     --text-primary: #fff;
-    --text-secondary: var(--brand-grey-400);
-    --text-disabled: var(--brand-grey-700);
+    --text-soft: #d1d1d5;
+    --text-secondary: #93939b;
+    --text-disabled: #595960;
+
+    --functional-success-light: #2dd4bf;
+    --functional-focus-main: #1e78eb;
+
+    /* On top of videos and images that are not darkened with the background, so they don't depend on it */
+    --media-dark: #000;
+    --media-light: #fff;
+
+    /* Small: parts of a control or menu. Medium: images, cards and menus. Large: buttons and large areas. Full: always round. */
+    --radius-small: 10px;
+    --radius-medium: 14px;
+    --radius-large: 18px;
+    --radius-full: 999px;
+
+    --shadow-small: 0 4px 16px rgb(16 16 18 / 50%);
+    --shadow-large: 0 12px 32px rgb(0 0 0 / 50%);
+
+    --font-family-heading: "Outfit Variable", arial, sans-serif;
+    --font-family-body: "Plus Jakarta Sans Variable", arial, sans-serif;
+
+    --font-size-100: 12px;
+    --font-size-200: 13px;
+    --font-size-300: 14px;
+    --font-size-400: 15px;
+    --font-size-500: 16px;
+    --font-size-600: 18px;
+    --font-size-700: 20px;
+    --font-size-800: 22px;
+    --font-size-900: 26px;
+    --font-size-1000: 36px;
+    --font-size-1100: 44px;
+    --font-size-1200: 72px;
+    --font-size-1300: 84px;
+
+    --spacing-s100: 4px;
+    --spacing-s200: 8px;
+    --spacing-s300: 12px;
+    --spacing-s400: 16px;
+    --spacing-s500: 24px;
+    --spacing-s600: 32px;
+
+    --spacing-d100: 20px;
+    --spacing-d200: 28px;
+    --spacing-d300: 44px;
+    --spacing-d400: 72px;
+
+    @media (min-width: $breakpoint-sm) {
+        --spacing-d100: 24px;
+        --spacing-d200: 52px;
+        --spacing-d300: 68px;
+        --spacing-d400: 96px;
+    }
+
+    @media (min-width: $breakpoint-md) {
+        --spacing-d100: 32px;
+        --spacing-d200: 64px;
+        --spacing-d300: 84px;
+        --spacing-d400: 120px;
+    }
+
+    @media (min-width: $breakpoint-lg) {
+        --spacing-d100: 48px;
+        --spacing-d200: 72px;
+        --spacing-d300: 100px;
+        --spacing-d400: 172px;
+    }
+}
+
+/* Has to be on the same element as the values, because it is calculated there */
+@mixin theme-derived {
+    --cta-contained-default-bg: var(--brand-primary-main);
+    --cta-contained-default-border: var(--brand-primary-main);
+    --cta-contained-default-text: var(--brand-primary-contrast);
+    --cta-contained-hover-bg: var(--brand-primary-light);
+    --cta-contained-hover-border: var(--brand-primary-light);
+    --cta-contained-hover-text: var(--brand-primary-contrast);
+    --cta-contained-disabled-bg: var(--surface-raised);
+    --cta-contained-disabled-border: var(--surface-raised);
+    --cta-contained-disabled-text: var(--text-disabled);
+
+    --cta-outlined-default-border: #{with-opacity(var(--text-primary), 20%)};
+    --cta-outlined-default-text: var(--text-primary);
+    --cta-outlined-hover-bg: var(--text-primary);
+    --cta-outlined-hover-border: var(--text-primary);
+    --cta-outlined-hover-text: var(--background);
+    --cta-outlined-disabled-border: var(--surface-raised);
+    --cta-outlined-disabled-text: var(--text-disabled);
+
+    --cta-text-default: var(--text-primary);
+    --cta-text-hover: var(--text-soft);
+    --cta-text-disabled: var(--text-disabled);
+
+    --cta-inline-link-default: var(--text-primary);
+    --cta-inline-link-hover: var(--brand-primary-main);
 }
