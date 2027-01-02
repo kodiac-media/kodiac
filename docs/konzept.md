@@ -44,6 +44,7 @@ Zielhardware ist eine NVIDIA RTX 3080 Laptop GPU:
 
 - Transcodiert wird zu H.264, weil das jedes Gerät abspielt. AV1 kann die GPU nur decodieren, nicht encodieren.
 - Beim Start wandelt der Media-Dienst ein paar Testbilder um. Nur wenn das klappt, nutzt er die GPU.
+- Scheitert die GPU an einem Video oder hängt sie, macht die CPU weiter. Hat der Player schon einen Teil geladen, startet er die Wiedergabe an derselben Stelle neu, weil die Bilddaten beider Encoder nicht zusammenpassen.
 - H.264 mit 10 Bit, verbreitet bei älteren Anime-Releases, kann die GPU nicht decodieren. Das übernimmt die CPU, die GPU encodiert.
 - Andere GPUs (Quick Sync, VAAPI) werden zunächst nicht unterstützt, die Auswahl des Encoders bleibt aber austauschbar.
 

@@ -1,6 +1,11 @@
 //! Plays short generated videos through the public endpoints.
 
-use std::{path::Path, process::Stdio, sync::Arc, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    process::Stdio,
+    sync::Arc,
+    time::Duration,
+};
 
 use axum::{
     Router,
@@ -45,9 +50,13 @@ impl Server {
     }
 
     fn with_encoder(max_processes: usize, max_cache_size: u64, encoder: Encoder) -> Self {
+        Self::with_ffmpeg("ffmpeg".into(), max_processes, max_cache_size, encoder)
+    }
+
+    fn with_ffmpeg(ffmpeg_path: PathBuf, max_processes: usize, max_cache_size: u64, encoder: Encoder) -> Self {
         let (media, cache) = (tempdir().unwrap(), tempdir().unwrap());
         let sessions = Sessions::new(Settings {
-            ffmpeg_path: "ffmpeg".into(),
+            ffmpeg_path,
             ffprobe_path: "ffprobe".into(),
             cache_path: cache.path().into(),
             max_cache_size,
@@ -720,4 +729,58 @@ async fn limits_the_number_of_conversions() {
 
     assert_eq!(server.status(Method::POST, &format!("{first}/stop")).await, StatusCode::NO_CONTENT);
     server.get(&format!("{second}/0.m4s")).await;
+}
+
+/// Creates a replacement for ffmpeg that runs `gpu_script` instead of using the GPU. It records the output of the CPU.
+#[cfg(unix)]
+fn create_fake_ffmpeg(folder: &Path, gpu_script: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+
+    let path = folder.join("ffmpeg");
+    let recording = folder.join("recording.mp4");
+    let script = format!(
+        "#!/bin/bash\nrecording='{}'\ncase \"$*\" in\n*h264_nvenc*)\n{gpu_script}\n;;\n*) ffmpeg \"$@\" | tee \"$recording\" ;;\nesac\n",
+        recording.display()
+    );
+    std::fs::write(&path, script).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    path
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn continues_with_the_cpu_if_the_gpu_does_not_start() {
+    for (name, script) in [("error", "echo 'OpenEncodeSessionEx failed' >&2; exit 1"), ("hang", "exec sleep 60")] {
+        let tools = tempdir().unwrap();
+        let server = Server::with_ffmpeg(create_fake_ffmpeg(tools.path(), script), 4, u64::MAX, Encoder::Nvidia);
+        server.add_video("video.mkv", &["-c:a", "aac"]).await;
+        let token = conversion_token(name, "video.mkv", 1080, Some((1, AudioMode::Copy)));
+
+        let (init, segments) = server.load(&token, &[4, 5, 0, 1, 2, 3, 6, 7, 8, 9]).await;
+
+        assert_eq!(decode_pictures(&join(&init, &segments)).await.len(), 480, "{name}");
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn starts_the_playback_again_if_the_gpu_fails_later() {
+    let tools = tempdir().unwrap();
+    let script = "[ -f \"$recording\" ] && head -c $(($(stat -c %s \"$recording\") / 2)) \"$recording\"; exit 1";
+    let server = Server::with_ffmpeg(create_fake_ffmpeg(tools.path(), script), 4, u64::MAX, Encoder::Nvidia);
+    for name in ["first.mkv", "second.mkv"] {
+        server.add_video(name, &["-c:a", "aac"]).await;
+    }
+    let audio = Some((1, AudioMode::Copy));
+    server.load(&conversion_token("recording", "first.mkv", 1080, audio), &ALL_SEGMENTS).await;
+
+    let token = conversion_token("gpu", "second.mkv", 1080, audio);
+    server.get(&format!("{token}/init.mp4")).await;
+    server.get(&format!("{token}/0.m4s")).await;
+    assert_eq!(server.status(Method::GET, &format!("{token}/9.m4s")).await, StatusCode::UNAUTHORIZED);
+    assert_eq!(server.status(Method::GET, &format!("{token}/index.m3u8?start=18")).await, StatusCode::UNAUTHORIZED);
+
+    let token = conversion_token("cpu", "second.mkv", 1080, audio);
+    let (init, segments) = server.load(&token, &[9, 0, 1, 2, 3, 4, 5, 6, 7, 8]).await;
+    assert_eq!(decode_pictures(&join(&init, &segments)).await.len(), 480);
 }

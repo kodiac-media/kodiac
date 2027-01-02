@@ -53,7 +53,6 @@ pub struct Source {
     pub selection: HlsSelection,
     /// Only for converted video
     pub video_format: Option<VideoFormat>,
-    pub encoder: Encoder,
 }
 
 pub struct Segment {
@@ -81,9 +80,9 @@ pub struct Remuxer {
 }
 
 impl Remuxer {
-    pub fn start(ffmpeg_path: &Path, source: &Source, plan: Arc<Plan>, first_segment: usize) -> anyhow::Result<Self> {
+    pub fn start(ffmpeg_path: &Path, source: &Source, encoder: Encoder, plan: Arc<Plan>, first_segment: usize) -> anyhow::Result<Self> {
         let mut process = Command::new(ffmpeg_path)
-            .args(arguments(source, &plan, first_segment))
+            .args(arguments(source, encoder, &plan, first_segment))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -158,7 +157,12 @@ impl Remuxer {
     }
 }
 
-fn arguments(Source { file, selection, video_format, encoder }: &Source, plan: &Plan, first_segment: usize) -> Vec<std::ffi::OsString> {
+fn arguments(
+    Source { file, selection, video_format }: &Source,
+    encoder: Encoder,
+    plan: &Plan,
+    first_segment: usize,
+) -> Vec<std::ffi::OsString> {
     let start = to_seconds(plan.origin + plan.start(first_segment));
     let mut arguments: Vec<std::ffi::OsString> = Vec::new();
     let mut add = |values: &[&str]| arguments.extend(values.iter().map(Into::into));
@@ -169,7 +173,7 @@ fn arguments(Source { file, selection, video_format, encoder }: &Source, plan: &
         add(&["-noaccurate_seek", "-seek_timestamp", "1", "-ss", &format!("{:.6}", (start - LEAD_TIME).max(0.0))]);
     }
     if video_format.is_some() {
-        add(convert::input_arguments(*encoder));
+        add(convert::input_arguments(encoder));
     }
     add(&["-i"]);
     arguments.push(file.into());
@@ -177,7 +181,7 @@ fn arguments(Source { file, selection, video_format, encoder }: &Source, plan: &
     let mut add = |values: &[&str]| arguments.extend(values.iter().map(Into::into));
     add(&["-map", &format!("0:{}", selection.video_index)]);
     if let (Some(conversion), Some(format)) = (selection.video_conversion, video_format) {
-        for argument in convert::arguments(*encoder, conversion, format, plan, first_segment) {
+        for argument in convert::arguments(encoder, conversion, format, plan, first_segment) {
             add(&[&argument]);
         }
     } else {

@@ -128,7 +128,8 @@ impl From<anyhow::Error> for PlaybackError {
 impl IntoResponse for PlaybackError {
     fn into_response(self) -> Response {
         let status = match self {
-            Self::Unauthorized => StatusCode::UNAUTHORIZED,
+            // Clients start the playback again after this status
+            Self::Unauthorized | Self::Session(SessionError::Outdated) => StatusCode::UNAUTHORIZED,
             Self::NotFound | Self::Session(SessionError::NotFound) => StatusCode::NOT_FOUND,
             Self::Session(SessionError::Busy) => {
                 return (StatusCode::SERVICE_UNAVAILABLE, [(header::RETRY_AFTER, "1"), (header::CACHE_CONTROL, "no-store")])

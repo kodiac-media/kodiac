@@ -11,6 +11,7 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
+use anyhow::Context;
 use tokio::{
     fs::File,
     sync::{Mutex as AsyncMutex, OwnedSemaphorePermit, Semaphore, watch},
@@ -40,6 +41,10 @@ const TAKE_PROCESS_AFTER: Duration = Duration::from_secs(12);
 const PROCESS_EXIT_TIMEOUT: Duration = Duration::from_secs(2);
 const CLEANUP_INTERVAL: Duration = Duration::from_secs(5);
 const MAX_CACHED_VIDEOS: usize = 100;
+/// A GPU that hangs does not report an error. Includes the time in which the first start compiles the code for the GPU.
+const GPU_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 6 } else { 15 });
+/// The reason can be temporary, for example if other programs use the GPU.
+const AVOID_GPU_FOR: Duration = Duration::from_mins(30);
 
 #[derive(Debug)]
 pub struct Settings {
@@ -59,6 +64,8 @@ pub enum SessionError {
     NotFound,
     /// Too many processes, or the client has already jumped to another position
     Busy,
+    /// The next segments don't fit to the delivered ones. The client has to start the playback again.
+    Outdated,
     Failed(anyhow::Error),
 }
 
@@ -96,6 +103,8 @@ struct State {
     requested: usize,
     /// The session has been removed. Requests that still wait must not start a process.
     is_closed: bool,
+    /// The GPU has failed after the client received a part of its video
+    is_outdated: bool,
 }
 
 impl State {
@@ -119,6 +128,7 @@ impl State {
 pub struct Session {
     source: Source,
     plan: Arc<Plan>,
+    encoder: Mutex<Encoder>,
     folder: PathBuf,
     state: watch::Sender<State>,
     /// Prevents that requests at the same time start several processes
@@ -133,6 +143,10 @@ impl Session {
 
     fn is_converting(&self) -> bool {
         self.source.video_format.is_some()
+    }
+
+    fn uses_gpu(&self) -> bool {
+        self.is_converting() && *lock(&self.encoder) != Encoder::Cpu
     }
 
     fn touch(&self) {
@@ -178,6 +192,8 @@ pub struct Sessions {
     next_run_id: AtomicU64,
     active: AsyncMutex<HashMap<String, Arc<Session>>>,
     videos: Mutex<VecDeque<(PlanKey, PreparedVideo)>>,
+    /// Files that the GPU could not convert
+    gpu_failures: Mutex<HashMap<PathBuf, Instant>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -194,6 +210,7 @@ impl Sessions {
             next_run_id: AtomicU64::new(0),
             active: AsyncMutex::default(),
             videos: Mutex::default(),
+            gpu_failures: Mutex::default(),
             settings,
         }))
     }
@@ -266,7 +283,8 @@ impl Sessions {
             return Ok(session.clone());
         }
         let session = Arc::new(Session {
-            source: Source { file, selection, video_format: format, encoder: self.settings.encoder },
+            encoder: Mutex::new(self.pick_encoder(&file)),
+            source: Source { file, selection, video_format: format },
             plan,
             folder: self.cache.create_folder(id).await?,
             state: watch::Sender::default(),
@@ -275,6 +293,12 @@ impl Sessions {
         });
         sessions.insert(id.into(), session.clone());
         Ok(session)
+    }
+
+    fn pick_encoder(&self, file: &Path) -> Encoder {
+        let mut failures = lock(&self.gpu_failures);
+        failures.retain(|_, failed_at| failed_at.elapsed() < AVOID_GPU_FOR);
+        if failures.contains_key(file) { Encoder::Cpu } else { self.settings.encoder }
     }
 
     async fn prepare_video(&self, file: &Path, selection: &HlsSelection) -> anyhow::Result<PreparedVideo> {
@@ -346,6 +370,9 @@ impl Sessions {
                         result => return Ok(result?),
                     }
                 }
+                if session.state.borrow().is_outdated {
+                    return Err(SessionError::Outdated);
+                }
 
                 let (requested, is_covered, run) = {
                     let state = session.state.borrow();
@@ -413,19 +440,22 @@ impl Sessions {
         if session.state.borrow().is_closed {
             return Err(SessionError::Busy);
         }
+        if session.state.borrow().is_outdated {
+            return Err(SessionError::Outdated);
+        }
         session.stop_run();
         let permits = self.reserve_process(session).await?;
         let id = self.next_run_id.fetch_add(1, Ordering::Relaxed);
         tracing::debug!(id, segment, file = %session.source.file.display(), "Starting ffmpeg");
 
-        let remuxer = Remuxer::start(&self.settings.ffmpeg_path, &session.source, session.plan.clone(), segment)?;
+        let remuxer = self.start_remuxer(session, segment)?;
         // The task must not finish before the state knows it
         let (started, wait_for_start) = tokio::sync::oneshot::channel::<()>();
         let task = tokio::spawn({
             let (sessions, session) = (self.clone(), session.clone());
             async move {
                 wait_for_start.await.ok();
-                let result = sessions.run(&session, id, remuxer).await;
+                let result = sessions.run_with_fallback(&session, id, remuxer, segment).await;
                 drop(permits);
                 let status = match result {
                     Ok(()) => RunStatus::Finished,
@@ -443,6 +473,29 @@ impl Sessions {
         });
         started.send(()).ok();
         Ok(())
+    }
+
+    fn start_remuxer(&self, session: &Session, segment: usize) -> anyhow::Result<Remuxer> {
+        let encoder = *lock(&session.encoder);
+        Remuxer::start(&self.settings.ffmpeg_path, &session.source, encoder, session.plan.clone(), segment)
+    }
+
+    /// Continues with the CPU if the GPU fails. Both create different streams, so a client that already plays has to start again.
+    async fn run_with_fallback(&self, session: &Session, id: u64, remuxer: Remuxer, segment: usize) -> anyhow::Result<()> {
+        let result = self.run(session, id, remuxer).await;
+        let Err(error) = &result else { return result };
+        if !session.uses_gpu() {
+            return result;
+        }
+
+        tracing::warn!(error = format!("{error:#}"), file = %session.source.file.display(), "The GPU cannot convert a file, using the CPU");
+        lock(&self.gpu_failures).insert(session.source.file.clone(), Instant::now());
+        if session.state.borrow().has_init {
+            session.state.send_modify(|state| state.is_outdated = true);
+            return result;
+        }
+        *lock(&session.encoder) = Encoder::Cpu;
+        self.run(session, id, self.start_remuxer(session, segment)?).await
     }
 
     async fn reserve_process(&self, session: &Arc<Session>) -> Result<Vec<OwnedSemaphorePermit>, SessionError> {
@@ -481,7 +534,8 @@ impl Sessions {
 
     async fn run(&self, session: &Session, id: u64, mut remuxer: Remuxer) -> anyhow::Result<()> {
         let mut changes = session.state.subscribe();
-        while let Some(output) = remuxer.next().await? {
+        let time_limit = if session.uses_gpu() { GPU_TIMEOUT } else { Duration::MAX };
+        while let Some(output) = timeout(time_limit, remuxer.next()).await.context("ffmpeg creates no output")?? {
             match output {
                 Output::Init(data) => {
                     if !session.state.borrow().has_init {
