@@ -67,7 +67,9 @@ Voraussetzungen auf dem Server:
 - Docker mit Compose
 - ein Reverse Proxy, der TLS übernimmt und zwei Hostnamen (Site und Admin) an `KODIAC_PORT` weiterleitet. Der `Host`-Header muss erhalten bleiben. Antworten unter `/media` auf dem Host der Site darf er nicht zwischenspeichern oder puffern, bei nginx z. B. mit `proxy_buffering off`.
 - ein Ordner mit den Medien, den alle Benutzer lesen dürfen. Der Media-Dienst läuft als `nobody`.
-- für GPU-Transcoding der NVIDIA-Treiber und das [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+- für Transcoding mit einer GPU, auch mit mehreren zugleich:
+    - NVIDIA: der NVIDIA-Treiber und das [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+    - AMD und Intel: ein Linux-Server, auf dem es `/dev/dri/renderD128` gibt. Die Treiber sind im Image enthalten. In der `.env` kommt `:compose.vaapi.yaml` zu `COMPOSE_FILE`, und `RENDER_GROUP_ID` bekommt die Nummer, die `stat -c %g /dev/dri/renderD128` ausgibt.
 
 **Kodiac noch nicht im Internet freigeben:** Die Site ist bisher ohne Login erreichbar.
 

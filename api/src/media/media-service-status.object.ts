@@ -19,6 +19,15 @@ export class VideoEncoder {
 }
 
 @ObjectType()
+export class TranscodingGpu {
+    @Field()
+    id: string;
+
+    @Field()
+    name: string;
+}
+
+@ObjectType()
 export class MediaServiceStatus {
     @Field()
     version: string;
@@ -28,4 +37,7 @@ export class MediaServiceStatus {
 
     @Field(() => [VideoEncoder])
     videoEncoders: VideoEncoder[];
+
+    @Field(() => [TranscodingGpu])
+    gpus: TranscodingGpu[];
 }

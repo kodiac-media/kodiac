@@ -18,8 +18,8 @@ use tempfile::{TempDir, tempdir};
 use tokio::process::Command;
 use tower::ServiceExt;
 
+use crate::gpu::{Device, Devices, Gpu};
 use crate::playback::{
-    convert::Encoder,
     mp4,
     routes::{self, Playback},
     session::{Sessions, Settings},
@@ -46,14 +46,14 @@ impl Server {
     }
 
     fn with_limits(max_processes: usize, max_cache_size: u64) -> Self {
-        Self::with_encoder(max_processes, max_cache_size, Encoder::Cpu)
+        Self::with_device(max_processes, max_cache_size, Device::Cpu)
     }
 
-    fn with_encoder(max_processes: usize, max_cache_size: u64, encoder: Encoder) -> Self {
-        Self::with_ffmpeg("ffmpeg".into(), max_processes, max_cache_size, encoder)
+    fn with_device(max_processes: usize, max_cache_size: u64, device: Device) -> Self {
+        Self::with_ffmpeg("ffmpeg".into(), max_processes, max_cache_size, Devices::new(Vec::new(), device))
     }
 
-    fn with_ffmpeg(ffmpeg_path: PathBuf, max_processes: usize, max_cache_size: u64, encoder: Encoder) -> Self {
+    fn with_ffmpeg(ffmpeg_path: PathBuf, max_processes: usize, max_cache_size: u64, devices: Devices) -> Self {
         let (media, cache) = (tempdir().unwrap(), tempdir().unwrap());
         let sessions = Sessions::new(Settings {
             ffmpeg_path,
@@ -61,7 +61,7 @@ impl Server {
             cache_path: cache.path().into(),
             max_cache_size,
             max_processes,
-            encoder,
+            devices,
         })
         .unwrap();
         let playback = Playback::new(SERVICE_TOKEN, media.path().into(), sessions.clone()).unwrap();
@@ -584,12 +584,10 @@ fn deletes_only_its_own_files_after_a_crash() {
     assert!(cache.path().join("other.txt").exists());
 }
 
-/// The NVIDIA GPU is only tested where there is one.
-async fn encoders() -> Vec<Encoder> {
-    match Encoder::detect(Path::new("ffmpeg")).await {
-        Encoder::Cpu => vec![Encoder::Cpu],
-        Encoder::Nvidia => vec![Encoder::Cpu, Encoder::Nvidia],
-    }
+/// GPUs are only tested where there are some.
+async fn devices() -> Vec<Device> {
+    let devices = Devices::detect(Path::new("ffmpeg")).await;
+    std::iter::once(Device::Cpu).chain(devices.all().cloned()).collect()
 }
 
 fn conversion_token(session: &str, path: &str, max_height: u32, audio: Option<(u32, AudioMode)>) -> String {
@@ -627,8 +625,8 @@ async fn describe_video(data: &[u8]) -> String {
 
 #[tokio::test]
 async fn converts_video_with_the_same_segments_after_jumps() {
-    for encoder in encoders().await {
-        let server = Server::with_encoder(4, u64::MAX, encoder);
+    for device in devices().await {
+        let server = Server::with_device(4, u64::MAX, device);
         let hevc = ["-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "log-level=none:keyint=100", "-pix_fmt", "yuv420p10le"];
         // The keyframes of the original don't match the segments
         let options = [hevc.as_slice(), &["-r", "24000/1001", "-c:a", "ac3"]].concat();
@@ -663,8 +661,8 @@ async fn converts_video_with_the_same_segments_after_jumps() {
 
 #[tokio::test]
 async fn converts_video_with_variable_frame_rate() {
-    for encoder in encoders().await {
-        let server = Server::with_encoder(4, u64::MAX, encoder);
+    for device in devices().await {
+        let server = Server::with_device(4, u64::MAX, device);
         // Leaves out pictures between 5 and 12 seconds
         let options = ["-vf", "select='not(between(t,5,12))+not(mod(n,6))'", "-fps_mode", "vfr", "-c:v", "libx264", "-c:a", "aac"];
         create_video(&server.media.path().join("video.mkv"), &options).await;
@@ -684,8 +682,8 @@ async fn converts_video_with_variable_frame_rate() {
 
 #[tokio::test]
 async fn converts_recordings() {
-    for encoder in encoders().await {
-        let server = Server::with_encoder(4, u64::MAX, encoder);
+    for device in devices().await {
+        let server = Server::with_device(4, u64::MAX, device);
         server.add_video("video.ts", &["-c:a", "ac3"]).await;
         let token = conversion_token("recording", "video.ts", 1080, Some((1, AudioMode::Stereo)));
 
@@ -699,21 +697,46 @@ async fn converts_recordings() {
 }
 
 #[tokio::test]
+async fn converts_interlaced_video() {
+    for device in devices().await {
+        let server = Server::with_device(4, u64::MAX, device);
+        let options = ["-vf", "setfield=tff", "-flags", "+ildct+ilme", "-c:v", "libx264", "-x264-params", "tff=1", "-c:a", "aac"];
+        let path = server.media.path().join("video.mkv");
+        create_video(&path, &options).await;
+        let probe =
+            ["-v", "error", "-select_streams", "v", "-show_entries", "stream=field_order", "-of", "csv=p=0", path.to_str().unwrap()];
+        assert!(String::from_utf8(run("ffprobe", &probe, None).await).unwrap().starts_with('t'));
+
+        let token = conversion_token("interlaced", "video.mkv", 1080, None);
+        let (init, segments) = server.load(&token, &[5, 0, 1, 2, 3, 4, 6, 7, 8, 9]).await;
+
+        // The filter for AMD and Intel drops the last picture
+        let count = decode_pictures(&join(&init, &segments)).await.len();
+        assert!((479..=480).contains(&count), "{count}");
+    }
+}
+
+#[tokio::test]
 async fn scales_large_videos_down() {
-    for encoder in encoders().await {
-        let server = Server::with_encoder(4, u64::MAX, encoder);
+    for device in devices().await {
+        let server = Server::with_device(4, u64::MAX, device);
         for (name, size, max_height, expected) in [
-            ("wide.mkv", "1920:800", 480, "852,356"),
-            ("small.mkv", "320:180", 480, "320,180"),
-            ("portrait.mkv", "720:1280", 480, "480,852"),
-            ("odd.mkv", "321:181", 480, "320,180"),
+            ("wide.mkv", "1920:800", 480, [852, 356]),
+            ("small.mkv", "320:180", 480, [320, 180]),
+            ("portrait.mkv", "720:1280", 480, [480, 852]),
+            ("odd.mkv", "321:181", 480, [320, 180]),
         ] {
             let scale = format!("scale={size},format=yuv444p");
             let options = ["-vf", &scale, "-c:v", "libx264", "-preset", "ultrafast", "-t", "3", "-c:a", "aac"];
             create_video(&server.media.path().join(name), &options).await;
             let token = conversion_token(name, name, max_height, None);
             let (init, segments) = server.load(&token, &[0]).await;
-            assert_eq!(describe_video(&join(&init, &segments)).await, format!("h264,High,{expected},yuv420p\n"), "{name}");
+            let description = describe_video(&join(&init, &segments)).await;
+            // The filters of the GPUs round differently
+            let [width, height] = expected;
+            let sizes = [(width, height), (width, height - 2), (width - 2, height)];
+            let is_expected = sizes.iter().any(|(width, height)| description == format!("h264,High,{width},{height},yuv420p\n"));
+            assert!(is_expected, "{name}: {description}");
         }
     }
 }
@@ -773,6 +796,12 @@ async fn limits_the_number_of_conversions() {
     server.get(&format!("{second}/0.m4s")).await;
 }
 
+#[cfg(unix)]
+fn nvidia_devices() -> Devices {
+    let gpus = ["GPU-1", "GPU-2"].map(|id| (Gpu { id: id.into(), name: id.into() }, Device::Nvidia { id: Some(id.into()) }));
+    Devices::new(gpus.into(), Device::Nvidia { id: None })
+}
+
 /// Creates a replacement for ffmpeg that runs `gpu_script` instead of using the GPU. It records the output of the CPU.
 #[cfg(unix)]
 fn create_fake_ffmpeg(folder: &Path, gpu_script: &str) -> PathBuf {
@@ -794,7 +823,7 @@ fn create_fake_ffmpeg(folder: &Path, gpu_script: &str) -> PathBuf {
 async fn continues_with_the_cpu_if_the_gpu_does_not_start() {
     for (name, script) in [("error", "echo 'OpenEncodeSessionEx failed' >&2; exit 1"), ("hang", "exec sleep 60")] {
         let tools = tempdir().unwrap();
-        let server = Server::with_ffmpeg(create_fake_ffmpeg(tools.path(), script), 4, u64::MAX, Encoder::Nvidia);
+        let server = Server::with_ffmpeg(create_fake_ffmpeg(tools.path(), script), 4, u64::MAX, nvidia_devices());
         server.add_video("video.mkv", &["-c:a", "aac"]).await;
         let token = conversion_token(name, "video.mkv", 1080, Some((1, AudioMode::Copy)));
 
@@ -810,7 +839,7 @@ async fn uses_the_selected_device() {
     let tools = tempdir().unwrap();
     let used_gpus = tools.path().join("gpus.txt");
     let script = format!("echo \"$CUDA_VISIBLE_DEVICES\" >> '{}'; exit 1", used_gpus.display());
-    let server = Server::with_ffmpeg(create_fake_ffmpeg(tools.path(), &script), 4, u64::MAX, Encoder::Nvidia);
+    let server = Server::with_ffmpeg(create_fake_ffmpeg(tools.path(), &script), 4, u64::MAX, nvidia_devices());
 
     server.add_video("video.mkv", &["-c:a", "aac"]).await;
     for (name, device) in [("cpu", CPU_DEVICE), ("first", "GPU-1"), ("again", "GPU-1"), ("second", "GPU-2")] {
@@ -828,7 +857,7 @@ async fn uses_the_selected_device() {
 async fn starts_the_playback_again_if_the_gpu_fails_later() {
     let tools = tempdir().unwrap();
     let script = "[ -f \"$recording\" ] && head -c $(($(stat -c %s \"$recording\") / 2)) \"$recording\"; exit 1";
-    let server = Server::with_ffmpeg(create_fake_ffmpeg(tools.path(), script), 4, u64::MAX, Encoder::Nvidia);
+    let server = Server::with_ffmpeg(create_fake_ffmpeg(tools.path(), script), 4, u64::MAX, nvidia_devices());
     for name in ["first.mkv", "second.mkv"] {
         server.add_video(name, &["-c:a", "aac"]).await;
     }

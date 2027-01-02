@@ -17,16 +17,17 @@ use tokio::{
     fs::File,
     sync::{Mutex as AsyncMutex, OwnedSemaphorePermit, Semaphore, watch},
     task::AbortHandle,
-    time::{interval, timeout},
+    time::{error::Elapsed, interval, timeout},
 };
 
+use crate::gpu::{Device, Devices};
 use crate::playback::{
     cache::{self, Cache},
-    convert::{self, Encoder, VideoFormat},
+    convert::{self, VideoFormat},
     keyframes,
     plan::{Plan, TICKS_PER_SECOND, from_seconds, to_seconds},
     remux::{Output, Remuxer, Source},
-    token::{CPU_DEVICE, HlsSelection, VideoConversion},
+    token::{HlsSelection, VideoConversion},
 };
 
 /// ffmpeg waits when it is this far ahead of the client.
@@ -45,7 +46,9 @@ const MAX_CACHED_VIDEOS: usize = 100;
 /// A GPU that hangs does not report an error. Includes the time in which the first start compiles the code for the GPU.
 const GPU_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 6 } else { 15 });
 /// The reason can be temporary, for example if other programs use the GPU.
-const AVOID_GPU_FOR: Duration = Duration::from_mins(30);
+const AVOID_GPU_AFTER_ERROR: Duration = Duration::from_mins(30);
+/// A slow disk can be the reason as well. Long enough for the client to start the playback again.
+const AVOID_GPU_AFTER_TIMEOUT: Duration = Duration::from_mins(2);
 
 #[derive(Debug)]
 pub struct Settings {
@@ -54,7 +57,7 @@ pub struct Settings {
     pub cache_path: PathBuf,
     pub max_cache_size: u64,
     pub max_processes: usize,
-    pub encoder: Encoder,
+    pub devices: Devices,
 }
 
 #[derive(Debug)]
@@ -100,6 +103,24 @@ struct Work {
     created: i64,
     /// Without the time in which the process waits for the client
     duration: Duration,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+enum Encoder {
+    Cpu,
+    Nvidia,
+    Vaapi,
+}
+
+impl From<&Device> for Encoder {
+    fn from(device: &Device) -> Self {
+        match device {
+            Device::Cpu => Self::Cpu,
+            Device::Nvidia { .. } => Self::Nvidia,
+            Device::Vaapi { .. } => Self::Vaapi,
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -150,7 +171,7 @@ impl State {
 pub struct Session {
     source: Source,
     plan: Arc<Plan>,
-    encoder: Mutex<Encoder>,
+    device: Mutex<Device>,
     folder: PathBuf,
     state: watch::Sender<State>,
     /// Prevents that requests at the same time start several processes
@@ -176,7 +197,7 @@ impl Session {
         #[expect(clippy::cast_precision_loss, reason = "The size of the cache is far below 2^52")]
         let bits = size as f64 * 8.0;
         Statistics {
-            video_encoder: self.is_converting().then(|| *lock(&self.encoder)),
+            video_encoder: self.is_converting().then(|| Encoder::from(&*lock(&self.device))),
             speed: ratio(to_seconds(state.work.created), state.work.duration.as_secs_f64()).filter(|speed| *speed > 0.0),
             bit_rate: ratio(bits, to_seconds(duration)),
             sent_bytes: self.sent_bytes.load(Ordering::Relaxed),
@@ -188,7 +209,7 @@ impl Session {
     }
 
     fn uses_gpu(&self) -> bool {
-        self.is_converting() && *lock(&self.encoder) != Encoder::Cpu
+        self.is_converting() && *lock(&self.device) != Device::Cpu
     }
 
     fn touch(&self) {
@@ -236,7 +257,7 @@ pub struct Sessions {
     next_run_id: AtomicU64,
     active: AsyncMutex<HashMap<String, Arc<Session>>>,
     videos: Mutex<VecDeque<(PlanKey, PreparedVideo)>>,
-    /// Files that a GPU could not convert, with the selected GPU
+    /// Files that a GPU could not convert, with the selected GPU and the time until which the CPU is used
     gpu_failures: Mutex<HashMap<(PathBuf, Option<String>), Instant>>,
 }
 
@@ -333,7 +354,7 @@ impl Sessions {
             return Ok(session.clone());
         }
         let session = Arc::new(Session {
-            encoder: Mutex::new(self.pick_encoder(&file, selection.video_conversion.as_ref())),
+            device: Mutex::new(self.pick_device(&file, selection.video_conversion.as_ref())),
             source: Source { file, selection, video_format: format },
             plan,
             folder: self.cache.create_folder(id).await?,
@@ -346,12 +367,12 @@ impl Sessions {
         Ok(session)
     }
 
-    fn pick_encoder(&self, file: &Path, conversion: Option<&VideoConversion>) -> Encoder {
+    fn pick_device(&self, file: &Path, conversion: Option<&VideoConversion>) -> Device {
         let mut failures = lock(&self.gpu_failures);
-        failures.retain(|_, failed_at| failed_at.elapsed() < AVOID_GPU_FOR);
-        let device = conversion.and_then(|conversion| conversion.device.clone());
-        let is_gpu_avoided = device.as_deref() == Some(CPU_DEVICE) || failures.contains_key(&(file.to_owned(), device));
-        if is_gpu_avoided { Encoder::Cpu } else { self.settings.encoder }
+        failures.retain(|_, avoid_until| *avoid_until > Instant::now());
+        let selected = conversion.and_then(|conversion| conversion.device.clone());
+        let device = self.settings.devices.pick(selected.as_deref());
+        if failures.contains_key(&(file.to_owned(), selected)) { Device::Cpu } else { device }
     }
 
     /// Processes that already run stay, so a lower limit applies as soon as they end.
@@ -541,8 +562,8 @@ impl Sessions {
     }
 
     fn start_remuxer(&self, session: &Session, segment: usize) -> anyhow::Result<Remuxer> {
-        let encoder = *lock(&session.encoder);
-        Remuxer::start(&self.settings.ffmpeg_path, &session.source, encoder, session.plan.clone(), segment)
+        let device = lock(&session.device).clone();
+        Remuxer::start(&self.settings.ffmpeg_path, &session.source, &device, session.plan.clone(), segment)
     }
 
     /// Continues with the CPU if the GPU fails. Both create different streams, so a client that already plays has to start again.
@@ -555,12 +576,13 @@ impl Sessions {
 
         tracing::warn!(error = format!("{error:#}"), file = %session.source.file.display(), "The GPU cannot convert a file, using the CPU");
         let device = session.source.selection.video_conversion.as_ref().and_then(|conversion| conversion.device.clone());
-        lock(&self.gpu_failures).insert((session.source.file.clone(), device), Instant::now());
+        let avoid_for = if error.is::<Elapsed>() { AVOID_GPU_AFTER_TIMEOUT } else { AVOID_GPU_AFTER_ERROR };
+        lock(&self.gpu_failures).insert((session.source.file.clone(), device), Instant::now() + avoid_for);
         if session.state.borrow().has_init {
             session.state.send_modify(|state| state.is_outdated = true);
             return result;
         }
-        *lock(&session.encoder) = Encoder::Cpu;
+        *lock(&session.device) = Device::Cpu;
         self.run(session, id, self.start_remuxer(session, segment)?).await
     }
 

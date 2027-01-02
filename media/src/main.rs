@@ -19,8 +19,8 @@ use tracing_subscriber::EnvFilter;
 use crate::{
     api::AppState,
     config::Config,
+    gpu::Devices,
     playback::{
-        convert::Encoder,
         routes::Playback,
         session::{Sessions, Settings},
     },
@@ -48,9 +48,9 @@ async fn serve() -> anyhow::Result<()> {
     let config = Config::from_env()?;
     let ffmpeg = ffmpeg::detect(&config.ffmpeg_path).await?;
     tracing::info!(version = ffmpeg.version, encoders = ?ffmpeg.encoders, "Detected ffmpeg");
-    let encoder = Encoder::detect(&config.ffmpeg_path).await;
-    let gpus = if encoder == Encoder::Nvidia { gpu::find().await } else { Vec::new() };
-    tracing::info!(?encoder, ?gpus, "Selected the encoder for playback");
+    let devices = Devices::detect(&config.ffmpeg_path).await;
+    let gpus = devices.gpus();
+    tracing::info!(?devices, "Detected the devices that can convert video");
 
     if !config.media_root.is_dir() {
         tracing::warn!(path = %config.media_root.display(), "MEDIA_ROOT is not a folder");
@@ -62,7 +62,7 @@ async fn serve() -> anyhow::Result<()> {
         cache_path: config.cache_path,
         max_cache_size: config.max_cache_size,
         max_processes: config.max_streams,
-        encoder,
+        devices,
     })?;
     tokio::spawn(sessions.clone().clean_up_regularly());
     let playback = Arc::new(Playback::new(&config.token, config.media_root.clone(), sessions.clone())?);

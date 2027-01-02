@@ -274,10 +274,8 @@ mod tests {
     use super::*;
     use crate::{
         ffmpeg::VideoCodec,
-        playback::{
-            convert::Encoder,
-            session::{Sessions, Settings},
-        },
+        gpu::{Device, Devices},
+        playback::session::{Sessions, Settings},
     };
 
     const TOKEN: &str = "test-token-with-enough-characters";
@@ -290,7 +288,7 @@ mod tests {
             cache_path: cache.path().into(),
             max_cache_size: 0,
             max_processes: 1,
-            encoder: Encoder::Cpu,
+            devices: Devices::new(Vec::new(), Device::Cpu),
         };
         let playback = Playback::new(TOKEN, media_root.into(), Sessions::new(settings).unwrap()).unwrap();
         let encoder = VideoEncoder { name: "h264_nvenc".into(), codec: VideoCodec::H264, hardware: true };

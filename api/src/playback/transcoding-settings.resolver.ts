@@ -2,10 +2,11 @@ import { RequiredPermission } from "@dextinity/cms-api";
 import { Logger } from "@nestjs/common";
 import { Args, Mutation, Query, ResolveField, Resolver } from "@nestjs/graphql";
 import { MediaServiceClient } from "@src/media/media-service.client";
+import { TranscodingGpu } from "@src/media/media-service-status.object";
 import { SettingsService } from "@src/settings/settings.service";
 
 import { TranscodingSettingsInput } from "./dto/transcoding-settings.input";
-import { TranscodingGpu, TranscodingSettings } from "./dto/transcoding-settings.object";
+import { TranscodingSettings } from "./dto/transcoding-settings.object";
 
 @Resolver(() => TranscodingSettings)
 @RequiredPermission(["settings"], { skipScopeCheck: true })

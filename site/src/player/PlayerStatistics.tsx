@@ -37,12 +37,12 @@ export const PlayerStatistics = ({ controller, state }: PlayerStatisticsProps) =
                 <Row label={<FormattedMessage id="player.statistics.video" defaultMessage="Video" />}>
                     {!isVideoConverted ? (
                         <FormattedMessage id="player.statistics.unchanged" defaultMessage="Unchanged" />
-                    ) : conversion?.videoEncoder === "nvidia" ? (
-                        <FormattedMessage id="player.statistics.convertedByGpu" defaultMessage="Converted with the GPU" />
-                    ) : conversion?.videoEncoder === "cpu" ? (
+                    ) : !conversion?.videoEncoder ? (
+                        <FormattedMessage id="player.statistics.converted" defaultMessage="Converted" />
+                    ) : conversion.videoEncoder === "cpu" ? (
                         <FormattedMessage id="player.statistics.convertedByCpu" defaultMessage="Converted with the CPU" />
                     ) : (
-                        <FormattedMessage id="player.statistics.converted" defaultMessage="Converted" />
+                        <FormattedMessage id="player.statistics.convertedByGpu" defaultMessage="Converted with the GPU" />
                     )}
                 </Row>
                 {audio && (

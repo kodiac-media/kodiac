@@ -46,7 +46,8 @@ Zielhardware ist eine NVIDIA RTX 3080 Laptop GPU:
 - Beim Start wandelt der Media-Dienst ein paar Testbilder um. Nur wenn das klappt, nutzt er die GPU.
 - Scheitert die GPU an einem Video oder hängt sie, macht die CPU weiter. Hat der Player schon einen Teil geladen, startet er die Wiedergabe an derselben Stelle neu, weil die Bilddaten beider Encoder nicht zusammenpassen.
 - H.264 mit 10 Bit, verbreitet bei älteren Anime-Releases, kann die GPU nicht decodieren. Das übernimmt die CPU, die GPU encodiert.
-- Andere GPUs (Quick Sync, VAAPI) werden zunächst nicht unterstützt, die Auswahl des Encoders bleibt aber austauschbar.
+- GPUs von AMD und Intel nutzt der Media-Dienst über VAAPI, weil das unter Linux mit beiden geht. Quick Sync bräuchte einen eigenen Weg nur für Intel. Gibt es mehrere GPUs, nimmt er ohne Auswahl im Admin die von NVIDIA.
+- Jede GPU wird beim Start einzeln getestet. Manche von Intel haben nur den sparsamen Encoder, den probiert er als Zweites.
 
 Weitere Regeln:
 
@@ -250,7 +251,7 @@ Renovate aktualisiert npm, Cargo, Dockerfiles, Compose und GitHub Actions. Patch
 - TLS übernimmt ein vorhandener Reverse Proxy vor Kodiac.
 - Dienste: interner Reverse Proxy, API, Admin, Site, Media, Postgres, imgproxy, oauth2-proxy.
 - Update mit `docker compose pull` und `docker compose up -d`. Datenbank-Migrationen laufen beim Start der API. Sie werden nie rückgängig gemacht und haben deshalb kein `down`.
-- Die GPU wird nur in den Media-Container durchgereicht. Auf dem Server sind dafür der NVIDIA-Treiber und das NVIDIA Container Toolkit nötig.
+- Die GPU wird nur in den Media-Container durchgereicht. Für NVIDIA sind auf dem Server der Treiber und das NVIDIA Container Toolkit nötig, für AMD und Intel nur der Zugriff auf `/dev/dri`.
 - Dauerhaft gespeichert und zu sichern sind Postgres und der Blob Storage. Der Transcoding-Cache darf jederzeit gelöscht werden.
 
 ## Reihenfolge

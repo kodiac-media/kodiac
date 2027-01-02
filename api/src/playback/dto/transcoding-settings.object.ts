@@ -2,15 +2,6 @@ import { Field, Int, ObjectType } from "@nestjs/graphql";
 import { TranscodingQuality } from "@src/settings/entities/settings.enums";
 
 @ObjectType()
-export class TranscodingGpu {
-    @Field()
-    id: string;
-
-    @Field()
-    name: string;
-}
-
-@ObjectType()
 export class TranscodingSettings {
     @Field()
     isVideoAllowed: boolean;

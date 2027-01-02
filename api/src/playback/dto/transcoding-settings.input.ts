@@ -16,7 +16,7 @@ export class TranscodingSettingsInput {
 
     @Field(() => String, { nullable: true })
     @IsOptional()
-    @Matches(/^(cpu|GPU-[0-9a-f-]{1,64})$/)
+    @Matches(/^(cpu|GPU-[0-9a-f-]{1,64}|pci-[0-9a-f:.]{1,32})$/)
     device?: string | null;
 
     @Field(() => TranscodingQuality)
