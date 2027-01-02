@@ -1048,6 +1048,11 @@ enum PlaybackMethod {
   """
   convertAudio
 
+  """
+  The URL leads to an HLS playlist. The video is converted to H.264, and the audio only if necessary.
+  """
+  convertVideo
+
   """The URL leads to the unchanged file"""
   directPlay
 

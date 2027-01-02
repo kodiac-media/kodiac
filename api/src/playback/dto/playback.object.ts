@@ -12,6 +12,7 @@ registerEnumType(PlaybackMethod, {
         directPlay: { description: "The URL leads to the unchanged file" },
         remux: { description: "The URL leads to an HLS playlist. Video and audio are copied." },
         convertAudio: { description: "The URL leads to an HLS playlist. The video is copied and the audio converted." },
+        convertVideo: { description: "The URL leads to an HLS playlist. The video is converted to H.264, and the audio only if necessary." },
     },
 });
 registerEnumType(PlaybackProblem, {

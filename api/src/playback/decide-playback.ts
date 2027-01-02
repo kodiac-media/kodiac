@@ -5,6 +5,7 @@ type Schemas = components["schemas"];
 type VideoStream = Schemas["VideoStream"];
 type AudioStream = Schemas["AudioStream"];
 type AudioMode = Schemas["AudioMode"];
+type VideoConversion = Schemas["VideoConversion"];
 
 interface DeviceVideoCodec {
     codec: string;
@@ -38,6 +39,7 @@ export enum PlaybackMethod {
     directPlay = "directPlay",
     remux = "remux",
     convertAudio = "convertAudio",
+    convertVideo = "convertVideo",
 }
 
 export enum PlaybackProblem {
@@ -53,6 +55,7 @@ export enum PlaybackProblem {
 export type PlaybackDecision =
     | { method: PlaybackMethod.directPlay; video: VideoStream; audio?: AudioStream }
     | { method: PlaybackMethod.remux | PlaybackMethod.convertAudio; video: VideoStream; audio?: AudioStream; audioMode?: AudioMode }
+    | { method: PlaybackMethod.convertVideo; video: VideoStream; videoConversion: VideoConversion; audio?: AudioStream; audioMode?: AudioMode }
     | { method: null; problem: PlaybackProblem };
 
 /** Codecs that fMP4 segments can contain */
@@ -60,10 +63,12 @@ const HLS_VIDEO_CODECS = ["h264", "hevc", "av1", "vp9"];
 const HLS_AUDIO_CODECS = ["aac", "ac3", "eac3", "flac", "mp3", "opus"];
 const CONVERTED_AUDIO_CODEC = "aac";
 const SURROUND_CHANNELS = 6;
+const CONVERTED_VIDEO = { codec: "h264", profile: "High", bitDepth: 8 };
+const CONVERTED_HEIGHTS = [1080, 720, 480];
 /** This profile has no picture that devices without Dolby Vision can show in the right colors. */
 const DOLBY_VISION_ONLY_PROFILE = 5;
 
-/** Takes the first way that works: unchanged file, other container, converted audio. The video itself is never converted. */
+/** Takes the first way that works: unchanged file, other container, converted audio, converted video. */
 export function decidePlayback(file: PlayableFile, device: PlaybackDevice, audioStreamIndex?: number | null): PlaybackDecision {
     const video = file.videoStreams.at(0);
     if (!video) {
@@ -80,19 +85,75 @@ export function decidePlayback(file: PlayableFile, device: PlaybackDevice, audio
     }
 
     const { hls } = device;
-    if (!hls || !HLS_VIDEO_CODECS.includes(video.codec) || !canPlayVideo(hls, video)) {
+    const canCopyVideo = hls && HLS_VIDEO_CODECS.includes(video.codec) && canPlayVideo(hls, video);
+    const videoConversion = hls && !canCopyVideo ? getVideoConversion(hls, video) : undefined;
+    if (!hls || (!canCopyVideo && !videoConversion)) {
         return { method: null, problem: getVideoProblem([...device.files, ...(hls ? [hls] : [])], video) };
     }
-    if (!audio || (HLS_AUDIO_CODECS.includes(audio.codec) && canPlayAudio(hls, audio))) {
-        return { method: PlaybackMethod.remux, video, audio, audioMode: audio && "copy" };
-    }
 
-    const converted = hls.audio.find(({ codec }) => codec === CONVERTED_AUDIO_CODEC);
-    if (!converted || audio.codec === "unknown" || audio.channels === 0) {
+    const audioMode = audio && getAudioMode(hls, audio, device.outputChannels);
+    if (audioMode === null) {
         return { method: null, problem: PlaybackProblem.audioCodec };
     }
-    const hasSurround = Math.min(audio.channels, converted.maxChannels, device.outputChannels) >= SURROUND_CHANNELS;
-    return { method: PlaybackMethod.convertAudio, video, audio, audioMode: hasSurround ? "surround" : "stereo" };
+    if (videoConversion) {
+        return { method: PlaybackMethod.convertVideo, video, videoConversion, audio, audioMode };
+    }
+    const isAudioCopied = !audioMode || audioMode === "copy";
+    return { method: isAudioCopied ? PlaybackMethod.remux : PlaybackMethod.convertAudio, video, audio, audioMode };
+}
+
+/** Returns `undefined` if the video cannot be converted for the device. */
+function getVideoConversion({ video: codecs }: DeviceFormat, { codec, dynamicRange }: VideoStream): VideoConversion | undefined {
+    // HDR would have wrong colors, because its brightness is not converted
+    if (codec === "unknown" || dynamicRange !== "sdr") {
+        return undefined;
+    }
+    const maxHeight = CONVERTED_HEIGHTS.find((height) =>
+        codecs.some(
+            (device) =>
+                device.codec === CONVERTED_VIDEO.codec &&
+                device.profiles.includes(CONVERTED_VIDEO.profile) &&
+                device.maxBitDepth >= CONVERTED_VIDEO.bitDepth &&
+                device.maxHeight >= height &&
+                device.maxWidth >= (height * 16) / 9 - 1,
+        ),
+    );
+    return maxHeight === undefined ? undefined : { maxHeight };
+}
+
+/** Returns `null` if the audio cannot be converted for the device. */
+function getAudioMode(hls: DeviceFormat, audio: AudioStream, outputChannels: number): AudioMode | null {
+    if (HLS_AUDIO_CODECS.includes(audio.codec) && canPlayAudio(hls, audio)) {
+        return "copy";
+    }
+    const converted = hls.audio.find(({ codec }) => codec === CONVERTED_AUDIO_CODEC);
+    if (!converted || audio.codec === "unknown" || audio.channels === 0) {
+        return null;
+    }
+    return Math.min(audio.channels, converted.maxChannels, outputChannels) >= SURROUND_CHANNELS ? "surround" : "stereo";
+}
+
+/**
+ * Sorts the best version first. Prefers the highest resolution that the device plays, and then the way with the least work.
+ * Converting video needs so much computing power that every other version comes first.
+ */
+export function compareDecisions(a: PlaybackDecision, b: PlaybackDecision): number {
+    const [priorityA, priorityB] = [getPriority(a), getPriority(b)];
+    const difference = priorityA.findIndex((value, index) => value !== priorityB[index]);
+    return difference === -1 ? 0 : priorityB[difference] - priorityA[difference];
+}
+
+function getPriority(decision: PlaybackDecision): number[] {
+    if (decision.method === null) {
+        return [0, 0, 0];
+    }
+    const { width, height } = decision.video;
+    if (decision.method === PlaybackMethod.convertVideo) {
+        const visibleHeight = Math.min(width, height, decision.videoConversion.maxHeight);
+        // With the same result, a smaller original is less work
+        return [1, visibleHeight, -width * height];
+    }
+    return [2, width * height, [PlaybackMethod.convertAudio, PlaybackMethod.remux, PlaybackMethod.directPlay].indexOf(decision.method)];
 }
 
 /** Falls back to the default track of the file. */
