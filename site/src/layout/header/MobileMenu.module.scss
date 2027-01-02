@@ -1,6 +1,9 @@
 @use "@src/styles/variables" as *;
 
 .root {
+    /* While scrolling, the visible part of the header ends earlier, see `HeaderContentBlock.module.scss` */
+    --menu-top: calc(var(--header-bottom) - var(--header-inset, 0px));
+
     @media (min-width: $breakpoint-md) {
         display: none;
     }
@@ -74,9 +77,16 @@
 .link {
     width: 100%;
     text-decoration: none;
-    display: inline-block;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-s300);
     padding: var(--spacing-s500) 0;
     color: var(--text-primary);
+
+    &--active {
+        color: var(--brand-primary-main);
+        font-weight: 600;
+    }
 
     @media (min-width: $breakpoint-sm) {
         &:hover {
@@ -101,7 +111,16 @@
 
 .menuItemButton {
     @extend %buttonBase;
-    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacing-s300);
+}
+
+.icon {
+    flex-shrink: 0;
+}
+
+.arrow {
+    margin-left: auto;
 }
 
 .backButton {

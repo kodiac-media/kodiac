@@ -8,7 +8,7 @@ import { MobileLanguageSwitch } from "@src/layout/header/MobileLanguageSwitch";
 import { MobileThemeSwitch } from "@src/layout/header/MobileThemeSwitch";
 import { PageLayout } from "@src/layout/PageLayout";
 import clsx from "clsx";
-import type { ComponentType } from "react";
+import { type ComponentType, type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
 
 import styles from "./HeaderContentBlock.module.scss";
 import { LanguageSwitchBlock } from "./LanguageSwitchBlock";
@@ -32,7 +32,7 @@ const supportedBlocks: SupportedBlocks = {
         </div>
     ),
     search: (props) => (
-        <div className={styles.action}>
+        <div className={clsx(styles.action, styles.search)}>
             <SearchBlock data={props} />
         </div>
     ),
@@ -49,8 +49,49 @@ const mobileSwitchComponents: Record<string, ComponentType | undefined> = {
     themeSwitch: MobileThemeSwitch,
 };
 
+// Above and below the blocks while scrolling
+const COMPACT_PADDING = 16;
+
+/** While the page is scrolled, returns how much of the space above the blocks moves out of the window, otherwise `undefined`. */
+function useCompactInset(contentRef: RefObject<HTMLElement | null>, isEnabled: boolean) {
+    const [inset, setInset] = useState<number>();
+
+    useEffect(() => {
+        if (!isEnabled) {
+            setInset(undefined);
+            return;
+        }
+        // Measured, because a header with several rows has less space
+        const measure = () => {
+            const content = contentRef.current;
+            if (!content) {
+                return 0;
+            }
+            const { top } = content.getBoundingClientRect();
+            const blockTops = Array.from(content.children, (block) => block.getBoundingClientRect())
+                .filter(({ height }) => height > 0)
+                .map((rect) => rect.top - top);
+            return blockTops.length > 0 ? Math.max(0, Math.round(Math.min(...blockTops)) - COMPACT_PADDING) : 0;
+        };
+        const update = () => setInset(window.scrollY > 8 ? measure() : undefined);
+
+        update(); // The browser restores the position after a reload
+        window.addEventListener("scroll", update, { passive: true });
+        window.addEventListener("resize", update);
+        return () => {
+            window.removeEventListener("scroll", update);
+            window.removeEventListener("resize", update);
+        };
+    }, [contentRef, isEnabled]);
+
+    return inset;
+}
+
 /** On top of an image, it needs to be a sibling of `<main>` that comes before it. */
-export const HeaderContentBlock = ({ data: { overlaysImage, blocks } }: PropsWithData<HeaderContentBlockData>) => {
+export const HeaderContentBlock = ({ data: { overlaysImage, isSticky, blocks } }: PropsWithData<HeaderContentBlockData>) => {
+    const contentRef = useRef<HTMLDivElement>(null);
+    const compactInset = useCompactInset(contentRef, isSticky ?? false);
+
     if (blocks.blocks.length === 0) {
         return null;
     }
@@ -61,9 +102,12 @@ export const HeaderContentBlock = ({ data: { overlaysImage, blocks } }: PropsWit
     });
 
     return (
-        <header className={clsx(overlaysImage && styles.overlaysImage)}>
+        <header
+            className={clsx(overlaysImage && styles.overlaysImage, isSticky && styles.sticky, compactInset !== undefined && styles.scrolled)}
+            style={compactInset !== undefined ? ({ "--header-inset": `${compactInset}px` } as CSSProperties) : undefined}
+        >
             <PageLayout grid>
-                <div className={styles.content}>
+                <div ref={contentRef} className={styles.content}>
                     <BlocksBlock
                         data={blocks}
                         supportedBlocks={{

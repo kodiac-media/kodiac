@@ -35,6 +35,24 @@
     }
 }
 
+/* A line between the search and the switches. A switch can be empty, such as the one for the language if there is only one. */
+.search + .switch:not(:empty) {
+    @media (min-width: $breakpoint-md) {
+        position: relative;
+        margin-left: calc(-1 * var(--spacing-s400));
+
+        &::before {
+            position: absolute;
+            top: 50%;
+            left: calc(-1 * var(--spacing-s200));
+            height: 20px;
+            border-left: 1px solid with-opacity(var(--text-primary), 20%);
+            transform: translateY(-50%);
+            content: "";
+        }
+    }
+}
+
 /* On phones, the button of the menu joins them */
 .menu + .action {
     margin-left: calc(-1 * var(--spacing-s300));
@@ -66,4 +84,57 @@
     & ~ main > [data-has-image-at-top]:first-child {
         --header-overlap: var(--header-height);
     }
+}
+
+.sticky {
+    position: sticky;
+    z-index: 30;
+    top: 0;
+    transition: top 0.2s ease-out;
+
+    /* Keeps the header readable on the content below. A separate element, because a filter on the header would clip the mobile menu. */
+    &::after {
+        position: absolute;
+        z-index: -1;
+        inset: 0 0 var(--header-inset, 0);
+        border-bottom: 1px solid with-opacity(var(--text-primary), 10%);
+        background-color: with-opacity(var(--background), 82%);
+        backdrop-filter: blur(16px);
+        opacity: 0;
+        transition: opacity 0.2s ease-out;
+        content: "";
+        pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+
+        &::after {
+            transition: none;
+        }
+    }
+}
+
+/* Takes no space in the page, unlike on pages without an image */
+.sticky.overlaysImage:has(~ main > [data-has-image-at-top]:first-child) {
+    position: fixed;
+}
+
+/* Less high, by moving `--header-inset` of its padding out of the window. Changing its height would move the content of the page. */
+.scrolled,
+.scrolled.overlaysImage:has(~ main > [data-has-image-at-top]:first-child) {
+    top: calc(-1 * var(--header-inset));
+
+    &::before {
+        display: none;
+    }
+
+    &::after {
+        opacity: 1;
+    }
+}
+
+/* Otherwise the header would cover what gets the focus or is the target of a link */
+html:has(.sticky) {
+    scroll-padding-top: var(--header-height);
 }

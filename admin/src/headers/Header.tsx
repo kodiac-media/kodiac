@@ -21,7 +21,7 @@ export const Header: DependencyInterface = {
         });
         const blockPath = jsonPath?.substring("root.".length);
         return data.header && blockPath
-            ? `/pages/header/${HeaderContentBlock.resolveDependencyPath(HeaderContentBlock.input2State(data.header.content), blockPath)}`
+            ? `/pages/header/${HeaderContentBlock.resolveDependencyPath(HeaderContentBlock.input2State({ isSticky: undefined, ...data.header.content }), blockPath)}`
             : "/pages/header";
     },
 };

@@ -15,7 +15,7 @@
     list-style-type: none;
     padding: 0;
     margin: 0;
-    gap: var(--spacing-s600);
+    gap: var(--spacing-s100);
     height: 100%;
 }
 
@@ -24,14 +24,23 @@
 
     display: none;
     flex-direction: column;
-    gap: var(--spacing-s200);
     position: absolute;
     z-index: 40;
+    top: calc(100% + var(--spacing-s200));
     left: 50%;
     transform: translateX(-50%);
     white-space: nowrap;
-    padding: var(--spacing-s300) var(--spacing-s400);
     list-style-type: none;
+
+    /* Otherwise the submenu would close while the mouse moves to it */
+    &::before {
+        position: absolute;
+        bottom: 100%;
+        left: 0;
+        width: 100%;
+        height: calc(var(--spacing-s200) + 1px);
+        content: "";
+    }
 
     &--expanded {
         display: flex;
@@ -53,19 +62,32 @@
 .linkContainer {
     display: flex;
     align-items: center;
-    gap: var(--spacing-s100);
-    height: 100%;
+    height: 40px;
     position: relative;
+    border-radius: var(--radius-full);
+    transition: background-color 0.2s ease-out;
+
+    &:hover {
+        background-color: with-opacity(var(--text-primary), 8%);
+    }
+
+    &:has(> .menuPageLink--active) {
+        background-color: with-opacity(var(--text-primary), 14%);
+    }
 }
 
 .toggleSubLevelNavigationButton {
-    width: 24px;
-    height: 24px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 100%;
+    margin-left: calc(-1 * var(--spacing-s300));
+    border-radius: var(--radius-full);
 }
 
 .animatedChevron {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     color: var(--text-primary);
     transform: rotate(0deg);
     transition: transform 0.4s ease;
@@ -98,17 +120,49 @@
 }
 
 .menuPageLink {
-    text-decoration: none;
-    display: inline-block;
-    padding: var(--spacing-s100) 0;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-s200);
+    height: 100%;
+    padding-inline: var(--spacing-s400);
+    border-radius: var(--radius-full);
     color: var(--text-primary);
-
-    &:hover {
-        color: var(--brand-primary-main);
-    }
+    font-size: var(--font-size-400);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
 
     &--active {
-        text-decoration: underline var(--brand-primary-main);
-        text-underline-offset: 8px;
+        .icon {
+            color: var(--brand-primary-main);
+        }
+
+        /* Marks the current page if it has no icon */
+        &:not(:has(> .icon))::before {
+            width: 6px;
+            height: 6px;
+            border-radius: var(--radius-full);
+            background-color: var(--brand-primary-main);
+            content: "";
+        }
     }
+}
+
+.subLevelLink {
+    @include menu-item;
+
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-s300);
+    color: var(--text-primary);
+    text-decoration: none;
+
+    &--active {
+        color: var(--brand-primary-main);
+        font-weight: 600;
+    }
+}
+
+.icon {
+    flex-shrink: 0;
 }

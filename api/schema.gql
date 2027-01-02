@@ -907,6 +907,7 @@ type PageTreeNode {
   document: PageContentUnion
   documentType: String!
   hideInMenu: Boolean!
+  icon: PageTreeNodeIcon
   id: ID!
   name: String!
   numberOfDescendants: Int!
@@ -928,11 +929,64 @@ enum PageTreeNodeCategory {
 input PageTreeNodeCreateInput {
   attachedDocument: AttachedDocumentInput!
   hideInMenu: Boolean
+  icon: PageTreeNodeIcon
   id: ID
   name: String!
   parentId: String
   pos: Int
   slug: String!
+}
+
+enum PageTreeNodeIcon {
+  baby
+  bell
+  bookmark
+  calendar
+  cat
+  circlePlay
+  circleQuestionMark
+  clapperboard
+  clock
+  compass
+  crown
+  dices
+  download
+  drama
+  film
+  flame
+  folder
+  ghost
+  globe
+  heart
+  history
+  house
+  info
+  laugh
+  layoutGrid
+  library
+  link
+  list
+  mail
+  monitorPlay
+  moon
+  music
+  popcorn
+  projector
+  rocket
+  settings
+  shuffle
+  sparkles
+  star
+  swords
+  tags
+  ticket
+  trendingUp
+  trophy
+  tv
+  user
+  users
+  video
+  zap
 }
 
 type PageTreeNodeScope {
@@ -957,6 +1011,7 @@ input PageTreeNodeUpdateInput {
   attachedDocument: AttachedDocumentInput
   createAutomaticRedirectsOnSlugChange: Boolean = true
   hideInMenu: Boolean
+  icon: PageTreeNodeIcon
   name: String!
   slug: String!
 }

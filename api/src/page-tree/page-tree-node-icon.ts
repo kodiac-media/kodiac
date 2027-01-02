@@ -1,0 +1,60 @@
+import { registerEnumType } from "@nestjs/graphql";
+
+/**
+ * Icons from Lucide (https://lucide.dev) that the menu of the site can show next to a page. A new one also needs
+ * `site/public/assets/icons/menu/<value>.svg` and an entry in `admin/src/pageTree/pageTreeNodeIcons.tsx`. Removing one needs a
+ * migration for the pages that use it.
+ */
+export enum PageTreeNodeIcon {
+    house = "house",
+    compass = "compass",
+    clapperboard = "clapperboard",
+    film = "film",
+    tv = "tv",
+    monitorPlay = "monitorPlay",
+    circlePlay = "circlePlay",
+    video = "video",
+    projector = "projector",
+    popcorn = "popcorn",
+    ticket = "ticket",
+    bookmark = "bookmark",
+    heart = "heart",
+    star = "star",
+    trophy = "trophy",
+    crown = "crown",
+    flame = "flame",
+    sparkles = "sparkles",
+    zap = "zap",
+    trendingUp = "trendingUp",
+    clock = "clock",
+    history = "history",
+    calendar = "calendar",
+    library = "library",
+    layoutGrid = "layoutGrid",
+    list = "list",
+    folder = "folder",
+    tags = "tags",
+    shuffle = "shuffle",
+    dices = "dices",
+    moon = "moon",
+    ghost = "ghost",
+    rocket = "rocket",
+    swords = "swords",
+    laugh = "laugh",
+    drama = "drama",
+    baby = "baby",
+    cat = "cat",
+    music = "music",
+    user = "user",
+    users = "users",
+    globe = "globe",
+    download = "download",
+    bell = "bell",
+    mail = "mail",
+    link = "link",
+    info = "info",
+    circleQuestionMark = "circleQuestionMark",
+    settings = "settings",
+}
+
+registerEnumType(PageTreeNodeIcon, { name: "PageTreeNodeIcon" });

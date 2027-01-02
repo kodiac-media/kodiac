@@ -8,6 +8,7 @@ import { type CSSProperties, type MouseEvent, type ReactNode, useState } from "r
 import FocusLock from "react-focus-lock";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { MenuIcon } from "./MenuIcon";
 import type { GQLMobileMenuFragment } from "./MobileMenu.fragment.generated";
 import styles from "./MobileMenu.module.scss";
 
@@ -23,14 +24,14 @@ export const MobileMenu = ({ menu, children }: Props) => {
     const [expandedSubLevelNavigation, setExpandedSubLevelNavigation] = useState<string | null>(null);
 
     // The header has several rows if its blocks don't fit next to each other, and it scrolls with the page
-    const [menuTop, setMenuTop] = useState(0);
+    const [headerBottom, setHeaderBottom] = useState(0);
 
     const handleMenuButtonClick = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
         if (isMenuOpen) {
             setExpandedSubLevelNavigation(null);
             setIsMenuOpen(false);
         } else {
-            setMenuTop((currentTarget.closest("header") ?? currentTarget).getBoundingClientRect().bottom);
+            setHeaderBottom((currentTarget.closest("header") ?? currentTarget).getBoundingClientRect().bottom);
             setIsMenuOpen(true);
         }
     };
@@ -52,7 +53,7 @@ export const MobileMenu = ({ menu, children }: Props) => {
     });
 
     return (
-        <div className={styles.root} style={{ "--menu-top": `${menuTop}px` } as CSSProperties}>
+        <div className={styles.root} style={{ "--header-bottom": `${headerBottom}px` } as CSSProperties}>
             <button
                 className={styles.menuButton}
                 aria-label={intl.formatMessage({
@@ -98,11 +99,18 @@ export const MobileMenu = ({ menu, children }: Props) => {
                                                     aria-expanded={expandedSubLevelNavigation === node.id}
                                                     onClick={() => handleSubLevelNavigationButtonClick(node.id)}
                                                 >
+                                                    <MenuIcon icon={node.icon} className={styles.icon} />
                                                     {node.name}
-                                                    <SvgUse href="/assets/icons/arrow-right.svg#root" width={16} height={16} />
+                                                    <SvgUse
+                                                        href="/assets/icons/arrow-right.svg#root"
+                                                        className={styles.arrow}
+                                                        width={16}
+                                                        height={16}
+                                                    />
                                                 </button>
                                             ) : (
-                                                <PageLink page={node} className={styles.link}>
+                                                <PageLink page={node} className={styles.link} activeClassName={styles[`link--active`]}>
+                                                    <MenuIcon icon={node.icon} className={styles.icon} />
                                                     {node.name}
                                                 </PageLink>
                                             )}
@@ -139,7 +147,12 @@ export const MobileMenu = ({ menu, children }: Props) => {
                                                                 </li>
                                                                 {node.childNodes.map((childNode) => (
                                                                     <li key={childNode.id}>
-                                                                        <PageLink page={childNode} className={styles.link}>
+                                                                        <PageLink
+                                                                            page={childNode}
+                                                                            className={styles.link}
+                                                                            activeClassName={styles[`link--active`]}
+                                                                        >
+                                                                            <MenuIcon icon={childNode.icon} className={styles.icon} />
                                                                             {childNode.name}
                                                                         </PageLink>
                                                                     </li>

@@ -6,6 +6,7 @@ import { Page } from "@src/documents/pages/Page";
 import { EditFooterPage } from "@src/footers/EditFooterPage";
 import { EditHeaderPage } from "@src/headers/EditHeaderPage";
 import { LibrariesPage } from "@src/library/libraries/LibrariesPage";
+import { EditPageNode } from "@src/pageTree/EditPageNode";
 import { SettingsPage } from "@src/settings/SettingsPage";
 import { TasksPage } from "@src/tasks/TasksPage";
 import { FormattedMessage } from "react-intl";
@@ -61,6 +62,7 @@ export const masterMenuData: MasterMenuData = [
                             path="/pages/pagetree/main-navigation"
                             documentTypes={pageTreeDocumentTypes}
                             category="mainNavigation"
+                            editPageNode={EditPageNode}
                             renderContentScopeIndicator={() => null}
                         />
                     ),
