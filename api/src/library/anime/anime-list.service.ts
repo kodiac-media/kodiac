@@ -57,13 +57,13 @@ export class AnimeListService {
     }
 
     /** Returns `null` if the list can already be updated. */
-    async getNextUpdateAt(): Promise<Date | null> {
+    private async getNextUpdateAt(): Promise<Date | null> {
         const { animeListRequestedAt } = await this.settingsService.get();
         const nextUpdateAt = new Date((animeListRequestedAt?.getTime() ?? 0) + MIN_AGE_MS);
         return nextUpdateAt.getTime() > Date.now() ? nextUpdateAt : null;
     }
 
-    countNames(): Promise<number> {
+    private countNames(): Promise<number> {
         return this.entityManager.fork().count(AnimeName);
     }
 

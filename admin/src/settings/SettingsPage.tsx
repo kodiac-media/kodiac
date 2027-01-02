@@ -6,7 +6,6 @@ import { PageHeader } from "@src/common/PageHeader";
 import { QueryError } from "@src/common/QueryError";
 import { FormattedMessage } from "react-intl";
 
-import { AnimeSettingsForm, animeSettingsFragment } from "./AnimeSettingsForm";
 import { GeneralSettingsForm, generalSettingsFragment } from "./GeneralSettingsForm";
 import { MetadataSettingsForm, metadataSettingsFragment } from "./MetadataSettingsForm";
 import { RatingSettingsForm, ratingSettingsFragment } from "./RatingSettingsForm";
@@ -20,16 +19,12 @@ const settingsPageQuery = gql`
         metadataSettings {
             ...MetadataSettingsForm
         }
-        animeSettings {
-            ...AnimeSettingsForm
-        }
         ratingSettings {
             ...RatingSettingsForm
         }
     }
     ${generalSettingsFragment}
     ${metadataSettingsFragment}
-    ${animeSettingsFragment}
     ${ratingSettingsFragment}
 `;
 
@@ -51,7 +46,6 @@ export function SettingsPage() {
                         <Sections>
                             <GeneralSettingsForm settings={data.generalSettings} />
                             <MetadataSettingsForm settings={data.metadataSettings} />
-                            <AnimeSettingsForm settings={data.animeSettings} />
                             <RatingSettingsForm settings={data.ratingSettings} />
                         </Sections>
                     ) : (

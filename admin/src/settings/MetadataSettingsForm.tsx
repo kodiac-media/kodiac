@@ -22,6 +22,7 @@ export const metadataSettingsFragment = gql`
     fragment MetadataSettingsForm on MetadataSettings {
         hasTmdbAccessToken
         storeImages
+        isAnimeListUsed
     }
 `;
 
@@ -54,10 +55,11 @@ const submissionErrorMessages: Record<GQLMetadataSettingsMutationErrorCode, Reac
 interface FormValues {
     tmdbAccessToken?: string;
     storeImages: boolean;
+    isAnimeListUsed: boolean;
 }
 
-function getFormValues({ hasTmdbAccessToken, storeImages }: GQLMetadataSettingsFormFragment): FormValues {
-    return { storeImages, ...(hasTmdbAccessToken ? { tmdbAccessToken: SAVED_SECRET } : {}) };
+function getFormValues({ hasTmdbAccessToken, ...values }: GQLMetadataSettingsFormFragment): FormValues {
+    return { ...values, ...(hasTmdbAccessToken ? { tmdbAccessToken: SAVED_SECRET } : {}) };
 }
 
 interface MetadataSettingsFormProps {
@@ -75,10 +77,10 @@ export function MetadataSettingsForm({ settings }: MetadataSettingsFormProps) {
 
     const initialValues = useMemo<FormValues>(() => getFormValues(settings), [settings]);
 
-    const handleSubmit = async ({ tmdbAccessToken, storeImages }: FormValues, form: FormApi<FormValues>) => {
+    const handleSubmit = async ({ tmdbAccessToken, storeImages, isAnimeListUsed }: FormValues, form: FormApi<FormValues>) => {
         const { data } = await updateSettings({
             variables: {
-                input: { storeImages, ...(tmdbAccessToken === SAVED_SECRET ? {} : { tmdbAccessToken: tmdbAccessToken ?? null }) },
+                input: { storeImages, isAnimeListUsed, ...(tmdbAccessToken === SAVED_SECRET ? {} : { tmdbAccessToken: tmdbAccessToken ?? null }) },
             },
         });
         client.cache.evict({ id: "ROOT_QUERY", fieldName: "isMetadataSourceConfigured" });
@@ -87,7 +89,7 @@ export function MetadataSettingsForm({ settings }: MetadataSettingsFormProps) {
             return Object.fromEntries(errors.map(({ code, field }) => [field ?? FORM_ERROR, submissionErrorMessages[code]]));
         }
         // Hides the new token. `FinalForm` resets to the submitted values first.
-        setTimeout(() => form.initialize(getFormValues({ hasTmdbAccessToken: Boolean(tmdbAccessToken), storeImages })));
+        setTimeout(() => form.initialize(getFormValues({ hasTmdbAccessToken: Boolean(tmdbAccessToken), storeImages, isAnimeListUsed })));
     };
 
     return (
@@ -132,6 +134,19 @@ export function MetadataSettingsForm({ settings }: MetadataSettingsFormProps) {
                         }
                     />
                     <StoreImagesField />
+                    <CheckboxField
+                        name="isAnimeListUsed"
+                        variant="horizontal"
+                        fullWidth
+                        fieldLabel={<FormattedMessage id="settings.metadata.recognition" defaultMessage="Recognition" />}
+                        label={<FormattedMessage id="settings.metadata.isAnimeListUsed" defaultMessage="Recognize anime with AniDB" />}
+                        helperText={
+                            <FormattedMessage
+                                id="settings.metadata.isAnimeListUsed.helperText"
+                                defaultMessage="Scans also find anime by their names in other languages."
+                            />
+                        }
+                    />
                 </FieldSet>
             )}
         </FinalForm>

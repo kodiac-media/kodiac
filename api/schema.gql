@@ -2,26 +2,6 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
-type AnimeSettings {
-  """Last successful update of the names"""
-  animeListLoadedAt: DateTime
-
-  """Names that are stored"""
-  animeNameCount: Int!
-
-  """Scans recognize anime with the names of AniDB"""
-  isAnimeListUsed: Boolean!
-
-  """
-  AniDB allows one request per day. Missing if an update is already possible.
-  """
-  nextAnimeListUpdateAt: DateTime
-}
-
-input AnimeSettingsInput {
-  isAnimeListUsed: Boolean!
-}
-
 input AttachedDocumentInput {
   id: String
   type: String!
@@ -625,11 +605,15 @@ type MetadataSettings {
   """The token itself cannot be read"""
   hasTmdbAccessToken: Boolean!
 
+  """Scans recognize anime with the names of AniDB"""
+  isAnimeListUsed: Boolean!
+
   """Keep posters and backgrounds in the blob storage"""
   storeImages: Boolean!
 }
 
 input MetadataSettingsInput {
+  isAnimeListUsed: Boolean!
   storeImages: Boolean!
 
   """`null` removes the token, without a value it stays the same"""
@@ -754,9 +738,6 @@ type Mutation {
   Keeps what the task has done so far. Does nothing if it is not running.
   """
   stopTask(name: TaskName!): Task!
-
-  """The next scan recognizes all anime again that are not assigned yet"""
-  updateAnimeSettings(input: AnimeSettingsInput!): AnimeSettings!
   updateEpisode(id: ID!, input: EpisodeUpdateInput!): Episode!
 
   """Scans keep a chosen scene image"""
@@ -1090,7 +1071,6 @@ type PlaybackSubtitle {
 }
 
 type Query {
-  animeSettings: AnimeSettings!
   blockPreviewJwt(includeInvisible: Boolean!, scope: JSONObject!, url: String!): String!
   currentUser: CurrentUser!
 
