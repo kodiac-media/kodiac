@@ -42,5 +42,8 @@
 
 .landscape {
     width: var(--landscape-width);
+
+    /* The progress below the image */
+    margin-bottom: 10px;
     aspect-ratio: 16 / 9;
 }

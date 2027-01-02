@@ -743,6 +743,11 @@ type Mutation {
   Scans keep a chosen logo. It is also shown if the name was changed manually.
   """
   updateTitleLogo(id: ID!, input: TitleLogoUpdateInput!): Title!
+
+  """
+  Scans keep a chosen thumbnail. It is also shown if the name was changed manually.
+  """
+  updateTitleThumbnail(id: ID!, input: TitleThumbnailUpdateInput!): Title!
   userPermissionsCreatePermission(input: UserPermissionInput!, userId: String!): UserPermission!
   userPermissionsDeletePermission(id: ID!): Boolean!
   userPermissionsUpdateContentScopes(input: UserContentScopesInput!, userId: String!): Boolean!
@@ -1553,6 +1558,11 @@ type Title {
   Logos in the metadata source, the best rated ones first. `null` if the title has no entry there.
   """
   availableLogos(language: Language!): [TitleImage!]
+
+  """
+  Landscape images with text in the metadata source, the best rated ones first. `null` if the title has no entry there.
+  """
+  availableThumbnails(language: Language!): [TitleImage!]
   backdropUrl(width: Int!): String
 
   """Why the title stands out. `null` for most titles."""
@@ -1630,6 +1640,9 @@ type Title {
 
   """Replaces the name when titles are sorted"""
   sortName: String
+
+  """Landscape image that contains the name of the title in this language"""
+  thumbnail(language: Language!): TitleThumbnail
   translations: [TitleTranslation!]!
   type: TitleType!
   updatedAt: DateTime!
@@ -1792,6 +1805,26 @@ enum TitleSortField {
   type
   updatedAt
   year
+}
+
+type TitleThumbnail {
+  """
+  Whether it was chosen or uploaded for this language, therefore scans keep it
+  """
+  isChosen: Boolean!
+
+  """Whether it was uploaded for this language"""
+  isUploaded: Boolean!
+  url(width: Int!): String!
+}
+
+input TitleThumbnailUpdateInput {
+  language: Language!
+
+  """
+  `path` of an available image. Uses the image from the metadata source if empty.
+  """
+  path: String
 }
 
 type TitleTranslation {

@@ -33,6 +33,8 @@ export interface TitleMetadata {
     translations: Record<Language, TranslatedText>;
     /** Images with the name of the title, `null` if there is none for the language */
     logos: Record<Language, TitleLogo | null>;
+    /** Paths of landscape images with the name of the title, `null` if there is none for the language */
+    thumbnails: Record<Language, string | null>;
 }
 
 export interface TitleLogo {

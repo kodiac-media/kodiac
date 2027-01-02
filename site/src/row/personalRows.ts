@@ -24,6 +24,9 @@ export async function fetchContinueWatching(language: string) {
                     title {
                         ...RowLandscape
                     }
+                    episode {
+                        name(language: $language)
+                    }
                 }
             }
             ${itemToWatchFragment}

@@ -1,4 +1,6 @@
 {
+    "continueWatchingPreview.episode": "Season {season}, episode {episode}: {name}",
+    "continueWatchingPreview.position": "{position} of {duration} min",
     "genre.action": "Action",
     "genre.adventure": "Adventure",
     "genre.animation": "Animation",
@@ -34,6 +36,9 @@
     "header.subMenu.closeButton": "Close submenu of {name}",
     "itemToWatch.episode": "Season {season}, episode {episode}",
     "itemToWatch.remaining": "{minutes} min left",
+    "landscapeCard.detailsOf": "Details of “{name}”",
+    "landscapePreview.details": "Details",
+    "landscapePreview.play": "Play",
     "library.showAll": "Show all ({count})",
     "mediaBar.carousel": "carousel",
     "mediaBar.continue": "Continue",

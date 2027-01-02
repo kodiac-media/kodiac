@@ -35,6 +35,7 @@ import { TitleImageStorageService } from "./title-image-storage.service";
 import { TitleImagesController } from "./title-images.controller";
 import { TitleListService } from "./title-list.service";
 import { TitleLogoResolver } from "./title-logo.resolver";
+import { TitleThumbnailResolver } from "./title-thumbnail.resolver";
 
 @Module({
     imports: [
@@ -63,6 +64,7 @@ import { TitleLogoResolver } from "./title-logo.resolver";
         TitleImageStorageService,
         TitleListService,
         TitleLogoResolver,
+        TitleThumbnailResolver,
         TitleMetadataService,
         TitleResolver,
         TitleService,

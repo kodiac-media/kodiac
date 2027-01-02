@@ -149,13 +149,13 @@ export class TitleImageStorageService {
         const titles = await em.findAll(Title, { fields: ["posterPath", "backdropPath"] });
         const episodes = await em.findAll(Episode, { fields: ["stillPath"] });
         const seasons = await em.findAll(Season, { fields: ["posterPath"] });
-        const translations = await em.findAll(TitleTranslation, { fields: ["logoPath"] });
+        const translations = await em.findAll(TitleTranslation, { fields: ["logoPath", "thumbnailPath"] });
         const headers = await em.findAll(Header, { fields: ["content"] });
         const paths = [
             ...titles.flatMap(({ posterPath, backdropPath }) => [posterPath, backdropPath]),
             ...episodes.map(({ stillPath }) => stillPath),
             ...seasons.map(({ posterPath }) => posterPath),
-            ...translations.map(({ logoPath }) => logoPath),
+            ...translations.flatMap(({ logoPath, thumbnailPath }) => [logoPath, thumbnailPath]),
             ...headers.flatMap(({ content }) => getHeaderImagePaths(content)),
         ];
         return new Set(paths.filter((path) => path != null).map((path) => basename(path)));

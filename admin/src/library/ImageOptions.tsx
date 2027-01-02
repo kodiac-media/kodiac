@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 const formats = {
     poster: { aspectRatio: "2 / 3", minWidth: 130 },
     backdrop: { aspectRatio: "16 / 9", minWidth: 220 },
+    thumbnail: { aspectRatio: "16 / 9", minWidth: 220 },
     logo: { aspectRatio: "16 / 9", minWidth: 220 },
 };
 

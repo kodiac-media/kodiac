@@ -6,6 +6,7 @@ import { getWatchPath } from "@src/playback/itemsToWatch";
 import { ItemToWatchDetails } from "@src/playback/ItemToWatchDetails";
 import { PlaybackProgress } from "@src/playback/PlaybackProgress";
 import { usePlaybackStates } from "@src/playback/usePlaybackStates";
+import { ContinueWatchingPreview } from "@src/row/ContinueWatchingPreview";
 import { LandscapeCard } from "@src/row/LandscapeCard";
 import { fetchContinueWatching, fetchRecommendation } from "@src/row/personalRows";
 import { PosterCard } from "@src/row/PosterCard";
@@ -98,9 +99,9 @@ const ContinueWatchingRow = ({ data }: TitleRowProps) => {
                         key={item.title.id}
                         title={item.title}
                         path={getWatchPath(item)}
-                        isPlayable
                         progress={<PlaybackProgress state={item.state ?? undefined} />}
                         details={<ItemToWatchDetails item={item} />}
+                        preview={<ContinueWatchingPreview item={item} />}
                     />
                 ))}
             </Row>

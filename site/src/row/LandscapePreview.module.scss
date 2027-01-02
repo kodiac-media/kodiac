@@ -1,0 +1,77 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    position: absolute;
+
+    /* Above the arrows of the row, below the header */
+    z-index: 20;
+    width: var(--artwork-width);
+    overflow: hidden;
+    border-radius: var(--radius-medium);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-large);
+    translate: 0 -50%;
+
+    @media (prefers-reduced-motion: no-preference) {
+        animation: grow 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+}
+
+@keyframes grow {
+    from {
+        opacity: 0;
+        scale: var(--start-scale);
+    }
+}
+
+.artwork {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-s300);
+    padding: var(--spacing-s400);
+}
+
+/* More actions belong between the two, the details stay at the end */
+.actions {
+    display: flex;
+    gap: var(--spacing-s200);
+}
+
+.play,
+.detailsLink {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    box-sizing: border-box;
+    border-radius: var(--radius-full);
+    transition:
+        background-color 0.2s ease-out,
+        border-color 0.2s ease-out;
+}
+
+.play {
+    background: var(--cta-contained-default-bg);
+    color: var(--cta-contained-default-text);
+
+    &:hover {
+        background: var(--cta-contained-hover-bg);
+    }
+}
+
+.detailsLink {
+    margin-left: auto;
+    border: 2px solid with-opacity(var(--text-primary), 40%);
+    color: var(--text-primary);
+
+    &:hover {
+        border-color: var(--text-primary);
+    }
+}

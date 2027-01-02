@@ -1,6 +1,9 @@
 @use "@src/styles/variables" as *;
 
 .root {
+    --artwork-width: var(--landscape-width);
+
+    position: relative;
     width: var(--landscape-width);
 }
 
@@ -13,58 +16,20 @@
 }
 
 .artwork {
-    position: relative;
-    display: grid;
-    place-items: center;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
     border-radius: var(--radius-medium);
-    background: var(--surface-raised);
     transition:
         transform 0.22s ease-out,
         box-shadow 0.22s ease-out;
 }
 
-.image {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.placeholder {
-    padding: var(--spacing-s300);
-    color: var(--text-secondary);
-    font-family: var(--font-family-heading);
-    font-size: var(--font-size-600);
-    font-weight: 700;
-    text-align: center;
-}
-
-.play {
-    position: absolute;
-    display: grid;
-    place-items: center;
-    width: 56px;
-    height: 56px;
-    border-radius: var(--radius-full);
-    background: with-opacity(var(--surface), 80%);
-    opacity: 0;
-    transition: opacity 0.22s ease-out;
-
-    @media (hover: none) {
-        opacity: 1;
-    }
-}
-
+/* Keeps its height without progress, so that the names of all cards are on the same line */
 .progress {
-    position: absolute;
-    inset: auto 10px 10px;
+    height: 4px;
+    margin-top: var(--spacing-s200);
 }
 
 .name {
-    margin-top: 10px;
+    margin-top: var(--spacing-s200);
     overflow: hidden;
     font-size: var(--font-size-400);
     font-weight: 600;
@@ -82,26 +47,44 @@
     font-size: var(--font-size-200);
 }
 
-.link:focus-visible .play {
-    opacity: 1;
-}
+.detailsLink {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-full);
+    color: var(--text-secondary);
 
-@media (hover: hover) {
-    .link:hover {
-        .artwork {
-            box-shadow: var(--shadow-large);
-            transform: translateY(-4px) scale(1.02);
-        }
-
-        .play {
-            opacity: 1;
+    @media (hover: hover) {
+        &:not(:focus-visible) {
+            opacity: 0;
+            pointer-events: none;
         }
     }
 }
 
+/* Leaves space for the link */
+@media (hover: none) {
+    .root:has(.detailsLink) {
+        .name,
+        .details {
+            margin-right: 48px;
+        }
+    }
+}
+
+@media (hover: hover) {
+    .link:hover .artwork {
+        box-shadow: var(--shadow-large);
+        transform: translateY(-4px) scale(1.02);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .artwork,
-    .play {
+    .artwork {
         transition: none;
     }
 

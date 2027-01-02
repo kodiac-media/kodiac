@@ -14,7 +14,6 @@ import {
     type SeasonMetadata,
     type TitleImage,
     type TitleImages,
-    type TitleLogo,
     type TitleMetadata,
 } from "./metadata-provider";
 
@@ -60,6 +59,8 @@ const genresById: Record<number, Genre[] | undefined> = {
 // TMDB returns names like `Folge 5` for episodes without a translated name
 const PLACEHOLDER_EPISODE_NAME = /^(episode|folge) \d+$/i;
 const IMDB_ID = /^tt\d+$/;
+// Images without text have this language or `null`
+const NO_LANGUAGE = "xx";
 const LATIN_TEXT = /\p{Script=Latin}|^[^\p{L}]*$/u;
 
 interface TmdbSearchResult {
@@ -85,7 +86,7 @@ interface TmdbTitle extends TmdbSearchResult {
     vote_average?: number;
     vote_count?: number;
     external_ids?: { imdb_id?: string | null };
-    images?: { logos?: TmdbImage[] };
+    images?: { logos?: TmdbImage[]; backdrops?: TmdbImage[] };
 }
 
 interface TmdbImage {
@@ -232,6 +233,7 @@ export class TmdbProvider extends MetadataProvider {
             const isTranslated = name !== originalName || title.original_language === language || LATIN_TEXT.test(originalName);
             return { name: (isTranslated && name) || null, overview: overview || null };
         });
+        const getName = (language: Language) => translations[language].name ?? translations.en.name;
         return {
             originalName,
             year: parseYear(title.release_date ?? title.first_air_date),
@@ -246,9 +248,12 @@ export class TmdbProvider extends MetadataProvider {
             imdbId: getImdbId(title),
             rating: getRating(title),
             translations,
-            logos: mapLanguages((language) =>
-                pickLogo(title.images?.logos ?? [], language, (wanted) => translations[wanted].name ?? translations.en.name),
-            ),
+            logos: mapLanguages((language) => {
+                const logo = pickImageWithName((title.images?.logos ?? []).filter(isUsableLogo), language, getName);
+                return logo ? { path: logo.file_path, aspectRatio: logo.width / logo.height } : null;
+            }),
+            // TMDB has no separate type for them, but a background only has a language if it contains text
+            thumbnails: mapLanguages((language) => pickImageWithName(title.images?.backdrops ?? [], language, getName)?.file_path ?? null),
         };
     }
 
@@ -315,11 +320,11 @@ export class TmdbProvider extends MetadataProvider {
 /** Leaves out other languages, because popular titles have hundreds of images in them. */
 function mapUsedImages(images: TmdbImage[], { original_language }: TmdbTitle): TitleImage[] {
     const usedLanguages: (string | null)[] = [null, original_language, ...languages];
-    return images.filter(({ iso_639_1 }) => usedLanguages.includes(iso_639_1)).map(mapImage);
+    return images.map(mapImage).filter(({ language }) => usedLanguages.includes(language));
 }
 
 function mapImage({ file_path, iso_639_1, width, height }: TmdbImage): TitleImage {
-    return { path: file_path, language: iso_639_1, width, height };
+    return { path: file_path, language: iso_639_1 === NO_LANGUAGE ? null : iso_639_1, width, height };
 }
 
 function mapLanguages<T>(callback: (language: Language) => T): Record<Language, T> {
@@ -341,16 +346,12 @@ function isUsableLogo({ file_path, height }: TmdbImage): boolean {
     return !file_path.endsWith(".svg") && height > 0;
 }
 
-/** The logo shows the name of the title, so one in another language only fits if the name is the same. */
-function pickLogo(logos: TmdbImage[], language: Language, getName: (language: Language) => string | null): TitleLogo | null {
+/** The image shows the name of the title, so one in another language only fits if the name is the same. */
+function pickImageWithName(images: TmdbImage[], language: Language, getName: (language: Language) => string | null): TmdbImage | undefined {
     const fittingLanguages = [language, ...languages.filter((other) => other !== language && getName(other) === getName(language))];
-    for (const fittingLanguage of fittingLanguages) {
-        const logo = logos.find((image) => image.iso_639_1 === fittingLanguage && isUsableLogo(image));
-        if (logo) {
-            return { path: logo.file_path, aspectRatio: logo.width / logo.height };
-        }
-    }
-    return null;
+    return fittingLanguages
+        .map((fittingLanguage) => images.find((image) => image.iso_639_1 === fittingLanguage))
+        .find((image) => image !== undefined);
 }
 
 function parseYear(date: string | undefined): number | null {

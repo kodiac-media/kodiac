@@ -1,7 +1,7 @@
 import type { ImageFormat } from "../ImageOptions";
 
 /**
- * Posters and logos in the displayed language come first, then English ones. Backgrounds come first without text, because the name is
+ * Posters, thumbnails and logos in the displayed language come first, then English ones. Backgrounds come first without text, because the name is
  * already next to them. Images of the same language keep their order.
  */
 export function sortImages<Image extends { language: string | null }>(images: Image[], type: ImageFormat, displayLanguage: string): Image[] {
