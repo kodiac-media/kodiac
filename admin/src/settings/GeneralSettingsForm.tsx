@@ -62,7 +62,7 @@ export function GeneralSettingsForm({ settings: { timeZone } }: GeneralSettingsF
                     initiallyExpanded
                     title={
                         <>
-                            <FormattedMessage id="settings.general.title" defaultMessage="General" />
+                            <FormattedMessage id="settings.general.title" defaultMessage="Date and time" />
                             <InfoTooltip>
                                 <FormattedMessage id="settings.general.info" defaultMessage="The time zone applies to the schedules of all tasks." />
                             </InfoTooltip>

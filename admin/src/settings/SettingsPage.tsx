@@ -1,5 +1,14 @@
 import { gql, useQuery } from "@apollo/client";
-import { Loading, LocalErrorScopeApolloContext, SaveBoundary, SaveBoundarySaveButton, Stack, StackMainContent } from "@dextinity/admin";
+import {
+    Loading,
+    LocalErrorScopeApolloContext,
+    RouterTab,
+    RouterTabs,
+    SaveBoundary,
+    SaveBoundarySaveButton,
+    Stack,
+    StackMainContent,
+} from "@dextinity/admin";
 import { styled } from "@mui/material/styles";
 import { CenteredContent } from "@src/common/CenteredContent";
 import { PageHeader } from "@src/common/PageHeader";
@@ -48,12 +57,29 @@ export function SettingsPage() {
                 />
                 <StackMainContent>
                     {data ? (
-                        <Sections>
-                            <GeneralSettingsForm settings={data.generalSettings} />
-                            <MetadataSettingsForm settings={data.metadataSettings} />
-                            <RatingSettingsForm settings={data.ratingSettings} />
-                            <TranscodingSettingsForm settings={data.transcodingSettings} />
-                        </Sections>
+                        // All tabs stay mounted, because the save button also saves the changes of the others
+                        <RouterTabs>
+                            <RouterTab forceRender path="" label={<FormattedMessage id="settings.tab.general" defaultMessage="General settings" />}>
+                                <GeneralSettingsForm settings={data.generalSettings} />
+                            </RouterTab>
+                            <RouterTab
+                                forceRender
+                                path="/metadata"
+                                label={<FormattedMessage id="settings.tab.metadata" defaultMessage="Metadata and ratings" />}
+                            >
+                                <Sections>
+                                    <MetadataSettingsForm settings={data.metadataSettings} />
+                                    <RatingSettingsForm settings={data.ratingSettings} />
+                                </Sections>
+                            </RouterTab>
+                            <RouterTab
+                                forceRender
+                                path="/transcoding"
+                                label={<FormattedMessage id="settings.tab.transcoding" defaultMessage="Transcoding" />}
+                            >
+                                <TranscodingSettingsForm settings={data.transcodingSettings} />
+                            </RouterTab>
+                        </RouterTabs>
                     ) : (
                         <CenteredContent>{error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading />}</CenteredContent>
                     )}

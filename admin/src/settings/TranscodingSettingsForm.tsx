@@ -143,7 +143,7 @@ export function TranscodingSettingsForm({ settings }: TranscodingSettingsFormPro
                         initiallyExpanded
                         title={
                             <>
-                                <FormattedMessage id="settings.transcoding.title" defaultMessage="Transcoding" />
+                                <FormattedMessage id="settings.transcoding.title" defaultMessage="Audio and video" />
                                 <InfoTooltip>
                                     <FormattedMessage
                                         id="settings.transcoding.info"
@@ -218,7 +218,7 @@ export function TranscodingSettingsForm({ settings }: TranscodingSettingsFormPro
                             initiallyExpanded={false}
                             title={
                                 <>
-                                    <FormattedMessage id="settings.transcoding.limits" defaultMessage="Transcoding limits" />
+                                    <FormattedMessage id="settings.transcoding.limits" defaultMessage="Limits" />
                                     <InfoTooltip>
                                         <FormattedMessage
                                             id="settings.transcoding.limits.info"
