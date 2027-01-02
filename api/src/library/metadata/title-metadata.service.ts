@@ -12,6 +12,7 @@ import {
     LibraryType,
     MatchSource,
     MetadataStatus,
+    NotFoundReason,
     RatingSource,
     TitleField,
     TitleImageType,
@@ -27,13 +28,15 @@ import { applyTranslation } from "../update-translations";
 import { isUploadedImage } from "../uploaded-image";
 import { type MetadataCandidate, MetadataProvider, type TitleImage, type TitleImages, type TitleLogo, type TitleMetadata } from "./metadata-provider";
 import { moveEpisodeData } from "./move-episode-data";
-import { pickBestMatch } from "./pick-best-match";
+import { getNotFoundReason, pickBestMatch } from "./pick-best-match";
 import { placeCombinedFiles } from "./place-combined-files";
 import { type EpisodePlace, hasContinuousNumbers, placeEpisodes } from "./place-episodes";
 import { type NumberedSeason, type SplitSeason, splitSeasons } from "./split-seasons";
 
 /** Season and episodes of the files with the numbers of the metadata source */
 type FileNumbers = Map<MediaFile, { season?: number | null; episodes: number[] }>;
+
+type SearchResult = Partial<Match> & { notFoundReason?: NotFoundReason };
 
 interface Match {
     metadataId: string;
@@ -128,6 +131,26 @@ export class TitleMetadataService {
         await this.refresh(title.id, { loadMetadata: true });
     }
 
+    /** The next refresh searches for an entry as for a new title. Only manual changes and uploaded images stay. */
+    async removeMatch(titleId: string): Promise<void> {
+        const em = this.entityManager.fork();
+        const title = await em.findOneOrFail(Title, titleId, { populate: ["translations", "ratings", "seasons.episodes.translations"] });
+        title.lockedImages = getUploadedImages(title);
+        resetLoadedImages(title);
+        clearMetadata(title);
+        em.assign(title, {
+            metadataId: null,
+            matchSource: null,
+            isMatchOutdated: true,
+            metadataStatus: MetadataStatus.pending,
+            metadataLoadedAt: null,
+            ratingsLoadedAt: null,
+            imdbId: null,
+        });
+        em.remove(title.ratings.getItems());
+        await em.flush();
+    }
+
     /** Assigns another entry after a scan has found it with the path. The next refresh loads its metadata. */
     async changeEntry(em: EntityManager, title: Title, { metadataId, source }: Match): Promise<void> {
         title.isMatchOutdated = false;
@@ -144,7 +167,10 @@ export class TitleMetadataService {
         title.metadataLoadedAt = null;
     }
 
-    async search({ type, name, year }: { type: TitleType; name: string; year?: number | null }, language: Language): Promise<MetadataCandidate[]> {
+    private async search(
+        { type, name, year }: { type: TitleType; name: string; year?: number | null },
+        language: Language,
+    ): Promise<MetadataCandidate[]> {
         return type === TitleType.movie
             ? this.metadataProvider.searchMovies({ name, year, language })
             : this.metadataProvider.searchSeries({ name, year, language });
@@ -228,14 +254,15 @@ export class TitleMetadataService {
         let metadata = match.metadataId ? await this.getMetadata(title.type, match.metadataId) : null;
         if (!metadata && match.source === MatchSource.anidb) {
             // The metadata source has deleted the entry, but the list still contains its ID
-            match = (await this.searchMatch(title)) ?? {};
+            match = await this.searchMatch(title);
             metadata = match.metadataId ? await this.getMetadata(title.type, match.metadataId) : null;
         }
-        const { metadataId, source } = match;
+        const { metadataId, source, notFoundReason } = match;
         // Not earlier, so that the next scan searches again after an error
         title.isMatchOutdated = false;
         if (!metadataId || !metadata) {
             title.metadataStatus = MetadataStatus.notFound;
+            title.notFoundReason = metadataId ? NotFoundReason.missingEntry : notFoundReason;
             title.metadataId = null;
             title.matchSource = null;
             title.metadataLoadedAt = new Date();
@@ -259,7 +286,7 @@ export class TitleMetadataService {
         if (!title.lockedFields.includes(TitleField.year)) {
             title.year = year ?? title.detectedYear;
         }
-        em.assign(title, { ...values, metadataId, matchSource: source, metadataStatus: MetadataStatus.matched });
+        em.assign(title, { ...values, metadataId, matchSource: source, metadataStatus: MetadataStatus.matched, notFoundReason: null });
         for (const language of languages) {
             const translation = getOrCreateTranslation(em, title, language);
             applyTranslation(translation, translations[language]);
@@ -293,12 +320,12 @@ export class TitleMetadataService {
     }
 
     /** Only searches for titles without an entry. */
-    private async getMatch(title: Title): Promise<Partial<Match>> {
+    private async getMatch(title: Title): Promise<SearchResult> {
         const { metadataId, matchSource } = title;
-        return metadataId ? { metadataId, source: matchSource ?? undefined } : ((await this.findMatch(title)) ?? {});
+        return metadataId ? { metadataId, source: matchSource ?? undefined } : this.findMatch(title);
     }
 
-    private async findMatch(title: Title): Promise<Match | undefined> {
+    private async findMatch(title: Title): Promise<SearchResult> {
         const { type, detectedName: name, detectedYear: year } = title;
         const anime = (await title.library.loadOrFail()).type === LibraryType.anime ? await this.animeListService.find(name, year, type) : [];
         const animeIds = new Set(anime.map(({ metadataId }) => metadataId));
@@ -312,13 +339,15 @@ export class TitleMetadataService {
     private async searchMatch(
         { type, detectedName: name, detectedYear: year }: Title,
         animeIds: ReadonlySet<string> = new Set(),
-    ): Promise<Match | undefined> {
+    ): Promise<SearchResult> {
         // The year in the file name can differ by one, for example because of a later release in another country
         const attempts = [...(year ? [year] : []), undefined].flatMap((searchYear) =>
             [Language.en, Language.de].map((language) => ({ searchYear, language })),
         );
+        const allCandidates: MetadataCandidate[] = [];
         for (const { searchYear, language } of attempts) {
             const candidates = await this.search({ type, name, year: searchYear }, language);
+            allCandidates.push(...candidates);
             // Several anime can have the same name, then the metadata source knows which one is the most popular
             const match = pickBestMatch(
                 candidates.filter(({ id }) => animeIds.has(id)).map((candidate) => ({ ...candidate, name })),
@@ -332,7 +361,7 @@ export class TitleMetadataService {
                 return { metadataId: otherMatch.id, source: MatchSource.search };
             }
         }
-        return undefined;
+        return { notFoundReason: getNotFoundReason(allCandidates, { name }) };
     }
 
     /** Anime only get other numbers in the entry that AniDB assigns them to, so that an entry chosen by hand or by the path is never wrong. */
@@ -623,6 +652,48 @@ function applyRating(em: EntityManager, title: Title, rating: LoadedRating | nul
 
 function getUploadedImages(title: Title): TitleImageType[] {
     return title.lockedImages.filter((type) => isUploadedImage(title.getImagePath(type)));
+}
+
+/** Does the same as `resetChosenImages` for a loaded title. */
+function resetLoadedImages(title: Title): void {
+    for (const season of title.seasons) {
+        season.isPosterLocked &&= isUploadedImage(season.posterPath);
+        for (const episode of season.episodes) {
+            episode.isStillLocked &&= isUploadedImage(episode.stillPath);
+        }
+    }
+    for (const translation of title.translations) {
+        translation.isLogoLocked &&= isUploadedImage(translation.logoPath);
+    }
+}
+
+/** Removes everything that comes from the metadata source. */
+function clearMetadata(title: Title): void {
+    const { lockedImages, lockedFields } = title;
+    title.posterPath = lockedImages.includes(TitleImageType.poster) ? title.posterPath : null;
+    title.backdropPath = lockedImages.includes(TitleImageType.backdrop) ? title.backdropPath : null;
+    title.genres = lockedFields.includes(TitleField.genres) ? title.genres : [];
+    title.year = lockedFields.includes(TitleField.year) ? title.year : title.detectedYear;
+    title.originalName = null;
+    title.runtimeMinutes = null;
+    title.seasonEpisodeCounts = [];
+    for (const translation of title.translations) {
+        applyTranslation(translation, { name: null, overview: null });
+        if (!translation.isLogoLocked) {
+            translation.resetLogo(null);
+        }
+    }
+    for (const season of title.seasons) {
+        season.posterPath = season.isPosterLocked ? season.posterPath : null;
+        for (const episode of season.episodes) {
+            episode.stillPath = episode.isStillLocked ? episode.stillPath : null;
+            episode.airDate = null;
+            episode.runtimeMinutes = null;
+            for (const translation of episode.translations) {
+                applyTranslation(translation, { name: null, overview: null });
+            }
+        }
+    }
 }
 
 /** Chosen images of the previous entry don't fit anymore, uploaded ones stay. */

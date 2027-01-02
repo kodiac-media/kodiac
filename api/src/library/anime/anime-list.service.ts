@@ -19,6 +19,9 @@ const TIMEOUT_MS = 60_000;
 /** AniDB blocks clients that load the list more than once a day. A little shorter, so that a daily task never skips a day. */
 const MIN_AGE_MS = 23 * 60 * 60 * 1000;
 const NAMES_PER_INSERT = 2000;
+const MIN_SEARCH_LENGTH = 3;
+/** The metadata source is requested for each of them. */
+const MAX_SEARCH_RESULTS = 8;
 
 export interface DetectedName {
     type: keyof typeof TitleType;
@@ -132,6 +135,18 @@ export class AnimeListService {
     /** Returns the anime with this name, except for those from another year. Throws if the year cannot be checked. */
     async find(name: string, year: number | null | undefined, type: TitleType): Promise<AnimeName[]> {
         return this.filterByYear(await this.findByKey(getAnimeKey(name), type), year, type);
+    }
+
+    /** Returns the IDs in the metadata source of anime whose name starts with the text, the most similar ones first. */
+    async searchIds(text: string, type: TitleType): Promise<string[]> {
+        const key = getAnimeKey(text);
+        if (key.length < MIN_SEARCH_LENGTH || !(await this.settingsService.get()).isAnimeListUsed) {
+            return [];
+        }
+        // Not in the middle, because keys have no spaces and `naruto` is also part of `harukanaru toki`. Nothing has to be escaped in them.
+        const names = await this.entityManager.fork().find(AnimeName, { type, key: { $like: `${key}%` } }, { fields: ["key", "metadataId"] });
+        names.sort((a, b) => a.key.length - b.key.length || Number(a.metadataId) - Number(b.metadataId));
+        return [...new Set(names.map(({ metadataId }) => metadataId))].slice(0, MAX_SEARCH_RESULTS);
     }
 
     private async findByKey(key: string, type: TitleType): Promise<AnimeName[]> {

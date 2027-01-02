@@ -1,9 +1,10 @@
 import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
 
-import type { MetadataCandidate as MetadataCandidateInterface } from "../metadata/metadata-provider";
+import { MatchSource } from "../entities/library.enums";
+import type { TitleCandidate } from "../metadata/title-candidates.service";
 
 @ObjectType()
-export class MetadataCandidate implements MetadataCandidateInterface {
+export class MetadataCandidate implements TitleCandidate {
     @Field(() => ID)
     id: string;
 
@@ -18,6 +19,9 @@ export class MetadataCandidate implements MetadataCandidateInterface {
 
     @Field(() => String, { nullable: true })
     overview: string | null;
+
+    @Field(() => [MatchSource], { description: "AniDB, the search of the metadata source, or both" })
+    sources: MatchSource[];
 
     posterPath: string | null;
 }

@@ -22,7 +22,7 @@ import { MediaFile } from "../entities/media-file.entity";
 import { Title } from "../entities/title.entity";
 import { haveSharedFolder } from "../library.service";
 import { hasSameTracks } from "../media-file-tracks";
-import { normalizeName } from "../metadata/pick-best-match";
+import { getDetectedKey } from "../metadata/pick-best-match";
 import { TitleMetadataService } from "../metadata/title-metadata.service";
 
 type ListedFile = Omit<components["schemas"]["ListedFile"], "detected"> & { detected?: Detected | null };
@@ -693,10 +693,6 @@ export function removeOldEpisodes(file: MediaFile, title: Title | null): void {
     if (title?.type !== TitleType.series) {
         file.episodes.removeAll();
     }
-}
-
-function getDetectedKey({ title, year }: { title: string; year?: number | null }): string {
-    return [normalizeName(title) || title, year].filter(Boolean).join("|");
 }
 
 /**

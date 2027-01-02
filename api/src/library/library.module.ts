@@ -22,6 +22,7 @@ import { MediaFileAssignmentService } from "./media-file-assignment.service";
 import { MediaFileEditionService } from "./media-file-edition.service";
 import { MetadataProvider } from "./metadata/metadata-provider";
 import { MetadataSettingsResolver } from "./metadata/metadata-settings.resolver";
+import { TitleCandidatesService } from "./metadata/title-candidates.service";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TmdbProvider } from "./metadata/tmdb.provider";
 import { MetadataCandidateResolver } from "./metadata-candidate.resolver";
@@ -32,6 +33,7 @@ import { LibraryScanService } from "./scan/library-scan.service";
 import { SeasonResolver } from "./season.resolver";
 import { TitleResolver } from "./title.resolver";
 import { TitleService } from "./title.service";
+import { TitleAssignmentService } from "./title-assignment.service";
 import { TitleImageResolver } from "./title-image.resolver";
 import { TitleImageStorageService } from "./title-image-storage.service";
 import { TitleImagesController } from "./title-images.controller";
@@ -62,6 +64,8 @@ import { TitleLogoResolver } from "./title-logo.resolver";
         MetadataSettingsResolver,
         RatingsService,
         SeasonResolver,
+        TitleAssignmentService,
+        TitleCandidatesService,
         TitleImageResolver,
         TitleImageStorageService,
         TitleListService,

@@ -188,6 +188,32 @@ type EntityInfo {
   visible: Boolean!
 }
 
+input EntryAssignmentInput {
+  """At least one for series, empty for movies"""
+  episodes: [Int!]! = []
+
+  """ID in the metadata source"""
+  metadataId: ID!
+
+  """Required for series"""
+  season: Int
+  type: TitleType!
+}
+
+type EntryEpisode {
+  """Falls back to English"""
+  name: String
+  number: Int!
+  season: Int!
+}
+
+type EntryEpisodes {
+  episodes: [EntryEpisode!]!
+
+  """Its name is part of the file name"""
+  suggestion: EntryEpisode
+}
+
 type Episode {
   """Date in the format `YYYY-MM-DD`"""
   airDate: String
@@ -598,6 +624,9 @@ type MetadataCandidate {
   originalName: String!
   overview: String
   posterUrl(width: Int!): String
+
+  """AniDB, the search of the metadata source, or both"""
+  sources: [MatchSource!]!
   year: Int
 }
 
@@ -660,6 +689,11 @@ type Mutation {
   """
   assignMediaFile(id: ID!, input: MediaFileAssignmentInput!): Boolean!
 
+  """
+  Moves the only file of the title to a movie or series of the metadata source and returns its title. The previous title is deleted.
+  """
+  assignTitleToEntry(id: ID!, input: EntryAssignmentInput!): ID!
+
   """Creates a library and starts its first scan"""
   createLibrary(input: LibraryInput!): LibraryPayload!
   createPageTreeNode(category: String!, input: PageTreeNodeCreateInput!, scope: PageTreeNodeScopeInput!): PageTreeNode!
@@ -696,6 +730,11 @@ type Mutation {
 
   """Uses the edition from the path of the file again"""
   resetMediaFileEdition(id: ID!): MediaFile!
+
+  """
+  Starts a scan that recognizes the title again, also if it was assigned manually
+  """
+  resetTitleMatch(id: ID!): Boolean!
   saveFooter(input: FooterInput!, lastUpdatedAt: DateTime): Footer!
   saveHeader(input: HeaderInput!, lastUpdatedAt: DateTime): Header!
   saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
@@ -773,6 +812,20 @@ type Mutation {
   userPermissionsUpdateContentScopes(input: UserContentScopesInput!, userId: String!): Boolean!
   userPermissionsUpdateOverrideContentScopes(input: UserPermissionOverrideContentScopesInput!): UserPermission!
   userPermissionsUpdatePermission(id: String!, input: UserPermissionInput!): UserPermission!
+}
+
+enum NotFoundReason {
+  """The search only finds entries with another name"""
+  differentName
+
+  """Entries with this name are from another year"""
+  differentYear
+
+  """The assigned entry does not exist"""
+  missingEntry
+
+  """The search of the metadata source finds nothing"""
+  noResults
 }
 
 input NumberFilter {
@@ -1071,6 +1124,11 @@ type Query {
 
   """Progress in each edition of a movie that the current user has started"""
   editionPlaybackStates(titleId: ID!): [PlaybackState!]!
+
+  """
+  Episodes of a series in the metadata source that the file of the title can be
+  """
+  entryEpisodes(language: Language!, metadataId: ID!, titleId: ID!): EntryEpisodes!
   episode(id: ID!): Episode!
 
   """Episode with which the current user continues the series"""
@@ -1105,7 +1163,16 @@ type Query {
   mediaServiceStatus: MediaServiceStatus
 
   """Searches the metadata source for entries that fit the title"""
-  metadataCandidates(language: Language!, search: String!, titleId: ID!): [MetadataCandidate!]!
+  metadataCandidates(
+    language: Language!
+
+    """Name, ID in TMDB or link to TMDB"""
+    search: String!
+    titleId: ID!
+
+    """Default: type of the title"""
+    type: TitleType
+  ): [MetadataCandidate!]!
   metadataSettings: MetadataSettings!
   page(id: ID!): Page!
   pageTreeNode(id: ID!): PageTreeNode
@@ -1640,6 +1707,11 @@ type Title {
 
   """Falls back to English, the original name and the name from the path"""
   name(language: Language! = en): String!
+
+  """
+  Only for titles that were not found. Missing if the last search was long ago.
+  """
+  notFoundReason: NotFoundReason
   originalName: String
 
   """Falls back to English"""
