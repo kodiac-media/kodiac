@@ -137,15 +137,22 @@ export class LibraryScanService {
 
     /** Scans all libraries one after the other. Throws if a scan failed or the task is stopped. */
     async scanAll(task: TaskRunContext): Promise<void> {
-        for (const library of await this.entityManager.fork().findAll(Library)) {
+        const libraries = await this.entityManager.fork().findAll(Library);
+        let startedScans = 0;
+        for (const library of libraries) {
             task.signal.throwIfAborted();
             if (await this.start(library, task)) {
+                startedScans++;
                 await this.queue;
             } else {
                 task.log("libraryAlreadyScanning", { library: library.name });
             }
         }
         task.signal.throwIfAborted();
+        if (startedScans === 0) {
+            task.skip(libraries.length > 0 ? "allLibrariesAlreadyScanning" : "noLibraries", {});
+            return;
+        }
         const failedScans = await this.entityManager.fork().count(Library, { scanStatus: LibraryScanStatus.failed });
         if (failedScans > 0) {
             throw new Error(`${failedScans} libraries could not be scanned`);

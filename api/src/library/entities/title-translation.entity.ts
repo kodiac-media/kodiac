@@ -9,7 +9,7 @@ import { Title } from "./title.entity";
 @ObjectType()
 @Unique({ properties: ["title", "language"] })
 export class TitleTranslation extends BaseEntity {
-    [OptionalProps]?: "isLogoLocked" | "lockedFields";
+    [OptionalProps]?: "isLogoLocked" | "isThumbnailLocked" | "lockedFields";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -42,6 +42,14 @@ export class TitleTranslation extends BaseEntity {
     @Property()
     isLogoLocked: boolean = false;
 
+    // Landscape image that contains the name of the title in this language
+    @Property({ columnType: "text", nullable: true })
+    thumbnailPath?: string | null;
+
+    // Chosen manually, therefore not overwritten by the metadata source
+    @Property()
+    isThumbnailLocked: boolean = false;
+
     @Enum({ items: () => TranslatedField, array: true })
     @Field(() => [TranslatedField], { description: "Changed manually, therefore not overwritten by the metadata source" })
     lockedFields: TranslatedField[] = [];
@@ -57,5 +65,17 @@ export class TitleTranslation extends BaseEntity {
         this.logoPath = logo?.path ?? null;
         this.logoAspectRatio = logo?.aspectRatio ?? null;
         this.isLogoLocked = false;
+    }
+
+    /** Scans keep the thumbnail. */
+    chooseThumbnail(path: string): void {
+        this.thumbnailPath = path;
+        this.isThumbnailLocked = true;
+    }
+
+    /** Scans can replace the thumbnail. */
+    resetThumbnail(path: string | null): void {
+        this.thumbnailPath = path;
+        this.isThumbnailLocked = false;
     }
 }

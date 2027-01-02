@@ -23,8 +23,8 @@ export async function moveEpisodeData(em: EntityManager, from: Episode, to: Epis
             state.episode = ref(to);
             continue;
         }
-        const { positionMs, durationMs, lastWatchedAt } = state.lastWatchedAt > other.lastWatchedAt ? state : other;
-        em.assign(other, { positionMs, durationMs, lastWatchedAt, isWatched: state.isWatched || other.isWatched });
+        const { positionMs, durationMs, lastWatchedAt, isDismissed } = state.lastWatchedAt > other.lastWatchedAt ? state : other;
+        em.assign(other, { positionMs, durationMs, lastWatchedAt, isDismissed, isWatched: state.isWatched || other.isWatched });
         em.remove(state);
     }
 }

@@ -1,15 +1,10 @@
 import { gql, useMutation, useQuery } from "@apollo/client";
-import { FieldContainer, Loading, LocalErrorScopeApolloContext } from "@dextinity/admin";
-import { MenuItem, Select } from "@mui/material";
-import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
+import { Loading, LocalErrorScopeApolloContext } from "@dextinity/admin";
 import { ApiErrorReason } from "@src/common/feedback/apiError";
 import { QueryError } from "@src/common/QueryError";
 import type { GQLLanguage } from "@src/graphql.generated";
-import { useState } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
 
-import { contentLanguages } from "../contentLanguages";
-import { getLanguageName } from "../streamLanguages";
+import { ImageLanguageSelection } from "./ImageLanguageSelection";
 import { ImageSelection } from "./ImageSelection";
 import type {
     GQLAvailableTitleLogosQuery,
@@ -64,35 +59,8 @@ interface TitleLogoSelectionProps {
     onSelected: () => void;
 }
 
-export function TitleLogoSelection({ titleId, onSelected }: TitleLogoSelectionProps) {
-    const intl = useIntl();
-    const { language: adminLanguage } = useAdminLanguage();
-    const [language, setLanguage] = useState<GQLLanguage>(adminLanguage);
-    const options = contentLanguages
-        .map((value) => ({ value, name: getLanguageName(value, adminLanguage) }))
-        .sort((a, b) => a.name.localeCompare(b.name, adminLanguage));
-
-    return (
-        <>
-            <FieldContainer label={<FormattedMessage id="library.titleImages.logoLanguage" defaultMessage="Language on the site" />}>
-                <Select
-                    value={language}
-                    onChange={({ target }) => setLanguage(target.value)}
-                    inputProps={{
-                        "aria-label": intl.formatMessage({ id: "library.titleImages.logoLanguage", defaultMessage: "Language on the site" }),
-                    }}
-                    sx={{ minWidth: 220 }}
-                >
-                    {options.map(({ value, name }) => (
-                        <MenuItem key={value} value={value}>
-                            {name}
-                        </MenuItem>
-                    ))}
-                </Select>
-            </FieldContainer>
-            <LogoOfLanguageSelection key={language} titleId={titleId} language={language} onSelected={onSelected} />
-        </>
-    );
+export function TitleLogoSelection(props: TitleLogoSelectionProps) {
+    return <ImageLanguageSelection>{(language) => <LogoOfLanguageSelection {...props} language={language} />}</ImageLanguageSelection>;
 }
 
 function LogoOfLanguageSelection({ titleId, language, onSelected }: TitleLogoSelectionProps & { language: GQLLanguage }) {

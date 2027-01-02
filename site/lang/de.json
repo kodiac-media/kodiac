@@ -1,4 +1,6 @@
 {
+    "continueWatchingPreview.episode": "Staffel {season}, Folge {episode}: {name}",
+    "continueWatchingPreview.position": "{position} von {duration} Min.",
     "genre.action": "Action",
     "genre.adventure": "Abenteuer",
     "genre.animation": "Animation",
@@ -37,6 +39,10 @@
     "header.themeSwitch.toLight": "Zum hellen Theme wechseln",
     "itemToWatch.episode": "Staffel {season}, Folge {episode}",
     "itemToWatch.remaining": "noch {minutes} Min.",
+    "landscapeCard.detailsOf": "Details zu „{name}“",
+    "landscapePreview.details": "Details",
+    "landscapePreview.play": "Abspielen",
+    "landscapePreview.remove": "Fortschritt von „{name}“ zurücksetzen und aus der Reihe entfernen",
     "library.showAll": "Alle anzeigen ({count})",
     "mediaBar.carousel": "Karussell",
     "mediaBar.continue": "Fortsetzen",

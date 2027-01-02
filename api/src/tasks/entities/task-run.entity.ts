@@ -7,7 +7,7 @@ import { type StoredTaskLogEntry, TaskLogCode, TaskLogLevel } from "../task-log"
 import { TaskName, TaskStatus } from "./task.enums";
 
 @ObjectType()
-class TaskLogEntry {
+export class TaskLogEntry {
     @Field()
     createdAt: string;
 
@@ -44,6 +44,10 @@ export class TaskRun extends BaseEntity {
     @Enum({ items: () => TaskStatus })
     @Field(() => TaskStatus)
     status: TaskStatus = TaskStatus.running;
+
+    @Property({ type: "json", nullable: true })
+    @Field(() => TaskLogEntry, { nullable: true, description: "Only set if the status is `skipped`" })
+    skipReason?: StoredTaskLogEntry | null;
 
     @Property({ columnType: "timestamp with time zone" })
     @Field()

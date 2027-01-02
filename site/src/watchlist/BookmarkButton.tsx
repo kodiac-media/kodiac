@@ -9,12 +9,13 @@ import { updateWatchlist, useIsOnWatchlist } from "./watchlist";
 
 interface BookmarkButtonProps {
     title: { id: string; name: string };
-    /** Sets the position. The card sets `--bookmark-opacity` to 1 on hover. */
+    /** `round` is a visible button next to others, `poster` needs a position from `className` and `--bookmark-opacity` on hover. */
+    variant?: "poster" | "round";
     className?: string;
 }
 
-/** Bookmark on a poster that puts the title on the list of the viewer. Without a mouse, it only marks titles that are on it. */
-export const BookmarkButton = ({ title: { id, name }, className }: BookmarkButtonProps) => {
+/** Bookmark that puts the title on the list of the viewer. Without a mouse, it only marks titles that are on it. */
+export const BookmarkButton = ({ title: { id, name }, variant = "poster", className }: BookmarkButtonProps) => {
     const intl = useIntl();
     const isSaved = useIsOnWatchlist(id);
     const [isClicked, setIsClicked] = useState(false);
@@ -28,7 +29,13 @@ export const BookmarkButton = ({ title: { id, name }, className }: BookmarkButto
     return (
         <button
             type="button"
-            className={clsx(styles.root, isSaved && styles["root--saved"], isSaved && isClicked && styles["root--animated"], className)}
+            className={clsx(
+                styles.root,
+                variant === "round" && styles["root--round"],
+                isSaved && styles["root--saved"],
+                isSaved && isClicked && styles["root--animated"],
+                className,
+            )}
             title={label}
             aria-label={label}
             onClick={() => {
@@ -36,7 +43,12 @@ export const BookmarkButton = ({ title: { id, name }, className }: BookmarkButto
                 updateWatchlist(id, !isSaved);
             }}
         >
-            <SvgUse href="/assets/icons/bookmark.svg#root" width={18} height={18} className={styles.icon} />
+            <SvgUse
+                href="/assets/icons/bookmark.svg#root"
+                width={variant === "round" ? 22 : 18}
+                height={variant === "round" ? 22 : 18}
+                className={styles.icon}
+            />
         </button>
     );
 };

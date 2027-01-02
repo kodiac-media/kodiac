@@ -13,10 +13,11 @@ interface TitleLogoProps {
     className: string;
     sizes: string;
     isPriority?: boolean;
+    isLazy?: boolean;
 }
 
 /** Shows the name of the title as its logo, or as text if it has none. The light theme makes white words black. */
-export const TitleLogo = ({ title: { name, logo }, className, sizes, isPriority = false }: TitleLogoProps) => {
+export const TitleLogo = ({ title: { name, logo }, className, sizes, isPriority = false, isLazy = false }: TitleLogoProps) => {
     const [kind, setKind] = useState<LogoKind>();
 
     // The browser can finish loading the image before React listens to `onLoad`
@@ -36,6 +37,7 @@ export const TitleLogo = ({ title: { name, logo }, className, sizes, isPriority 
             src={getTitleImagePath(logo.medium)}
             alt={name}
             fetchPriority={isPriority ? "high" : undefined}
+            loading={isLazy ? "lazy" : undefined}
             onLoad={({ currentTarget }) => setKind(getLogoKind(currentTarget))}
             onError={() => setKind("readable")}
         />

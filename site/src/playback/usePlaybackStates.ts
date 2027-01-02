@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 
-import { fetchPlaybackStates, type PlaybackState } from "./playbackStates";
+import { fetchPlaybackStates, type PlaybackState, usePlaybackVersion } from "./playbackStates";
 
 const noStates: ReadonlyMap<string, PlaybackState> = new Map();
 
 /** Loads the progress in the browser, because pages are rendered in advance for all viewers. */
 export function usePlaybackStates(itemIds: string[]): ReadonlyMap<string, PlaybackState> {
     const [states, setStates] = useState(noStates);
+    const version = usePlaybackVersion();
     const key = itemIds.join(",");
 
     useEffect(() => {
@@ -20,7 +21,7 @@ export function usePlaybackStates(itemIds: string[]): ReadonlyMap<string, Playba
         return () => {
             isActive = false;
         };
-    }, [key]);
+    }, [key, version]);
 
     return states;
 }

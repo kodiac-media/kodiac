@@ -23,6 +23,7 @@ import type {
 } from "./TitleImagesDialog.generated";
 import { TitleLogoSelection } from "./TitleLogoSelection";
 import { titleMetadataFragment } from "./titleMetadata";
+import { TitleThumbnailSelection } from "./TitleThumbnailSelection";
 import { useUploadImage } from "./useUploadImage";
 
 const titleImagesQuery = gql`
@@ -103,9 +104,32 @@ export function TitleImagesDialog({ title: { id, name }, onClose }: TitleImagesD
                 <Tabs value={tab} onChange={(_, value) => setTab(value)} sx={{ marginBottom: 4 }}>
                     <Tab value="poster" label={<FormattedMessage id="library.titleImages.poster" defaultMessage="Poster" />} />
                     <Tab value="backdrop" label={<FormattedMessage id="library.titleImages.backdrop" defaultMessage="Background" />} />
+                    <Tab value="thumbnail" label={<FormattedMessage id="library.titleImages.thumbnail" defaultMessage="Thumbnail" />} />
                     <Tab value="logo" label={<FormattedMessage id="library.titleImages.logo" defaultMessage="Logo" />} />
                 </Tabs>
-                {tab !== "logo" ? (
+                {tab === "logo" ? (
+                    <TitleLogoSelection
+                        titleId={id}
+                        onSelected={() =>
+                            handleSelected(
+                                <FormattedMessage id="library.titleImages.logoSaved" defaultMessage="Logo of “{name}” changed" values={{ name }} />,
+                            )
+                        }
+                    />
+                ) : tab === "thumbnail" ? (
+                    <TitleThumbnailSelection
+                        titleId={id}
+                        onSelected={() =>
+                            handleSelected(
+                                <FormattedMessage
+                                    id="library.titleImages.thumbnailSaved"
+                                    defaultMessage="Thumbnail of “{name}” changed"
+                                    values={{ name }}
+                                />,
+                            )
+                        }
+                    />
+                ) : (
                     <TitleImageSelection
                         key={tab}
                         titleId={id}
@@ -125,15 +149,6 @@ export function TitleImagesDialog({ title: { id, name }, onClose }: TitleImagesD
                                         values={{ name }}
                                     />
                                 ),
-                            )
-                        }
-                    />
-                ) : (
-                    <TitleLogoSelection
-                        titleId={id}
-                        onSelected={() =>
-                            handleSelected(
-                                <FormattedMessage id="library.titleImages.logoSaved" defaultMessage="Logo of “{name}” changed" values={{ name }} />,
                             )
                         }
                     />

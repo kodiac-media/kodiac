@@ -11,6 +11,7 @@ import { PlaybackState } from "./entities/playback-state.entity";
 import { findPlaybackStates } from "./find-playback-states";
 import { PlaybackService } from "./playback.service";
 import { hasReachedEnd, pickEpisodeToWatch, WATCHED_RATIO } from "./playback-progress";
+import { resetPlaybackStates } from "./reset-playback-states";
 
 interface Progress {
     itemId: string;
@@ -49,13 +50,18 @@ export class PlaybackStateService {
                 edition: episode ? "" : edition,
                 ...progress,
                 isWatched: existing.some(({ isWatched }) => isWatched) || hasReachedEnd(progress),
+                isDismissed: false,
                 lastWatchedAt: new Date(),
             },
             {
                 onConflictFields: episode ? ["viewerId", "episode"] : ["viewerId", "title", "edition"],
-                onConflictMergeFields: ["positionMs", "durationMs", "isWatched", "lastWatchedAt"],
+                onConflictMergeFields: ["positionMs", "durationMs", "isWatched", "isDismissed", "lastWatchedAt"],
             },
         );
+    }
+
+    async reset(viewerId: string, titleId: string): Promise<boolean> {
+        return resetPlaybackStates(this.entityManager, viewerId, titleId);
     }
 
     /** Returns one state for each item. For a movie, it is the one of the last watched edition. */
@@ -101,7 +107,7 @@ export class PlaybackStateService {
         const rows = await this.entityManager.execute<{ id: string }[]>(
             `select coalesce(ps."title", s."title") as "id" from "PlaybackState" as ps
             left join "Episode" as e on e."id" = ps."episode" left join "Season" as s on s."id" = e."season"
-            where ps."viewerId" = ? and (ps."episode" is not null or (ps."positionMs" > 0 and ps."positionMs" < ps."durationMs" * ?))
+            where ps."viewerId" = ? and not ps."isDismissed" and (ps."episode" is not null or (ps."positionMs" > 0 and ps."positionMs" < ps."durationMs" * ?))
             group by 1 order by max(ps."lastWatchedAt") desc`,
             [viewerId, WATCHED_RATIO],
         );

@@ -1,10 +1,13 @@
 @use "@src/styles/theme" as *;
 @use "@src/styles/variables" as *;
 
+/* On posters, but not in the preview of a card, which has the colors of the theme */
+.root:where(:not(.root--round)) {
+    @include always-dark;
+}
+
 /* As high as the rating on the other side of the poster */
 .root {
-    @include always-dark;
-
     display: grid;
     place-items: center;
     width: 28px;
@@ -39,6 +42,26 @@
     /* Too small for fingers, which use the button on the page of the title */
     @media (hover: none) {
         display: none;
+    }
+}
+
+.root--round {
+    width: 44px;
+    height: 44px;
+    box-sizing: border-box;
+    border: 2px solid with-opacity(var(--text-primary), 40%);
+    border-radius: var(--radius-full);
+    background: none;
+    opacity: 1;
+    transition: border-color 0.2s ease-out;
+
+    &::after {
+        content: none;
+    }
+
+    &:hover {
+        border-color: var(--text-primary);
+        color: inherit;
     }
 }
 
