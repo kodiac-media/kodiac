@@ -577,7 +577,8 @@ export class LibraryScanService {
         const existing = anime ? await em.findOne(Title, { library, type, detectedKey }) : byPath;
         if (existing) {
             const isUncertain = existing.metadataStatus !== MetadataStatus.matched || existing.isMatchOutdated;
-            if (tmdbId && (isUncertain || (existing.metadataId === tmdbId && existing.matchSource !== MatchSource.manual))) {
+            const isManual = existing.matchSource === MatchSource.manual;
+            if (tmdbId && !isManual && (isUncertain || existing.metadataId === tmdbId)) {
                 await this.titleMetadataService.changeEntry(em, existing, { metadataId: tmdbId, source: MatchSource.path });
             }
             return existing;
