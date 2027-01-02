@@ -7,7 +7,7 @@ import { findGenres } from "./genres";
 import { fromJellyfinId } from "./ids";
 import { getQueryBoolean, getQueryList, getQueryNumber, getQueryValue } from "./query";
 
-export const itemKinds = ["Movie", "Series", "Season", "Episode"] as const;
+const itemKinds = ["Movie", "Series", "Season", "Episode"] as const;
 export type ItemKind = (typeof itemKinds)[number];
 
 const DEFAULT_LIMIT = 100;

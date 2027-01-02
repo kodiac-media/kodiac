@@ -30,7 +30,7 @@ type Access = "public" | "imageTag";
 
 /** Everything needs a token, except for routes with `PublicRoute` or `ImageRoute`. */
 @Injectable()
-export class JellyfinGuard implements CanActivate {
+class JellyfinGuard implements CanActivate {
     constructor(
         private readonly authService: JellyfinAuthService,
         private readonly identityService: JellyfinIdentityService,

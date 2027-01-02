@@ -27,7 +27,7 @@ const seasonNames: Record<Language, { season: string; specials: string }> = {
 
 export type JellyfinItem = Record<string, unknown> & { Id: string; Type: string };
 
-export function toTicks(milliseconds: number): number {
+function toTicks(milliseconds: number): number {
     return Math.round(milliseconds) * TICKS_PER_MS;
 }
 

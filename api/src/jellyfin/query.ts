@@ -3,7 +3,7 @@ import type { Request } from "express";
 type Query = Request["query"];
 
 /** Jellyfin ignores the case of names, and clients make use of it. */
-export function getQueryValues(query: Query, name: string): string[] {
+function getQueryValues(query: Query, name: string): string[] {
     return Object.entries(query)
         .filter(([key]) => key.toLowerCase() === name.toLowerCase())
         .flatMap(([, value]) => (Array.isArray(value) ? value : [value]))
