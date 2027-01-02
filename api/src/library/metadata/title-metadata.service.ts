@@ -229,11 +229,6 @@ export class TitleMetadataService {
             return;
         }
 
-        if (title.metadataId && title.metadataId !== metadataId) {
-            // Images of the previous entry don't fit anymore
-            title.lockedImages = getUploadedImages(title);
-            resetLoadedImages(title);
-        }
         const { translations, logos, genres, year, posterPath, backdropPath, imdbId, rating, ...values } = metadata;
         applyImdbId(title, imdbId);
         applyRating(em, title, rating);
@@ -282,10 +277,10 @@ export class TitleMetadataService {
         return type === TitleType.movie ? this.metadataProvider.getMovie(metadataId) : this.metadataProvider.getSeries(metadataId);
     }
 
-    /** Keeps the previous entry if a new search finds nothing. */
-    private async getMatch(title: Title): Promise<{ metadataId?: string | null; source?: MatchSource | null }> {
-        const current = { metadataId: title.metadataId, source: title.matchSource };
-        return title.metadataId && !title.isMatchOutdated ? current : ((await this.findMatch(title)) ?? current);
+    /** Only searches for titles without an entry. */
+    private async getMatch(title: Title): Promise<Partial<Match>> {
+        const { metadataId, matchSource } = title;
+        return metadataId ? { metadataId, source: matchSource ?? undefined } : ((await this.findMatch(title)) ?? {});
     }
 
     private async findMatch(title: Title): Promise<Match | undefined> {
@@ -537,19 +532,6 @@ function applyRating(em: EntityManager, title: Title, rating: LoadedRating | nul
 
 function getUploadedImages(title: Title): TitleImageType[] {
     return title.lockedImages.filter((type) => isUploadedImage(title.getImagePath(type)));
-}
-
-/** Does the same as `resetChosenImages` for a loaded title. */
-function resetLoadedImages(title: Title): void {
-    for (const season of title.seasons) {
-        season.isPosterLocked &&= isUploadedImage(season.posterPath);
-        for (const episode of season.episodes) {
-            episode.isStillLocked &&= isUploadedImage(episode.stillPath);
-        }
-    }
-    for (const translation of title.translations) {
-        translation.isLogoLocked &&= isUploadedImage(translation.logoPath);
-    }
 }
 
 /** Chosen images of the previous entry don't fit anymore, uploaded ones stay. */

@@ -677,11 +677,6 @@ type Mutation {
   movePageTreeNodesByNeighbour(ids: [ID!]!, input: MovePageTreeNodesByNeighbourInput!): [PageTreeNode!]!
   movePageTreeNodesByPos(ids: [ID!]!, input: MovePageTreeNodesByPosInput!): [PageTreeNode!]!
 
-  """
-  Starts a scan that searches the metadata of all titles again. Titles that were assigned manually keep their entry.
-  """
-  recognizeLibraryAgain(id: ID!): Library!
-
   """Loads the metadata again. Keeps manual changes."""
   refreshTitle(id: ID!): Title!
 

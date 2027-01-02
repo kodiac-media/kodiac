@@ -106,16 +106,6 @@ export class LibraryResolver {
         return this.entityManager.refreshOrFail(library);
     }
 
-    @Mutation(() => Library, {
-        description: "Starts a scan that searches the metadata of all titles again. Titles that were assigned manually keep their entry.",
-    })
-    @AffectedEntity(Library)
-    async recognizeLibraryAgain(@Args("id", { type: () => ID }) id: string): Promise<Library> {
-        const library = await this.entityManager.findOneOrFail(Library, id);
-        await this.libraryScanService.recognizeAgain(library);
-        return this.entityManager.refreshOrFail(library);
-    }
-
     @Mutation(() => Library, { description: "Keeps what the scan has done so far. Does nothing if the library is not being scanned." })
     @AffectedEntity(Library)
     async stopLibraryScan(@Args("id", { type: () => ID }) id: string): Promise<Library> {

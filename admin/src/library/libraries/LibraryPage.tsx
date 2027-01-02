@@ -30,7 +30,6 @@ import { type CatalogScrollPosition, TitlesList } from "../titles/TitlesList";
 import { LibraryForm } from "./LibraryForm";
 import type { GQLLibraryPageItemFragment, GQLLibraryPageQuery, GQLLibraryPageQueryVariables } from "./LibraryPage.generated";
 import { ProblemFilesAlert } from "./ProblemFilesAlert";
-import { useRecognizeAgain } from "./useRecognizeAgain";
 import { useScanLibrary } from "./useScanLibrary";
 import { useScanLogAction } from "./useScanLogAction";
 import { useStopLibraryScan } from "./useStopLibraryScan";
@@ -117,8 +116,6 @@ function LibraryOverview({ library, catalogScrollPosition }: LibraryOverviewProp
     const { stop, loading: isStopping } = useStopLibraryScan({ id, name });
     const scanLogAction = useScanLogAction(scanRunId);
     const isScanning = scanStatus === "running";
-    const { recognizeAgainAction, recognizeAgainDialog } = useRecognizeAgain({ id, name, type, isScanning });
-    const moreActions = [...recognizeAgainAction, ...scanLogAction];
     // Mounts the save button again, because it would show an error when the user cancels
     const [canceledSaves, setCanceledSaves] = useState(0);
 
@@ -132,7 +129,7 @@ function LibraryOverview({ library, catalogScrollPosition }: LibraryOverviewProp
                         <SaveBoundarySaveButton key={canceledSaves} />
                     ) : (
                         <>
-                            {moreActions.length > 0 && <ActionsMenu hasLabel actions={moreActions} />}
+                            {scanLogAction.length > 0 && <ActionsMenu hasLabel actions={scanLogAction} />}
                             {isScanning ? (
                                 <Button responsive startIcon={<Close />} disabled={isStopping || scanProgress?.isStopping} onClick={stop}>
                                     <FormattedMessage id="library.stopScan" defaultMessage="Stop scan" />
@@ -146,7 +143,6 @@ function LibraryOverview({ library, catalogScrollPosition }: LibraryOverviewProp
                     )
                 }
             />
-            {recognizeAgainDialog}
             <StackMainContent>
                 <RouterTabs>
                     <RouterTab
