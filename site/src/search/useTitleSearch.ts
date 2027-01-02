@@ -15,7 +15,7 @@ export function useTitleSearch(search: string, { isEnabled, onLoad }: { isEnable
     const [state, setState] = useState<SearchState>();
     const lastRequest = useRef(0);
     const shownRequest = useRef(0);
-    const isLoadingMore = useRef(false);
+    const loadingMoreFor = useRef<SearchState>(undefined);
 
     useEffect(() => {
         if (!isEnabled) {
@@ -40,10 +40,10 @@ export function useTitleSearch(search: string, { isEnabled, onLoad }: { isEnable
     }, [search, locale, isEnabled, onLoad]);
 
     const loadMore = useCallback(async () => {
-        if (!state?.results || isLoadingMore.current) {
+        if (!state?.results || loadingMoreFor.current === state) {
             return;
         }
-        isLoadingMore.current = true;
+        loadingMoreFor.current = state;
         try {
             const { titles } = state.results;
             const nextResults = await searchTitles(state.search, locale, titles.length);
@@ -54,7 +54,9 @@ export function useTitleSearch(search: string, { isEnabled, onLoad }: { isEnable
         } catch (error) {
             console.error(error);
         } finally {
-            isLoadingMore.current = false;
+            if (loadingMoreFor.current === state) {
+                loadingMoreFor.current = undefined;
+            }
         }
     }, [state, locale]);
 

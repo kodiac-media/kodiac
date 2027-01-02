@@ -164,10 +164,11 @@ export const SearchWithManyResults: Story = {
     args: { data: createHeader(logo, menu, search) },
     beforeEach: () => {
         const titles = Array.from({ length: 18 }, (_, index) => createSearchResult(`Star ${index + 1}`));
-        mocked(searchTitles).mockImplementation(async (_value, _locale, offset = 0) => ({
-            titles: offset === 0 ? titles.slice(0, 12) : titles.slice(offset),
-            totalCount: titles.length,
-        }));
+        mocked(searchTitles).mockImplementation((value, _locale, offset = 0) =>
+            value === "" && offset > 0
+                ? new Promise(() => undefined)
+                : Promise.resolve({ titles: offset === 0 ? titles.slice(0, 12) : titles.slice(offset), totalCount: titles.length }),
+        );
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
@@ -183,8 +184,13 @@ export const SearchWithManyResults: Story = {
         await expect(cutOffResult).toHaveAttribute("aria-selected", "true");
         await expect(list.scrollTop).toBe(0);
 
+        // The next page of the previous search is still loading, which must not block the one of the new search
         list.scrollTo({ top: list.scrollHeight });
-        await expect(await canvas.findByRole("option", { name: /Star 18/ })).toBeInTheDocument();
+        await waitFor(() => expect(searchTitles).toHaveBeenCalledWith("", "en", 12));
+        await userEvent.keyboard("star");
+        await waitFor(() => expect(list.scrollTop).toBe(0));
+        list.scrollTo({ top: list.scrollHeight });
+        await expect(await canvas.findByRole("option", { name: /Star 18/ }, { timeout: 5000 })).toBeInTheDocument();
         await expect(canvas.getAllByRole("option")).toHaveLength(18);
     },
 };
