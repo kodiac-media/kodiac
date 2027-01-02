@@ -53,9 +53,17 @@
     }
 }
 
+/* All titles are in the same cell, so that the height stays the same when the title changes */
 .title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
     width: 100%;
     max-width: 600px;
+
+    > * {
+        grid-area: 1 / 1;
+    }
 
     @media (min-width: $breakpoint-lg) {
         flex: 0 1 600px;
@@ -71,6 +79,7 @@
 .title--top,
 .title--middle {
     @media (min-width: $breakpoint-md) {
+        align-items: start;
         margin-bottom: auto;
     }
 
@@ -82,6 +91,7 @@
 
 .title--middle {
     @media (min-width: $breakpoint-md) {
+        align-items: center;
         margin-top: auto;
     }
 }

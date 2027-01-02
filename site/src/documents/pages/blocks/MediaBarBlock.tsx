@@ -11,7 +11,7 @@ import { MediaBarBackdrop } from "./MediaBarBackdrop";
 import type { GQLMediaBarTitleFragment } from "./MediaBarBlock.loader.generated";
 import styles from "./MediaBarBlock.module.scss";
 import { MediaBarControls } from "./MediaBarControls";
-import { MediaBarTitle } from "./MediaBarTitle";
+import { MediaBarTitle, MediaBarTitlePlaceholder } from "./MediaBarTitle";
 import { useIsPageHidden } from "./useIsPageHidden";
 import { usePreloadNeighbors } from "./usePreloadNeighbors";
 
@@ -51,7 +51,6 @@ const MediaBar = ({ titles, settings }: MediaBarProps) => {
 
     // The preview in the admin can remove titles while the block is shown
     const index = Math.min(selectedIndex, titles.length - 1);
-    const title = titles[index];
     const changesAutomatically = settings.changesAutomatically && titles.length > 1;
     const isChanging = changesAutomatically && !isPaused && !isPageHidden;
     const preloadedIndexes = usePreloadNeighbors({ index, count: titles.length, isActive: isChanging });
@@ -108,14 +107,26 @@ const MediaBar = ({ titles, settings }: MediaBarProps) => {
                         className={clsx(styles.title, settings.textPosition && styles[`title--${settings.textPosition}`])}
                         aria-live={isChanging ? "off" : "polite"}
                     >
-                        <MediaBarTitle
-                            key={title.id}
-                            title={title}
-                            item={items?.get(title.id)}
-                            settings={settings}
-                            isInitial={previousIndex === undefined}
-                            hasEntrance={hasEntrance && previousIndex === undefined}
-                        />
+                        {titles.map((currentTitle, titleIndex) =>
+                            titleIndex === index || titleIndex === previousIndex ? (
+                                <MediaBarTitle
+                                    key={currentTitle.id}
+                                    title={currentTitle}
+                                    item={items?.get(currentTitle.id)}
+                                    settings={settings}
+                                    isInitial={previousIndex === undefined}
+                                    hasEntrance={hasEntrance && previousIndex === undefined}
+                                    isPrevious={titleIndex !== index}
+                                />
+                            ) : (
+                                <MediaBarTitlePlaceholder
+                                    key={currentTitle.id}
+                                    title={currentTitle}
+                                    settings={settings}
+                                    loadsLogo={preloadedIndexes.includes(titleIndex)}
+                                />
+                            ),
+                        )}
                     </div>
                     {titles.length > 1 && (
                         <MediaBarControls

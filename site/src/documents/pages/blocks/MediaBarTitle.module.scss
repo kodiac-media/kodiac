@@ -4,16 +4,41 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    min-width: 0;
 }
 
-/* One line after the other */
+.isPlaceholder {
+    visibility: hidden;
+}
+
+/* Disappears before the next title appears in the same place */
+.isPrevious {
+    visibility: hidden;
+
+    @media (prefers-reduced-motion: no-preference) {
+        animation: fade-out 0.2s ease-out;
+    }
+}
+
+@keyframes fade-out {
+    from {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    to {
+        opacity: 0;
+    }
+}
+
+/* One line after the other, when the previous title has almost disappeared */
 .fadesIn > * {
     @media (prefers-reduced-motion: no-preference) {
         animation: fade-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 
-        @for $index from 2 through 6 {
+        @for $index from 1 through 6 {
             &:nth-child(#{$index}) {
-                animation-delay: #{($index - 1) * 60}ms;
+                animation-delay: #{120 + ($index - 1) * 60}ms;
             }
         }
     }
@@ -171,21 +196,21 @@
     display: flex;
     gap: var(--spacing-s300);
     width: 100%;
+    min-height: 54px;
     margin-top: 20px;
 
     @media (min-width: $breakpoint-md) {
+        min-height: 58px;
         margin-top: 28px;
     }
 
     > a {
         flex: 1;
-        min-height: 54px;
         box-sizing: border-box;
         white-space: nowrap;
 
         @media (min-width: $breakpoint-md) {
             flex: none;
-            min-height: 58px;
             padding-inline: 28px;
         }
     }
