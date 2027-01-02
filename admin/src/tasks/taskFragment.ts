@@ -1,5 +1,7 @@
 import { gql } from "@apollo/client";
 
+import { taskSkipReasonFragment } from "./enums/TaskStatusChip";
+
 export const taskFragment = gql`
     fragment TaskItem on Task {
         name
@@ -9,8 +11,12 @@ export const taskFragment = gql`
         weekday
         timeZone
         status
+        skipReason {
+            ...TaskSkipReason
+        }
         isStopping
         startedAt
         nextRunAt
     }
+    ${taskSkipReasonFragment}
 `;

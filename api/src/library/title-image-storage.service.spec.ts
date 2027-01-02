@@ -144,7 +144,7 @@ describe("TitleImageStorageService", () => {
         await service.storeUploaded(Buffer.from("image"), { extension: "png", contentType: "image/png" });
         files.add("poster.jpg");
 
-        await service.removeUnused({ log: () => undefined, signal: new AbortController().signal });
+        await service.removeUnused({ log: () => undefined, skip: () => undefined, signal: new AbortController().signal });
 
         expect([...files]).toEqual([basename(uploadedPath)]);
     });
@@ -152,7 +152,7 @@ describe("TitleImageStorageService", () => {
     it("keeps the logo of the header, also if its block is hidden", async () => {
         headerLogoPath = await service.storeUploaded(Buffer.from("image"), { extension: "png", contentType: "image/png" });
 
-        await service.removeUnused({ log: () => undefined, signal: new AbortController().signal });
+        await service.removeUnused({ log: () => undefined, skip: () => undefined, signal: new AbortController().signal });
 
         expect([...files]).toEqual([basename(headerLogoPath)]);
     });
@@ -161,7 +161,7 @@ describe("TitleImageStorageService", () => {
         lastModified = new Date();
         const path = await service.storeUploaded(Buffer.from("image"), { extension: "png", contentType: "image/png" });
 
-        await service.removeUnused({ log: () => undefined, signal: new AbortController().signal });
+        await service.removeUnused({ log: () => undefined, skip: () => undefined, signal: new AbortController().signal });
 
         expect([...files]).toEqual([basename(path)]);
     });
@@ -176,7 +176,7 @@ describe("TitleImageStorageService", () => {
     it("removes only images that no title, season or episode uses", async () => {
         files = new Set(["poster.jpg", "poster.jpg@320.avif", "season.jpg", "still.jpg", "unused.jpg", "unused.jpg@320.avif"]);
 
-        await service.removeUnused({ log: () => undefined, signal: new AbortController().signal });
+        await service.removeUnused({ log: () => undefined, skip: () => undefined, signal: new AbortController().signal });
 
         expect([...files]).toEqual(["poster.jpg", "poster.jpg@320.avif", "season.jpg", "still.jpg"]);
     });
@@ -185,7 +185,7 @@ describe("TitleImageStorageService", () => {
         files = new Set(["poster.jpg"]);
         settings.storeImages = false;
 
-        await service.removeUnused({ log: () => undefined, signal: new AbortController().signal });
+        await service.removeUnused({ log: () => undefined, skip: () => undefined, signal: new AbortController().signal });
 
         expect(files.size).toBe(0);
     });

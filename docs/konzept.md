@@ -142,6 +142,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 ## Aufgaben
 
 - Was regelmäßig im Hintergrund läuft, ist eine Aufgabe: Bibliotheken scannen, Bewertungen und die Anime-Liste aktualisieren und ungenutzte Bilder löschen. Zeitplan, letzter Lauf und Status stehen in der Datenbank, im Admin lassen sich Aufgaben starten und einstellen.
+- Ein Lauf, der seine Arbeit nicht machen kann oder nichts zu tun hat, ist übersprungen und nicht erfolgreich, z. B. weil ein API-Key fehlt oder AniDB die Liste erst am nächsten Tag wieder erlaubt. Der Admin zeigt den Grund. Hat eine Aufgabe alles geprüft und nichts gefunden, ist sie erfolgreich.
 - Jeder Lauf hat ein Protokoll, das der Admin anzeigt. Gespeichert werden je Aufgabe die letzten 100 Läufe mit bis zu 1000 Einträgen.
 - Der Scan einer einzelnen Bibliothek wird als eigener Lauf der Aufgabe gespeichert. Die Mediathek zeigt seinen Fortschritt, verweist auf das Protokoll und kann ihn stoppen. Läuft er innerhalb der Aufgabe, macht diese mit der nächsten Bibliothek weiter. Der Fortschritt steht nur im Speicher der API.
 - Beim Stoppen bricht eine Aufgabe nach dem aktuellen Schritt ab. Es gibt keine Transaktion: Erledigtes bleibt, den Rest macht der nächste Lauf.

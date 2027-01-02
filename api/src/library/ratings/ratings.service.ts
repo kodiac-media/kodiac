@@ -50,11 +50,11 @@ export class RatingsService {
     }
 
     /** Loads missing and old ratings until the daily limit is reached. The next run continues there. */
-    async update({ log, signal }: TaskRunContext): Promise<void> {
+    async update({ log, skip, signal }: TaskRunContext): Promise<void> {
         const em = this.entityManager.fork();
         await em.nativeDelete(TitleRating, { source: { $ne: RatingSource.tmdb }, loadedAt: { $lt: getExpiredBefore() } });
         if (!(await this.ratingsProvider.isConfigured())) {
-            log("ratingsKeyMissing", {});
+            skip("ratingsKeyMissing", {});
             return;
         }
 
@@ -95,7 +95,8 @@ export class RatingsService {
             log("ratingsUpdated", { updated, notFound, withoutImdbId });
         }
         if (batches.length > 0) {
-            log("ratingsLimitReached", { provider, waiting: batches.reduce((sum, { titles }) => sum + titles.length, 0) });
+            const write = updated + notFound > 0 ? log : skip;
+            write("ratingsLimitReached", { provider, waiting: batches.reduce((sum, { titles }) => sum + titles.length, 0) });
         }
     }
 

@@ -14,6 +14,14 @@ const codeMessages: Record<GQLTaskLogCode, MessageDescriptor> = defineMessages({
         id: "tasks.taskLog.libraryAlreadyScanning",
         defaultMessage: "Library “{library}” skipped, because another scan was already running",
     },
+    allLibrariesAlreadyScanning: {
+        id: "tasks.taskLog.allLibrariesAlreadyScanning",
+        defaultMessage: "Nothing to do, because all libraries were already being scanned",
+    },
+    noLibraries: {
+        id: "tasks.taskLog.noLibraries",
+        defaultMessage: "Nothing to do, because there are no libraries yet",
+    },
     fileAdded: { id: "tasks.taskLog.fileAdded", defaultMessage: "New file: {path}" },
     fileChanged: { id: "tasks.taskLog.fileChanged", defaultMessage: "Changed file: {path}" },
     fileRemoved: { id: "tasks.taskLog.fileRemoved", defaultMessage: "Removed file: {path}" },
@@ -55,6 +63,19 @@ const codeMessages: Record<GQLTaskLogCode, MessageDescriptor> = defineMessages({
         id: "tasks.taskLog.animeListUpToDate",
         defaultMessage: "Anime list not loaded, because AniDB allows this only once a day",
     },
+    animeListLoadedRecently: {
+        id: "tasks.taskLog.animeListLoadedRecently",
+        defaultMessage: "Anime list is up to date, loaded on {loadedAt}. AniDB allows loading it only once a day, again from {nextUpdateAt}.",
+    },
+    animeListLastLoadFailed: {
+        id: "tasks.taskLog.animeListLastLoadFailed",
+        defaultMessage:
+            "Anime list not loaded, because the last attempt was not successful and AniDB allows only one a day. Possible again from {nextUpdateAt}.",
+    },
+    animeListAlreadyLoading: {
+        id: "tasks.taskLog.animeListAlreadyLoading",
+        defaultMessage: "Anime list not loaded, because it was already being loaded",
+    },
     animeListFailed: {
         id: "tasks.taskLog.animeListFailed",
         defaultMessage: "Anime list could not be loaded, so anime are only searched on TMDB: {error}",
@@ -84,7 +105,17 @@ export function getTaskLogText(intl: IntlShape, entry: { code: GQLTaskLogCode; v
                 ...values,
                 problem: intl.formatMessage(mediaFileProblemMessages[values.problem as GQLMediaFileProblem]),
             });
+        case "animeListLoadedRecently":
+        case "animeListLastLoadFailed":
+            return intl.formatMessage(codeMessages[code], {
+                loadedAt: formatTime(intl, values.loadedAt),
+                nextUpdateAt: formatTime(intl, values.nextUpdateAt),
+            });
         default:
             return intl.formatMessage(codeMessages[code], values);
     }
+}
+
+function formatTime(intl: IntlShape, value?: string | number): string | undefined {
+    return value === undefined ? undefined : intl.formatDate(value, { dateStyle: "medium", timeStyle: "short" });
 }

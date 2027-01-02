@@ -1566,6 +1566,9 @@ type Task {
   """
   runs: [TaskRun!]!
 
+  """Only set if the status is `skipped`"""
+  skipReason: TaskLogEntry
+
   """Start of the current or last run"""
   startedAt: DateTime
   status: TaskStatus!
@@ -1588,8 +1591,12 @@ enum TaskFrequency {
 }
 
 enum TaskLogCode {
+  allLibrariesAlreadyScanning
+  animeListAlreadyLoading
   animeListFailed
   animeListIsOff
+  animeListLastLoadFailed
+  animeListLoadedRecently
   animeListUpToDate
   animeListUpdated
   fileAdded
@@ -1605,6 +1612,7 @@ enum TaskLogCode {
   metadataFailed
   metadataLoaded
   metadataNotFound
+  noLibraries
   ratingsFailed
   ratingsKeyMissing
   ratingsKeyRejected
@@ -1654,6 +1662,9 @@ type TaskRun {
 
   """Number of warnings and errors"""
   problemCount: Int!
+
+  """Only set if the status is `skipped`"""
+  skipReason: TaskLogEntry
   startedAt: DateTime!
   status: TaskStatus!
   task: TaskName!
@@ -1675,6 +1686,11 @@ enum TaskStatus {
   interrupted
   neverRun
   running
+
+  """
+  The last run had nothing to do or could not do its work, for example because of a setting
+  """
+  skipped
 
   """A user stopped the last run"""
   stopped

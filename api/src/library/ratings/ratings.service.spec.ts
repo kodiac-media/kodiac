@@ -88,7 +88,7 @@ describe("RatingsService", () => {
 
     const addTitle = (id: string, values: Partial<FakeTitle> = {}) =>
         database.titles.push({ id, type: TitleType.movie, imdbId: `tt${id}`, detectedName: `Title ${id}`, ratingsLoadedAt: null, ...values });
-    const update = () => service.update({ log: log.write, signal: controller.signal });
+    const update = () => service.update({ log: log.write, skip: log.skip, signal: controller.signal });
     const getCodes = () => log.entries.map(({ code }) => code);
     const getRequestedIds = () => getRatings.mock.calls.map(([, imdbIds]) => imdbIds);
 
@@ -133,17 +133,19 @@ describe("RatingsService", () => {
             expect(getRequestedIds()).toEqual([["tt1", "tt2"]]);
             expect(log.entries.at(-1)).toMatchObject({ code: "ratingsLimitReached", values: { waiting: 3 } });
             expect(log.problemCount).toBe(0);
+            expect(log.skipReason).toBeNull();
 
             getRatings.mockClear();
             await update();
             expect(getRequestedIds()).toEqual([["tt3", "tt4"], ["tt5"]]);
         });
 
-        it("succeeds if the limit was already reached before", async () => {
+        it("is skipped if the limit was already reached before", async () => {
             addTitle("1");
             getRatings.mockRejectedValue(new RatingsLimitReachedError());
             await update();
             expect(getCodes()).toEqual(["ratingsUpdated", "ratingsLimitReached"]);
+            expect(log.skipReason).toMatchObject({ code: "ratingsLimitReached" });
             expect(database.titles[0].ratingsLoadedAt).toBeNull();
         });
 
@@ -169,7 +171,7 @@ describe("RatingsService", () => {
             );
             await update();
             expect(getRatings).not.toHaveBeenCalled();
-            expect(getCodes()).toEqual(["ratingsKeyMissing"]);
+            expect(log.skipReason).toMatchObject({ code: "ratingsKeyMissing" });
             expect(database.ratings.map(({ source }) => source)).toEqual(["tmdb"]);
         });
 

@@ -88,7 +88,7 @@ export class TaskService implements OnApplicationShutdown {
         const startedAt = new Date();
         const startedTasks = await this.entityManager
             .fork()
-            .nativeUpdate(Task, { name, status: { $ne: TaskStatus.running } }, { status: TaskStatus.running, startedAt });
+            .nativeUpdate(Task, { name, status: { $ne: TaskStatus.running } }, { status: TaskStatus.running, skipReason: null, startedAt });
         if (startedTasks > 0) {
             this.run(name, isManual, startedAt).catch((error) => this.logger.error(`Cannot save the result of the task ${name}`, error));
         }
@@ -147,13 +147,13 @@ export class TaskService implements OnApplicationShutdown {
     private async run(name: TaskName, isManual: boolean, startedAt: Date): Promise<void> {
         const controller = new AbortController();
         this.controllers.set(name, controller);
-        let status = TaskStatus.failed;
+        let result: Pick<Task, "status" | "skipReason"> = { status: TaskStatus.failed };
         try {
-            status = await this.taskRunService.execute({ task: name, isManual, startedAt, controller, run: this.definitions[name].run });
+            result = await this.taskRunService.execute({ task: name, isManual, startedAt, controller, run: this.definitions[name].run });
         } finally {
             // Must always happen, because the task could not be started again
             this.controllers.delete(name);
-            await this.entityManager.fork().nativeUpdate(Task, { name }, { status });
+            await this.entityManager.fork().nativeUpdate(Task, { name }, result);
         }
     }
 }
