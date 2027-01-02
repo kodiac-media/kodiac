@@ -43,10 +43,13 @@ export function hasContinuousNumbers(files: NumberedFile[], counts: SeasonEpisod
     }
 
     if (ranges.length === 1) {
-        const [{ season, last }] = ranges;
+        const [{ season, first, last }] = ranges;
+        if (season > 1) {
+            const previous = known.filter((count) => count.season < season).reduce((sum, { episodes }) => sum + episodes, 0);
+            return previous > 0 && first > previous;
+        }
         // A few more episodes are bonus episodes that the metadata source does not know
-        const isInNextSeason = known.length > 1 && last >= known[0].episodes + known[1].episodes / 2;
-        return season === 1 && known[0].season === 1 && isInNextSeason;
+        return known.length > 1 && known[0].season === 1 && last >= known[0].episodes + known[1].episodes / 2;
     }
     return ranges.every(({ first }, index) => index === 0 || first > ranges[index - 1].last);
 }

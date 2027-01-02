@@ -47,6 +47,12 @@ describe("placeEpisodes", () => {
         expect(place(createFiles(1, 1, 37)).slice(24, 26)).toEqual(["1x25", "2x1"]);
     });
 
+    it("converts numbers that continue although only a later season exists", () => {
+        expect(place(createFiles(2, 26, 37))).toEqual(range(1, 12).map((episode) => `2x${episode}`));
+        // These can be bonus episodes of season 2
+        expect(place(createFiles(2, 20, 37))[0]).toBe("2x20");
+    });
+
     it("keeps the numbers if the files don't end with a season", () => {
         // Somewhere the files count an episode that the metadata source does not have, so all later ones would be wrong
         expect(place([...createFiles(1, 1, 19), ...createFiles(2, 20, 36)]).at(-1)).toBe("2x36");
