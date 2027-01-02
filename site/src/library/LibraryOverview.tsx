@@ -1,7 +1,9 @@
 import { gql } from "@dextinity/site-nextjs";
 import { Typography } from "@src/common/components/Typography";
-import type { GQLLibraryType, GQLTitleType } from "@src/graphql.generated";
+import type { GQLLibraryType, GQLTitleFilter, GQLTitleType } from "@src/graphql.generated";
 import { PageLayout } from "@src/layout/PageLayout";
+import { discoveryCard } from "@src/row/posterCardSettings";
+import { rowPosterFragment } from "@src/row/RowCard.fragment";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 
 import { getContentLanguage } from "./getContentLanguage";
@@ -15,7 +17,6 @@ import type {
 import styles from "./LibraryOverview.module.scss";
 import { LibraryTitles } from "./LibraryTitles";
 import { ShowLibraryLink } from "./ShowLibraryLink";
-import { titleCardFragment } from "./TitleCard.fragment";
 import { TitleGrid } from "./TitleGrid";
 
 /** Pages of the default site. The site builder replaces this with blocks. */
@@ -66,9 +67,9 @@ export const LibraryOverview = async ({ path, language }: { path: string; langua
                                 </div>
                             )}
                             {isStartPage ? (
-                                <TitleGrid titles={nodes} />
+                                <TitleGrid titles={nodes} card={discoveryCard} />
                             ) : (
-                                <LibraryTitles libraryId={id} type={titleType} initialTitles={nodes} totalCount={totalCount} />
+                                <LibraryTitles variables={{ filter: getFilter(id, titleType) }} initialTitles={nodes} totalCount={totalCount} />
                             )}
                         </section>
                     ))}
@@ -77,6 +78,10 @@ export const LibraryOverview = async ({ path, language }: { path: string; langua
     );
 };
 
+function getFilter(libraryId: string, type?: GQLTitleType): GQLTitleFilter {
+    return { library: { equal: libraryId }, ...(type && { type: { equal: type } }) };
+}
+
 async function fetchTitles(libraryId: string, language: string, isStartPage: boolean, type?: GQLTitleType) {
     const { titles } = await createGraphQLFetch()<GQLLibraryOverviewTitlesQuery, GQLLibraryOverviewTitlesQueryVariables>(
         gql`
@@ -84,14 +89,14 @@ async function fetchTitles(libraryId: string, language: string, isStartPage: boo
                 titles(filter: $filter, language: $language, limit: $limit, sort: $sort) {
                     totalCount
                     nodes {
-                        ...TitleCard
+                        ...RowPoster
                     }
                 }
             }
-            ${titleCardFragment}
+            ${rowPosterFragment}
         `,
         {
-            filter: { library: { equal: libraryId }, ...(type && { type: { equal: type } }) },
+            filter: getFilter(libraryId, type),
             language: getContentLanguage(language),
             limit: isStartPage ? START_PAGE_SIZE : LIBRARY_PAGE_SIZE,
             sort: isStartPage ? [{ field: "createdAt", direction: "DESC" }] : [{ field: "sortName", direction: "ASC" }],

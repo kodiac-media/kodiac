@@ -1,4 +1,4 @@
-import type { TitleSelectionBlockData } from "@src/blocks.generated";
+import type { TitleGridBlockData, TitleSelectionBlockData } from "@src/blocks.generated";
 import type { GQLQuerytitlesArgs, GQLTitleSort } from "@src/graphql.generated";
 
 const sortBySource: Record<Exclude<TitleSelectionBlockData["source"], "manual" | "random">, GQLTitleSort> = {
@@ -7,6 +7,22 @@ const sortBySource: Record<Exclude<TitleSelectionBlockData["source"], "manual" |
 };
 
 type TitleSelectionVariables = Pick<GQLQuerytitlesArgs, "filter" | "genres" | "isAnime" | "sort"> & { limit: number };
+
+/** Limits the titles to the type, library and genre that were chosen in the admin. */
+export function getTitleFilterVariables({
+    kind,
+    libraryId,
+    genre,
+}: Pick<TitleGridBlockData, "kind" | "libraryId" | "genre">): Pick<TitleSelectionVariables, "filter" | "genres" | "isAnime"> {
+    return {
+        filter: {
+            ...(libraryId && { library: { equal: libraryId } }),
+            ...(kind && kind !== "anime" && { type: { equal: kind === "movies" ? "movie" : "series" } }),
+        },
+        isAnime: kind && kind === "anime",
+        genres: genre ? [genre] : undefined,
+    };
+}
 
 /** Returns `null` if no title is selected. */
 export function getTitleSelectionVariables({
@@ -22,12 +38,7 @@ export function getTitleSelectionVariables({
         return titleIds.length > 0 ? { filter: { id: { isAnyOf: titleIds } }, limit: titleIds.length } : null;
     }
     return {
-        filter: {
-            ...(libraryId && { library: { equal: libraryId } }),
-            ...(kind && kind !== "anime" && { type: { equal: kind === "movies" ? "movie" : "series" } }),
-        },
-        isAnime: kind && kind === "anime",
-        genres: genre ? [genre] : undefined,
+        ...getTitleFilterVariables({ kind, libraryId, genre }),
         limit: count,
         sort: [source === "random" ? { field: randomChange === "everyVisit" ? "random" : "randomOfDay", direction: "ASC" } : sortBySource[source]],
     };

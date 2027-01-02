@@ -2,8 +2,9 @@
 import { gql } from "@dextinity/site-nextjs";
 import { Typography } from "@src/common/components/Typography";
 import { getContentLanguage } from "@src/library/getContentLanguage";
-import { titleCardFragment } from "@src/library/TitleCard.fragment";
 import { TitleGrid } from "@src/library/TitleGrid";
+import { discoveryCard } from "@src/row/posterCardSettings";
+import { rowPosterFragment } from "@src/row/RowCard.fragment";
 import { usePersonalRow } from "@src/row/usePersonalRow";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { FormattedMessage } from "react-intl";
@@ -19,10 +20,10 @@ async function fetchWatchlistTitles(language: string) {
         gql`
             query WatchlistTitles($language: Language!) {
                 watchlist {
-                    ...TitleCard
+                    ...RowPoster
                 }
             }
-            ${titleCardFragment}
+            ${rowPosterFragment}
         `,
         { language: getContentLanguage(language) },
     );
@@ -49,5 +50,5 @@ export const WatchlistTitles = () => {
             </Typography>
         );
     }
-    return <TitleGrid titles={titles} />;
+    return <TitleGrid titles={titles} card={discoveryCard} />;
 };

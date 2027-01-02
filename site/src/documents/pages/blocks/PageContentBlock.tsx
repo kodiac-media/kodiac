@@ -7,6 +7,7 @@ import { PageContentRichTextBlock } from "@src/common/blocks/RichTextBlock";
 import { SpaceBlock } from "@src/common/blocks/SpaceBlock";
 
 import { MediaBarBlock } from "./MediaBarBlock";
+import { TitleGridBlock } from "./TitleGridBlock";
 import { TitleRowBlock } from "./TitleRowBlock";
 
 const supportedBlocks: SupportedBlocks = {
@@ -15,6 +16,7 @@ const supportedBlocks: SupportedBlocks = {
     mediaBar: (props) => <MediaBarBlock data={props} />,
     richtext: (props) => <PageContentRichTextBlock data={props} />,
     space: (props) => <SpaceBlock data={props} />,
+    titleGrid: (props) => <TitleGridBlock data={props} />,
     titleRow: (props) => <TitleRowBlock data={props} />,
 };
 

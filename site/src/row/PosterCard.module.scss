@@ -84,6 +84,13 @@
     transition: opacity 0.22s ease-out;
 }
 
+/* Lies in the space above the name, so that the names of all cards stay at the same height */
+.progress {
+    position: relative;
+    top: 4px;
+    height: 0;
+}
+
 .name {
     display: -webkit-box;
     margin-top: 10px;

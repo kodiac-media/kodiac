@@ -1,17 +1,14 @@
-import { Alert, SelectField, SwitchField, TextField } from "@dextinity/admin";
+import { Alert, SelectField, SwitchField } from "@dextinity/admin";
 import { BlockCategory, BlocksFinalForm, createCompositeBlock, createCompositeBlockField } from "@dextinity/cms-admin";
 import type { TitleRowBlockData } from "@src/blocks.generated";
-import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { BlockSection } from "@src/common/blocks/BlockSection";
 import { spacingOptions } from "@src/common/blocks/SpaceBlock";
 import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum";
-import { LanguageTabs } from "@src/common/LanguageTabs";
-import type { GQLLanguage } from "@src/graphql.generated";
-import { getLanguageConfig } from "@src/lang";
-import { useMemo, useState } from "react";
-import { createIntl, defineMessage, FormattedMessage } from "react-intl";
+import { defineMessage, FormattedMessage } from "react-intl";
 
 import { getAutomaticHeading } from "./getAutomaticHeading";
+import { HeadingSection } from "./HeadingSection";
+import { discoveryCard, PosterCardSection } from "./PosterCardSection";
 import { createTitleSelectionBlock } from "./TitleSelectionBlock";
 
 const MAX_TITLES = 30;
@@ -29,8 +26,6 @@ const TitleSelectionBlock = createTitleSelectionBlock({ maxCount: MAX_TITLES, de
 // The component of the block shows all fields itself, because the automatic heading depends on the other fields
 const createField = <Value,>(defaultValue: Value) => ({ block: createCompositeBlockField<Value>({ defaultValue, AdminComponent: () => null }) });
 
-const headingKeys = { de: "headingDe", en: "headingEn" } as const satisfies Record<GQLLanguage, string>;
-
 // Selects cannot have an empty value
 const NO_SPACE = "none";
 
@@ -47,6 +42,7 @@ export const TitleRowBlock = createCompositeBlock(
             content: createField<TitleRowBlockData["content"]>("titles"),
             selection: { block: TitleSelectionBlock },
             showRanks: createField<boolean>(false),
+            card: createField<TitleRowBlockData["card"]>(discoveryCard),
             headingDe: createField<string | undefined>(undefined),
             headingEn: createField<string | undefined>(undefined),
             spaceBelow: createField<TitleRowBlockData["spaceBelow"]>("d200"),
@@ -109,7 +105,20 @@ export const TitleRowBlock = createCompositeBlock(
                             </Alert>
                         )}
                     </BlockSection>
-                    <HeadingSection state={state} onChange={(heading) => updateState((current) => ({ ...current, ...heading }))} />
+                    <HeadingSection
+                        state={state}
+                        onChange={(heading) => updateState((current) => ({ ...current, ...heading }))}
+                        getPlaceholder={(intl) => getAutomaticHeading(intl, state)}
+                        helperText={
+                            <FormattedMessage id="titleRowBlock.heading.helperText" defaultMessage="Leave empty to use the automatic heading" />
+                        }
+                    />
+                    {(state.content === "titles" || state.content === "watchlist" || state.content === "recommendation") && (
+                        <PosterCardSection
+                            state={state.card ?? discoveryCard}
+                            onChange={(card) => updateState((current) => ({ ...current, card }))}
+                        />
+                    )}
                     <BlockSection title={<FormattedMessage id="titleRowBlock.layout" defaultMessage="Layout" />}>
                         <BlocksFinalForm<{ spaceBelow: string }>
                             initialValues={{ spaceBelow: state.spaceBelow ?? NO_SPACE }}
@@ -139,35 +148,3 @@ export const TitleRowBlock = createCompositeBlock(
         return block;
     },
 );
-
-interface HeadingSectionProps {
-    state: TitleRowBlockData;
-    onChange: (heading: Pick<TitleRowBlockData, "headingDe" | "headingEn">) => void;
-}
-
-function HeadingSection({ state, onChange }: HeadingSectionProps) {
-    const { language: adminLanguage } = useAdminLanguage();
-    const [language, setLanguage] = useState<GQLLanguage>(adminLanguage);
-    // The heading is in the language of the tab, not in the one of the admin
-    const intl = useMemo(() => createIntl({ locale: language, messages: getLanguageConfig(language).messages }), [language]);
-
-    return (
-        <BlockSection title={<FormattedMessage id="titleRowBlock.heading" defaultMessage="Heading" />}>
-            <LanguageTabs value={language} onChange={setLanguage} />
-            <BlocksFinalForm<{ heading?: string }>
-                key={language}
-                initialValues={{ heading: state[headingKeys[language]] }}
-                onSubmit={({ heading }) => onChange({ [headingKeys[language]]: heading })}
-            >
-                <TextField
-                    name="heading"
-                    fullWidth
-                    variant="horizontal"
-                    label={<FormattedMessage id="titleRowBlock.heading.text" defaultMessage="Text" />}
-                    placeholder={getAutomaticHeading(intl, state)}
-                    helperText={<FormattedMessage id="titleRowBlock.heading.helperText" defaultMessage="Leave empty to use the automatic heading" />}
-                />
-            </BlocksFinalForm>
-        </BlockSection>
-    );
-}

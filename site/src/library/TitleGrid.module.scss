@@ -1,72 +1,36 @@
-@use "@src/styles/variables" as *;
+@use "@src/row/sizes" as *;
 
 .root {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: var(--spacing-s500) var(--spacing-s400);
+    container-type: inline-size;
+}
 
-    /* Aligns the posters with the heading in spite of the padding of the cards */
-    margin: 0 -5px;
+.list {
+    @include row-sizes;
+
+    /* A row also contains the margins of the page, which are 2 of its 24 columns */
+    --row-width: calc(100cqw * 24 / 22);
+
+    display: grid;
+    grid-template-columns: repeat(var(--poster-columns), minmax(0, 1fr));
+    gap: var(--spacing-s500) var(--gap);
+    margin: 0;
     padding: 0;
     list-style: none;
-
-    @media (min-width: $breakpoint-sm) {
-        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    }
 }
 
-/* Browsers skip entries outside of the viewport in long lists */
+/* Browsers skip entries outside of the viewport in long lists. That cuts off what is outside of the entry, so it contains the raised card and its shadow. */
 .item {
-    position: relative;
+    --space-around: 32px;
+
+    margin: calc(-1 * var(--space-around));
+    padding: var(--space-around);
     content-visibility: auto;
-    contain-intrinsic-size: auto 320px;
-}
+    contain-intrinsic-size: auto 400px;
 
-.bookmark {
-    position: absolute;
+    /* The space lies on top of other cards */
+    pointer-events: none;
 
-    /* 6 px from the edge of the poster, as on the cards of a row */
-    top: 11px;
-    right: 11px;
-}
-
-@media (hover: hover) {
-    .item:hover {
-        --bookmark-opacity: 1;
+    > * {
+        pointer-events: auto;
     }
-}
-
-.card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-s100);
-
-    /* Leaves space for the focus outline, which containment would cut off */
-    padding: 5px;
-    border-radius: var(--radius-medium);
-    color: inherit;
-    text-decoration: none;
-
-    &:hover .name {
-        color: var(--brand-primary-main);
-    }
-
-    &:focus-visible {
-        outline-offset: -3px;
-    }
-}
-
-.name {
-    margin-top: var(--spacing-s100);
-    font-size: var(--font-size-400);
-    font-weight: 600;
-    line-height: 1.35;
-    transition: color 0.2s ease-out;
-}
-
-.details {
-    display: flex;
-    gap: var(--spacing-s200);
-    color: var(--text-secondary);
-    font-size: var(--font-size-200);
 }

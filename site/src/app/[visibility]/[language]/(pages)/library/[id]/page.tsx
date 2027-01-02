@@ -8,7 +8,7 @@ import { libraryFetchOptions } from "@src/library/libraryFetchOptions";
 import styles from "@src/library/LibraryOverview.module.scss";
 import { validateLibraryPageParams } from "@src/library/libraryPage";
 import { LibraryTitles } from "@src/library/LibraryTitles";
-import { titleCardFragment } from "@src/library/TitleCard.fragment";
+import { rowPosterFragment } from "@src/row/RowCard.fragment";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -31,11 +31,11 @@ async function fetchLibrary(params: Props["params"]) {
                 titles(filter: { library: { equal: $id } }, limit: 60) {
                     totalCount
                     nodes {
-                        ...TitleCard
+                        ...RowPoster
                     }
                 }
             }
-            ${titleCardFragment}
+            ${rowPosterFragment}
         `,
         { id, language: getContentLanguage(language) },
         { method: "GET", ...libraryFetchOptions }, // for request memoization
@@ -51,7 +51,11 @@ export default async function LibraryPage({ params }: Props) {
             <PageLayout grid>
                 <div className={styles.root}>
                     <Typography variant="headline600">{library.name}</Typography>
-                    <LibraryTitles libraryId={library.id} initialTitles={titles.nodes} totalCount={titles.totalCount} />
+                    <LibraryTitles
+                        variables={{ filter: { library: { equal: library.id } } }}
+                        initialTitles={titles.nodes}
+                        totalCount={titles.totalCount}
+                    />
                 </div>
             </PageLayout>
         </main>

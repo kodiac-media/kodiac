@@ -1,6 +1,7 @@
+import type { PosterCardBlockData } from "@src/blocks.generated";
 import { genreMessages } from "@src/library/genreMessages";
 import { TitlePoster } from "@src/library/TitlePoster";
-import { WatchedBadge } from "@src/playback/PlaybackProgress";
+import { PlaybackProgress, WatchedBadge } from "@src/playback/PlaybackProgress";
 import type { PlaybackState } from "@src/playback/playbackStates";
 import { MainRating } from "@src/title/MainRating";
 import { createSitePath } from "@src/util/createSitePath";
@@ -19,13 +20,17 @@ interface PosterCardProps {
     state?: PlaybackState;
     /** Large number next to the poster */
     rank?: number;
+    /** What the card shows */
+    settings: PosterCardBlockData;
+    className?: string;
 }
 
-export const PosterCard = ({ title, state, rank }: PosterCardProps) => {
+export const PosterCard = ({ title, state, rank, settings, className }: PosterCardProps) => {
     const intl = useIntl();
     const { id, name, year, genres, mainRating, ratingsProvider, posterSmall, posterLarge } = title;
+    const { showRating, showGenres, showBookmark, showProgress, showName, showYear } = settings;
     return (
-        <li className={clsx(styles.root, rank !== undefined && rank >= 10 && styles["root--wideRank"])}>
+        <li className={clsx(styles.root, rank !== undefined && rank >= 10 && styles["root--wideRank"], className)}>
             {rank !== undefined && (
                 // Only SVG can draw the outline with round corners. With `-webkit-text-stroke`, sharp ones get spikes.
                 <svg className={styles.rank} aria-hidden>
@@ -35,7 +40,11 @@ export const PosterCard = ({ title, state, rank }: PosterCardProps) => {
                 </svg>
             )}
             <div className={styles.card}>
-                <Link className={styles.link} href={createSitePath({ language: intl.locale, path: `/title/${id}` })}>
+                <Link
+                    className={styles.link}
+                    href={createSitePath({ language: intl.locale, path: `/title/${id}` })}
+                    aria-label={showName ? undefined : name}
+                >
                     <div className={styles.artwork}>
                         <TitlePoster
                             className={styles.poster}
@@ -44,12 +53,12 @@ export const PosterCard = ({ title, state, rank }: PosterCardProps) => {
                             posterLarge={posterLarge}
                             sizes="(min-width: 1900px) 10vw, (min-width: 1200px) 13vw, (min-width: 900px) 18vw, (min-width: 600px) 23vw, 30vw"
                         />
-                        {mainRating && (
+                        {showRating && mainRating && (
                             <span className={styles.rating}>
                                 <MainRating rating={mainRating} provider={ratingsProvider} />
                             </span>
                         )}
-                        {genres.length > 0 && (
+                        {showGenres && genres.length > 0 && (
                             <span className={styles.genres} aria-hidden>
                                 {genres
                                     .slice(0, MAX_GENRES)
@@ -58,16 +67,25 @@ export const PosterCard = ({ title, state, rank }: PosterCardProps) => {
                             </span>
                         )}
                     </div>
-                    <span className={styles.name}>{name}</span>
-                    <span className={styles.details}>
-                        {year}
-                        <WatchedBadge state={state} />
-                    </span>
+                    {showProgress && (
+                        <div className={styles.progress}>
+                            <PlaybackProgress state={state} />
+                        </div>
+                    )}
+                    {showName && <span className={styles.name}>{name}</span>}
+                    {(showYear || showProgress) && (
+                        <span className={styles.details}>
+                            {showYear && year}
+                            {showProgress && <WatchedBadge state={state} />}
+                        </span>
+                    )}
                 </Link>
                 {/* A link must not contain a button, so it lies on top and moves with the poster */}
-                <div className={styles.overlay}>
-                    <BookmarkButton title={title} className={styles.bookmark} />
-                </div>
+                {showBookmark && (
+                    <div className={styles.overlay}>
+                        <BookmarkButton title={title} className={styles.bookmark} />
+                    </div>
+                )}
             </div>
         </li>
     );

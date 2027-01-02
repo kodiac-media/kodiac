@@ -1433,6 +1433,7 @@
                                 "mediaBar": "MediaBar",
                                 "richtext": "RichText",
                                 "space": "Space",
+                                "titleGrid": "TitleGrid",
                                 "titleRow": "TitleRow"
                             },
                             "nullable": false
@@ -1472,6 +1473,7 @@
                                 "mediaBar": "MediaBar",
                                 "richtext": "RichText",
                                 "space": "Space",
+                                "titleGrid": "TitleGrid",
                                 "titleRow": "TitleRow"
                             },
                             "nullable": false
@@ -1731,6 +1733,74 @@
                     ]
                 },
                 "nullable": true
+            }
+        ]
+    },
+    {
+        "name": "PosterCard",
+        "description": "What the cards of a title row or title grid show.",
+        "fields": [
+            {
+                "name": "showRating",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showGenres",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showBookmark",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showProgress",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showName",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showYear",
+                "kind": "Boolean",
+                "nullable": false
+            }
+        ],
+        "inputFields": [
+            {
+                "name": "showRating",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showGenres",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showBookmark",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showProgress",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showName",
+                "kind": "Boolean",
+                "nullable": false
+            },
+            {
+                "name": "showYear",
+                "kind": "Boolean",
+                "nullable": false
             }
         ]
     },
@@ -2380,6 +2450,158 @@
         "inputFields": []
     },
     {
+        "name": "TitleGrid",
+        "description": "Grid of all titles that fit the selection, such as all movies. Stores only the selection, the site loads the titles.",
+        "fields": [
+            {
+                "name": "kind",
+                "kind": "Enum",
+                "enum": [
+                    "movies",
+                    "series",
+                    "anime"
+                ],
+                "nullable": true
+            },
+            {
+                "name": "libraryId",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "genre",
+                "kind": "Enum",
+                "enum": [
+                    "action",
+                    "adventure",
+                    "animation",
+                    "comedy",
+                    "crime",
+                    "documentary",
+                    "drama",
+                    "family",
+                    "fantasy",
+                    "history",
+                    "horror",
+                    "kids",
+                    "music",
+                    "mystery",
+                    "news",
+                    "reality",
+                    "romance",
+                    "scienceFiction",
+                    "soap",
+                    "talk",
+                    "thriller",
+                    "war",
+                    "western"
+                ],
+                "nullable": true
+            },
+            {
+                "name": "sorting",
+                "kind": "Enum",
+                "enum": [
+                    "name",
+                    "newest",
+                    "bestRated",
+                    "year"
+                ],
+                "nullable": false
+            },
+            {
+                "name": "headingDe",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "headingEn",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "card",
+                "kind": "Block",
+                "block": "PosterCard",
+                "nullable": false
+            }
+        ],
+        "inputFields": [
+            {
+                "name": "kind",
+                "kind": "Enum",
+                "enum": [
+                    "movies",
+                    "series",
+                    "anime"
+                ],
+                "nullable": true
+            },
+            {
+                "name": "libraryId",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "genre",
+                "kind": "Enum",
+                "enum": [
+                    "action",
+                    "adventure",
+                    "animation",
+                    "comedy",
+                    "crime",
+                    "documentary",
+                    "drama",
+                    "family",
+                    "fantasy",
+                    "history",
+                    "horror",
+                    "kids",
+                    "music",
+                    "mystery",
+                    "news",
+                    "reality",
+                    "romance",
+                    "scienceFiction",
+                    "soap",
+                    "talk",
+                    "thriller",
+                    "war",
+                    "western"
+                ],
+                "nullable": true
+            },
+            {
+                "name": "sorting",
+                "kind": "Enum",
+                "enum": [
+                    "name",
+                    "newest",
+                    "bestRated",
+                    "year"
+                ],
+                "nullable": false
+            },
+            {
+                "name": "headingDe",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "headingEn",
+                "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "card",
+                "kind": "Block",
+                "block": "PosterCard",
+                "nullable": false
+            }
+        ]
+    },
+    {
         "name": "TitleRow",
         "description": "Row of titles to browse. Stores only what it shows, the site loads the titles. Is hidden while there are none.",
         "fields": [
@@ -2405,6 +2627,12 @@
                 "name": "showRanks",
                 "kind": "Boolean",
                 "nullable": false
+            },
+            {
+                "name": "card",
+                "kind": "Block",
+                "block": "PosterCard",
+                "nullable": true
             },
             {
                 "name": "headingDe",
@@ -2457,6 +2685,12 @@
                 "name": "showRanks",
                 "kind": "Boolean",
                 "nullable": false
+            },
+            {
+                "name": "card",
+                "kind": "Block",
+                "block": "PosterCard",
+                "nullable": true
             },
             {
                 "name": "headingDe",
