@@ -1,33 +1,25 @@
-import { SvgUse } from "@src/common/helpers/SvgUse";
 import { type ReactNode, useEffect, useState } from "react";
-import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { getChannelName, getCodecName } from "./formatNames";
-import type { PlaybackSource } from "./playbackApi";
 import type { PlayerController, PlayerState, PlayerStatistics as CurrentStatistics } from "./PlayerController";
 import styles from "./PlayerStatistics.module.scss";
 
 const UPDATE_INTERVAL_MS = 1000;
 /** Long enough to contain several segments, because the browser loads them one after the other with pauses */
 const TRANSFER_RATE_PERIOD_MS = 15_000;
+/** With less, a transfer rate of zero means that the connection is stuck */
+const ENOUGH_BUFFERED_SECONDS = 5;
 
-const methodNames: Record<PlaybackSource["method"], ReactNode> = {
-    directPlay: <FormattedMessage id="player.statistics.directPlay" defaultMessage="Unchanged file" />,
-    remux: <FormattedMessage id="player.statistics.remux" defaultMessage="Video and audio unchanged, other container" />,
-    convertAudio: <FormattedMessage id="player.statistics.convertAudio" defaultMessage="Audio is converted" />,
-    convertVideo: <FormattedMessage id="player.statistics.convertVideo" defaultMessage="Video is converted" />,
-};
-const encoderNames = { cpu: "CPU", nvidia: "GPU (NVIDIA)" };
 const dynamicRangeNames = { sdr: "SDR", hdr10: "HDR10", hlg: "HLG", dolbyVision: "Dolby Vision" };
 
 interface PlayerStatisticsProps {
     controller: PlayerController;
     state: PlayerState;
-    onClose: () => void;
 }
 
 /** Technical details about the playback, updated every second */
-export const PlayerStatistics = ({ controller, state, onClose }: PlayerStatisticsProps) => {
+export const PlayerStatistics = ({ controller, state }: PlayerStatisticsProps) => {
     const intl = useIntl();
     const statistics = useStatistics(controller);
     const { file, method } = state;
@@ -37,87 +29,139 @@ export const PlayerStatistics = ({ controller, state, onClose }: PlayerStatistic
         return null;
     }
 
-    const { conversion, transferRate } = statistics;
-    const bitRate = method === "directPlay" ? file?.bitRate : conversion?.bitRate;
+    const { conversion, transferRate, bufferedSeconds } = statistics;
+    const isVideoConverted = method === "convertVideo";
     return (
         <section className={styles.root} aria-label={intl.formatMessage({ id: "player.statistics.title", defaultMessage: "Statistics for nerds" })}>
-            <button
-                type="button"
-                className={styles.close}
-                aria-label={intl.formatMessage({ id: "player.statistics.close", defaultMessage: "Close statistics" })}
-                onClick={onClose}
-            >
-                <SvgUse href="/assets/icons/close.svg#root" width={18} height={18} />
-            </button>
-            <dl className={styles.list}>
-                <Row label={<FormattedMessage id="player.statistics.method" defaultMessage="Playback" />}>{methodNames[method]}</Row>
-                {conversion?.videoEncoder && (
-                    <Row label={<FormattedMessage id="player.statistics.encoder" defaultMessage="Converted by" />}>
-                        {encoderNames[conversion.videoEncoder]}
+            <Group title={<FormattedMessage id="player.statistics.playback" defaultMessage="Playback" />}>
+                <Row label={<FormattedMessage id="player.statistics.video" defaultMessage="Video" />}>
+                    {!isVideoConverted ? (
+                        <FormattedMessage id="player.statistics.unchanged" defaultMessage="Unchanged" />
+                    ) : conversion?.videoEncoder === "nvidia" ? (
+                        <FormattedMessage id="player.statistics.convertedByGpu" defaultMessage="Converted by the GPU" />
+                    ) : conversion?.videoEncoder === "cpu" ? (
+                        <FormattedMessage id="player.statistics.convertedByCpu" defaultMessage="Converted by the CPU" />
+                    ) : (
+                        <FormattedMessage id="player.statistics.converted" defaultMessage="Converted" />
+                    )}
+                </Row>
+                {audio && (
+                    <Row label={<FormattedMessage id="player.statistics.audio" defaultMessage="Audio" />}>
+                        {state.isAudioConverted ? (
+                            <FormattedMessage id="player.statistics.converted" defaultMessage="Converted" />
+                        ) : (
+                            <FormattedMessage id="player.statistics.unchanged" defaultMessage="Unchanged" />
+                        )}
                     </Row>
                 )}
-                {conversion?.speed && (
-                    <Row label={<FormattedMessage id="player.statistics.speed" defaultMessage="Conversion speed" />}>
+                {conversion?.speed && (isVideoConverted || state.isAudioConverted) && (
+                    <Row label={<FormattedMessage id="player.statistics.speed" defaultMessage="Speed" />}>
                         <FormattedMessage
                             id="player.statistics.speedValue"
-                            defaultMessage="{speed, number, ::.#}× playback speed"
+                            defaultMessage="{speed, number, ::.#}× real time"
                             values={{ speed: conversion.speed }}
                         />
                     </Row>
                 )}
-                <Row label={<FormattedMessage id="player.statistics.original" defaultMessage="Original video" />}>
-                    {[getCodecName(video.codec), video.profile, `${video.width} × ${video.height}`].filter(Boolean).join(" · ")}
+            </Group>
+
+            <Group title={<FormattedMessage id="player.statistics.original" defaultMessage="Original file" />}>
+                <Row label={<FormattedMessage id="player.statistics.video" defaultMessage="Video" />}>
+                    {getCodecName(video.codec)} · {video.width} × {video.height}
                     <br />
                     {video.frameRate && (
                         <>
-                            <FormattedNumber value={video.frameRate} maximumFractionDigits={3} /> fps ·{" "}
+                            <FormattedMessage
+                                id="player.statistics.frameRate"
+                                defaultMessage="{frameRate, number, ::.###} fps"
+                                values={{ frameRate: video.frameRate }}
+                            />
+                            {" · "}
                         </>
                     )}
-                    {video.bitDepth} bit · {dynamicRangeNames[video.dynamicRange]}
+                    <FormattedMessage id="player.statistics.bitDepth" defaultMessage="{bitDepth, number} bit" values={{ bitDepth: video.bitDepth }} />
+                    {" · "}
+                    {dynamicRangeNames[video.dynamicRange]}
                 </Row>
-                {file?.bitRate && (
-                    <Row label={<FormattedMessage id="player.statistics.originalBitRate" defaultMessage="Original bit rate" />}>
-                        <BitRate value={file.bitRate} />
-                    </Row>
-                )}
-                <Row label={<FormattedMessage id="player.statistics.picture" defaultMessage="Received video" />}>
-                    {getCodecName(method === "convertVideo" ? "h264" : video.codec)} · {statistics.width} × {statistics.height}
-                </Row>
-                {bitRate && (
-                    <Row label={<FormattedMessage id="player.statistics.bitRate" defaultMessage="Received bit rate" />}>
-                        <BitRate value={bitRate} />
-                    </Row>
-                )}
                 {audio && (
                     <Row label={<FormattedMessage id="player.statistics.audio" defaultMessage="Audio" />}>
                         {getCodecName(audio.codec)} {getChannelName(audio.channels)}
-                        {state.isAudioConverted && ` → ${getCodecName("aac")}`}
                     </Row>
                 )}
-                <Row label={<FormattedMessage id="player.statistics.display" defaultMessage="Player size" />}>
-                    {statistics.displayWidth} × {statistics.displayHeight}
+                {file?.bitRate && (
+                    <Row label={<FormattedMessage id="player.statistics.bitRate" defaultMessage="Bit rate" />}>
+                        <FormattedMessage
+                            id="player.statistics.averageBitRate"
+                            defaultMessage="{megabits, number, ::.#} Mbit/s on average"
+                            values={{ megabits: file.bitRate / 1_000_000 }}
+                        />
+                    </Row>
+                )}
+            </Group>
+
+            {method !== "directPlay" && (
+                <Group title={<FormattedMessage id="player.statistics.received" defaultMessage="Received" />}>
+                    <Row label={<FormattedMessage id="player.statistics.video" defaultMessage="Video" />}>
+                        {getCodecName(isVideoConverted ? "h264" : video.codec)} · {statistics.width} × {statistics.height}
+                    </Row>
+                    {audio && (
+                        <Row label={<FormattedMessage id="player.statistics.audio" defaultMessage="Audio" />}>
+                            {state.isAudioConverted ? getCodecName("aac") : `${getCodecName(audio.codec)} ${getChannelName(audio.channels)}`}
+                        </Row>
+                    )}
+                    {conversion?.bitRate && (
+                        <Row label={<FormattedMessage id="player.statistics.bitRate" defaultMessage="Bit rate" />}>
+                            <FormattedMessage
+                                id="player.statistics.currentBitRate"
+                                defaultMessage="{megabits, number, ::.#} Mbit/s in this part"
+                                values={{ megabits: conversion.bitRate / 1_000_000 }}
+                            />
+                        </Row>
+                    )}
+                </Group>
+            )}
+
+            <Group title={<FormattedMessage id="player.statistics.loading" defaultMessage="Loading and display" />}>
+                <Row label={<FormattedMessage id="player.statistics.buffer" defaultMessage="Buffer" />}>
+                    <FormattedMessage
+                        id="player.statistics.bufferValue"
+                        defaultMessage="{seconds, number, ::.0} seconds ahead"
+                        values={{ seconds: bufferedSeconds }}
+                    />
                 </Row>
                 {transferRate !== null && (
-                    <Row label={<FormattedMessage id="player.statistics.transferRate" defaultMessage="Transfer rate" />}>
-                        <BitRate value={transferRate} />
+                    <Row label={<FormattedMessage id="player.statistics.transferRate" defaultMessage="Download" />}>
+                        {transferRate === 0 && bufferedSeconds > ENOUGH_BUFFERED_SECONDS ? (
+                            <FormattedMessage id="player.statistics.transferPaused" defaultMessage="Paused, enough is loaded" />
+                        ) : (
+                            <FormattedMessage
+                                id="player.statistics.transferRateValue"
+                                defaultMessage="{megabits, number, ::.#} Mbit/s"
+                                values={{ megabits: transferRate / 1_000_000 }}
+                            />
+                        )}
                     </Row>
                 )}
                 {conversion && (
-                    <Row label={<FormattedMessage id="player.statistics.loaded" defaultMessage="Loaded" />}>
-                        <FormattedNumber value={conversion.sentBytes / 1_000_000} maximumFractionDigits={1} /> MB
+                    <Row label={<FormattedMessage id="player.statistics.loaded" defaultMessage="Loaded in total" />}>
+                        <FormattedMessage
+                            id="player.statistics.loadedValue"
+                            defaultMessage="{megabytes, number, ::.#} MB"
+                            values={{ megabytes: conversion.sentBytes / 1_000_000 }}
+                        />
                     </Row>
                 )}
-                <Row label={<FormattedMessage id="player.statistics.buffer" defaultMessage="Buffer" />}>
-                    <FormattedNumber value={statistics.bufferedSeconds} minimumFractionDigits={1} maximumFractionDigits={1} /> s
-                </Row>
-                <Row label={<FormattedMessage id="player.statistics.frames" defaultMessage="Frames" />}>
+                <Row label={<FormattedMessage id="player.statistics.droppedFrames" defaultMessage="Dropped frames" />}>
                     <FormattedMessage
-                        id="player.statistics.framesValue"
-                        defaultMessage="{frames, number}, {dropped, number} dropped"
+                        id="player.statistics.droppedFramesValue"
+                        defaultMessage="{dropped, number} of {frames, number}"
                         values={{ frames: statistics.frames, dropped: statistics.droppedFrames }}
                     />
                 </Row>
-            </dl>
+                <Row label={<FormattedMessage id="player.statistics.display" defaultMessage="Shown size" />}>
+                    {statistics.displayWidth} × {statistics.displayHeight}
+                </Row>
+            </Group>
         </section>
     );
 };
@@ -166,15 +210,16 @@ function useStatistics(controller: PlayerController): Statistics | null {
     return statistics;
 }
 
+const Group = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
+    <div className={styles.group}>
+        <h2 className={styles.groupTitle}>{title}</h2>
+        <dl className={styles.list}>{children}</dl>
+    </div>
+);
+
 const Row = ({ label, children }: { label: ReactNode; children: ReactNode }) => (
     <div className={styles.row}>
         <dt className={styles.label}>{label}</dt>
         <dd className={styles.value}>{children}</dd>
     </div>
-);
-
-const BitRate = ({ value }: { value: number }) => (
-    <>
-        <FormattedNumber value={value / 1_000_000} maximumFractionDigits={1} /> Mbit/s
-    </>
 );

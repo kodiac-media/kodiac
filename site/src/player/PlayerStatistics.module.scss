@@ -1,36 +1,36 @@
-@use "@src/styles/variables" as *;
+@use "@src/styles/menu" as *;
 
+/* At the place of the menus, but it stays visible together with the video */
 .root {
+    @include menu;
+
     position: absolute;
-    top: 88px;
+    right: max(var(--spacing-s400), env(safe-area-inset-right));
+    bottom: calc(92px + env(safe-area-inset-bottom));
     box-sizing: border-box;
-    left: max(var(--spacing-s400), env(safe-area-inset-left));
-    max-width: min(440px, calc(100vw - 2 * var(--spacing-s400)));
-    max-height: calc(100vh - 208px);
+    width: min(360px, calc(100vw - 2 * var(--spacing-s400)));
+    max-height: calc(100dvh - 184px);
     padding: var(--spacing-s300) var(--spacing-s400);
     overflow-y: auto;
-    border-radius: var(--radius-medium);
-    background-color: with-opacity(var(--media-dark), 80%);
     font-size: var(--font-size-200);
     font-variant-numeric: tabular-nums;
     line-height: 1.5;
 }
 
-.close {
-    position: absolute;
-    top: var(--spacing-s100);
-    right: var(--spacing-s100);
-    padding: 8px;
-    border-radius: var(--radius-small);
+.group + .group {
+    margin-top: var(--spacing-s300);
+    padding-top: var(--spacing-s300);
+    border-top: 1px solid var(--border);
+}
 
-    &:hover {
-        color: var(--brand-primary-main);
-    }
+.groupTitle {
+    margin: 0 0 var(--spacing-s100);
+    font-size: var(--font-size-300);
+    font-weight: 700;
 }
 
 .list {
     margin: 0;
-    padding-right: var(--spacing-s600);
 }
 
 .row {
@@ -39,8 +39,8 @@
 }
 
 .label {
-    flex: 0 0 136px;
-    color: with-opacity(var(--media-light), 70%);
+    flex: 0 0 124px;
+    color: var(--text-secondary);
 }
 
 .value {

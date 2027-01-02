@@ -67,7 +67,7 @@ const PlayerView = ({ controller, videoRef, title, subtitle, backHref, nextEpiso
     const state = useSyncExternalStore<PlayerState | null>(controller?.subscribe ?? subscribeToNothing, controller?.getState ?? getNothing);
     const { isFullscreen, toggleFullscreen } = useFullscreen(rootRef);
     const [openMenu, setOpenMenu] = useState<PlayerMenu | null>(null);
-    const [showStatistics, setShowStatistics] = useState(false);
+    const [areStatisticsOpen, setAreStatisticsOpen] = useState(false);
 
     const details = subtitle ?? state?.file?.edition;
     const isFailed = state?.status === "failed";
@@ -124,27 +124,14 @@ const PlayerView = ({ controller, videoRef, title, subtitle, backHref, nextEpiso
                     <h1 className={styles.title}>{title}</h1>
                     {details && <p className={styles.subtitle}>{details}</p>}
                 </div>
-                {!isFailed && (
-                    <button
-                        type="button"
-                        className={styles.statisticsButton}
-                        aria-pressed={showStatistics}
-                        aria-label={intl.formatMessage({ id: "player.statistics.title", defaultMessage: "Statistics for nerds" })}
-                        title={intl.formatMessage({ id: "player.statistics.title", defaultMessage: "Statistics for nerds" })}
-                        onClick={() => setShowStatistics(!showStatistics)}
-                    >
-                        <SvgUse href="/assets/icons/info.svg#root" width={24} height={24} />
-                    </button>
-                )}
             </div>
 
             {controller && state && (
                 <>
                     {state.error && <PlayerErrorMessage error={state.error} onRetry={controller.retry} />}
                     {state.status === "ready" && state.file?.audioStreams.length === 0 && <SoundNotice />}
-                    {!isFailed && showStatistics && (
-                        <PlayerStatistics controller={controller} state={state} onClose={() => setShowStatistics(false)} />
-                    )}
+                    {/* The menus open at the same place */}
+                    {!isFailed && areStatisticsOpen && openMenu === null && <PlayerStatistics controller={controller} state={state} />}
                     {!isFailed && nextEpisode && <NextEpisode state={state} {...nextEpisode} />}
                     {!isFailed && (
                         <div className={styles.controls} onFocus={showControls}>
@@ -155,6 +142,8 @@ const PlayerView = ({ controller, videoRef, title, subtitle, backHref, nextEpiso
                                 onToggleFullscreen={toggleFullscreen}
                                 openMenu={openMenu}
                                 onOpenMenuChange={setOpenMenu}
+                                areStatisticsOpen={areStatisticsOpen}
+                                onToggleStatistics={() => setAreStatisticsOpen(!areStatisticsOpen)}
                             />
                         </div>
                     )}

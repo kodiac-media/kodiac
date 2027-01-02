@@ -19,9 +19,20 @@ interface PlayerControlsProps {
     onToggleFullscreen: () => void;
     openMenu: PlayerMenu | null;
     onOpenMenuChange: (menu: PlayerMenu | null) => void;
+    areStatisticsOpen: boolean;
+    onToggleStatistics: () => void;
 }
 
-export const PlayerControls = ({ controller, state, isFullscreen, onToggleFullscreen, openMenu, onOpenMenuChange }: PlayerControlsProps) => {
+export const PlayerControls = ({
+    controller,
+    state,
+    isFullscreen,
+    onToggleFullscreen,
+    openMenu,
+    onOpenMenuChange,
+    areStatisticsOpen,
+    onToggleStatistics,
+}: PlayerControlsProps) => {
     const intl = useIntl();
     const { isPlaying, isMuted, position, duration, file, audioStreamIndex, subtitles = [], subtitleIndex, selectableHeights = [] } = state;
     const volume = isMuted ? 0 : state.volume;
@@ -146,6 +157,12 @@ export const PlayerControls = ({ controller, state, isFullscreen, onToggleFullsc
                         />
                     )}
                     <ControlButton
+                        icon="statistics"
+                        label={intl.formatMessage({ id: "player.statistics.title", defaultMessage: "Statistics for nerds" })}
+                        isPressed={areStatisticsOpen}
+                        onClick={onToggleStatistics}
+                    />
+                    <ControlButton
                         icon={isFullscreen ? "fullscreen-exit" : "fullscreen"}
                         label={
                             isFullscreen
@@ -163,12 +180,14 @@ export const PlayerControls = ({ controller, state, isFullscreen, onToggleFullsc
 interface ControlButtonProps {
     icon: string;
     label: string;
+    /** Only for buttons that stay switched on */
+    isPressed?: boolean;
     onClick: () => void;
     children?: ReactNode;
 }
 
-const ControlButton = ({ icon, label, onClick, children }: ControlButtonProps) => (
-    <button type="button" className={styles.button} aria-label={label} title={label} onClick={onClick}>
+const ControlButton = ({ icon, label, isPressed, onClick, children }: ControlButtonProps) => (
+    <button type="button" className={styles.button} aria-label={label} title={label} aria-pressed={isPressed} onClick={onClick}>
         <SvgUse href={`/assets/icons/${icon}.svg#root`} width={28} height={28} />
         {children}
     </button>

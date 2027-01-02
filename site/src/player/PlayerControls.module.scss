@@ -22,7 +22,8 @@
     border-radius: var(--radius-small);
     touch-action: manipulation;
 
-    &:hover {
+    &:hover,
+    &[aria-pressed="true"] {
         color: var(--brand-primary-main);
     }
 }
