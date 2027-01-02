@@ -20,9 +20,15 @@ interface Props {
 
 /** The menu starts there. The header has several rows if its blocks don't fit next to each other, and it scrolls with the page. */
 function getVisibleHeaderBottom(button: HTMLElement | null) {
-    // Not the header itself, because it has no height if it is sticky and on top of an image
-    const bar = button?.closest("header")?.firstElementChild ?? button;
-    return Math.max(0, bar?.getBoundingClientRect().bottom ?? 0);
+    const header = button?.closest("header");
+    const bar = header?.firstElementChild;
+    if (!header || !bar) {
+        return button?.getBoundingClientRect().bottom ?? 0;
+    }
+    // A sticky header loses as much space below its blocks as above them, see `HeaderContentBlock.module.scss`
+    const inset = parseFloat(header.style.getPropertyValue("--header-inset")) || 0;
+    const hiddenTop = Math.min(inset, Math.max(0, -header.getBoundingClientRect().top));
+    return Math.max(0, bar.getBoundingClientRect().bottom - hiddenTop);
 }
 
 export const MobileMenu = ({ menu, children }: Props) => {

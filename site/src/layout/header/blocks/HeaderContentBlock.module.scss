@@ -80,7 +80,7 @@
         z-index: -1;
         inset: 0 0 var(--header-shade-bottom);
         background: var(--header-shade);
-        opacity: calc(1 - var(--header-scroll-progress, 0));
+        opacity: calc(1 - var(--header-transition, 0));
         content: "";
         pointer-events: none;
     }
@@ -91,28 +91,29 @@
     }
 }
 
-/* As high at the top of the page as while scrolling, so that nothing in it moves. Less high than other headers, because it always covers content. */
+/* Gets less high while scrolling, by moving the same part of the space above and below its blocks out of view. Changing its height would move the page. */
 .sticky {
+    --progress: var(--header-scroll-progress, 0);
+
+    /* Starts and ends slowly */
+    --header-transition: calc(var(--progress) * var(--progress) * (3 - 2 * var(--progress)));
+    --hidden-space: calc(var(--header-inset, 0px) * var(--header-transition));
+
     position: sticky;
     z-index: 30;
-    top: 0;
-
-    .content {
-        min-height: 0;
-        padding-block: var(--spacing-s400);
-    }
+    top: calc(-1 * var(--hidden-space));
 
     /* Keeps the header readable on the content below. A separate element, because a filter on the header would clip the mobile menu. */
     & > .bar::after {
         position: absolute;
         z-index: -1;
-        inset: 0;
+        inset: 0 0 var(--hidden-space);
         border-bottom: 1px solid with-opacity(var(--text-primary), 10%);
         background-color: with-opacity(var(--background), 82%);
         backdrop-filter: blur(16px);
 
-        /* Completely visible after 16px, before text of the page reaches the blocks */
-        opacity: min(1, 5 * var(--header-scroll-progress, 0));
+        /* Completely visible after 40px, before text of the page reaches the blocks */
+        opacity: min(1, 5 * var(--progress));
         content: "";
         pointer-events: none;
     }
@@ -121,17 +122,16 @@
 /* Takes no space in the page, unlike on pages without an image */
 .sticky.overlaysImage:has(~ main > [data-has-image-at-top]:first-child) {
     position: sticky;
+    top: calc(-1 * var(--hidden-space));
     height: 0;
 
     & > .bar::after {
-        opacity: var(--header-scroll-progress, 0);
+        opacity: var(--header-transition);
     }
 }
 
 /* Otherwise the header would cover what gets the focus or is the target of a link */
 html:has(.sticky) {
-    --header-height: 72px;
-
     scroll-padding-top: var(--header-height);
 }
 

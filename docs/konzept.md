@@ -123,7 +123,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Der Such-Block zeigt nur eine Lupe. Sie öffnet die Suche als Overlay über der Seite und nicht als eigene Seite, damit sie sofort da ist und man danach dort weitermacht, wo man war. Am Handy füllt sie den ganzen Bildschirm. „/“ und Strg+K öffnen sie ebenfalls. Ohne Eingabe zeigt sie die neuesten Titel. Weitere Treffer lädt sie beim Scrollen nach. Jeder Buchstabe sucht sofort in der API.
 - Das Logo wird direkt im Block hochgeladen. Ein SVG wird nur umgewandelt ausgeliefert, weil es Skripte enthalten kann.
 - Der Header kann über dem Bild liegen, mit dem eine Seite beginnt, also über einer Media-Bar. Auf allen anderen Seiten steht er auch dann darüber, damit er keinen Inhalt verdeckt.
-- Auf Wunsch bleibt der Header beim Scrollen sichtbar. Dann ist er von Anfang an niedriger und bewegt sich beim Scrollen nicht, nur sein Hintergrund blendet sich ein. Voreingestellt ist das aus.
+- Auf Wunsch bleibt der Header beim Scrollen sichtbar. Am Anfang der Seite sieht er aus wie sonst auch. Auf den ersten 200px wird er gleichmäßig mit der Scrollposition niedriger und bekommt einen Hintergrund. Voreingestellt ist das aus.
 - Blöcke, die im Header nicht nebeneinander passen, rutschen in die nächste Zeile.
 - Der Footer ist genauso aufgebaut und wird an derselben Stelle zusammengestellt. Erlaubt sind Rich Text, Buttons, Linkliste und Abstand. Ein Abstand beginnt eine neue Zeile.
 - Offen: Eigene Blöcke nur für Header und Footer kommen später dazu.
