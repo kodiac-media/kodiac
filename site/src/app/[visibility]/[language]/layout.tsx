@@ -1,3 +1,4 @@
+import { ThemeScript } from "@src/layout/ThemeScript";
 import animateBoxInOnScrollStyles from "@src/util/animations/AnimateBoxInOnScroll.module.scss";
 import { IntlProvider } from "@src/util/IntlProvider";
 import { loadMessages } from "@src/util/loadMessages";
@@ -15,8 +16,9 @@ export default async function Layout({ children, params }: LayoutProps<"/[visibi
 
     const messages = await loadMessages(language);
     return (
-        <html lang={language}>
+        <html lang={language} suppressHydrationWarning>
             <head>
+                <ThemeScript />
                 <noscript>
                     <style>{`.${animateBoxInOnScrollStyles.scrollContainer} { opacity: 1; transform: none; transition: none; }`}</style>
                 </noscript>

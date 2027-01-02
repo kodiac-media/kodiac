@@ -86,13 +86,15 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 ## Gestaltung
 
 - Markenfarbe ist Grün (`#00FF66`), ohne Verläufe und Leuchteffekte. Gefüllte Buttons haben dunkle Schrift, weil Weiß darauf nicht lesbar ist.
-- Die Site ist immer dunkel, damit die Poster im Mittelpunkt stehen. Der Admin behält die Farben und Rundungen von Dextinity, nur die Primärfarbe ist das Grün des hellen Logos (`#00D956`).
+- Die Site ist voreingestellt dunkel, damit die Poster im Mittelpunkt stehen. Mit dem Theme-Umschalter im Header wechseln Zuschauer zum hellen Theme. Der Admin behält die Farben und Rundungen von Dextinity, nur die Primärfarbe ist das Grün des hellen Logos (`#00D956`).
 - „Erfolg“ ist in der Site Petrol, damit es sich vom Markengrün unterscheidet.
 - Schriften: Outfit für Titel in der Site und die Namen auf den Bibliothekskarten im Admin, Plus Jakarta Sans für alles andere, JetBrains Mono für Codecs und Dateipfade. Sie werden mit ausgeliefert und nicht von Google geladen.
 - Die Werte stehen in `site/src/styles/theme.scss` und `admin/src/theme.ts`.
-- In der Site kommen Farben, Rundungen, Schatten und Schriftgrößen nur aus dem Theme. Ein weiteres Theme ändert dort nur die Grundwerte, alles andere leitet sich davon ab. Auf Videos bleibt die Bedienung in jedem Theme hell auf dunkel.
+- In der Site kommen Farben, Rundungen, Schatten und Schriftgrößen nur aus dem Theme. Ein weiteres Theme ändert dort nur die Grundwerte, alles andere leitet sich davon ab. Player, Media-Bar und ein Header über dem Bild bleiben in jedem Theme dunkel, weil Logos und Texte dort auf Bildern und Videos liegen.
+- Im hellen Theme ist das Grün dunkler (`#007D32`) und hat weiße Schrift, weil das Markengrün als Text auf hellem Hintergrund nicht lesbar ist. Das Logo von Kodiac hat dort dunkle Schrift.
 - Die Site ist weich gerundet: Buttons und große Flächen am stärksten, Poster, Karten und Menüs etwas weniger.
-- Offen: Das Logo von Kodiac hat weiße Schrift und passt deshalb nur zu einem dunklen Theme.
+- Logos von Titeln sind oft weiß und bekommen im hellen Theme deshalb eine dunkle Kontur.
+- Offen: Ein eigenes Logo im Header gibt es nur einmal, es muss also zu beiden Themes passen.
 
 ## Site-Builder
 
@@ -106,9 +108,10 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Die Startseite einer neuen Installation beginnt mit einer Media-Bar und allen Reihen. Vorhandene Seiten bleiben, wie sie sind. Sobald die Startseite eine Titelreihe enthält, entfällt dort die Übersicht der Bibliotheken.
 - Filmreihen als Sammlungen gibt es noch nicht, weil Kodiac die Zugehörigkeit von TMDB noch nicht speichert.
 - Ein Badge haben nur wenige Titel, unabhängig von der Auswahl: „Neu hinzugefügt“ die neuesten, „Neue Folgen“ Serien mit Folgen, die später dazukamen, und „Top bewertet“ die besten.
-- Der Header ist eine Liste von Blöcken und wird im Admin unter „Site“ zusammengestellt. Erlaubt sind Logo, Menü, Rich Text, Buttons, Linkliste und Sprachauswahl. Die Liste steht im Code, und zwar mit denselben Namen in API, Admin und Site. Es gibt einen Header für alle Seiten, nur der Player hat keinen. Ohne Blöcke zeigt die Site keinen Header.
+- Der Header ist eine Liste von Blöcken und wird im Admin unter „Site“ zusammengestellt. Erlaubt sind Logo, Menü, Rich Text, Buttons, Linkliste, Sprachauswahl und Theme-Umschalter. Die Liste steht im Code, und zwar mit denselben Namen in API, Admin und Site. Es gibt einen Header für alle Seiten, nur der Player hat keinen. Ohne Blöcke zeigt die Site keinen Header.
 - Das Menü hat keine eigenen Einstellungen. Es zeigt die Seiten aus dem Seitenbaum, neue erscheinen dort von selbst. Ohne eigenes Bild zeigt der Logo-Block das Logo von Kodiac.
 - Die Sprachauswahl hat ebenfalls keine Einstellungen. Sie zeigt alle Sprachen der Site und bleibt beim Wechseln auf derselben Seite. Die Wahl steht nur in der URL und wird nicht gespeichert.
+- Auch der Theme-Umschalter hat keine Einstellungen. Die Wahl speichert der Browser, weil alle Zuschauer dieselben vorab erzeugten Seiten bekommen. Die Einstellung des Geräts ändert nichts.
 - Das Logo wird direkt im Block hochgeladen. Ein SVG wird nur umgewandelt ausgeliefert, weil es Skripte enthalten kann.
 - Der Header kann über dem Bild liegen, mit dem eine Seite beginnt, also über einer Media-Bar. Auf allen anderen Seiten steht er auch dann darüber, damit er keinen Inhalt verdeckt.
 - Blöcke, die im Header nicht nebeneinander passen, rutschen in die nächste Zeile.

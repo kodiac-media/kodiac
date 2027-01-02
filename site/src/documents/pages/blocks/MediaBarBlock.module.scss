@@ -1,11 +1,15 @@
+@use "@src/styles/theme" as *;
 @use "@src/styles/variables" as *;
 
 .root {
+    @include always-dark;
+
     --side-shade: 0%;
 
     position: relative;
     display: flex;
     min-height: clamp(540px, calc(var(--full-viewport-height) * 0.85), 800px);
+    background-color: var(--background);
 
     /* The viewer is about to open the title. Anywhere else, the mouse often just lies there. */
     @media (hover: hover) {

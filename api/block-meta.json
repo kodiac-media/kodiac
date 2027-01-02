@@ -676,7 +676,8 @@
                                 "richtext": "RichText",
                                 "callToActionList": "CallToActionList",
                                 "linkList": "LinkList",
-                                "languageSwitch": "LanguageSwitch"
+                                "languageSwitch": "LanguageSwitch",
+                                "themeSwitch": "ThemeSwitch"
                             },
                             "nullable": false
                         }
@@ -715,7 +716,8 @@
                                 "richtext": "RichText",
                                 "callToActionList": "CallToActionList",
                                 "linkList": "LinkList",
-                                "languageSwitch": "LanguageSwitch"
+                                "languageSwitch": "LanguageSwitch",
+                                "themeSwitch": "ThemeSwitch"
                             },
                             "nullable": false
                         }
@@ -2354,6 +2356,11 @@
                 "nullable": false
             }
         ]
+    },
+    {
+        "name": "ThemeSwitch",
+        "fields": [],
+        "inputFields": []
     },
     {
         "name": "TitleRow",

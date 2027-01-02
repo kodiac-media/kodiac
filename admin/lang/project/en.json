@@ -558,6 +558,8 @@
     "textLinkBlock.target": "Target",
     "textLinkBlock.text": "Text",
     "textLinkBlock.textFallback": "Without a text, the site shows the one in the other language",
+    "themeSwitchBlock.description": "Switches the site between dark and light, dark is the default",
+    "themeSwitchBlock.displayName": "Theme switch",
     "titleRowBlock.automaticHeading.becauseWatched": "Because you watched {title}",
     "titleRowBlock.automaticHeading.bestRated": "Top rated",
     "titleRowBlock.automaticHeading.bestRatedOf": "Top rated: {topic}",

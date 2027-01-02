@@ -18,6 +18,7 @@ import { IsBoolean } from "class-validator";
 import { LanguageSwitchBlock } from "./language-switch.block";
 import { LogoBlock, LogoBlockData } from "./logo.block";
 import { MenuBlock } from "./menu.block";
+import { ThemeSwitchBlock } from "./theme-switch.block";
 
 const HeaderBlocksBlock = createBlocksBlock(
     {
@@ -28,6 +29,7 @@ const HeaderBlocksBlock = createBlocksBlock(
             callToActionList: CallToActionListBlock,
             linkList: LinkListBlock,
             languageSwitch: LanguageSwitchBlock,
+            themeSwitch: ThemeSwitchBlock,
         },
     },
     "HeaderBlocks",

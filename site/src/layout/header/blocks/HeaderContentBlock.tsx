@@ -11,6 +11,7 @@ import styles from "./HeaderContentBlock.module.scss";
 import { LanguageSwitchBlock } from "./LanguageSwitchBlock";
 import { LogoBlock } from "./LogoBlock";
 import { MenuBlock } from "./MenuBlock";
+import { ThemeSwitchBlock } from "./ThemeSwitchBlock";
 
 const supportedBlocks: SupportedBlocks = {
     logo: (props) => <LogoBlock data={props} />,
@@ -27,8 +28,13 @@ const supportedBlocks: SupportedBlocks = {
     callToActionList: (props) => <CallToActionListBlock data={props} />,
     linkList: (props) => <LinkListBlock data={props} />,
     languageSwitch: (props) => (
-        <div className={styles.languageSwitch}>
+        <div className={styles.switch}>
             <LanguageSwitchBlock data={props} />
+        </div>
+    ),
+    themeSwitch: (props) => (
+        <div className={styles.switch}>
+            <ThemeSwitchBlock data={props} />
         </div>
     ),
 };

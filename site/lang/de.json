@@ -32,6 +32,8 @@
     "header.overview": "Übersicht",
     "header.subMenu.arialLabel": "Untermenü von {name}",
     "header.subMenu.closeButton": "Untermenü von {name} schließen",
+    "header.themeSwitch.toDark": "Zum dunklen Theme wechseln",
+    "header.themeSwitch.toLight": "Zum hellen Theme wechseln",
     "itemToWatch.episode": "Staffel {season}, Folge {episode}",
     "itemToWatch.remaining": "noch {minutes} Min.",
     "library.showAll": "Alle anzeigen ({count})",

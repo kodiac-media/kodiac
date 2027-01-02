@@ -1,3 +1,4 @@
+@use "@src/styles/theme" as *;
 @use "@src/styles/variables" as *;
 
 .content {
@@ -15,15 +16,41 @@
     }
 }
 
-/* Keeps the button of the menu next to the language switch instead of in the middle */
-.menu:not(:first-child):has(+ .languageSwitch) {
+/* Keeps the button of the menu next to the switches instead of in the middle */
+.menu:not(:first-child):has(+ .switch) {
     @media (max-width: ($breakpoint-md - 1px)) {
+        margin-left: auto;
+    }
+}
+
+/* Two switches next to each other belong together, so the free space is only around both of them */
+.switch + .switch {
+    @media (min-width: $breakpoint-md) {
+        margin-left: calc(-1 * var(--spacing-s500));
+    }
+}
+
+/* Leaves enough space for both switches on phones from 360px */
+.content:has(> .switch + .switch) {
+    @media (max-width: ($breakpoint-md - 1px)) {
+        column-gap: var(--spacing-s400);
+    }
+}
+
+.content:has(> .switch + .switch) > :not(:first-child, .switch + .switch, .menu + .switch) {
+    margin-left: auto;
+}
+
+.menu + .switch:has(+ .switch) {
+    @media (min-width: $breakpoint-md) {
         margin-left: auto;
     }
 }
 
 /* Only on pages that start with an image. On all others, the header would cover the content. */
 .overlaysImage:has(~ main > [data-has-image-at-top]:first-child) {
+    @include always-dark;
+
     position: absolute;
     z-index: 30;
     top: 0;

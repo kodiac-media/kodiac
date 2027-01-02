@@ -1,0 +1,34 @@
+@use "@src/styles/variables" as *;
+
+.button {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-large);
+    transition: background-color 0.2s ease-out;
+
+    &:hover {
+        background-color: with-opacity(var(--text-primary), 12%);
+    }
+
+    /* Fits next to the logo and the menu on small phones */
+    @media (max-width: ($breakpoint-md - 1px)) {
+        margin-inline: -8px;
+    }
+}
+
+.moon {
+    display: none;
+}
+
+:root[data-theme="light"] {
+    .sun {
+        display: none;
+    }
+
+    .moon {
+        display: block;
+    }
+}

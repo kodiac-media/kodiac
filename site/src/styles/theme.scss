@@ -1,11 +1,11 @@
 @use "./variables" as *;
 
 /*
- * Everything that decides what the site looks like. Another theme only overrides the values of `theme-values`,
- * the rest is derived from them. Styles of components only use these variables, which stylelint checks.
+ * Everything that decides what the site looks like. Another theme only overrides the values of `dark-colors`
+ * and `theme-values`, the rest is derived from them. Styles of components only use these variables, which stylelint checks.
  */
 
-@mixin theme-values {
+@mixin dark-colors {
     color-scheme: dark;
 
     /* Accent */
@@ -32,14 +32,53 @@
     --media-dark: #000;
     --media-light: #fff;
 
+    --logo-accent: #0f6;
+    --logo-text: #f2fff7;
+    --title-logo-filter: none;
+
+    --shadow-small: 0 4px 16px rgb(16 16 18 / 50%);
+    --shadow-large: 0 12px 32px rgb(0 0 0 / 50%);
+}
+
+@mixin light-colors {
+    color-scheme: light;
+
+    /* Darker than the green of the brand, which is not readable as text on a light background */
+    --brand-primary-light: #006b2b;
+    --brand-primary-main: #007d32;
+    --brand-primary-dark: #005c25;
+    --brand-primary-contrast: #fff;
+
+    --background: #f6f6f8;
+    --surface: #fff;
+    --surface-raised: #e9e9ed;
+    --border: #cfcfd6;
+
+    --text-primary: #101012;
+    --text-soft: #45454c;
+    --text-secondary: #65656e;
+    --text-disabled: #a0a0a8;
+
+    --functional-success-light: #0f766e;
+
+    --logo-accent: #00d956;
+    --logo-text: #041208;
+
+    /* Most logos of titles are made for dark backgrounds and often white, so they get an outline */
+    --title-logo-filter: drop-shadow(0 0 1px rgb(16 16 18 / 85%)) drop-shadow(0 1px 3px rgb(16 16 18 / 45%));
+
+    --shadow-small: 0 4px 16px rgb(16 16 18 / 12%);
+    --shadow-large: 0 12px 32px rgb(16 16 18 / 18%);
+}
+
+@mixin theme-values {
+    @include dark-colors;
+
     /* Small: parts of a control or menu. Medium: images, cards and menus. Large: buttons and large areas. Full: always round. */
     --radius-small: 10px;
     --radius-medium: 14px;
     --radius-large: 18px;
     --radius-full: 999px;
-
-    --shadow-small: 0 4px 16px rgb(16 16 18 / 50%);
-    --shadow-large: 0 12px 32px rgb(0 0 0 / 50%);
 
     --font-family-heading: "Outfit Variable", arial, sans-serif;
     --font-family-body: "Plus Jakarta Sans Variable", arial, sans-serif;
@@ -118,4 +157,12 @@
 
     --cta-inline-link-default: var(--text-primary);
     --cta-inline-link-hover: var(--brand-primary-main);
+}
+
+/* For areas on top of images and videos, which stay dark in every theme */
+@mixin always-dark {
+    @include dark-colors;
+    @include theme-derived;
+
+    color: var(--text-primary);
 }

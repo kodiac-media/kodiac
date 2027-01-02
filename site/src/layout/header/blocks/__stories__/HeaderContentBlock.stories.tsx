@@ -2,8 +2,9 @@ import type { CallToActionListBlockData, HeaderContentBlockData, LinkListBlockDa
 import { HeaderContentBlock } from "@src/layout/header/blocks/HeaderContentBlock";
 import { createBlocksItems, createExternalLink, createInternalLink } from "@src/storybook/blockFixtures";
 import { navigationNodes } from "@src/storybook/pageTreeFixtures";
+import { THEME_STORAGE_KEY } from "@src/util/theme";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 const linkList: LinkListBlockData = {
     blocks: [
@@ -24,6 +25,7 @@ const callToActionList: CallToActionListBlockData = {
 
 const logo = { type: "logo", props: {} };
 const languageSwitch = { type: "languageSwitch", props: {} };
+const themeSwitch = { type: "themeSwitch", props: {} };
 const menu = { type: "menu", props: { loaded: navigationNodes } };
 
 function createHeader(...blocks: Array<{ type: string; props: unknown }>) {
@@ -83,6 +85,26 @@ export const LanguageSwitch: Story = {
     },
 };
 
+export const ThemeSwitch: Story = {
+    args: { data: createHeader(logo, menu, themeSwitch, languageSwitch) },
+    beforeEach: () => () => {
+        delete document.documentElement.dataset.theme;
+        localStorage.removeItem(THEME_STORAGE_KEY);
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+
+        await userEvent.click(canvas.getByRole("button", { name: "Switch to light theme" }));
+        const button = await canvas.findByRole("button", { name: "Switch to dark theme" });
+        await expect(getComputedStyle(document.documentElement).colorScheme).toBe("light");
+        await expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+
+        await userEvent.click(button);
+        await waitFor(() => expect(getComputedStyle(document.documentElement).colorScheme).toBe("dark"));
+        await expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    },
+};
+
 export const WithoutBlocks: Story = {
     args: { data: createHeader() },
     play: async ({ canvasElement }) => {
@@ -104,6 +126,20 @@ export const OnTopOfImage: Story = {
     ),
     play: async ({ canvasElement }) => {
         await expect(getComputedStyle(within(canvasElement).getByRole("banner")).position).toBe("absolute");
+    },
+};
+
+/** Stays dark, because the text is on top of the image. */
+export const OnTopOfImageInLightTheme: Story = {
+    ...OnTopOfImage,
+    beforeEach: () => {
+        document.documentElement.dataset.theme = "light";
+        return () => {
+            delete document.documentElement.dataset.theme;
+        };
+    },
+    play: async ({ canvasElement }) => {
+        await expect(getComputedStyle(within(canvasElement).getByRole("banner")).colorScheme).toBe("dark");
     },
 };
 

@@ -1,6 +1,7 @@
 "use client";
 import { type PropsWithData, withPreview } from "@dextinity/site-nextjs";
 import type { LogoBlockData } from "@src/blocks.generated";
+import { SvgUse } from "@src/common/helpers/SvgUse";
 import { createSitePath } from "@src/util/createSitePath";
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -30,7 +31,7 @@ export const LogoBlock = withPreview(
                         fetchPriority="high"
                     />
                 ) : (
-                    <img className={styles.image} style={{ "--aspect-ratio": 136 / 40 } as CSSProperties} src="/assets/logo-dark.svg" alt="" />
+                    <SvgUse href="/assets/logo.svg#root" className={styles.image} style={{ "--aspect-ratio": 136 / 40 } as CSSProperties} />
                 )}
             </Link>
         );

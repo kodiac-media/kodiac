@@ -32,6 +32,8 @@
     "header.overview": "Overview",
     "header.subMenu.arialLabel": "Submenu of {name}",
     "header.subMenu.closeButton": "Close submenu of {name}",
+    "header.themeSwitch.toDark": "Switch to dark theme",
+    "header.themeSwitch.toLight": "Switch to light theme",
     "itemToWatch.episode": "Season {season}, episode {episode}",
     "itemToWatch.remaining": "{minutes} min left",
     "library.showAll": "Show all ({count})",
