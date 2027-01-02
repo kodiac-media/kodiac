@@ -5,6 +5,7 @@ import { SettingsService } from "@src/settings/settings.service";
 import { setTimeout as sleep } from "timers/promises";
 
 import { Genre, Language, languages, RatingSource, TitleType } from "../entities/library.enums";
+import type { EpisodeOrder } from "../entities/title.entity";
 import type { LoadedRating } from "../ratings/ratings-provider";
 import {
     type ImageType,
@@ -96,6 +97,11 @@ interface TmdbImage {
     height: number;
 }
 
+interface TmdbEpisodeGroup {
+    name: string;
+    groups: { order: number; episodes: { order: number; season_number: number; episode_number: number }[] }[];
+}
+
 interface TmdbSeason {
     poster_path: string | null;
     episodes: {
@@ -179,6 +185,29 @@ export class TmdbProvider extends MetadataProvider {
                 }),
             })),
         };
+    }
+
+    async getEpisodeOrders(seriesId: string): Promise<Omit<EpisodeOrder, "isContinuous">[]> {
+        const list = await this.get<{ results: { id: string }[] }>(`/tv/${encodeURIComponent(seriesId)}/episode_groups`, {});
+        const orders = await Promise.all((list?.results ?? []).map(({ id }) => this.get<TmdbEpisodeGroup>(`/tv/episode_group/${id}`, {})));
+        return orders.flatMap((order) => {
+            if (!order) {
+                return [];
+            }
+            // The first part has the number 0 if it contains specials
+            const parts = order.groups.length > 1 ? order.groups.filter(({ order: number }) => number > 0) : order.groups;
+            return {
+                name: order.name,
+                seasons: parts
+                    .toSorted((a, b) => a.order - b.order)
+                    .map(({ order: number, episodes }) => ({
+                        number,
+                        episodes: episodes
+                            .toSorted((a, b) => a.order - b.order)
+                            .map(({ season_number, episode_number }) => ({ season: season_number, episode: episode_number })),
+                    })),
+            };
+        });
     }
 
     getMovieImages(id: string): Promise<TitleImages | null> {

@@ -227,6 +227,7 @@
     "library.stopScan": "Stop scan",
     "library.title.audio": "Audio",
     "library.title.createdAt": "Added",
+    "library.title.episodeOrder": "Order of the episodes",
     "library.title.episodes": "Episodes",
     "library.title.files": "Files",
     "library.title.genre": "Genre",

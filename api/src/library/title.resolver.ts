@@ -299,6 +299,11 @@ export class TitleResolver {
         return this.titleListService.getEpisodeCount(title);
     }
 
+    @ResolveField(() => String, { nullable: true, description: "Order in the metadata source that the files follow instead of its seasons" })
+    episodeOrderName(@Parent() title: Title): string | null {
+        return title.episodeOrder?.name ?? null;
+    }
+
     @ResolveField(() => Int, { description: "Aired episodes without a file, without specials" })
     async missingEpisodeCount(@Parent() title: Title): Promise<number> {
         return this.titleListService.getMissingEpisodeCount(title);

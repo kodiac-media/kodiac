@@ -1669,6 +1669,11 @@ type Title {
 
   """Episodes with a file"""
   episodeCount: Int!
+
+  """
+  Order in the metadata source that the files follow instead of its seasons
+  """
+  episodeOrderName: String
   fileSummary: TitleFileSummary!
   files: [MediaFile!]!
   genres: [Genre!]!
