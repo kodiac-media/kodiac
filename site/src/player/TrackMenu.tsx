@@ -1,3 +1,4 @@
+import { Tooltip } from "@src/common/components/Tooltip";
 import { SvgUse } from "@src/common/helpers/SvgUse";
 import { useEffect, useId, useRef } from "react";
 
@@ -51,17 +52,18 @@ export const TrackMenu = ({ icon, label, tracks, selectedIndex, isOpen, onOpenCh
 
     return (
         <div className={styles.root} ref={rootRef}>
-            <button
-                type="button"
-                className={controlStyles.button}
-                aria-label={label}
-                title={label}
-                aria-expanded={isOpen}
-                aria-controls={menuId}
-                onClick={() => onOpenChange(!isOpen)}
-            >
-                <SvgUse href={`/assets/icons/${icon}.svg#root`} width={28} height={28} />
-            </button>
+            <Tooltip text={label} isDisabled={isOpen}>
+                <button
+                    type="button"
+                    className={controlStyles.button}
+                    aria-label={label}
+                    aria-expanded={isOpen}
+                    aria-controls={menuId}
+                    onClick={() => onOpenChange(!isOpen)}
+                >
+                    <SvgUse href={`/assets/icons/${icon}.svg#root`} width={28} height={28} />
+                </button>
+            </Tooltip>
             {isOpen && (
                 <div className={styles.menu} id={menuId} role="group" aria-label={label}>
                     {tracks.map(({ index, name, details = [] }) => (

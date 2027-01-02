@@ -1,0 +1,80 @@
+@use "@src/styles/menu" as *;
+
+/* Only for the events, the layout ignores it */
+.root {
+    display: contents;
+}
+
+.bubble {
+    @include menu;
+
+    --arrow-size: 10px;
+    --start-offset: 6px;
+
+    position: fixed;
+    inset: auto;
+    width: max-content;
+    max-width: min(280px, calc(100vw - 24px));
+    box-sizing: border-box;
+    margin: 0;
+    padding: var(--spacing-s200) var(--spacing-s300);
+    overflow: visible;
+    border-radius: var(--radius-small);
+
+    /* It would otherwise inherit the text styles of the element it describes */
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-200);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: normal;
+    text-align: center;
+    text-wrap: pretty;
+    white-space: normal;
+    overflow-wrap: break-word;
+    pointer-events: none;
+    user-select: none;
+
+    /* The opacity of a parent has no effect on a popover, so a parent that fades out sets this property */
+    opacity: var(--tooltip-opacity, 1);
+    transform-origin: var(--arrow-offset) calc(100% + var(--arrow-size) / 2);
+    transition:
+        opacity 0.16s ease-out,
+        transform 0.22s cubic-bezier(0.3, 0.7, 0.1, 1);
+
+    @starting-style {
+        opacity: 0;
+        transform: translateY(var(--start-offset)) scale(0.92);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+
+    /* Arrow, half of it lies on the border of the bubble */
+    &::after {
+        position: absolute;
+        bottom: calc(var(--arrow-size) / -2 - 1px);
+        left: calc(var(--arrow-offset) - var(--arrow-size) / 2 - 1px);
+        width: var(--arrow-size);
+        height: var(--arrow-size);
+        box-sizing: border-box;
+        border: solid var(--border);
+        border-width: 0 1px 1px 0;
+        border-bottom-right-radius: 2px; /* stylelint-disable-line declaration-property-value-disallowed-list -- Tip of the arrow */
+        background: inherit;
+        transform: rotate(45deg);
+        content: "";
+    }
+
+    &[data-placement="below"] {
+        --start-offset: -6px;
+
+        transform-origin: var(--arrow-offset) calc(var(--arrow-size) / -2);
+
+        &::after {
+            top: calc(var(--arrow-size) / -2 - 1px);
+            bottom: auto;
+            transform: rotate(225deg);
+        }
+    }
+}

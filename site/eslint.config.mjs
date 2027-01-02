@@ -27,6 +27,10 @@ const config = defineConfig([
                         "MemberExpression[object.type='MemberExpression'][object.object.name='process'][object.property.name='env'][property.name=/^NEXT_PUBLIC_/]",
                     message: `Usage of process.env.NEXT_PUBLIC_* is not allowed. Use site configs or a custom provider instead. See ${docsLink}`,
                 },
+                {
+                    selector: "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='title']",
+                    message: "Use the component Tooltip instead of the attribute title, so that all tooltips look the same.",
+                },
             ],
         },
     },
