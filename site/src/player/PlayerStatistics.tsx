@@ -38,9 +38,9 @@ export const PlayerStatistics = ({ controller, state }: PlayerStatisticsProps) =
                     {!isVideoConverted ? (
                         <FormattedMessage id="player.statistics.unchanged" defaultMessage="Unchanged" />
                     ) : conversion?.videoEncoder === "nvidia" ? (
-                        <FormattedMessage id="player.statistics.convertedByGpu" defaultMessage="Converted by the GPU" />
+                        <FormattedMessage id="player.statistics.convertedByGpu" defaultMessage="Converted with the GPU" />
                     ) : conversion?.videoEncoder === "cpu" ? (
-                        <FormattedMessage id="player.statistics.convertedByCpu" defaultMessage="Converted by the CPU" />
+                        <FormattedMessage id="player.statistics.convertedByCpu" defaultMessage="Converted with the CPU" />
                     ) : (
                         <FormattedMessage id="player.statistics.converted" defaultMessage="Converted" />
                     )}
@@ -158,7 +158,7 @@ export const PlayerStatistics = ({ controller, state }: PlayerStatisticsProps) =
                         values={{ frames: statistics.frames, dropped: statistics.droppedFrames }}
                     />
                 </Row>
-                <Row label={<FormattedMessage id="player.statistics.display" defaultMessage="Shown size" />}>
+                <Row label={<FormattedMessage id="player.statistics.display" defaultMessage="Player size" />}>
                     {statistics.displayWidth} × {statistics.displayHeight}
                 </Row>
             </Group>

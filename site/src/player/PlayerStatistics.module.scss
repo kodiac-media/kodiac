@@ -1,4 +1,5 @@
 @use "@src/styles/menu" as *;
+@use "@src/styles/variables" as *;
 
 /* At the place of the menus, but it stays visible together with the video */
 .root {
@@ -6,15 +7,20 @@
 
     position: absolute;
     right: max(var(--spacing-s400), env(safe-area-inset-right));
-    bottom: calc(92px + env(safe-area-inset-bottom));
+    bottom: calc(112px + env(safe-area-inset-bottom));
     box-sizing: border-box;
     width: min(360px, calc(100vw - 2 * var(--spacing-s400)));
-    max-height: calc(100dvh - 184px);
+    max-height: calc(100dvh - 204px);
     padding: var(--spacing-s300) var(--spacing-s400);
     overflow-y: auto;
     font-size: var(--font-size-200);
     font-variant-numeric: tabular-nums;
     line-height: 1.5;
+
+    @media (min-width: $breakpoint-sm) {
+        bottom: calc(92px + env(safe-area-inset-bottom));
+        max-height: calc(100dvh - 184px);
+    }
 }
 
 .group + .group {
