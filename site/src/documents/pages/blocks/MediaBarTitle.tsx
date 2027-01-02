@@ -47,7 +47,11 @@ export const MediaBarTitle = ({ title, item, settings, isInitial, hasEntrance }:
                 </p>
             )}
             <h2 className={clsx(styles.name, name.length > LONG_NAME_LENGTH && styles.isLong)}>
-                <TitleLogo title={title} className={styles.logo} sizes="(min-width: 900px) 480px, 290px" isPriority={isInitial} />
+                {settings.showLogo === false ? (
+                    name
+                ) : (
+                    <TitleLogo title={title} className={styles.logo} sizes="(min-width: 900px) 480px, 290px" isPriority={isInitial} />
+                )}
             </h2>
             {((settings.showRating && mainRating) || settings.showDetails) && (
                 <div className={styles.details}>

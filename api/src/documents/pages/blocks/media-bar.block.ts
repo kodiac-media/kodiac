@@ -47,6 +47,10 @@ class MediaBarBlockData extends BlockData {
     // Without a value, it is `bottom`
     @BlockField({ type: "enum", enum: MediaBarTextPosition, nullable: true })
     textPosition?: MediaBarTextPosition;
+
+    // Without a value, it is `true`
+    @BlockField({ nullable: true })
+    showLogo?: boolean;
 }
 
 class MediaBarBlockInput extends BlockInput {
@@ -87,6 +91,11 @@ class MediaBarBlockInput extends BlockInput {
     @IsOptional()
     @IsEnum(MediaBarTextPosition)
     textPosition?: MediaBarTextPosition;
+
+    @BlockField({ nullable: true })
+    @IsOptional()
+    @IsBoolean()
+    showLogo?: boolean;
 
     transformToBlockData(): MediaBarBlockData {
         return blockInputToData(MediaBarBlockData, this);
