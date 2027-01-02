@@ -20,6 +20,7 @@ use tokio::{
 
 use crate::playback::{
     cache::{self, Cache},
+    convert::{self, VideoFormat},
     keyframes,
     plan::{Plan, TICKS_PER_SECOND, from_seconds},
     remux::{Output, Remuxer, Source},
@@ -38,7 +39,7 @@ const REMOVE_SESSION_AFTER: Duration = Duration::from_mins(10);
 const TAKE_PROCESS_AFTER: Duration = Duration::from_secs(12);
 const PROCESS_EXIT_TIMEOUT: Duration = Duration::from_secs(2);
 const CLEANUP_INTERVAL: Duration = Duration::from_secs(5);
-const MAX_CACHED_PLANS: usize = 100;
+const MAX_CACHED_VIDEOS: usize = 100;
 
 #[derive(Debug)]
 pub struct Settings {
@@ -47,6 +48,8 @@ pub struct Settings {
     pub cache_path: PathBuf,
     pub max_cache_size: u64,
     pub max_processes: usize,
+    /// Number of processes that convert video. They are part of `max_processes`.
+    pub max_conversions: usize,
 }
 
 #[derive(Debug)]
@@ -127,6 +130,10 @@ impl Session {
         &self.plan
     }
 
+    fn is_converting(&self) -> bool {
+        self.source.video_format.is_some()
+    }
+
     fn touch(&self) {
         *lock(&self.last_used) = Instant::now();
     }
@@ -146,16 +153,30 @@ impl Session {
     }
 }
 
-type PlanKey = (PathBuf, SystemTime, u32);
+#[derive(PartialEq, Eq)]
+struct PlanKey {
+    file: PathBuf,
+    modified_at: SystemTime,
+    video_index: u32,
+    is_converted: bool,
+}
+
+#[derive(Clone)]
+struct PreparedVideo {
+    plan: Arc<Plan>,
+    /// Only for converted video
+    format: Option<VideoFormat>,
+}
 
 pub struct Sessions {
     settings: Settings,
     cache: Cache,
     cache_size: AtomicU64,
     processes: Arc<Semaphore>,
+    conversions: Arc<Semaphore>,
     next_run_id: AtomicU64,
     active: AsyncMutex<HashMap<String, Arc<Session>>>,
-    plans: Mutex<VecDeque<(PlanKey, Arc<Plan>)>>,
+    videos: Mutex<VecDeque<(PlanKey, PreparedVideo)>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -168,9 +189,10 @@ impl Sessions {
             cache: Cache::open(&settings.cache_path)?,
             cache_size: AtomicU64::new(0),
             processes: Arc::new(Semaphore::new(settings.max_processes)),
+            conversions: Arc::new(Semaphore::new(settings.max_conversions)),
             next_run_id: AtomicU64::new(0),
             active: AsyncMutex::default(),
-            plans: Mutex::default(),
+            videos: Mutex::default(),
             settings,
         }))
     }
@@ -237,13 +259,13 @@ impl Sessions {
         }
 
         // Can take long for files without an index, so other clients must not wait for it
-        let plan = self.plan(&file, selection.video_index).await?;
+        let PreparedVideo { plan, format } = self.prepare_video(&file, &selection).await?;
         let mut sessions = self.active.lock().await;
         if let Some(session) = sessions.get(id) {
             return Ok(session.clone());
         }
         let session = Arc::new(Session {
-            source: Source { file, selection },
+            source: Source { file, selection, video_format: format },
             plan,
             folder: self.cache.create_folder(id).await?,
             state: watch::Sender::default(),
@@ -254,21 +276,32 @@ impl Sessions {
         Ok(session)
     }
 
-    async fn plan(&self, file: &Path, video_index: u32) -> anyhow::Result<Arc<Plan>> {
-        let modified_at = tokio::fs::metadata(file).await?.modified()?;
-        let key = (file.to_owned(), modified_at, video_index);
-        if let Some((_, plan)) = lock(&self.plans).iter().find(|(cached, _)| *cached == key) {
-            return Ok(plan.clone());
+    async fn prepare_video(&self, file: &Path, selection: &HlsSelection) -> anyhow::Result<PreparedVideo> {
+        let key = PlanKey {
+            file: file.to_owned(),
+            modified_at: tokio::fs::metadata(file).await?.modified()?,
+            video_index: selection.video_index,
+            is_converted: selection.video_conversion.is_some(),
+        };
+        if let Some((_, video)) = lock(&self.videos).iter().find(|(cached, _)| *cached == key) {
+            return Ok(video.clone());
         }
 
-        let index = keyframes::read(&self.settings.ffprobe_path, file, video_index).await?;
-        let plan = Arc::new(Plan::new(&index));
-        let mut plans = lock(&self.plans);
-        plans.push_back((key, plan.clone()));
-        if plans.len() > MAX_CACHED_PLANS {
-            plans.pop_front();
+        let ffprobe_path = &self.settings.ffprobe_path;
+        let video = if key.is_converted {
+            let format = convert::probe(ffprobe_path, file, key.video_index).await?;
+            let plan = Plan::with_frame_rate(format.frame_rate, format.origin, format.duration);
+            PreparedVideo { plan: Arc::new(plan), format: Some(format) }
+        } else {
+            let index = keyframes::read(ffprobe_path, file, key.video_index).await?;
+            PreparedVideo { plan: Arc::new(Plan::new(&index)), format: None }
+        };
+        let mut videos = lock(&self.videos);
+        videos.push_back((key, video.clone()));
+        if videos.len() > MAX_CACHED_VIDEOS {
+            videos.pop_front();
         }
-        Ok(plan)
+        Ok(video)
     }
 
     /// Starts ffmpeg before the client asks for the first segment.
@@ -380,7 +413,7 @@ impl Sessions {
             return Err(SessionError::Busy);
         }
         session.stop_run();
-        let permit = self.reserve_process(session).await?;
+        let permits = self.reserve_process(session).await?;
         let id = self.next_run_id.fetch_add(1, Ordering::Relaxed);
         tracing::debug!(id, segment, file = %session.source.file.display(), "Starting ffmpeg");
 
@@ -392,11 +425,11 @@ impl Sessions {
             async move {
                 wait_for_start.await.ok();
                 let result = sessions.run(&session, id, remuxer).await;
-                drop(permit);
+                drop(permits);
                 let status = match result {
                     Ok(()) => RunStatus::Finished,
                     Err(error) => {
-                        tracing::error!(error = format!("{error:#}"), file = %session.source.file.display(), "Cannot remux a file");
+                        tracing::error!(error = format!("{error:#}"), file = %session.source.file.display(), "Cannot prepare a file for playback");
                         RunStatus::Failed
                     }
                 };
@@ -411,21 +444,37 @@ impl Sessions {
         Ok(())
     }
 
-    async fn reserve_process(&self, session: &Arc<Session>) -> Result<OwnedSemaphorePermit, SessionError> {
-        if let Ok(permit) = self.processes.clone().try_acquire_owned() {
+    async fn reserve_process(&self, session: &Arc<Session>) -> Result<Vec<OwnedSemaphorePermit>, SessionError> {
+        let mut permits = Vec::new();
+        if session.is_converting() {
+            permits.push(self.reserve(&self.conversions, session, Session::is_converting).await?);
+        }
+        permits.push(self.reserve(&self.processes, session, |_| true).await?);
+        Ok(permits)
+    }
+
+    /// If everything is in use, takes the place of the least used session among those that occupy the semaphore.
+    async fn reserve(
+        &self,
+        semaphore: &Arc<Semaphore>,
+        session: &Arc<Session>,
+        occupies: impl Fn(&Session) -> bool,
+    ) -> Result<OwnedSemaphorePermit, SessionError> {
+        if let Ok(permit) = semaphore.clone().try_acquire_owned() {
             return Ok(permit);
         }
 
         let least_used = {
             let sessions = self.active.lock().await;
-            let others = sessions.values().filter(|other| !Arc::ptr_eq(other, session) && other.state.borrow().has_active_run());
+            let others =
+                sessions.values().filter(|other| !Arc::ptr_eq(other, session) && occupies(other) && other.state.borrow().has_active_run());
             others.max_by_key(|other| other.idle_time()).filter(|other| other.idle_time() >= TAKE_PROCESS_AFTER).cloned()
         };
         if let Some(least_used) = least_used {
             least_used.stop_run();
         }
         // Also covers the previous process of this session, which needs a moment to exit
-        let permit = timeout(PROCESS_EXIT_TIMEOUT, self.processes.clone().acquire_owned()).await;
+        let permit = timeout(PROCESS_EXIT_TIMEOUT, semaphore.clone().acquire_owned()).await;
         permit.map_err(|_| SessionError::Busy)?.map_err(Into::into)
     }
 

@@ -282,6 +282,7 @@ mod tests {
             cache_path: cache.path().into(),
             max_cache_size: 0,
             max_processes: 1,
+            max_conversions: 1,
         };
         let playback = Playback::new(TOKEN, media_root.into(), Sessions::new(settings).unwrap()).unwrap();
         let encoder = VideoEncoder { name: "h264_nvenc".into(), codec: VideoCodec::H264, hardware: true };

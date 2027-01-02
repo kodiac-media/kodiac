@@ -38,7 +38,15 @@ pub struct AudioSelection {
     pub mode: AudioMode,
 }
 
-/// Streams for the delivery with HLS. The video is always copied.
+/// Converts the video to H.264 with 8 bit
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoConversion {
+    /// Larger videos are scaled down. Applies to the width of portrait videos.
+    pub max_height: u32,
+}
+
+/// Streams for the delivery with HLS
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct HlsSelection {
@@ -46,6 +54,8 @@ pub struct HlsSelection {
     pub video_index: u32,
     /// Name of the codec in ffmpeg
     pub video_codec: String,
+    /// Missing if the video is copied
+    pub video_conversion: Option<VideoConversion>,
     pub audio: Option<AudioSelection>,
 }
 
@@ -118,6 +128,7 @@ mod tests {
             hls: Some(HlsSelection {
                 video_index: 0,
                 video_codec: "hevc".into(),
+                video_conversion: Some(VideoConversion { max_height: 720 }),
                 audio: Some(AudioSelection { index: 2, mode: AudioMode::Stereo }),
             }),
         }

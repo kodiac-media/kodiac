@@ -436,7 +436,7 @@
       },
       "HlsSelection": {
         "type": "object",
-        "description": "Streams for the delivery with HLS. The video is always copied.",
+        "description": "Streams for the delivery with HLS",
         "required": [
           "videoIndex",
           "videoCodec"
@@ -455,6 +455,17 @@
           "videoCodec": {
             "type": "string",
             "description": "Name of the codec in ffmpeg"
+          },
+          "videoConversion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VideoConversion",
+                "description": "Missing if the video is copied"
+              }
+            ]
           },
           "videoIndex": {
             "type": "integer",
@@ -667,6 +678,21 @@
           "h264",
           "hevc"
         ]
+      },
+      "VideoConversion": {
+        "type": "object",
+        "description": "Converts the video to H.264 with 8 bit",
+        "required": [
+          "maxHeight"
+        ],
+        "properties": {
+          "maxHeight": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Larger videos are scaled down. Applies to the width of portrait videos.",
+            "minimum": 0
+          }
+        }
       },
       "VideoEncoder": {
         "type": "object",
