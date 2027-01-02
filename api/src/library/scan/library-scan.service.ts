@@ -554,20 +554,26 @@ export class LibraryScanService {
         const type = TitleType[detected.type];
         const tmdbId = detected.tmdbId ? String(detected.tmdbId) : undefined;
 
+        const animeId = tmdbId ? undefined : detected.anime?.metadataId;
+        const sameAnime = animeId
+            ? await em.findOne(Title, { library, type, metadataId: animeId }, { orderBy: { createdAt: "asc", id: "asc" } })
+            : null;
         const current = tmdbId ? null : await this.findTitleOfAnime(em, library, detected, file);
-        if (current && (!detected.anime?.metadataId || !(await canJoinTitle(em, current, detected.anime.metadataId)))) {
+        if (current && (!animeId || !(await canJoinTitle(em, current, animeId)))) {
             return current;
+        }
+        if (current && sameAnime && current.metadataId === animeId) {
+            return sameAnime;
         }
         const byPath = await em.findOne(Title, { library, type, detectedKey: getDetectedKey(detected) });
         // An ID in the path is always right, and titles that are already assigned or have manual changes keep their files
         const canJoin = !tmdbId && (!byPath || (await canJoinTitle(em, byPath, detected.anime?.metadataId)));
-        const anime = canJoin ? detected.anime : undefined;
-        if (anime?.metadataId) {
-            const sameAnime = await em.findOne(Title, { library, type, metadataId: anime.metadataId }, { orderBy: { createdAt: "asc", id: "asc" } });
-            if (sameAnime) {
-                return sameAnime;
-            }
+        // An ID in the path only counts for its own files, although another folder can have the same name
+        const isOtherPath = byPath?.matchSource === MatchSource.path && byPath.metadataId !== animeId;
+        if (sameAnime && (canJoin || isOtherPath)) {
+            return sameAnime;
         }
+        const anime = canJoin ? detected.anime : undefined;
 
         const { title: detectedName, year: detectedYear } = anime ?? detected;
         const detectedKey = getDetectedKey({ title: detectedName, year: detectedYear });
