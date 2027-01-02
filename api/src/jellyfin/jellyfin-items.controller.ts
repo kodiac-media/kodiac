@@ -1,13 +1,15 @@
-import { createParamDecorator, type ExecutionContext, Get, Injectable, NotFoundException, Param, type PipeTransform } from "@nestjs/common";
+import { createParamDecorator, type ExecutionContext, Get, Injectable, NotFoundException, Param, type PipeTransform, Req } from "@nestjs/common";
 import { Language } from "@src/library/entities/library.enums";
 import type { Request } from "express";
 
+import { getClientInfo } from "./credentials";
 import { getGenreItem } from "./genres";
 import { fromJellyfinId } from "./ids";
 import { type ItemsQuery as ParsedItemsQuery, parseItemsQuery } from "./items-query";
 import { JellyfinController } from "./jellyfin.guard";
 import type { JellyfinItem } from "./jellyfin-item.mapper";
 import { type ItemsPage, JellyfinItemsService } from "./jellyfin-items.service";
+import { JellyfinPlaybackService } from "./jellyfin-playback.service";
 import { getQueryValue } from "./query";
 
 const emptyPage: ItemsPage = { Items: [], TotalRecordCount: 0, StartIndex: 0 };
@@ -40,7 +42,10 @@ export class ItemIdPipe implements PipeTransform<string, string> {
 
 @JellyfinController()
 export class JellyfinItemsController {
-    constructor(private readonly itemsService: JellyfinItemsService) {}
+    constructor(
+        private readonly itemsService: JellyfinItemsService,
+        private readonly playbackService: JellyfinPlaybackService,
+    ) {}
 
     @Get(["UserViews", "Users/:userId/Views", "Library/MediaFolders"])
     libraries(): Promise<ItemsPage> {
@@ -81,8 +86,12 @@ export class JellyfinItemsController {
     }
 
     @Get(["Items/:itemId", "Users/:userId/Items/:itemId"])
-    async item(@Param("itemId", ItemIdPipe) id: string, @RequestLanguage() language: Language): Promise<JellyfinItem> {
-        return orNotFound(await this.itemsService.findItem(id, language));
+    async item(@Param("itemId", ItemIdPipe) id: string, @RequestLanguage() language: Language, @Req() request: Request): Promise<JellyfinItem> {
+        const item = orNotFound(await this.itemsService.findItem(id, language));
+        // The apps choose the version and the tracks before they ask how to play it
+        return item.MediaType === "Video"
+            ? { ...item, MediaSources: await this.playbackService.findMediaSources(id, getClientInfo(request).token ?? "") }
+            : item;
     }
 
     @Get("Shows/:seriesId/Seasons")

@@ -27,8 +27,12 @@ const seasonNames: Record<Language, { season: string; specials: string }> = {
 
 export type JellyfinItem = Record<string, unknown> & { Id: string; Type: string };
 
-function toTicks(milliseconds: number): number {
+export function toTicks(milliseconds: number): number {
     return Math.round(milliseconds) * TICKS_PER_MS;
+}
+
+export function fromTicks(ticks: number): number {
+    return Math.round(ticks / TICKS_PER_MS);
 }
 
 /** Describes titles, seasons and episodes the way Jellyfin does. Expects that the translations and ratings are loaded. */
