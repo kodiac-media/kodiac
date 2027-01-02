@@ -73,10 +73,6 @@ export class EnvironmentVariables {
     IMGPROXY_KEY: string;
 
     @IsString()
-    @MinLength(16)
-    DAM_SECRET: string;
-
-    @IsString()
     BLOB_STORAGE_DRIVER: BlobStorageConfig["backend"]["driver"];
 
     @ValidateIf((variables: EnvironmentVariables) => variables.BLOB_STORAGE_DRIVER === "file")

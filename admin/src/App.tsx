@@ -4,14 +4,7 @@ import "@fontsource-variable/plus-jakarta-sans";
 
 import { ApolloProvider } from "@apollo/client";
 import { ErrorDialogHandler, MasterLayout, MuiThemeProvider, RouterBrowserRouter, SnackbarProvider, useStoredState } from "@dextinity/admin";
-import {
-    ContentScopeProvider,
-    createDamFileDependency,
-    CurrentUserProvider,
-    DextinityConfigProvider,
-    MasterMenuRoutes,
-    SitePreview,
-} from "@dextinity/cms-admin";
+import { ContentScopeProvider, CurrentUserProvider, DextinityConfigProvider, MasterMenuRoutes, SitePreview } from "@dextinity/cms-admin";
 import { css, Global } from "@emotion/react";
 import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
@@ -88,7 +81,6 @@ export function App() {
                     Link,
                     Header,
                     Footer,
-                    DamFile: createDamFileDependency(),
                 },
             }}
             siteConfigs={{

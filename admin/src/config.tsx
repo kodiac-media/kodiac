@@ -2,6 +2,9 @@ import dextinityConfig from "./dextinity-config.json";
 import { environment } from "./environment";
 import type { PublicSiteConfig } from "./site-configs";
 
+/** Dextinity requires this config for every block, although there is no DAM. */
+export const unusedDamConfig = { uploadsMaxFileSize: 0, allowedImageAspectRatios: [], maxSrcResolution: 0 };
+
 export function createConfig() {
     const environmentVariables = {} as Record<(typeof environment)[number], string>;
     for (const variableName of environment) {
@@ -16,6 +19,7 @@ export function createConfig() {
     }
     return {
         ...dextinityConfig,
+        dam: unusedDamConfig,
         apiUrl: environmentVariables.API_URL,
         adminUrl: environmentVariables.ADMIN_URL,
         previewUrl: environmentVariables.PREVIEW_URL,

@@ -1,13 +1,5 @@
-import { Assets, Dashboard, PageTree, Settings, Snips, Time, Video } from "@dextinity/admin-icons";
-import {
-    createRedirectsPage,
-    DamPage,
-    type DocumentInterface,
-    MasterMenu,
-    type MasterMenuData,
-    PagesPage,
-    UserPermissionsPage,
-} from "@dextinity/cms-admin";
+import { Dashboard, PageTree, Settings, Snips, Time, Video } from "@dextinity/admin-icons";
+import { createRedirectsPage, type DocumentInterface, MasterMenu, type MasterMenuData, PagesPage, UserPermissionsPage } from "@dextinity/cms-admin";
 import { DashboardPage } from "@src/dashboard/DashboardPage";
 import { Link } from "@src/documents/links/Link";
 import { Page } from "@src/documents/pages/Page";
@@ -95,16 +87,6 @@ export const masterMenuData: MasterMenuData = [
             },
         ],
         requiredPermission: "pageTree",
-    },
-    {
-        type: "route",
-        primary: <FormattedMessage id="menu.dam" defaultMessage="Assets" />,
-        icon: <Assets />,
-        route: {
-            path: "/assets",
-            component: DamPage,
-        },
-        requiredPermission: "dam",
     },
     {
         type: "route",

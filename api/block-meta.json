@@ -17,77 +17,6 @@
         ]
     },
     {
-        "name": "BasicStage",
-        "fields": [
-            {
-                "name": "media",
-                "kind": "Block",
-                "block": "Media",
-                "nullable": false
-            },
-            {
-                "name": "heading",
-                "kind": "Block",
-                "block": "Heading",
-                "nullable": false
-            },
-            {
-                "name": "text",
-                "kind": "Block",
-                "block": "RichText",
-                "nullable": false
-            },
-            {
-                "name": "overlay",
-                "kind": "Number",
-                "nullable": false
-            },
-            {
-                "name": "alignment",
-                "kind": "Enum",
-                "enum": [
-                    "left",
-                    "center"
-                ],
-                "nullable": false
-            }
-        ],
-        "inputFields": [
-            {
-                "name": "media",
-                "kind": "Block",
-                "block": "Media",
-                "nullable": false
-            },
-            {
-                "name": "heading",
-                "kind": "Block",
-                "block": "Heading",
-                "nullable": false
-            },
-            {
-                "name": "text",
-                "kind": "Block",
-                "block": "RichText",
-                "nullable": false
-            },
-            {
-                "name": "overlay",
-                "kind": "Number",
-                "nullable": false
-            },
-            {
-                "name": "alignment",
-                "kind": "Enum",
-                "enum": [
-                    "left",
-                    "center"
-                ],
-                "nullable": false
-            }
-        ]
-    },
-    {
         "name": "CallToAction",
         "fields": [
             {
@@ -1170,7 +1099,6 @@
                             "blocks": {
                                 "internal": "InternalLink",
                                 "external": "ExternalLink",
-                                "damFileDownload": "DamFileDownloadLink",
                                 "email": "EmailLink",
                                 "phone": "PhoneLink"
                             },
@@ -1201,7 +1129,6 @@
                             "blocks": {
                                 "internal": "InternalLink",
                                 "external": "ExternalLink",
-                                "damFileDownload": "DamFileDownloadLink",
                                 "email": "EmailLink",
                                 "phone": "PhoneLink"
                             },
@@ -1229,7 +1156,6 @@
                             "blocks": {
                                 "internal": "InternalLink",
                                 "external": "ExternalLink",
-                                "damFileDownload": "DamFileDownloadLink",
                                 "email": "EmailLink",
                                 "phone": "PhoneLink"
                             },
@@ -1332,93 +1258,6 @@
             {
                 "name": "aspectRatio",
                 "kind": "Number",
-                "nullable": true
-            }
-        ]
-    },
-    {
-        "name": "Media",
-        "description": "One of several blocks. `attachedBlocks` lists entries of a `type` and the `props` of the block that type names in the `blocks` of the `props` field. `activeType` names the entry in use, so an entry with that `type` must be in the list. Entries of other types may stay in the list and aren't shown. `activeType` `null` means the block is empty, e.g. `{\"attachedBlocks\":[],\"activeType\":null}`.",
-        "fields": [
-            {
-                "name": "attachedBlocks",
-                "kind": "NestedObjectList",
-                "object": {
-                    "fields": [
-                        {
-                            "name": "type",
-                            "kind": "String",
-                            "nullable": false
-                        },
-                        {
-                            "name": "props",
-                            "kind": "OneOfBlocks",
-                            "blocks": {
-                                "image": "DamImage",
-                                "damVideo": "DamVideo"
-                            },
-                            "nullable": false
-                        }
-                    ]
-                },
-                "nullable": false
-            },
-            {
-                "name": "activeType",
-                "kind": "String",
-                "nullable": true
-            },
-            {
-                "name": "block",
-                "kind": "NestedObject",
-                "object": {
-                    "fields": [
-                        {
-                            "name": "type",
-                            "kind": "String",
-                            "nullable": false
-                        },
-                        {
-                            "name": "props",
-                            "kind": "OneOfBlocks",
-                            "blocks": {
-                                "image": "DamImage",
-                                "damVideo": "DamVideo"
-                            },
-                            "nullable": false
-                        }
-                    ]
-                },
-                "nullable": true
-            }
-        ],
-        "inputFields": [
-            {
-                "name": "attachedBlocks",
-                "kind": "NestedObjectList",
-                "object": {
-                    "fields": [
-                        {
-                            "name": "type",
-                            "kind": "String",
-                            "nullable": false
-                        },
-                        {
-                            "name": "props",
-                            "kind": "OneOfBlocks",
-                            "blocks": {
-                                "image": "DamImage",
-                                "damVideo": "DamVideo"
-                            },
-                            "nullable": false
-                        }
-                    ]
-                },
-                "nullable": false
-            },
-            {
-                "name": "activeType",
-                "kind": "String",
                 "nullable": true
             }
         ]
@@ -1548,36 +1387,6 @@
         "inputFields": []
     },
     {
-        "name": "OptionalPixelImage",
-        "description": "A block that can be turned off. `block` holds the props of the wrapped block, `visible` `false` hides it on the site. An empty block is `{\"visible\":false}` without `block`.",
-        "fields": [
-            {
-                "name": "block",
-                "kind": "Block",
-                "block": "PixelImage",
-                "nullable": true
-            },
-            {
-                "name": "visible",
-                "kind": "Boolean",
-                "nullable": false
-            }
-        ],
-        "inputFields": [
-            {
-                "name": "block",
-                "kind": "Block",
-                "block": "PixelImage",
-                "nullable": true
-            },
-            {
-                "name": "visible",
-                "kind": "Boolean",
-                "nullable": false
-            }
-        ]
-    },
-    {
         "name": "PageContent",
         "description": "A list of blocks of several types. Each entry in `blocks` has a unique `key` (e.g. a UUID), `visible` (`false` hides the entry on the site), a `type` and the `props` of the block that type names in the `blocks` of the `props` field. The order of `blocks` is the display order. An empty block is `{\"blocks\":[]}`.",
         "fields": [
@@ -1607,7 +1416,6 @@
                             "blocks": {
                                 "anchor": "Anchor",
                                 "heading": "Heading",
-                                "media": "StandaloneMedia",
                                 "mediaBar": "MediaBar",
                                 "richtext": "RichText",
                                 "space": "Space",
@@ -1647,7 +1455,6 @@
                             "blocks": {
                                 "anchor": "Anchor",
                                 "heading": "Heading",
-                                "media": "StandaloneMedia",
                                 "mediaBar": "MediaBar",
                                 "richtext": "RichText",
                                 "space": "Space",
@@ -2203,7 +2010,6 @@
     },
     {
         "name": "Seo",
-        "description": "The metadata of a page for search engines and social networks: title, description, preview image, sitemap settings and canonical URL.",
         "fields": [
             {
                 "name": "htmlTitle",
@@ -2224,12 +2030,6 @@
                 "name": "openGraphDescription",
                 "kind": "String",
                 "nullable": true
-            },
-            {
-                "name": "openGraphImage",
-                "kind": "Block",
-                "block": "OptionalPixelImage",
-                "nullable": false
             },
             {
                 "name": "structuredData",
@@ -2318,12 +2118,6 @@
                 "name": "openGraphDescription",
                 "kind": "String",
                 "nullable": true
-            },
-            {
-                "name": "openGraphImage",
-                "kind": "Block",
-                "block": "OptionalPixelImage",
-                "nullable": false
             },
             {
                 "name": "structuredData",
@@ -2446,119 +2240,6 @@
                     "s400",
                     "s500",
                     "s600"
-                ],
-                "nullable": false
-            }
-        ]
-    },
-    {
-        "name": "Stage",
-        "description": "A list of blocks of one type. Each entry in `blocks` has a unique `key` (e.g. a UUID), `visible` (`false` hides the entry on the site) and the `props` of the block. The order of `blocks` is the display order. An empty block is `{\"blocks\":[]}`.",
-        "fields": [
-            {
-                "name": "blocks",
-                "kind": "NestedObjectList",
-                "object": {
-                    "fields": [
-                        {
-                            "name": "key",
-                            "kind": "String",
-                            "nullable": false
-                        },
-                        {
-                            "name": "visible",
-                            "kind": "Boolean",
-                            "nullable": false
-                        },
-                        {
-                            "name": "props",
-                            "kind": "Block",
-                            "block": "BasicStage",
-                            "nullable": false
-                        }
-                    ]
-                },
-                "nullable": false
-            }
-        ],
-        "inputFields": [
-            {
-                "name": "blocks",
-                "kind": "NestedObjectList",
-                "object": {
-                    "fields": [
-                        {
-                            "name": "key",
-                            "kind": "String",
-                            "nullable": false
-                        },
-                        {
-                            "name": "visible",
-                            "kind": "Boolean",
-                            "nullable": false
-                        },
-                        {
-                            "name": "props",
-                            "kind": "Block",
-                            "block": "BasicStage",
-                            "nullable": false
-                        }
-                    ]
-                },
-                "nullable": false
-            }
-        ]
-    },
-    {
-        "name": "StandaloneMedia",
-        "fields": [
-            {
-                "name": "media",
-                "kind": "Block",
-                "block": "Media",
-                "nullable": false
-            },
-            {
-                "name": "aspectRatio",
-                "kind": "Enum",
-                "enum": [
-                    "16x9",
-                    "4x3",
-                    "3x2",
-                    "3x1",
-                    "2x1",
-                    "1x1",
-                    "1x2",
-                    "1x3",
-                    "2x3",
-                    "3x4",
-                    "9x16"
-                ],
-                "nullable": false
-            }
-        ],
-        "inputFields": [
-            {
-                "name": "media",
-                "kind": "Block",
-                "block": "Media",
-                "nullable": false
-            },
-            {
-                "name": "aspectRatio",
-                "kind": "Enum",
-                "enum": [
-                    "16x9",
-                    "4x3",
-                    "3x2",
-                    "3x1",
-                    "2x1",
-                    "1x1",
-                    "1x2",
-                    "1x3",
-                    "2x3",
-                    "3x4",
-                    "9x16"
                 ],
                 "nullable": false
             }

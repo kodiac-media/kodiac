@@ -33,11 +33,6 @@ export function createConfig(processEnv: NodeJS.ProcessEnv) {
             url: envVars.IMGPROXY_URL,
             key: envVars.IMGPROXY_KEY,
         },
-        dam: {
-            ...dextinityConfig.dam,
-            secret: envVars.DAM_SECRET,
-            allowedImageSizes: [...dextinityConfig.images.imageSizes, ...dextinityConfig.images.deviceSizes],
-        },
         blob: {
             storage: {
                 driver: envVars.BLOB_STORAGE_DRIVER,

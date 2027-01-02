@@ -45,7 +45,7 @@ export const HeaderContentBlock = createCompositeBlock({
                                 helperText={
                                     <FormattedMessage
                                         id="headerContentBlock.overlaysImage.helperText"
-                                        defaultMessage="Only on pages that start with a media bar or a stage"
+                                        defaultMessage="Only on pages that start with a media bar"
                                     />
                                 }
                             />

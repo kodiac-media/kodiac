@@ -1,14 +1,6 @@
 import type { PageContentBlockData } from "@src/blocks.generated";
 import { PageContentBlock } from "@src/documents/pages/blocks/PageContentBlock";
-import {
-    createBlocksItems,
-    createHeading,
-    createImageMedia,
-    createParagraph,
-    createRichText,
-    createSpace,
-    loremIpsum,
-} from "@src/storybook/blockFixtures";
+import { createBlocksItems, createHeading, createParagraph, createRichText, createSpace, loremIpsum } from "@src/storybook/blockFixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 const meta: Meta<typeof PageContentBlock> = {
@@ -31,7 +23,7 @@ const meta: Meta<typeof PageContentBlock> = {
                     props: createRichText(createParagraph(loremIpsum), createParagraph(loremIpsum)),
                 },
                 { type: "space", props: createSpace("d200") },
-                { type: "media", props: { media: createImageMedia({ seed: "page-media" }), aspectRatio: "16x9" } },
+                { type: "richtext", props: createRichText(createParagraph(loremIpsum)) },
             ]),
         },
     },
