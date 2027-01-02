@@ -72,6 +72,7 @@ Weitere Regeln:
 - Poster kommen passend skaliert als AVIF oder WebP über imgproxy, mit Platzhalter bis zum Laden.
 - Lange Listen rendern nur sichtbare Einträge.
 - Der Player-Code wird erst geladen, wenn er gebraucht wird. HLS spielt der Browser selbst ab, wenn er es kann, sonst hls.js.
+- Der Player zeigt auf Wunsch Statistiken zur Wiedergabe. Gesendete Daten und Geschwindigkeit der Umwandlung misst der Media-Service, weil der Player sie bei HLS im Browser nicht kennt.
 - Bis zum Site-Builder zeigen Startseite, Filme, Serien und Anime einfache Übersichten der Bibliotheken.
 
 Ziele, gemessen im Heimnetz:

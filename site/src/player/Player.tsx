@@ -12,6 +12,7 @@ import { PlayerController, type PlayerState } from "./PlayerController";
 import { PlayerControls, type PlayerMenu } from "./PlayerControls";
 import { PlayerErrorMessage } from "./PlayerErrorMessage";
 import { EDITION_PARAMETER, RESTART_PARAMETER } from "./playerParameters";
+import { PlayerStatistics } from "./PlayerStatistics";
 import { SoundNotice } from "./SoundNotice";
 import { useControlsVisibility } from "./useControlsVisibility";
 import { useFullscreen } from "./useFullscreen";
@@ -66,6 +67,7 @@ const PlayerView = ({ controller, videoRef, title, subtitle, backHref, nextEpiso
     const state = useSyncExternalStore<PlayerState | null>(controller?.subscribe ?? subscribeToNothing, controller?.getState ?? getNothing);
     const { isFullscreen, toggleFullscreen } = useFullscreen(rootRef);
     const [openMenu, setOpenMenu] = useState<PlayerMenu | null>(null);
+    const [areStatisticsOpen, setAreStatisticsOpen] = useState(false);
 
     const details = subtitle ?? state?.file?.edition;
     const isFailed = state?.status === "failed";
@@ -128,6 +130,8 @@ const PlayerView = ({ controller, videoRef, title, subtitle, backHref, nextEpiso
                 <>
                     {state.error && <PlayerErrorMessage error={state.error} onRetry={controller.retry} />}
                     {state.status === "ready" && state.file?.audioStreams.length === 0 && <SoundNotice />}
+                    {/* The menus open at the same place */}
+                    {!isFailed && areStatisticsOpen && openMenu === null && <PlayerStatistics controller={controller} state={state} />}
                     {!isFailed && nextEpisode && <NextEpisode state={state} {...nextEpisode} />}
                     {!isFailed && (
                         <div className={styles.controls} onFocus={showControls}>
@@ -138,6 +142,8 @@ const PlayerView = ({ controller, videoRef, title, subtitle, backHref, nextEpiso
                                 onToggleFullscreen={toggleFullscreen}
                                 openMenu={openMenu}
                                 onOpenMenuChange={setOpenMenu}
+                                areStatisticsOpen={areStatisticsOpen}
+                                onToggleStatistics={() => setAreStatisticsOpen(!areStatisticsOpen)}
                             />
                         </div>
                     )}

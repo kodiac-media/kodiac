@@ -1,0 +1,56 @@
+@use "@src/styles/menu" as *;
+@use "@src/styles/variables" as *;
+
+/* At the place of the menus, but it stays visible together with the video */
+.root {
+    @include menu;
+
+    position: absolute;
+    right: max(var(--spacing-s400), env(safe-area-inset-right));
+    bottom: calc(112px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    width: min(360px, calc(100vw - 2 * var(--spacing-s400)));
+    max-height: calc(100dvh - 204px);
+    padding: var(--spacing-s300) var(--spacing-s400);
+    overflow-y: auto;
+    font-size: var(--font-size-200);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+
+    @media (min-width: $breakpoint-sm) {
+        bottom: calc(92px + env(safe-area-inset-bottom));
+        max-height: calc(100dvh - 184px);
+    }
+}
+
+.group + .group {
+    margin-top: var(--spacing-s300);
+    padding-top: var(--spacing-s300);
+    border-top: 1px solid var(--border);
+}
+
+.groupTitle {
+    margin: 0 0 var(--spacing-s100);
+    font-size: var(--font-size-300);
+    font-weight: 700;
+}
+
+.list {
+    margin: 0;
+}
+
+.row {
+    display: flex;
+    gap: var(--spacing-s300);
+}
+
+.label {
+    flex: 0 0 124px;
+    color: var(--text-secondary);
+}
+
+.value {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}

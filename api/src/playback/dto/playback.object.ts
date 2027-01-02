@@ -56,6 +56,12 @@ export class PlaybackSource {
     @Field({ description: "Clients send a POST request to this address when they stop. Without it, resources are freed later." })
     stopUrl: string;
 
+    @Field(() => String, {
+        nullable: true,
+        description: "Returns technical details of the conversion as JSON. Missing for unchanged files.",
+    })
+    statisticsUrl?: string;
+
     @Field({ description: "For `renewPlayback`" })
     token: string;
 
@@ -64,6 +70,9 @@ export class PlaybackSource {
 
     @Field(() => Int, { nullable: true, description: "Index of the selected audio stream in the file" })
     audioStreamIndex?: number;
+
+    @Field()
+    isAudioConverted: boolean;
 
     @Field(() => Int, { nullable: true, description: "Quality that the viewer has chosen. Missing for the original." })
     maxHeight?: number;

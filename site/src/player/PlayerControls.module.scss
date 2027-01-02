@@ -8,9 +8,11 @@
 
 .buttons {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
 
     @media (min-width: $breakpoint-sm) {
+        flex-wrap: nowrap;
         gap: var(--spacing-s200);
     }
 }
@@ -18,11 +20,16 @@
 .button {
     position: relative;
     flex-shrink: 0;
-    padding: 8px;
+    padding: 8px 4px;
     border-radius: var(--radius-small);
     touch-action: manipulation;
 
-    &:hover {
+    @media (min-width: $breakpoint-sm) {
+        padding: 8px;
+    }
+
+    &:hover,
+    &[aria-pressed="true"] {
         color: var(--brand-primary-main);
     }
 }
@@ -76,10 +83,17 @@
 }
 
 .time {
-    margin-left: var(--spacing-s200);
+    order: -1; /* Above the buttons, because phones have no space next to them */
+    width: 100%;
     font-size: var(--font-size-200);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+
+    @media (min-width: $breakpoint-sm) {
+        order: 0;
+        width: auto;
+        margin-left: var(--spacing-s200);
+    }
 }
 
 .end {

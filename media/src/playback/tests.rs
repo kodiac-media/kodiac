@@ -715,6 +715,30 @@ async fn scales_large_videos_down() {
 }
 
 #[tokio::test]
+async fn reports_statistics() {
+    let server = Server::new();
+    server.add_video("video.mkv", &["-c:a", "aac"]).await;
+    let statistics =
+        async |token: &str| -> serde_json::Value { serde_json::from_slice(&server.get(&format!("{token}/statistics")).await).unwrap() };
+
+    let copied = hls_token("copied", "video.mkv", "h264", None);
+    assert_eq!(server.status(Method::GET, &format!("{copied}/statistics")).await, StatusCode::NOT_FOUND);
+    let (_, segments) = server.load(&copied, &ALL_SEGMENTS).await;
+    let result = statistics(&copied).await;
+    assert!(result["videoEncoder"].is_null() && result["speed"].as_f64().unwrap() > 1.0, "{result}");
+    #[expect(clippy::cast_precision_loss, reason = "The size is small")]
+    let bit_rate = segments.iter().map(Bytes::len).sum::<usize>() as f64 * 8.0 / 20.0;
+    assert!((result["bitRate"].as_f64().unwrap() / bit_rate - 1.0).abs() < 0.01, "{result}");
+
+    assert!(result["sentBytes"].as_u64().unwrap() > segments.iter().map(Bytes::len).sum::<usize>() as u64, "{result}");
+
+    let converted = conversion_token("converted", "video.mkv", 480, None);
+    server.get(&format!("{converted}/0.m4s")).await;
+    assert_eq!(statistics(&converted).await["videoEncoder"], "cpu");
+    assert_eq!(server.status(Method::GET, &format!("{}/statistics", direct_token("video.mkv"))).await, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
 async fn limits_the_number_of_conversions() {
     // The small cache keeps ffmpeg waiting, so that it does not finish on its own
     let server = Server::with_limits(3, 100_000);
