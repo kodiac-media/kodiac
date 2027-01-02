@@ -25,6 +25,14 @@ Self-hosted media server for movies, series and anime. Decisions and the order o
 - Settings that an admin can change belong in the `Settings` entity and on the settings page of the admin, not in environment variables.
 - The API must never return secrets, only whether they are set. Pass them in a mutation argument named `input`, because the access log leaves it out.
 
+## Migrations
+
+- Migrations are in `api/src/db/migrations` and have no `down`, because they are never reverted. `npm --prefix api run mikro-orm migration:create` generates them without one, and a test fails if one is added.
+- A migration imports only `Migration` from `@mikro-orm/migrations`, because it has to run even after other code was changed or deleted. Copy what you need into the migration. A test fails on any other import.
+- Keep the generated name. A time in the future makes later migrations run before it.
+- A pull request adds at most one migration. Extend the one of your branch instead of adding another. Only add a second one if there is a real need, and give the reason in the description of the pull request.
+- Never change, rename or delete a migration that is on `main`.
+
 ## Admin UI
 
 Read `admin/AGENTS.md` before you add or change a page, list, form or dialog in the admin.

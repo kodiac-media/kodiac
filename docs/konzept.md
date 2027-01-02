@@ -214,7 +214,7 @@ Renovate aktualisiert npm, Cargo, Dockerfiles, Compose und GitHub Actions. Patch
 - Docker Compose auf einem Server, kein Kubernetes.
 - TLS übernimmt ein vorhandener Reverse Proxy vor Kodiac.
 - Dienste: interner Reverse Proxy, API, Admin, Site, Media, Postgres, imgproxy, oauth2-proxy.
-- Update mit `docker compose pull` und `docker compose up -d`. Datenbank-Migrationen laufen beim Start der API.
+- Update mit `docker compose pull` und `docker compose up -d`. Datenbank-Migrationen laufen beim Start der API. Sie werden nie rückgängig gemacht und haben deshalb kein `down`.
 - Die GPU wird nur in den Media-Container durchgereicht. Auf dem Server sind dafür der NVIDIA-Treiber und das NVIDIA Container Toolkit nötig.
 - Dauerhaft gespeichert und zu sichern sind Postgres und der Blob Storage. Der Transcoding-Cache darf jederzeit gelöscht werden.
 
