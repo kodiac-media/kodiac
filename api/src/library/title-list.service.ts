@@ -27,6 +27,11 @@ const BADGE_SHARE = 0.1;
 const MAX_RECENTLY_ADDED = 20;
 const MIN_TOP_RATING = 7.5;
 
+interface TitleListOptions extends TitlesArgs {
+    /** For filters of other APIs, which are not part of the GraphQL API */
+    condition?: FilterQuery<Title>;
+}
+
 interface FileSummaryRow {
     title: string;
     count: number;
@@ -68,8 +73,12 @@ export class TitleListService {
         sort,
         offset,
         limit,
-    }: TitlesArgs): Promise<[Title[], number]> {
+        condition,
+    }: TitleListOptions): Promise<[Title[], number]> {
         const conditions = [gqlArgsToMikroOrmQuery({ filter }, this.entityManager.getMetadata(Title)) as FilterQuery<Title>];
+        if (condition) {
+            conditions.push(condition);
+        }
         if (search) {
             conditions.push(this.titleService.getSearchQuery(search));
         }
