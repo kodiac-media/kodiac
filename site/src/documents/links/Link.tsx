@@ -1,5 +1,5 @@
 import { gql } from "@dextinity/site-nextjs";
-import type { DamFileDownloadLinkBlockData, ExternalLinkBlockData, InternalLinkBlockData } from "@src/blocks.generated";
+import type { ExternalLinkBlockData, InternalLinkBlockData } from "@src/blocks.generated";
 import type { DocumentProps } from "@src/documents";
 import { createSitePath } from "@src/util/createSitePath";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
@@ -40,13 +40,6 @@ export async function Link({ pageTreeNodeId, language }: DocumentProps): Promise
 
         if (content.block?.type === "external") {
             const link = (content.block.props as ExternalLinkBlockData).targetUrl;
-            if (link) {
-                redirect(link);
-            }
-        }
-
-        if (content.block?.type === "damFileDownload") {
-            const link = (content.block.props as DamFileDownloadLinkBlockData).file?.fileUrl.replace("/download", "");
             if (link) {
                 redirect(link);
             }

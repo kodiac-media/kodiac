@@ -23,11 +23,6 @@ type AudioStream {
   title: String
 }
 
-"""
-The `BigInt` scalar type represents non-fractional signed whole numeric values.
-"""
-scalar BigInt
-
 input BooleanFilter {
   equal: Boolean
 }
@@ -40,16 +35,6 @@ type ContentScopeDimension {
 type ContentScopeWithLabel {
   label: JSONObject!
   scope: JSONObject!
-}
-
-type CopyFilesResponse {
-  mappedFiles: [MappedFile!]!
-}
-
-input CreateDamFolderInput {
-  isInboxFromOtherScope: Boolean! = false
-  name: String!
-  parentId: ID
 }
 
 type CurrentUser {
@@ -69,136 +54,14 @@ type CurrentUserPermission {
   permission: Permission!
 }
 
-type DamFile {
-  aiContentType: DamFileAiContentType
-  altText: String
-  alternativesForThisFile: [DamMediaAlternative!]!
-  archived: Boolean!
-  contentHash: String!
-  createdAt: DateTime!
-  damPath: String!
-  dependents(filter: DependentFilter, forceRefresh: Boolean! = false, limit: Int! = 25, offset: Int! = 0, sort: [DependencySort!]): PaginatedDependencies!
-  duplicates: [DamFile!]!
-  fileUrl: String!
-  folder: DamFolder
-  id: ID!
-  image: DamFileImage
-  importSourceId: String
-  importSourceType: String
-  license: DamFileLicense
-  mimetype: String!
-  name: String!
-  size: BigInt!
-  thisFileIsAlternativeFor: [DamMediaAlternative!]!
-  title: String
-  updatedAt: DateTime!
-}
-
-enum DamFileAiContentType {
-  Generated
-  Modified
-}
-
-type DamFileImage {
-  cropArea: ImageCropArea!
-  dominantColor: String
-  exif: JSONObject
-  height: Int!
-  id: ID!
-  url(height: Int!, width: Int!): String
-  urlTemplate: String
-  width: Int!
-}
-
-type DamFileLicense {
-  author: String
-  details: String
-  durationFrom: DateTime
-  durationTo: DateTime
-
-  """The expirationDate is the durationTo + 1 day"""
-  expirationDate: DateTime
-  expiresWithinThirtyDays: Boolean!
-  hasExpired: Boolean!
-  isNotValidYet: Boolean!
-  isValid: Boolean!
-  type: LicenseType
-}
-
-type DamFolder {
-  archived: Boolean!
-  createdAt: DateTime!
-  id: ID!
-  isInboxFromOtherScope: Boolean!
-  mpath: [ID!]!
-  name: String!
-  numberOfChildFolders: Int!
-  numberOfFiles: Int!
-  parent: DamFolder
-  parents: [DamFolder!]!
-  updatedAt: DateTime!
-}
-
-union DamItem = DamFile | DamFolder
-
-input DamItemFilterInput {
-  mimetypes: [String!]
-  searchText: String
-}
-
-enum DamItemType {
-  File
-  Folder
-}
-
 type DamMediaAlternative {
-  alternative: DamFile!
-  for: DamFile!
   id: ID!
   language: String!
   type: DamMediaAlternativeType!
-}
-
-input DamMediaAlternativeInput {
-  language: String!
-  type: DamMediaAlternativeType!
-}
-
-input DamMediaAlternativeSort {
-  direction: SortDirection! = ASC
-  field: DamMediaAlternativeSortField!
-}
-
-enum DamMediaAlternativeSortField {
-  alternative
-  for
-  id
-  language
-  type
 }
 
 enum DamMediaAlternativeType {
   captions
-}
-
-input DamMediaAlternativeUpdateInput {
-  alternative: ID
-  for: ID
-  language: String
-  type: DamMediaAlternativeType
-}
-
-input DamScopeInput {
-  thisScopeHasNoFields____: String
-}
-
-type DamSettings {
-  id: ID!
-  invalidLicenseFallbackImage: DamFile
-}
-
-input DamSettingsInput {
-  invalidLicenseFallbackImageId: ID
 }
 
 """
@@ -379,30 +242,6 @@ input EpisodeUpdateInput {
   translations: [TranslationInput!]!
 }
 
-input FileFilterInput {
-  """
-  Restrict the result to files with these IDs. When a non-empty list is provided, the folder constraint is bypassed and matches are returned regardless of which folder they live in.
-  """
-  ids: [ID!]
-  mimetypes: [String!]
-
-  """
-  Full-text search across file names. When set, the folder constraint is bypassed and results span the whole scope.
-  """
-  searchText: String
-}
-
-input FilenameInput {
-  folderId: ID
-  name: String!
-}
-
-type FilenameResponse {
-  folderId: ID
-  isOccupied: Boolean!
-  name: String!
-}
-
 enum FocalPoint {
   CENTER
   NORTHEAST
@@ -410,10 +249,6 @@ enum FocalPoint {
   SMART
   SOUTHEAST
   SOUTHWEST
-}
-
-input FolderFilterInput {
-  searchText: String
 }
 
 type Footer {
@@ -490,14 +325,6 @@ input IdFilter {
 }
 
 type ImageCropArea {
-  focalPoint: FocalPoint!
-  height: Float
-  width: Float
-  x: Float
-  y: Float
-}
-
-input ImageCropAreaInput {
   focalPoint: FocalPoint!
   height: Float
   width: Float
@@ -653,19 +480,6 @@ enum LibraryType {
   series
 }
 
-input LicenseInput {
-  author: String
-  details: String
-  durationFrom: DateTime
-  durationTo: DateTime
-  type: LicenseType
-}
-
-enum LicenseType {
-  RIGHTS_MANAGED
-  ROYALTY_FREE
-}
-
 type Link implements DocumentInterface {
   content: LinkBlockData!
   createdAt: DateTime!
@@ -688,11 +502,6 @@ input ManyToOneFilter {
   equal: ID
   isAnyOf: [ID!]
   notEqual: ID
-}
-
-type MappedFile {
-  copy: DamFile!
-  rootFile: DamFile!
 }
 
 type MediaFile {
@@ -821,25 +630,16 @@ input MovePageTreeNodesByPosInput {
 }
 
 type Mutation {
-  archiveDamFile(id: ID!): DamFile!
-  archiveDamFiles(ids: [ID!]!): [DamFile!]!
-
   """
   Assigns the file to a title of its library. Scans keep this. A title without other files is deleted.
   """
   assignMediaFile(id: ID!, input: MediaFileAssignmentInput!): Boolean!
-  copyFilesToScope(fileIds: [ID!]!, inboxFolderId: ID!): CopyFilesResponse!
-  createDamFolder(input: CreateDamFolderInput!, scope: DamScopeInput! = {}): DamFolder!
-  createDamMediaAlternative(alternative: ID!, for: ID!, input: DamMediaAlternativeInput!): DamMediaAlternative!
 
   """Creates a library and starts its first scan"""
   createLibrary(input: LibraryInput!): LibraryPayload!
   createPageTreeNode(category: String!, input: PageTreeNodeCreateInput!, scope: PageTreeNodeScopeInput!): PageTreeNode!
   createRedirect(input: RedirectInput!, scope: RedirectScopeInput!): Redirect!
   currentUserSignOut: String!
-  deleteDamFile(id: ID!): Boolean!
-  deleteDamFolder(id: ID!): Boolean!
-  deleteDamMediaAlternative(id: ID!): Boolean!
 
   """Deletes the library with its titles. The files stay on the disk."""
   deleteLibrary(id: ID!): Boolean!
@@ -849,8 +649,6 @@ type Mutation {
 
   """Assigns the title to an entry of the metadata source and loads it"""
   matchTitle(id: ID!, metadataId: ID!): Title!
-  moveDamFiles(fileIds: [ID!]!, targetFolderId: ID): [DamFile!]!
-  moveDamFolders(folderIds: [ID!]!, scope: DamScopeInput! = {}, targetFolderId: ID): [DamFolder!]!
   movePageTreeNodesByNeighbour(ids: [ID!]!, input: MovePageTreeNodesByNeighbourInput!): [PageTreeNode!]!
   movePageTreeNodesByPos(ids: [ID!]!, input: MovePageTreeNodesByPosInput!): [PageTreeNode!]!
 
@@ -873,8 +671,6 @@ type Mutation {
 
   """Uses the edition from the path of the file again"""
   resetMediaFileEdition(id: ID!): MediaFile!
-  restoreDamFile(id: ID!): DamFile!
-  restoreDamFiles(ids: [ID!]!): [DamFile!]!
   saveFooter(input: FooterInput!, lastUpdatedAt: DateTime): Footer!
   saveHeader(input: HeaderInput!, lastUpdatedAt: DateTime): Header!
   saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
@@ -912,10 +708,6 @@ type Mutation {
   Keeps what the task has done so far. Does nothing if it is not running.
   """
   stopTask(name: TaskName!): Task!
-  updateDamFile(id: ID!, input: UpdateDamFileInput!): DamFile!
-  updateDamFolder(id: ID!, input: UpdateDamFolderInput!): DamFolder!
-  updateDamMediaAlternative(id: ID!, input: DamMediaAlternativeUpdateInput!): DamMediaAlternative!
-  updateDamSettings(input: DamSettingsInput!, scope: DamScopeInput! = {}): DamSettings!
   updateEpisode(id: ID!, input: EpisodeUpdateInput!): Episode!
 
   """Scans keep a chosen scene image"""
@@ -976,7 +768,6 @@ type Page implements DocumentInterface {
   id: ID!
   pageTreeNode: PageTreeNode
   seo: SeoBlockData!
-  stage: StageBlockData!
   updatedAt: DateTime!
 }
 
@@ -991,7 +782,6 @@ union PageContentUnion = Link | Page
 input PageInput {
   content: PageContentBlockInput!
   seo: SeoBlockInput!
-  stage: StageBlockInput!
 }
 
 type PageTreeNode {
@@ -1064,26 +854,6 @@ enum PageTreeNodeVisibility {
   Archived
   Published
   Unpublished
-}
-
-type PaginatedDamFiles {
-  nodes: [DamFile!]!
-  totalCount: Int!
-}
-
-type PaginatedDamFolders {
-  nodes: [DamFolder!]!
-  totalCount: Int!
-}
-
-type PaginatedDamItems {
-  nodes: [DamItem!]!
-  totalCount: Int!
-}
-
-type PaginatedDamMediaAlternatives {
-  nodes: [DamMediaAlternative!]!
-  totalCount: Int!
 }
 
 type PaginatedDependencies {
@@ -1273,32 +1043,6 @@ type PlaybackSubtitle {
 type Query {
   blockPreviewJwt(includeInvisible: Boolean!, scope: JSONObject!, url: String!): String!
   currentUser: CurrentUser!
-  damAreFilenamesOccupied(filenames: [FilenameInput!]!, scope: DamScopeInput! = {}): [FilenameResponse!]!
-  damFile(id: ID!): DamFile!
-  damFilesList(
-    filter: FileFilterInput
-
-    """
-    Folder to list files from. When omitted, files at the scope root are returned. Ignored when filter.searchText or filter.ids is set.
-    """
-    folderId: ID
-    includeArchived: Boolean = false
-    limit: Int! = 25
-    offset: Int! = 0
-    scope: DamScopeInput! = {}
-    sortColumnName: String
-    sortDirection: SortDirection! = ASC
-  ): PaginatedDamFiles!
-  damFolder(id: ID!): DamFolder!
-  damFolderByNameAndParentId(name: String!, parentId: ID, scope: DamScopeInput! = {}): DamFolder
-  damFoldersFlat(scope: DamScopeInput! = {}): [DamFolder!]!
-  damFoldersList(filter: FolderFilterInput, includeArchived: Boolean, limit: Int! = 25, offset: Int! = 0, parentId: ID, scope: DamScopeInput! = {}, sortColumnName: String, sortDirection: SortDirection! = ASC): PaginatedDamFolders!
-  damIsFilenameOccupied(filename: String!, folderId: String, scope: DamScopeInput! = {}): Boolean!
-  damItemListPosition(filter: DamItemFilterInput, folderId: ID, id: ID!, includeArchived: Boolean, scope: DamScopeInput! = {}, sortColumnName: String = "name", sortDirection: SortDirection! = ASC, type: DamItemType!): Int!
-  damItemsList(filter: DamItemFilterInput, folderId: ID, includeArchived: Boolean, limit: Int! = 25, offset: Int! = 0, scope: DamScopeInput! = {}, sortColumnName: String = "name", sortDirection: SortDirection! = ASC): PaginatedDamItems!
-  damMediaAlternative(id: ID!): DamMediaAlternative!
-  damMediaAlternatives(alternative: ID, for: ID, limit: Int! = 25, offset: Int! = 0, search: String, sort: [DamMediaAlternativeSort!], type: DamMediaAlternativeType): PaginatedDamMediaAlternatives!
-  damSettings(scope: DamScopeInput! = {}): DamSettings
 
   """Progress in each edition of a movie that the current user has started"""
   editionPlaybackStates(titleId: ID!): [PlaybackState!]!
@@ -1306,7 +1050,6 @@ type Query {
 
   """Episode with which the current user continues the series"""
   episodeToWatch(titleId: ID!): Episode
-  findCopiesOfFileInScope(id: ID!, imageCropArea: ImageCropAreaInput, scope: DamScopeInput! = {}): [DamFile!]!
 
   """Is `null` until the footer was saved for the first time"""
   footer: Footer
@@ -1626,12 +1369,6 @@ enum SortDirection {
   ASC
   DESC
 }
-
-"""Stage root block data"""
-scalar StageBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
-
-"""Stage root block input"""
-scalar StageBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
 
 input StartPlaybackInput {
   """Index of the stream in the file. Defaults to the default track."""
@@ -2108,26 +1845,6 @@ input TranslationInput {
 type UpcomingEpisode {
   episode: Episode!
   title: Title!
-}
-
-input UpdateDamFileInput {
-  aiContentType: DamFileAiContentType
-  altText: String
-  folderId: ID
-  image: UpdateImageFileInput
-  license: LicenseInput
-  name: String
-  title: String
-}
-
-input UpdateDamFolderInput {
-  archived: Boolean
-  name: String
-  parentId: ID
-}
-
-input UpdateImageFileInput {
-  cropArea: ImageCropAreaInput
 }
 
 type UpdateMetadataSettingsPayload {

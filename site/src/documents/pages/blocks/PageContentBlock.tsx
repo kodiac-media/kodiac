@@ -5,7 +5,6 @@ import { AnchorBlock } from "@src/common/blocks/AnchorBlock";
 import { PageContentHeadingBlock } from "@src/common/blocks/HeadingBlock";
 import { PageContentRichTextBlock } from "@src/common/blocks/RichTextBlock";
 import { SpaceBlock } from "@src/common/blocks/SpaceBlock";
-import { StandaloneMediaBlock } from "@src/common/blocks/StandaloneMediaBlock";
 
 import { MediaBarBlock } from "./MediaBarBlock";
 import { TitleRowBlock } from "./TitleRowBlock";
@@ -13,7 +12,6 @@ import { TitleRowBlock } from "./TitleRowBlock";
 const supportedBlocks: SupportedBlocks = {
     anchor: (props) => <AnchorBlock data={props} />,
     heading: (props) => <PageContentHeadingBlock data={props} />,
-    media: (props) => <StandaloneMediaBlock data={props} />,
     mediaBar: (props) => <MediaBarBlock data={props} />,
     richtext: (props) => <PageContentRichTextBlock data={props} />,
     space: (props) => <SpaceBlock data={props} />,

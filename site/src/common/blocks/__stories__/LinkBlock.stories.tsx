@@ -1,6 +1,6 @@
 import type { LinkBlockData } from "@src/blocks.generated";
 import { LinkBlock } from "@src/common/blocks/LinkBlock";
-import { createExternalLink, createFileDownloadLink, createInternalLink } from "@src/storybook/blockFixtures";
+import { createExternalLink, createInternalLink } from "@src/storybook/blockFixtures";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
@@ -14,7 +14,7 @@ const meta: Meta<typeof LinkBlock> = {
     parameters: {
         docs: {
             description: {
-                component: "Renders the link type selected in the admin: internal, external, file download, email or phone.",
+                component: "Renders the link type selected in the admin: internal, external, email or phone.",
             },
         },
     },
@@ -34,12 +34,6 @@ export const External: Story = {
     args: { data: createExternalLink("https://www.dextinity.com") },
     play: async ({ canvasElement }) => {
         await expect(within(canvasElement).getByRole("link", { name: "Link" })).toHaveAttribute("href", "https://www.dextinity.com");
-    },
-};
-
-export const FileDownload: Story = {
-    args: {
-        data: createFileDownloadLink(),
     },
 };
 

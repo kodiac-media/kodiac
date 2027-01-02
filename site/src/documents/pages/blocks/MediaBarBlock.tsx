@@ -44,7 +44,7 @@ const MediaBar = ({ titles, settings }: MediaBarProps) => {
     const [{ index: selectedIndex, previousIndex }, setSelection] = useState<{ index: number; previousIndex?: number }>({ index: 0 });
     const [isPaused, setIsPaused] = useState(false);
     const isPageHidden = useIsPageHidden();
-    // As in `AnimateBoxInOnLoad`
+    // The block preview updates while someone edits the page, so it shows no entrance
     const hasEntrance = usePreview().previewType !== "BlockPreview";
     const items = useItemsToWatch(titles.map(({ id }) => id));
     const touchStart = useRef<{ x: number; y: number }>(undefined);

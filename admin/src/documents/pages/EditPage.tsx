@@ -20,7 +20,6 @@ import { useRouteMatch } from "react-router";
 
 import { PageContentBlock } from "./blocks/PageContentBlock";
 import { SeoBlock } from "./blocks/SeoBlock";
-import { StageBlock } from "./blocks/StageBlock";
 import type { GQLEditPageQuery, GQLEditPageQueryVariables, GQLUpdatePageMutation, GQLUpdatePageMutationVariables } from "./EditPage.generated";
 
 interface Props {
@@ -31,7 +30,6 @@ const usePage = createUsePage({
     rootBlocks: {
         content: PageContentBlock,
         seo: SeoBlock,
-        stage: StageBlock,
     },
     pageType: "Page",
 })<GQLEditPageQuery, GQLEditPageQueryVariables, GQLUpdatePageMutation["savePage"], GQLUpdatePageMutationVariables>({
@@ -49,7 +47,6 @@ const usePage = createUsePage({
                     ... on Page {
                         content
                         seo
-                        stage
                     }
                 }
             }
@@ -61,7 +58,6 @@ const usePage = createUsePage({
                 id
                 content
                 seo
-                stage
                 updatedAt
             }
         }
@@ -82,8 +78,6 @@ export const EditPage = ({ id }: Props) => {
 
     const blockContext = useBlockContext();
 
-    const tabRouteMatch = useRouteMatch<{ tab: string }>(`${match.path}/:tab`);
-
     if (pageState == null || pageState.document == null) {
         return null;
     }
@@ -96,24 +90,12 @@ export const EditPage = ({ id }: Props) => {
         );
     }
 
-    let previewUrl: string;
-    let previewState;
-
-    if (tabRouteMatch?.params.tab === "stage") {
-        previewUrl = `${siteConfig.blockPreviewBaseUrl}/stage`;
-        previewState = StageBlock.createPreviewState(pageState.document.stage, {
-            ...blockContext,
-            parentUrl: `${match.url}/stage`,
-            showVisibleOnly: previewApi.showOnlyVisible,
-        });
-    } else {
-        previewUrl = `${siteConfig.blockPreviewBaseUrl}/page`;
-        previewState = PageContentBlock.createPreviewState(pageState.document.content, {
-            ...blockContext,
-            parentUrl: match.url,
-            showVisibleOnly: previewApi.showOnlyVisible,
-        });
-    }
+    const previewUrl = `${siteConfig.blockPreviewBaseUrl}/page`;
+    const previewState = PageContentBlock.createPreviewState(pageState.document.content, {
+        ...blockContext,
+        parentUrl: match.url,
+        showVisibleOnly: previewApi.showOnlyVisible,
+    });
 
     return (
         <>
@@ -178,21 +160,6 @@ export const EditPage = ({ id }: Props) => {
                                     title={intl.formatMessage({ id: "pages.pages.page.edit.pageBlocks.title", defaultMessage: "Page" })}
                                 >
                                     {rootBlocksApi.content.adminUI}
-                                </BlockAdminComponentRoot>
-                            ),
-                        },
-                        {
-                            key: "stage",
-                            label: (
-                                <BlockAdminTabLabel isValid={rootBlocksApi.stage.isValid}>
-                                    <FormattedMessage id="pages.page.edit.stage" defaultMessage="Stage" />
-                                </BlockAdminTabLabel>
-                            ),
-                            content: (
-                                <BlockAdminComponentRoot
-                                    title={intl.formatMessage({ id: "pages.pages.page.edit.stage.title", defaultMessage: "Stage" })}
-                                >
-                                    {rootBlocksApi.stage.adminUI}
                                 </BlockAdminComponentRoot>
                             ),
                         },

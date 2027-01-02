@@ -1,7 +1,6 @@
 import { withAdminRedirectMiddleware } from "./middleware/adminRedirect";
 import { chain } from "./middleware/chain";
 import { withContentSecurityPolicyHeadersMiddleware } from "./middleware/contentSecurityPolicyHeaders";
-import { withDamRewriteMiddleware } from "./middleware/damRewrite";
 import { withHealthcheckMiddleware } from "./middleware/healthcheck";
 import { withPreviewMiddleware } from "./middleware/preview";
 import { withRedirectToMainHostMiddleware } from "./middleware/redirectToMainHost";
@@ -14,7 +13,6 @@ export default chain([
     withHealthcheckMiddleware,
     withAdminRedirectMiddleware,
     withSkipRewriteMiddleware,
-    withDamRewriteMiddleware,
     withTitleImagesRewriteMiddleware,
     withContentSecurityPolicyHeadersMiddleware,
     withPreviewMiddleware,

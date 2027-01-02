@@ -50,8 +50,6 @@
     "mediaBar.watch": "Watch now",
     "notFound.pageNotFound": "Page not found.",
     "notFound.returnHome": "Return home",
-    "playPauseButton.pause": "Pause",
-    "playPauseButton.play": "Play",
     "playbackProgress.share": "{share} % watched",
     "playbackProgress.watched": "Watched",
     "player.audioTrack": "Audio track",

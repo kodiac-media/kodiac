@@ -3,7 +3,6 @@ import {
     BlobStorageModule,
     BlocksModule,
     BlocksTransformerMiddlewareFactory,
-    DamModule,
     DependenciesModule,
     ImgproxyModule,
     PageTreeModule,
@@ -37,8 +36,6 @@ import { SYSTEM_USER_NAME } from "./auth/constants";
 import { StaticUsersUserService } from "./auth/static-users.user.service";
 import { Config } from "./config/config";
 import { ConfigModule } from "./config/config.module";
-import { DamFile } from "./dam/entities/dam-file.entity";
-import { DamFolder } from "./dam/entities/dam-folder.entity";
 import { LibraryModule } from "./library/library.module";
 import { MediaModule } from "./media/media.module";
 import { MenusModule } from "./menus/menus.module";
@@ -119,18 +116,6 @@ export class AppModule {
                     cacheDirectory: `${config.blob.storageDirectoryPrefix}-cache`,
                 }),
                 ImgproxyModule.register(config.imgproxy),
-                DamModule.register({
-                    File: DamFile,
-                    Folder: DamFolder,
-                    damConfig: {
-                        secret: config.dam.secret,
-                        allowedImageSizes: config.dam.allowedImageSizes,
-                        allowedAspectRatios: config.dam.allowedImageAspectRatios,
-                        filesDirectory: `${config.blob.storageDirectoryPrefix}-files`,
-                        maxFileSize: config.dam.uploadsMaxFileSize,
-                        maxSrcResolution: config.dam.maxSrcResolution,
-                    },
-                }),
                 DefaultSiteModule,
                 FixturesModule,
                 FootersModule,

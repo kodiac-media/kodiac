@@ -1,17 +1,9 @@
 import { DextinityConfigProvider } from "@dextinity/cms-admin";
+import { unusedDamConfig } from "@src/config";
 import type { Decorator } from "@storybook/react-vite";
 
 export const DextinityConfigProviderDecorator: Decorator = (Story) => (
-    <DextinityConfigProvider
-        graphQLApiUrl="/graphql"
-        apiUrl=""
-        adminUrl=""
-        dam={{
-            uploadsMaxFileSize: 500,
-            allowedImageAspectRatios: ["16x9", "4x3", "3x2", "3x1", "2x1", "1x1", "1x2", "1x3", "2x3", "3x4", "9x16"],
-            maxSrcResolution: 70,
-        }}
-    >
+    <DextinityConfigProvider graphQLApiUrl="/graphql" apiUrl="" adminUrl="" dam={unusedDamConfig}>
         <Story />
     </DextinityConfigProvider>
 );

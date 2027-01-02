@@ -1,14 +1,4 @@
-import type {
-    DamImageBlockData,
-    HeadingBlockData,
-    LinkBlockData,
-    MediaBlockData,
-    PixelImageBlockData,
-    RichTextBlockData,
-    SpaceBlockData,
-    SvgImageBlockData,
-    TipTapNode,
-} from "@src/blocks.generated";
+import type { HeadingBlockData, LinkBlockData, RichTextBlockData, SpaceBlockData, TipTapNode } from "@src/blocks.generated";
 
 export const loremIpsum =
     "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.";
@@ -51,70 +41,6 @@ export function createInternalLink(path = "/about-us"): LinkBlockData {
     };
     return { attachedBlocks: [{ type: "internal", props }], activeType: "internal", block: { type: "internal", props } };
 }
-
-// An existing public file, so the download works in Storybook.
-export function createFileDownloadLink(): LinkBlockData {
-    const props = {
-        openFileType: "Download" as const,
-        file: { id: "storybook-file", name: "arrow-right.svg", fileUrl: "/assets/icons/arrow-right.svg", size: 500, mimetype: "image/svg+xml" },
-    };
-    return { attachedBlocks: [{ type: "damFileDownload", props }], activeType: "damFileDownload", block: { type: "damFileDownload", props } };
-}
-
-// picsum.photos serves a stable image per seed in every size the `urlTemplate` asks for, so stories don't depend on the DAM.
-export function createPixelImage({
-    seed = "dextinity",
-    width = 1920,
-    height = 1080,
-}: { seed?: string; width?: number; height?: number } = {}): PixelImageBlockData {
-    return {
-        damFile: {
-            id: `storybook-${seed}`,
-            name: `${seed}.jpg`,
-            size: 250000,
-            mimetype: "image/jpeg",
-            contentHash: seed,
-            archived: false,
-            altText: "Example image",
-            fileUrl: `https://picsum.photos/seed/${seed}/${width}/${height}`,
-            image: { width, height, cropArea: { focalPoint: "SMART" }, dominantColor: "#a0a0a0" },
-        },
-        urlTemplate: `https://picsum.photos/seed/${seed}/$resizeWidth/$resizeHeight`,
-    };
-}
-
-export function createDamImage(options?: Parameters<typeof createPixelImage>[0]): DamImageBlockData {
-    const props = createPixelImage(options);
-    return { attachedBlocks: [{ type: "pixelImage", props }], activeType: "pixelImage", block: { type: "pixelImage", props } };
-}
-
-export const emptyDamImage: DamImageBlockData = { attachedBlocks: [] };
-
-function createSvgImage(fileUrl = "/assets/icons/arrow-right.svg"): SvgImageBlockData {
-    return {
-        damFile: {
-            id: "storybook-svg",
-            name: "image.svg",
-            size: 2000,
-            mimetype: "image/svg+xml",
-            contentHash: "svg",
-            archived: false,
-            fileUrl,
-        },
-    };
-}
-
-export function createSvgDamImage(fileUrl?: string): DamImageBlockData {
-    const props = createSvgImage(fileUrl);
-    return { attachedBlocks: [{ type: "svgImage", props }], activeType: "svgImage", block: { type: "svgImage", props } };
-}
-
-export function createImageMedia(options?: Parameters<typeof createPixelImage>[0]): MediaBlockData {
-    const props = createDamImage(options);
-    return { attachedBlocks: [{ type: "image", props }], activeType: "image", block: { type: "image", props } };
-}
-
-export const emptyMedia: MediaBlockData = { attachedBlocks: [] };
 
 export function createHeading({
     headline,

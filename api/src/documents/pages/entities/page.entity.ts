@@ -14,7 +14,6 @@ import { randomUUID } from "crypto";
 
 import { PageContentBlock } from "../blocks/page-content.block";
 import { SeoBlock } from "../blocks/seo.block";
-import { StageBlock } from "../blocks/stage.block";
 
 @Entity()
 @ObjectType({
@@ -38,11 +37,6 @@ export class Page extends BaseEntity implements DocumentInterface {
     @Property({ type: new RootBlockType(SeoBlock) })
     @Field(() => RootBlockDataScalar(SeoBlock))
     seo: BlockDataInterface;
-
-    @RootBlock(StageBlock)
-    @Property({ type: new RootBlockType(StageBlock) })
-    @Field(() => RootBlockDataScalar(StageBlock))
-    stage: BlockDataInterface;
 
     @Property({
         type: "timestamp with time zone",

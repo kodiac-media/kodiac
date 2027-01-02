@@ -5,7 +5,6 @@ import { ValidateNested } from "class-validator";
 
 import { PageContentBlock } from "../blocks/page-content.block";
 import { SeoBlock } from "../blocks/seo.block";
-import { StageBlock } from "../blocks/stage.block";
 
 @InputType()
 export class PageInput {
@@ -18,9 +17,4 @@ export class PageInput {
     @Transform(({ value }) => SeoBlock.blockInputFactory(value), { toClassOnly: true })
     @ValidateNested()
     seo: BlockInputInterface;
-
-    @Field(() => RootBlockInputScalar(StageBlock))
-    @Transform(({ value }) => StageBlock.blockInputFactory(value), { toClassOnly: true })
-    @ValidateNested()
-    stage: BlockInputInterface;
 }

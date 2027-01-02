@@ -1,4 +1,4 @@
-import { generateImageUrl, gql, JsonLd } from "@dextinity/site-nextjs";
+import { gql, JsonLd } from "@dextinity/site-nextjs";
 import type { PageContentBlockData } from "@src/blocks.generated";
 import type { DocumentProps } from "@src/documents";
 import { LibraryOverview } from "@src/library/LibraryOverview";
@@ -10,7 +10,6 @@ import { notFound } from "next/navigation";
 import type { Thing, WithContext } from "schema-dts";
 
 import { PageContentBlock } from "./blocks/PageContentBlock";
-import { StageBlock } from "./blocks/StageBlock";
 import type { GQLPageQuery, GQLPageQueryVariables } from "./Page.generated";
 
 const pageQuery = gql`
@@ -24,7 +23,6 @@ const pageQuery = gql`
                 ... on Page {
                     content
                     seo
-                    stage
                 }
             }
         }
@@ -83,9 +81,6 @@ export async function generateMetadata({ pageTreeNodeId, language }: DocumentPro
             description: document.seo.openGraphDescription,
             type: "website",
             url: canonicalUrl,
-            images: document.seo.openGraphImage.block?.urlTemplate
-                ? generateImageUrl({ src: document.seo.openGraphImage.block?.urlTemplate, width: 1200 }, 1200 / 630)
-                : undefined,
         },
         robots: {
             index: !document.seo.noIndex,
@@ -118,7 +113,7 @@ export async function Page({ pageTreeNodeId, language }: DocumentProps) {
         throw new Error(`invalid document type`);
     }
 
-    [document.content, document.seo, document.stage] = await Promise.all([
+    [document.content, document.seo] = await Promise.all([
         recursivelyLoadBlockData({
             blockType: "PageContent",
             blockData: document.content,
@@ -129,13 +124,6 @@ export async function Page({ pageTreeNodeId, language }: DocumentProps) {
         recursivelyLoadBlockData({
             blockType: "Seo",
             blockData: document.seo,
-            graphQLFetch,
-            fetch,
-            language,
-        }),
-        recursivelyLoadBlockData({
-            blockType: "Stage",
-            blockData: document.stage,
             graphQLFetch,
             fetch,
             language,
@@ -159,7 +147,6 @@ export async function Page({ pageTreeNodeId, language }: DocumentProps) {
             {structuredData && <JsonLd<Thing> data={structuredData} />}
             {/* ID is used for skip link */}
             <main id="mainContent">
-                <StageBlock data={document.stage} />
                 <PageContentBlock data={document.content} />
                 {/* Rows replace the overview of the start page */}
                 {!hasRows && <LibraryOverview path={data.pageContent.path} language={language} />}

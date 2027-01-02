@@ -1,6 +1,5 @@
 "use client";
 import {
-    DamFileDownloadLinkBlock,
     EmailLinkBlock,
     ExternalLinkBlock,
     OneOfBlock,
@@ -28,11 +27,6 @@ export const LinkBlock = withPreview(
                 <ExternalLinkBlock data={props} {...anchorProps}>
                     {children}
                 </ExternalLinkBlock>
-            ),
-            damFileDownload: ({ children, ...props }) => (
-                <DamFileDownloadLinkBlock data={props} {...anchorProps}>
-                    {children}
-                </DamFileDownloadLinkBlock>
             ),
             email: ({ children, ...props }) => (
                 <EmailLinkBlock data={props} {...anchorProps}>

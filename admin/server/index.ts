@@ -3,7 +3,6 @@ import fs from "node:fs";
 import express from "express";
 import expressStaticGzip from "express-static-gzip";
 import helmet from "helmet";
-import { createProxyMiddleware } from "http-proxy-middleware";
 
 const app = express();
 const port = Number(process.env.ADMIN_PORT ?? 3000);
@@ -59,12 +58,6 @@ app.get(["/healthcheck/live", "/healthcheck/ready"], (req, res) => {
     res.setHeader("cache-control", "no-store");
     res.send("OK!");
 });
-
-const proxyMiddleware = createProxyMiddleware({
-    target: process.env.API_URL_INTERNAL + "/dam",
-    changeOrigin: true,
-});
-app.use("/dam", proxyMiddleware);
 
 app.use(
     expressStaticGzip("./build", {

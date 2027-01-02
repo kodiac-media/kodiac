@@ -7,7 +7,6 @@ import { CONFIG } from "@src/config/config.module";
 import { MediaBarTextPosition } from "@src/documents/pages/blocks/media-bar.block";
 import { PageContentBlock } from "@src/documents/pages/blocks/page-content.block";
 import { SeoBlock } from "@src/documents/pages/blocks/seo.block";
-import { StageBlock } from "@src/documents/pages/blocks/stage.block";
 import { TitleRowContent } from "@src/documents/pages/blocks/title-row.block";
 import { RandomTitlesChange, TitleKind, TitleSelectionSource } from "@src/documents/pages/blocks/title-selection.block";
 import { Page } from "@src/documents/pages/entities/page.entity";
@@ -72,10 +71,8 @@ export class DefaultSiteService {
                     noIndex: true,
                     priority: SitemapPagePriority._0_5,
                     changeFrequency: SitemapPageChangeFrequency.weekly,
-                    openGraphImage: { visible: false },
                     alternativeLinks: [],
                 }).transformToBlockData(),
-                stage: StageBlock.blockInputFactory({ blocks: [] }).transformToBlockData(),
             }),
         );
     }
