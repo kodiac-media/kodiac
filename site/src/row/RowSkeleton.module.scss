@@ -8,6 +8,15 @@
     max-width: 2560px;
     margin: 0 auto;
     overflow: hidden;
+
+    /* Most rows load faster, and would otherwise flash before their cards fly in */
+    animation: appear 0.3s ease-out 0.4s backwards;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
 }
 
 .heading {
