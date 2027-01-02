@@ -5,7 +5,6 @@ import { createContext, type PropsWithChildren, useContext } from "react";
 
 const SiteConfigContext = createContext<PublicSiteConfig | undefined>(undefined);
 
-/** @knipignore */
 export const useSiteConfig = () => {
     const siteConfig = useContext(SiteConfigContext);
     if (!siteConfig) {

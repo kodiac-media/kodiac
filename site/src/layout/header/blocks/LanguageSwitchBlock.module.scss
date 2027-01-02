@@ -1,0 +1,91 @@
+@use "@src/styles/menu" as *;
+@use "@src/styles/variables" as *;
+
+.root {
+    position: relative;
+    flex-shrink: 0;
+
+    /* Fits next to the logo and the menu on small phones */
+    @media (max-width: ($breakpoint-md - 1px)) {
+        margin-inline: -8px;
+    }
+}
+
+.button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 10px;
+    border-radius: var(--radius-large);
+    font-size: var(--font-size-300);
+    font-weight: 700;
+    transition: background-color 0.2s ease-out;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background-color: with-opacity(var(--text-primary), 12%);
+    }
+}
+
+.code {
+    text-transform: uppercase;
+}
+
+.chevron {
+    transition: transform 0.2s ease-out;
+
+    &--open {
+        transform: rotate(-180deg);
+    }
+}
+
+.menu {
+    @include menu;
+
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + var(--spacing-s200));
+    right: 0;
+    min-width: 176px;
+    margin: 0;
+    list-style-type: none;
+    animation: open 0.15s ease-out;
+
+    /* Otherwise it would not fit on a phone */
+    &--alignedLeft {
+        right: auto;
+        left: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes open {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+.item {
+    @include menu-item;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-s400);
+    color: var(--text-primary);
+    text-decoration: none;
+
+    &--selected {
+        font-weight: 600;
+    }
+}
+
+.check {
+    flex-shrink: 0;
+    color: var(--brand-primary-main);
+}

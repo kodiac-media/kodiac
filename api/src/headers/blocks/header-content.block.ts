@@ -15,6 +15,7 @@ import { LinkListBlock } from "@src/common/blocks/link-list.block";
 import { RichTextBlock } from "@src/common/blocks/rich-text.block";
 import { IsBoolean } from "class-validator";
 
+import { LanguageSwitchBlock } from "./language-switch.block";
 import { LogoBlock, LogoBlockData } from "./logo.block";
 import { MenuBlock } from "./menu.block";
 
@@ -26,6 +27,7 @@ const HeaderBlocksBlock = createBlocksBlock(
             richtext: RichTextBlock,
             callToActionList: CallToActionListBlock,
             linkList: LinkListBlock,
+            languageSwitch: LanguageSwitchBlock,
         },
     },
     "HeaderBlocks",

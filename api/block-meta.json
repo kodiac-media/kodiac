@@ -746,7 +746,8 @@
                                 "menu": "Menu",
                                 "richtext": "RichText",
                                 "callToActionList": "CallToActionList",
-                                "linkList": "LinkList"
+                                "linkList": "LinkList",
+                                "languageSwitch": "LanguageSwitch"
                             },
                             "nullable": false
                         }
@@ -784,7 +785,8 @@
                                 "menu": "Menu",
                                 "richtext": "RichText",
                                 "callToActionList": "CallToActionList",
-                                "linkList": "LinkList"
+                                "linkList": "LinkList",
+                                "languageSwitch": "LanguageSwitch"
                             },
                             "nullable": false
                         }
@@ -1137,6 +1139,11 @@
                 "nullable": true
             }
         ]
+    },
+    {
+        "name": "LanguageSwitch",
+        "fields": [],
+        "inputFields": []
     },
     {
         "name": "Link",
