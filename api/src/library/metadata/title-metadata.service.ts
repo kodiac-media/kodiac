@@ -26,7 +26,7 @@ import { TitleTranslation } from "../entities/title-translation.entity";
 import type { LoadedRating } from "../ratings/ratings-provider";
 import { applyTranslation } from "../update-translations";
 import { isUploadedImage } from "../uploaded-image";
-import { createContinuousOrders, isFitting, pickEpisodeOrder, placeInOrder } from "./episode-order";
+import { createContinuousOrders, isFitting, pickEpisodeOrder, placeInOrder, placeOutsideOrder } from "./episode-order";
 import { type MetadataCandidate, MetadataProvider, type TitleImage, type TitleImages, type TitleLogo, type TitleMetadata } from "./metadata-provider";
 import { moveEpisodeData } from "./move-episode-data";
 import { getNotFoundReason, pickBestMatch } from "./pick-best-match";
@@ -423,10 +423,9 @@ export class TitleMetadataService {
         for (const season of title.seasons) {
             // Files that a scan has moved to another title still need their previous episodes, until that title is refreshed
             const unused = season.episodes.getItems().filter((episode) => !isUsed(episode) && episode.files.length === 0);
+            removeEpisodes(em, unused);
             if (unused.length === season.episodes.length) {
                 em.remove(season);
-            } else {
-                em.remove(unused);
             }
         }
     }
@@ -569,8 +568,11 @@ function findPlaces(title: Title, numbers: FileNumbers): Map<MediaFile, EpisodeP
         automatic.map(([file]) => getCurrentPlaces(title, file)),
     );
     const { episodeOrder } = title;
-    automatic.forEach(([file, fileNumbers], index) => places.set(file, (episodeOrder && placeInOrder(fileNumbers, episodeOrder)) ?? placed[index]));
+    automatic.forEach(([file], index) => places.set(file, placed[index]));
     if (episodeOrder) {
+        for (const [index, [file, fileNumbers]] of automatic.entries()) {
+            places.set(file, placeInOrder(fileNumbers, episodeOrder) ?? placeOutsideOrder(placed[index], episodeOrder, title.seasonEpisodeCounts));
+        }
         return places;
     }
     const numbered = [...places].flatMap(([file, filePlaces]) => {
@@ -625,6 +627,14 @@ function getSeasonStarts(title: Title): { metadataSeason: number; metadataNumber
             ? [{ metadataSeason: first.metadataSeason, metadataNumber: first.metadataNumber }]
             : [];
     });
+}
+
+/** Episodes that were just created are saved together with their translations, so these have to be removed as well. */
+function removeEpisodes(em: EntityManager, episodes: Episode[]): void {
+    for (const episode of episodes) {
+        em.remove(episode.translations.getItems());
+        em.remove(episode);
+    }
 }
 
 function getKnownEpisodes(season: Season): Episode[] {

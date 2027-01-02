@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { createContinuousOrders, type EpisodeLength, isFitting, type OrderedFile, pickEpisodeOrder, placeInOrder } from "./episode-order";
+import {
+    createContinuousOrders,
+    type EpisodeLength,
+    isFitting,
+    type OrderedFile,
+    pickEpisodeOrder,
+    placeInOrder,
+    placeOutsideOrder,
+} from "./episode-order";
 import type { EpisodePlace } from "./place-episodes";
 
 const range = (first: number, last: number) => Array.from({ length: last - first + 1 }, (_, index) => first + index);
@@ -59,6 +67,21 @@ describe("pickEpisodeOrder", () => {
         const orders = [other, createOrder("International", international)];
         expect(pickEpisodeOrder(files, keepNumbers(files), orders, lengths)).toBeNull();
         expect(pickEpisodeOrder(files, keepNumbers(files), [...orders, createOrder("DVD", international)], lengths)?.name).toBe("International");
+    });
+
+    it("keeps the previous order if a new one is equally good", () => {
+        const other = createOrder("Other", [...createPlaces(0, 1, 3), ...createPlaces(1, 1, 10)]);
+        const orders = [other, createOrder("International", international)];
+        const previous = { ...orders[1], isContinuous: true };
+        expect(pickEpisodeOrder(files, keepNumbers(files), orders, lengths, previous)?.name).toBe("International");
+    });
+
+    it("never turns a later season with unknown episodes into the first one", () => {
+        const seasonFiles = createFiles(2, 1, 12);
+        const known = [...createLengths(1, 12), ...createLengths(2, 10)];
+        const orders = createContinuousOrders(seasonFiles, known, []);
+        expect(orders).toHaveLength(1);
+        expect(pickEpisodeOrder(seasonFiles, keepNumbers(seasonFiles), orders, known)).toBeNull();
     });
 
     it("counts an order with a single season only once", () => {
@@ -122,5 +145,18 @@ describe("createContinuousOrders", () => {
         const files = [...createFiles(1, 1, 5), ...createFiles(2, 6, 10)];
         expect(createContinuousOrders(files, lengths, [{ season: 2, episode: 5 }])).toHaveLength(1);
         expect(createContinuousOrders(createFiles(1, 1, 9), lengths, [])).toHaveLength(0);
+    });
+});
+
+describe("placeOutsideOrder", () => {
+    const order = { ...createOrder("DVD", createPlaces(1, 1, 10), createPlaces(3, 1, 10)), isContinuous: false };
+    const counts = [1, 2, 3].map((season) => ({ season, episodes: 10 }));
+
+    it("does not use the episodes of other files", () => {
+        expect(placeOutsideOrder(createPlaces(3, 1, 1), order, counts)).toEqual([{ season: 3, episode: 11 }]);
+    });
+
+    it("keeps episodes that the order does not use", () => {
+        expect(placeOutsideOrder(createPlaces(4, 1, 1), order, counts)).toEqual([{ season: 4, episode: 1 }]);
     });
 });

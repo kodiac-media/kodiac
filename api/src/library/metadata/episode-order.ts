@@ -1,4 +1,4 @@
-import type { EpisodeOrder } from "../entities/title.entity";
+import type { EpisodeOrder, SeasonEpisodeCount } from "../entities/title.entity";
 import type { EpisodePlace, NumberedFile } from "./place-episodes";
 
 export interface OrderedFile extends NumberedFile {
@@ -30,6 +30,21 @@ export function placeInOrder({ season, episodes }: NumberedFile, { isContinuous,
     return episodes.length > 0 && places.length === episodes.length ? places : undefined;
 }
 
+/**
+ * Returns the episodes of a file that the order does not contain, for example the first one of a new season. `places` are the ones
+ * without the order. If they belong to other files there, the file stays visible behind the known episodes.
+ */
+export function placeOutsideOrder(places: EpisodePlace[], { seasons }: EpisodeOrder, counts: SeasonEpisodeCount[]): EpisodePlace[] {
+    const ordered = new Set(seasons.flatMap(({ episodes }) => episodes.map(({ season, episode }) => `${season}x${episode}`)));
+    if (!places.some(({ season, episode }) => ordered.has(`${season}x${episode}`))) {
+        return places;
+    }
+    return places.map(({ season, episode }) => {
+        const { firstNumber = 1, episodes = 0 } = counts.find((count) => count.season === season) ?? {};
+        return { season, episode: firstNumber - 1 + episodes + episode };
+    });
+}
+
 /** Returns whether the episodes of a file exist and are about as long as the file. A file without a number has none. */
 export function isFitting(places: EpisodePlace[], durationMs: number | null | undefined, lengths: EpisodeLength[]): boolean {
     const found = places.map((place) => lengths.find(({ season, episode }) => season === place.season && episode === place.episode));
@@ -49,7 +64,7 @@ export function isFitting(places: EpisodePlace[], durationMs: number | null | un
  * Finds the order that the numbers of the files follow, for example the one of an international version with more episodes. It has
  * to be exactly as long as the files and more of them have to fit than in `places`, their current ones. Returns `null` if no order
  * is better, or if several ones are equally good but different, because a wrong episode is worse than an unknown one. Keeps
- * `previous` if only the length does not match anymore, for example because the last file was deleted.
+ * `previous` if it is still one of the best, or if only the length does not match anymore, for example because the last file was deleted.
  */
 export function pickEpisodeOrder(
     files: OrderedFile[],
@@ -69,12 +84,10 @@ export function pickEpisodeOrder(
     const fittingOrders = orders
         .flatMap(({ name, seasons }) => [true, false].map((isContinuous) => ({ name, seasons, isContinuous })))
         .filter((order) => isAsLongAsFiles(order, files));
+    const getResult = (order: EpisodeOrder) => JSON.stringify(regular.map(({ file }) => placeInOrder(file, order)));
     const candidates = (fittingOrders.length === 0 && previous ? [previous] : fittingOrders)
-        .map((order) => ({
-            order,
-            misfits: countMisfits(({ file }) => placeInOrder(file, order)),
-            result: JSON.stringify(regular.map(({ file }) => placeInOrder(file, order))),
-        }))
+        .filter(({ isContinuous }) => !isContinuous || canBeContinuous(files, lengths))
+        .map((order) => ({ order, misfits: countMisfits(({ file }) => placeInOrder(file, order)), result: getResult(order) }))
         .filter(({ misfits }) => misfits <= maxMisfits);
 
     const fewest = Math.min(...candidates.map(({ misfits }) => misfits));
@@ -82,6 +95,10 @@ export function pickEpisodeOrder(
         candidates.filter(({ misfits }) => misfits === fewest),
         ({ result }) => result,
     );
+    const [same] = (previous && best.get(getResult(previous))) || [];
+    if (same) {
+        return same.order;
+    }
     // An order with a single season fits as a continuous one too, but is still only one entry
     const countEntries = (group: typeof candidates = []) => new Set(group.map(({ order }) => order.seasons)).size;
     const [first, second] = [...best.values()].sort((a, b) => countEntries(b) - countEntries(a));
@@ -117,6 +134,24 @@ export function createContinuousOrders(
     );
     // Without long episodes, it makes no difference how many parts they have
     return [...new Map(orders.map((order) => [JSON.stringify(order), order])).values()];
+}
+
+/**
+ * Files of a later season only continue the numbers if they begin after the previous season. Otherwise, a season with more files than
+ * the metadata source has episodes would become the first one.
+ */
+function canBeContinuous(files: NumberedFile[], lengths: EpisodeLength[]): boolean {
+    const numbers = new Map<number, number[]>();
+    for (const { season, episodes } of files.filter(({ season, episodes }) => season && episodes.length > 0)) {
+        numbers.set(season as number, [...(numbers.get(season as number) ?? []), ...episodes]);
+    }
+    const ranges = [...numbers]
+        .map(([season, all]) => ({ season, first: Math.min(...all), last: Math.max(...all) }))
+        .sort((a, b) => a.season - b.season);
+    return ranges.every(({ season, first }, index) => {
+        const episodesBefore = lengths.filter((length) => length.season > 0 && length.season < season).length;
+        return season === 1 || first > episodesBefore || first - 1 === ranges[index - 1]?.last;
+    });
 }
 
 function isAsLongAsFiles({ isContinuous, seasons }: EpisodeOrder, files: NumberedFile[]): boolean {
