@@ -82,8 +82,10 @@ export function pickEpisodeOrder(
         candidates.filter(({ misfits }) => misfits === fewest),
         ({ result }) => result,
     );
-    const [first, second] = [...best.values()].sort((a, b) => b.length - a.length);
-    return first && first.length > (second?.length ?? 0) ? first[0].order : null;
+    // An order with a single season fits as a continuous one too, but is still only one entry
+    const countEntries = (group: typeof candidates = []) => new Set(group.map(({ order }) => order.seasons)).size;
+    const [first, second] = [...best.values()].sort((a, b) => countEntries(b) - countEntries(a));
+    return countEntries(first) > countEntries(second) ? first[0].order : null;
 }
 
 /**
@@ -102,7 +104,7 @@ export function createContinuousOrders(
     const isAssigned = (place?: EpisodePlace) => assigned.some(({ season, episode }) => season === place?.season && episode === place.episode);
     const lastNumber = getLastNumber(files);
 
-    return [1, 2].flatMap((parts) =>
+    const orders = [1, 2].flatMap((parts) =>
         [...new Set(regular.map(({ season }) => season))].flatMap((lastSeason) => {
             const places = regular
                 .filter(({ season }) => season <= lastSeason)
@@ -113,6 +115,8 @@ export function createContinuousOrders(
             return end === lastNumber ? [{ name: null, seasons: [{ number: 1, episodes: places.slice(0, end) }] }] : [];
         }),
     );
+    // Without long episodes, it makes no difference how many parts they have
+    return [...new Map(orders.map((order) => [JSON.stringify(order), order])).values()];
 }
 
 function isAsLongAsFiles({ isContinuous, seasons }: EpisodeOrder, files: NumberedFile[]): boolean {

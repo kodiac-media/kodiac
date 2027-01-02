@@ -61,6 +61,15 @@ describe("pickEpisodeOrder", () => {
         expect(pickEpisodeOrder(files, keepNumbers(files), [...orders, createOrder("DVD", international)], lengths)?.name).toBe("International");
     });
 
+    it("counts an order with a single season only once", () => {
+        const seasonFiles = createFiles(1, 1, 13);
+        const places = keepNumbers(seasonFiles);
+        const single = createOrder("International", international);
+        const createOther = (name: string) => createOrder(name, [...createPlaces(0, 1, 3), ...createPlaces(1, 1, 10)], createPlaces(0, 1, 2));
+        expect(pickEpisodeOrder(seasonFiles, places, [single, createOther("Other")], lengths)).toBeNull();
+        expect(pickEpisodeOrder(seasonFiles, places, [single, createOther("Other"), createOther("DVD")], lengths)?.name).toBe("Other");
+    });
+
     it("finds seasons with other numbers by the length of their episodes", () => {
         // The metadata source has a season in between that the files don't count
         const seasonFiles = [...createFiles(1, 1, 5), ...createFiles(2, 1, 1, 49), ...createFiles(2, 2, 3), ...createFiles(2, 4, 4, 52)];
@@ -103,6 +112,10 @@ describe("createContinuousOrders", () => {
         const order = pickEpisodeOrder(files, keepNumbers(files), createContinuousOrders(files, lengths, []), lengths);
         const places = files.slice(7).map((file) => order && placeInOrder(file, order)?.at(0)?.episode);
         expect(places).toEqual([3, 3, 4, 5]);
+    });
+
+    it("returns the same order only once", () => {
+        expect(createContinuousOrders(createFiles(1, 1, 5), lengths, [])).toHaveLength(1);
     });
 
     it("ignores the last episodes if they have been assigned manually", () => {
