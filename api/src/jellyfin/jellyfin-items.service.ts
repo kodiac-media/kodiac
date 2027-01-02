@@ -12,6 +12,8 @@ import { TitleListService } from "@src/library/title-list.service";
 
 import type { ItemKind, ItemsQuery } from "./items-query";
 import { type JellyfinItem, JellyfinItemMapper } from "./jellyfin-item.mapper";
+import { JellyfinUserDataService } from "./jellyfin-user-data.service";
+import { isStarted, isTitleWatched, isWatched, playableEpisode } from "./watch-conditions";
 
 export interface ItemsPage {
     Items: JellyfinItem[];
@@ -26,18 +28,6 @@ interface Page {
 }
 type FindPage = (page: Page) => Promise<[JellyfinItem[], number]>;
 
-/** A file with several episodes is one item, like in the other clients. */
-const playableEpisode = () =>
-    raw(
-        (alias) => `exists (
-            select 1 from "MediaFile_episodes" as fe join "MediaFile" as f on f."id" = fe."mediaFile"
-            where fe."episode" = ${alias}."id" and f."problem" is null and not exists (
-                select 1 from "MediaFile_episodes" as oe join "Episode" as o on o."id" = oe."episode"
-                where oe."mediaFile" = f."id" and o."season" = ${alias}."season" and o."number" < ${alias}."number"
-            )
-        )`,
-    );
-
 const episodeRelations = ["season.title.translations", "season.title.ratings", "translations", "files.episodes"] as const;
 const titleRelations = ["translations", "ratings"] as const;
 
@@ -47,6 +37,7 @@ export class JellyfinItemsService {
         private readonly entityManager: EntityManager,
         private readonly mapper: JellyfinItemMapper,
         private readonly titleListService: TitleListService,
+        private readonly userDataService: JellyfinUserDataService,
     ) {}
 
     async findLibraries(): Promise<ItemsPage> {
@@ -75,7 +66,7 @@ export class JellyfinItemsService {
                 .then((episodes) => episodes.map((episode) => this.mapper.mapEpisode(episode, language))),
         ]);
         const order = new Map(ids.map((id, index) => [id.replaceAll("-", ""), index]));
-        return items.flat().sort((a, b) => (order.get(a.Id) ?? 0) - (order.get(b.Id) ?? 0));
+        return this.userDataService.addTo(items.flat().sort((a, b) => (order.get(a.Id) ?? 0) - (order.get(b.Id) ?? 0)));
     }
 
     async find(query: ItemsQuery, language: Language): Promise<ItemsPage> {
@@ -111,7 +102,7 @@ export class JellyfinItemsService {
             sources.push((page) => this.findEpisodes({ ...query, ...page }, parent, language));
         }
         const [Items, TotalRecordCount] = await joinPages(sources, { offset, limit });
-        return { Items, TotalRecordCount, StartIndex: offset };
+        return { Items: await this.userDataService.addTo(Items), TotalRecordCount, StartIndex: offset };
     }
 
     async findSeasonsOfSeries(titleId: string, language: Language): Promise<ItemsPage | null> {
@@ -120,7 +111,7 @@ export class JellyfinItemsService {
             return null;
         }
         const [Items, TotalRecordCount] = await this.findSeasons(title, { offset: 0, limit: Number.MAX_SAFE_INTEGER }, language);
-        return { Items, TotalRecordCount, StartIndex: 0 };
+        return { Items: await this.userDataService.addTo(Items), TotalRecordCount, StartIndex: 0 };
     }
 
     /** The newest titles first, each series once. */
@@ -165,7 +156,7 @@ export class JellyfinItemsService {
     }
 
     private async findTitles(
-        { search, genres, years, nameStart, sort, offset, limit }: ItemsQuery,
+        { search, genres, years, nameStart, isWatched: watched, isStarted: started, sort, offset, limit }: ItemsQuery,
         { types, library, language }: { types: TitleType[]; library?: Library; language: Language },
     ): Promise<[JellyfinItem[], number]> {
         const condition: FilterQuery<Title> = {
@@ -173,6 +164,8 @@ export class JellyfinItemsService {
             ...(library ? { library } : {}),
             ...(years ? { year: { $in: years } } : {}),
             ...(nameStart ? { $or: [{ translations: { $some: startsWith("name", nameStart) } }, startsWith("detectedName", nameStart)] } : {}),
+            ...(watched === undefined ? {} : { [isTitleWatched()]: watched }),
+            ...(started ? { [isStarted("title")]: true } : {}),
         };
         const [titles, count] = await this.titleListService.findAndCount({
             condition,
@@ -212,12 +205,14 @@ export class JellyfinItemsService {
     }
 
     private async findEpisodes(
-        { search, genres, years, sort, offset, limit }: ItemsQuery,
+        { search, genres, years, isWatched: watched, isStarted: started, sort, offset, limit }: ItemsQuery,
         parent: Parent | undefined,
         language: Language,
     ): Promise<[JellyfinItem[], number]> {
         const where: FilterQuery<Episode> = {
             [playableEpisode()]: true,
+            ...(watched === undefined ? {} : { [isWatched("episode")]: watched }),
+            ...(started ? { [isStarted("episode")]: true } : {}),
             season: {
                 ...(parent && "season" in parent ? { id: parent.season.id } : {}),
                 title: {

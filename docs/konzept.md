@@ -210,6 +210,10 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Die Apps laden Bilder ohne Token. Die Adresse jedes Bildes enthält deshalb eine Signatur, die nur angemeldete Apps bekommen. Sie gilt auch nach dem Abmelden weiter, aber nur für dieses eine Bild.
 - Die Apps nennen keine Sprache. Titel und Beschreibung richten sich nach der Sprache, die das Gerät bei jeder Anfrage mitschickt.
 - Bibliotheken mit Filmen und Serien, also Anime und Gemischt, zeigen die Apps wie Ordner.
+- Die Apps beschreiben bei jeder Wiedergabe genau, was sie abspielen. Der Adapter übersetzt das für die vorhandene Entscheidung: Datei direkt, nur neuer Container oder nur neuer Ton. Das Bild wird nie umgerechnet, auch wenn eine App eine niedrigere Bitrate möchte.
+- Videodaten kommen immer direkt vom Medien-Dienst. Die API leitet die Apps nur zu dessen Adresse weiter. Die Apps können den Token nicht verlängern, deshalb gilt er 12 Stunden, auch wenn das Gerät in dieser Zeit abgemeldet wird.
+- Untertitel aus Text verbindet die API zu einer Datei, weil die Apps nicht nach Abschnitten fragen. Der Player von Apple, den Swiftfin wahlweise nutzt, bekommt noch keine Untertitel, weil er sie im HLS-Stream erwartet.
+- Wiedergabestand, „Gesehen“, Weiterschauen und nächste Folge sind dieselben wie in der Site und gehören vorerst dem Standard-User. Favoriten gibt es noch nicht.
 
 ## Starter: was bleibt, was fliegt
 
