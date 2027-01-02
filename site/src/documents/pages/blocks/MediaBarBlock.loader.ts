@@ -3,6 +3,7 @@ import type { MediaBarBlockData } from "@src/blocks.generated";
 import { getContentLanguage } from "@src/library/getContentLanguage";
 import { libraryFetchOptions } from "@src/library/libraryFetchOptions";
 import { mainRatingFragment } from "@src/title/MainRating.fragment";
+import { titleLogoFragment } from "@src/title/TitleLogo.fragment";
 
 import type { GQLMediaBarTitleFragment, GQLMediaBarTitlesQuery, GQLMediaBarTitlesQueryVariables } from "./MediaBarBlock.loader.generated";
 import { getTitleSelectionVariables, sortBySelection } from "./titleSelection";
@@ -22,12 +23,7 @@ const mediaBarTitleFragment = gql`
             id
             number
         }
-        logo(language: $language) {
-            aspectRatio
-            small: url(width: 384)
-            medium: url(width: 640)
-            large: url(width: 1080)
-        }
+        ...TitleLogo
         backdrop256: backdropUrl(width: 256)
         backdrop828: backdropUrl(width: 828)
         backdrop1200: backdropUrl(width: 1200)
@@ -39,6 +35,7 @@ const mediaBarTitleFragment = gql`
         poster640: posterUrl(width: 640)
     }
     ${mainRatingFragment}
+    ${titleLogoFragment}
 `;
 
 /** Loads only titles that can be played. Chosen titles that do not exist any more are left out. */

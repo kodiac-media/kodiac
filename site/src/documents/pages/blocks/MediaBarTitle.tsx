@@ -3,16 +3,15 @@ import type { MediaBarBlockData } from "@src/blocks.generated";
 import { Button } from "@src/common/components/Button";
 import { SvgUse } from "@src/common/helpers/SvgUse";
 import { genreMessages } from "@src/library/genreMessages";
-import { createSrcSet, getTitleImagePath } from "@src/library/titleImage";
 import { getWatchPath } from "@src/playback/itemsToWatch";
 import type { GQLItemToWatchFragment } from "@src/playback/itemsToWatch.generated";
 import { ItemToWatchDetails } from "@src/playback/ItemToWatchDetails";
 import { PlaybackProgress } from "@src/playback/PlaybackProgress";
 import { MainRating } from "@src/title/MainRating";
+import { TitleLogo } from "@src/title/TitleLogo";
 import { createSitePath } from "@src/util/createSitePath";
 import clsx from "clsx";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { GQLMediaBarTitleFragment } from "./MediaBarBlock.loader.generated";
@@ -35,7 +34,7 @@ interface MediaBarTitleProps {
 
 export const MediaBarTitle = ({ title, item, settings, isInitial, hasEntrance }: MediaBarTitleProps) => {
     const { locale } = useIntl();
-    const { id, type, name, overview, mainRating, ratingsProvider, logo, badge } = title;
+    const { id, type, name, overview, mainRating, ratingsProvider, badge } = title;
     const detailsPath = createSitePath({ language: locale, path: `/title/${id}` });
     // Only the item tells which episode of a series follows
     const watchPath = item || type === "movie" ? createSitePath({ language: locale, path: item ? getWatchPath(item) : `/watch/${id}` }) : detailsPath;
@@ -48,18 +47,10 @@ export const MediaBarTitle = ({ title, item, settings, isInitial, hasEntrance }:
                 </p>
             )}
             <h2 className={clsx(styles.name, name.length > LONG_NAME_LENGTH && styles.isLong)}>
-                {logo?.small && logo.medium && logo.large ? (
-                    <img
-                        className={styles.logo}
-                        style={{ "--aspect-ratio": logo.aspectRatio } as CSSProperties}
-                        srcSet={createSrcSet({ 384: logo.small, 640: logo.medium, 1080: logo.large })}
-                        sizes="(min-width: 900px) 480px, 290px"
-                        src={getTitleImagePath(logo.medium)}
-                        alt={name}
-                        fetchPriority={isInitial ? "high" : undefined}
-                    />
-                ) : (
+                {settings.showLogo === false ? (
                     name
+                ) : (
+                    <TitleLogo title={title} className={styles.logo} sizes="(min-width: 900px) 480px, 290px" isPriority={isInitial} />
                 )}
             </h2>
             {((settings.showRating && mainRating) || settings.showDetails) && (

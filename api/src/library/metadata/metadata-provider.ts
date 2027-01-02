@@ -43,6 +43,8 @@ export interface TitleLogo {
 export interface TitleImages {
     posters: TitleImage[];
     backdrops: TitleImage[];
+    /** Without vector images */
+    logos: TitleImage[];
 }
 
 export interface TitleImage {

@@ -15,9 +15,9 @@ import type {
 } from "./TitleSelectionBlock.generated";
 
 const { Component: TitleSelectionSource, options: sourceOptions } = createTranslatableEnum<TitleSelectionBlockData["source"]>({
+    random: defineMessage({ id: "titleSelectionBlock.source.random", defaultMessage: "Random" }),
     newest: defineMessage({ id: "titleSelectionBlock.source.newest", defaultMessage: "Recently added" }),
     bestRated: defineMessage({ id: "titleSelectionBlock.source.bestRated", defaultMessage: "Top rated" }),
-    random: defineMessage({ id: "titleSelectionBlock.source.random", defaultMessage: "Random" }),
     manual: defineMessage({ id: "titleSelectionBlock.source.manual", defaultMessage: "Chosen titles" }),
 });
 
@@ -36,7 +36,7 @@ export const TitleSelectionBlock: BlockInterface<TitleSelectionBlockData, TitleS
     ...createBlockSkeleton(),
     name: "TitleSelection",
     displayName: <FormattedMessage id="titleSelectionBlock.displayName" defaultMessage="Title selection" />,
-    defaultValues: () => ({ source: "newest", titleIds: [], count: 6, randomChange: "daily" }),
+    defaultValues: () => ({ source: "random", titleIds: [], count: 6, randomChange: "daily" }),
     extractTextContents: () => [],
     previewContent: ({ source, titleIds, count }) => [
         {

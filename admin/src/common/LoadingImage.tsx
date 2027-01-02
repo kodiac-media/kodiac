@@ -6,12 +6,14 @@ interface LoadingImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, "c
     /** For images on a dark background */
     isDark?: boolean;
     isPale?: boolean;
+    /** Shows the whole image with a margin instead of cropping it */
+    isContained?: boolean;
     /** Part of the image that stays visible when it is cropped */
     objectPosition?: string;
 }
 
 /** Fills its parent, which needs a `position` and a size. Shows an `ImagePlaceholder` until the image is loaded, and if it cannot be loaded. */
-export function LoadingImage({ isDark, isPale = false, objectPosition, src, alt = "", ...props }: LoadingImageProps) {
+export function LoadingImage({ isDark, isPale = false, isContained = false, objectPosition, src, alt = "", ...props }: LoadingImageProps) {
     const ref = useRef<HTMLImageElement>(null);
     // Stays set when `src` changes, because browsers show the previous image until the new one is loaded
     const [isLoaded, setIsLoaded] = useState(false);
@@ -38,7 +40,7 @@ export function LoadingImage({ isDark, isPale = false, objectPosition, src, alt 
                 alt={alt}
                 onLoad={() => setIsLoaded(true)}
                 onError={() => setFailedSrc(src)}
-                style={{ opacity: isVisible ? (isPale ? 0.35 : 1) : 0, objectPosition }}
+                style={{ opacity: isVisible ? (isPale ? 0.35 : 1) : 0, objectPosition, ...(isContained && { objectFit: "contain", padding: "10%" }) }}
             />
         </>
     );

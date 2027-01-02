@@ -14,6 +14,7 @@ import { SeasonList } from "./SeasonList";
 import { SeriesActions } from "./SeriesActions";
 import type { GQLTitleDetailFragment } from "./TitleDetail.fragment.generated";
 import styles from "./TitleDetail.module.scss";
+import { TitleLogo } from "./TitleLogo";
 
 export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
     const { locale } = useIntl();
@@ -51,7 +52,9 @@ export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
                     <Link className={styles.library} href={createSitePath({ language: locale, path: `/library/${library.id}` })}>
                         {library.name}
                     </Link>
-                    <Typography variant="headline600">{name}</Typography>
+                    <Typography variant="headline600" className={styles.name}>
+                        <TitleLogo title={title} className={styles.logo} sizes="(min-width: 600px) 400px, 260px" isPriority />
+                    </Typography>
                     <Typography className={styles.details}>
                         {year && <span>{year}</span>}
                         {isMovie && runtimeMinutes && (

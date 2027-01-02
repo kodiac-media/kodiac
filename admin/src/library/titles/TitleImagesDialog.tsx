@@ -6,9 +6,10 @@ import { ApiErrorReason } from "@src/common/feedback/apiError";
 import { useFeedbackSnackbar } from "@src/common/feedback/useFeedbackSnackbar";
 import { QueryError } from "@src/common/QueryError";
 import type { GQLTitleImageType } from "@src/graphql.generated";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
+import type { ImageFormat } from "../ImageOptions";
 import { ImageSelection } from "./ImageSelection";
 import type {
     GQLAvailableTitleImagesQuery,
@@ -20,6 +21,7 @@ import type {
     GQLUploadedTitleQuery,
     GQLUploadedTitleQueryVariables,
 } from "./TitleImagesDialog.generated";
+import { TitleLogoSelection } from "./TitleLogoSelection";
 import { titleMetadataFragment } from "./titleMetadata";
 import { useUploadImage } from "./useUploadImage";
 
@@ -82,7 +84,12 @@ interface TitleImagesDialogProps {
 
 export function TitleImagesDialog({ title: { id, name }, onClose }: TitleImagesDialogProps) {
     const { showSuccess } = useFeedbackSnackbar();
-    const [type, setType] = useState<GQLTitleImageType>("poster");
+    const [tab, setTab] = useState<ImageFormat>("poster");
+
+    const handleSelected = (message: ReactNode) => {
+        onClose();
+        showSuccess(message);
+    };
 
     return (
         <Dialog
@@ -93,33 +100,44 @@ export function TitleImagesDialog({ title: { id, name }, onClose }: TitleImagesD
             title={<FormattedMessage id="library.titleImages.title" defaultMessage="Change images of “{name}”" values={{ name }} />}
         >
             <DialogContent sx={{ height: 640 }}>
-                <Tabs value={type} onChange={(_, value) => setType(value)} sx={{ marginBottom: 4 }}>
+                <Tabs value={tab} onChange={(_, value) => setTab(value)} sx={{ marginBottom: 4 }}>
                     <Tab value="poster" label={<FormattedMessage id="library.titleImages.poster" defaultMessage="Poster" />} />
                     <Tab value="backdrop" label={<FormattedMessage id="library.titleImages.backdrop" defaultMessage="Background" />} />
+                    <Tab value="logo" label={<FormattedMessage id="library.titleImages.logo" defaultMessage="Logo" />} />
                 </Tabs>
-                <TitleImageSelection
-                    key={type}
-                    titleId={id}
-                    type={type}
-                    onSelected={() => {
-                        onClose();
-                        showSuccess(
-                            type === "poster" ? (
-                                <FormattedMessage
-                                    id="library.titleImages.posterSaved"
-                                    defaultMessage="Poster of “{name}” changed"
-                                    values={{ name }}
-                                />
-                            ) : (
-                                <FormattedMessage
-                                    id="library.titleImages.backdropSaved"
-                                    defaultMessage="Background of “{name}” changed"
-                                    values={{ name }}
-                                />
-                            ),
-                        );
-                    }}
-                />
+                {tab !== "logo" ? (
+                    <TitleImageSelection
+                        key={tab}
+                        titleId={id}
+                        type={tab}
+                        onSelected={() =>
+                            handleSelected(
+                                tab === "poster" ? (
+                                    <FormattedMessage
+                                        id="library.titleImages.posterSaved"
+                                        defaultMessage="Poster of “{name}” changed"
+                                        values={{ name }}
+                                    />
+                                ) : (
+                                    <FormattedMessage
+                                        id="library.titleImages.backdropSaved"
+                                        defaultMessage="Background of “{name}” changed"
+                                        values={{ name }}
+                                    />
+                                ),
+                            )
+                        }
+                    />
+                ) : (
+                    <TitleLogoSelection
+                        titleId={id}
+                        onSelected={() =>
+                            handleSelected(
+                                <FormattedMessage id="library.titleImages.logoSaved" defaultMessage="Logo of “{name}” changed" values={{ name }} />,
+                            )
+                        }
+                    />
+                )}
             </DialogContent>
         </Dialog>
     );

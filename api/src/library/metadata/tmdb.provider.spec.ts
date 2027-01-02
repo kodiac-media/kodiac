@@ -172,6 +172,7 @@ describe("TmdbProvider", () => {
                       body: {
                           posters: [image("/ja.jpg", "ja"), image("/fr.jpg", "fr"), image("/de.jpg", "de")],
                           backdrops: [image("/none.jpg", null)],
+                          logos: [image("/en.svg", "en"), image("/en.png", "en"), image("/fr.png", "fr")],
                       },
                   }
                 : { body: { original_language: "ja" } };
@@ -182,6 +183,8 @@ describe("TmdbProvider", () => {
                 { path: "/de.jpg", language: "de", width: 2000, height: 3000 },
             ],
             backdrops: [{ path: "/none.jpg", language: null, width: 2000, height: 3000 }],
+            // No vector images
+            logos: [{ path: "/en.png", language: "en", width: 2000, height: 3000 }],
         });
         expect(requests.map(({ pathname }) => pathname).sort()).toEqual(["/3/tv/1", "/3/tv/1/images"]);
     });

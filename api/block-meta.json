@@ -1100,6 +1100,11 @@
                     "bottom"
                 ],
                 "nullable": true
+            },
+            {
+                "name": "showLogo",
+                "kind": "Boolean",
+                "nullable": true
             }
         ],
         "inputFields": [
@@ -1152,6 +1157,11 @@
                     "middle",
                     "bottom"
                 ],
+                "nullable": true
+            },
+            {
+                "name": "showLogo",
+                "kind": "Boolean",
                 "nullable": true
             }
         ]

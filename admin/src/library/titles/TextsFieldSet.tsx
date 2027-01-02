@@ -7,6 +7,7 @@ import type { GQLLanguage, GQLTranslatedField, GQLTranslationInput } from "@src/
 import { Fragment, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { contentLanguages } from "../contentLanguages";
 import { ChangedManually } from "./ChangedManually";
 
 interface Translation {
@@ -17,8 +18,6 @@ interface Translation {
 }
 
 export type TextsFormValues = Record<GQLLanguage, { name?: string; overview?: string }>;
-
-const languages = ["de", "en"] as const satisfies GQLLanguage[];
 
 const languageLabels = {
     de: <FormattedMessage id="library.language.de" defaultMessage="German" />,
@@ -34,7 +33,7 @@ export function getTextsFormValues(translations: Translation[]): TextsFormValues
 }
 
 export function getTranslationsInput(values: TextsFormValues): GQLTranslationInput[] {
-    return languages.map((language) => ({
+    return contentLanguages.map((language) => ({
         language,
         name: values[language]?.name ?? null,
         overview: values[language]?.overview ?? null,
@@ -63,7 +62,7 @@ export function TextsFieldSet({ translations }: { translations: Translation[] })
             initiallyExpanded
         >
             <LanguageTabs value={language} onChange={(_, value) => setLanguage(value)}>
-                {languages.map((language) => (
+                {contentLanguages.map((language) => (
                     <Tab key={language} value={language} label={languageLabels[language]} />
                 ))}
             </LanguageTabs>

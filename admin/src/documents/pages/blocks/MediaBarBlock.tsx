@@ -1,4 +1,4 @@
-import { SelectField } from "@dextinity/admin";
+import { SelectField, SwitchField } from "@dextinity/admin";
 import {
     BlockCategory,
     BlocksFinalForm,
@@ -97,6 +97,25 @@ export const MediaBarBlock = createCompositeBlock({
                                         />
                                     }
                                     options={textPositionOptions}
+                                />
+                            </BlocksFinalForm>
+                        ),
+                    }),
+                },
+                showLogo: {
+                    block: createCompositeBlockField<boolean | undefined>({
+                        defaultValue: true,
+                        AdminComponent: ({ state, updateState }) => (
+                            <BlocksFinalForm<{ value: boolean }>
+                                initialValues={{ value: state ?? true }}
+                                onSubmit={({ value }) => updateState(value)}
+                            >
+                                <SwitchField
+                                    name="value"
+                                    fullWidth
+                                    variant="horizontal"
+                                    fieldLabel={<FormattedMessage id="mediaBarBlock.logo" defaultMessage="Logo" />}
+                                    label={<FormattedMessage id="mediaBarBlock.showLogo" defaultMessage="Show the logo instead of the name" />}
                                 />
                             </BlocksFinalForm>
                         ),

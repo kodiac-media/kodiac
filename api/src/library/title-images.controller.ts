@@ -30,6 +30,7 @@ import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
 import { TitleTranslation } from "./entities/title-translation.entity";
 import type { ImageType } from "./metadata/metadata-provider";
+import { getOrCreateTranslation } from "./metadata/title-metadata.service";
 import { type TitleImageContent, TitleImageStorageService } from "./title-image-storage.service";
 
 const IMAGE_FILE = /^[\w-]+\.\w+$/;
@@ -117,6 +118,21 @@ export class TitleImagesController {
         await this.sendStoredImage(episode?.stillPath, "still", { width, accept, response });
     }
 
+    @Put(":id/logo/:language")
+    @HttpCode(204)
+    @AffectedEntity(Title)
+    @UseInterceptors(uploadInterceptor)
+    async uploadLogo(
+        @Param("id", ParseUUIDPipe) id: string,
+        @Param("language", new ParseEnumPipe(Language)) language: Language,
+        @UploadedFile() file: UploadedImage | undefined,
+    ): Promise<void> {
+        const { path, aspectRatio } = await this.storeUploaded(file);
+        const title = await this.entityManager.findOneOrFail(Title, id, { populate: ["translations"] });
+        getOrCreateTranslation(this.entityManager, title, language).chooseLogo({ path, aspectRatio });
+        await this.entityManager.flush();
+    }
+
     /** `PUT` instead of `POST`, because browsers don't let other websites send it without permission. */
     @Put(":id/:type")
     @HttpCode(204)
@@ -127,7 +143,7 @@ export class TitleImagesController {
         @Param("type", new ParseEnumPipe(TitleImageType)) type: TitleImageType,
         @UploadedFile() file: UploadedImage | undefined,
     ): Promise<void> {
-        const path = await this.storeUploaded(file);
+        const { path } = await this.storeUploaded(file);
         const title = await this.entityManager.findOneOrFail(Title, id);
         title.chooseImage(type, path);
         await this.entityManager.flush();
@@ -138,7 +154,7 @@ export class TitleImagesController {
     @AffectedEntity(Season)
     @UseInterceptors(uploadInterceptor)
     async uploadSeasonPoster(@Param("id", ParseUUIDPipe) id: string, @UploadedFile() file: UploadedImage | undefined): Promise<void> {
-        const path = await this.storeUploaded(file);
+        const { path } = await this.storeUploaded(file);
         const season = await this.entityManager.findOneOrFail(Season, id);
         season.choosePoster(path);
         await this.entityManager.flush();
@@ -149,18 +165,19 @@ export class TitleImagesController {
     @AffectedEntity(Episode)
     @UseInterceptors(uploadInterceptor)
     async uploadEpisodeStill(@Param("id", ParseUUIDPipe) id: string, @UploadedFile() file: UploadedImage | undefined): Promise<void> {
-        const path = await this.storeUploaded(file);
+        const { path } = await this.storeUploaded(file);
         const episode = await this.entityManager.findOneOrFail(Episode, id);
         episode.chooseStill(path);
         await this.entityManager.flush();
     }
 
-    private async storeUploaded(file: UploadedImage | undefined): Promise<string> {
+    private async storeUploaded(file: UploadedImage | undefined): Promise<{ path: string; aspectRatio: number }> {
         const image = file && probe.sync(file.buffer);
         if (!image || !uploadTypes.includes(image.type) || image.width * image.height > MAX_UPLOAD_PIXELS) {
             throw new BadRequestException("Unsupported image");
         }
-        return this.titleImageStorageService.storeUploaded(file.buffer, { extension: image.type, contentType: image.mime });
+        const path = await this.titleImageStorageService.storeUploaded(file.buffer, { extension: image.type, contentType: image.mime });
+        return { path, aspectRatio: image.width / image.height };
     }
 
     private async sendStoredImage(

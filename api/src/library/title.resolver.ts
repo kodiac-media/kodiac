@@ -13,20 +13,22 @@ import { TitleEdition } from "./dto/title-edition.object";
 import { TitleFileSummary } from "./dto/title-file-summary.object";
 import { TitleImageUpdateInput } from "./dto/title-image.input";
 import { TitleImage } from "./dto/title-image.object";
+import { TitleLogoUpdateInput } from "./dto/title-logo.input";
 import { TitleLogo } from "./dto/title-logo.object";
 import { TitlesArgs } from "./dto/titles.args";
 import { groupByEdition } from "./editions";
 import { Episode } from "./entities/episode.entity";
 import { Library } from "./entities/library.entity";
-import { Genre, Language, TitleBadge, TitleImageType, TitleType, TranslatedField } from "./entities/library.enums";
+import { Genre, Language, TitleBadge, TitleImageType, TitleType } from "./entities/library.enums";
 import { MediaFile } from "./entities/media-file.entity";
 import { Season } from "./entities/season.entity";
 import { Title } from "./entities/title.entity";
 import { TitleRating } from "./entities/title-rating.entity";
 import { TitleTranslation } from "./entities/title-translation.entity";
 import { getImageUrl } from "./get-image-url";
+import { getTitleLogo } from "./get-title-logo";
 import { MetadataProvider } from "./metadata/metadata-provider";
-import { TitleMetadataService } from "./metadata/title-metadata.service";
+import { getOrCreateTranslation, TitleMetadataService } from "./metadata/title-metadata.service";
 import { isMissing } from "./missing-episodes";
 import { RatingsService } from "./ratings/ratings.service";
 import { TitleService } from "./title.service";
@@ -109,6 +111,23 @@ export class TitleResolver {
         return title;
     }
 
+    @Mutation(() => Title, { description: "Scans keep a chosen logo. It is also shown if the name was changed manually." })
+    @AffectedEntity(Title)
+    async updateTitleLogo(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("input", { type: () => TitleLogoUpdateInput }) { language, path }: TitleLogoUpdateInput,
+    ): Promise<Title> {
+        const title = await this.entityManager.findOneOrFail(Title, id, { populate: ["translations"] });
+        const translation = getOrCreateTranslation(this.entityManager, title, language);
+        if (path) {
+            translation.chooseLogo(await this.titleMetadataService.getLogo(title, path));
+        } else {
+            translation.resetLogo(await this.titleMetadataService.getDefaultLogo(title, language));
+        }
+        await this.entityManager.flush();
+        return title;
+    }
+
     @Mutation(() => Title, { description: "Assigns the title to an entry of the metadata source and loads it" })
     @AffectedEntity(Title)
     async matchTitle(@Args("id", { type: () => ID }) id: string, @Args("metadataId", { type: () => ID }) metadataId: string): Promise<Title> {
@@ -176,6 +195,16 @@ export class TitleResolver {
         const images = await this.titleMetadataService.getImages(title, type);
         const currentPath = title.getImagePath(type);
         return images && images.map((image) => ({ ...image, type, isCurrent: image.path === currentPath }));
+    }
+
+    @ResolveField(() => [TitleImage], {
+        nullable: true,
+        description: "Logos in the metadata source, the best rated ones first. `null` if the title has no entry there.",
+    })
+    async availableLogos(@Parent() title: Title, @Args("language", { type: () => Language }) language: Language): Promise<TitleImage[] | null> {
+        const logos = await this.titleMetadataService.getLogos(title);
+        const currentPath = (await title.translations.loadItems()).find((translation) => translation.language === language)?.logoPath;
+        return logos && logos.map((logo) => ({ ...logo, type: "logo", isCurrent: logo.path === currentPath }));
     }
 
     @ResolveField(() => [TitleImageType], { description: "Images that were uploaded instead of coming from the metadata source" })
@@ -251,11 +280,8 @@ export class TitleResolver {
 
     @ResolveField(() => TitleLogo, { nullable: true, description: "Image with the name of the title in this language" })
     async logo(@Parent() title: Title, @Args("language", { type: () => Language }) language: Language): Promise<TitleLogo | null> {
-        const translations = await title.translations.loadItems();
-        const { logoPath, logoAspectRatio, lockedFields = [] } = translations.find((translation) => translation.language === language) ?? {};
-        // The logo does not show a name that was changed manually
-        const isRenamed = lockedFields.includes(TranslatedField.name);
-        return logoPath && logoAspectRatio && !isRenamed ? { titleId: title.id, language, path: logoPath, aspectRatio: logoAspectRatio } : null;
+        const logo = getTitleLogo(await title.translations.loadItems(), language);
+        return logo && { ...logo, titleId: title.id, isUploaded: logo.isChosen && isUploadedImage(logo.path) };
     }
 
     @ResolveField(() => TitleBadge, { nullable: true, description: "Why the title stands out. `null` for most titles." })
