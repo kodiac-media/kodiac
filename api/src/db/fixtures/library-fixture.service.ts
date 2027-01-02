@@ -4,6 +4,7 @@ import { Library } from "@src/library/entities/library.entity";
 import { LibraryType } from "@src/library/entities/library.enums";
 import { LibraryScanService } from "@src/library/scan/library-scan.service";
 import { MediaServiceClient } from "@src/media/media-service.client";
+import type { WriteTaskLog } from "@src/tasks/task-log";
 
 import { findLibraries } from "./find-libraries";
 
@@ -34,8 +35,10 @@ export class LibraryFixtureService {
             this.entityManager.create(Library, library);
         }
         await this.entityManager.flush();
+        const log: WriteTaskLog = (code, params) => this.logger.log(`${code} ${JSON.stringify(params)}`);
         await this.libraryScanService.scanAll({
-            log: (code, params) => this.logger.log(`${code} ${JSON.stringify(params)}`),
+            log,
+            skip: log,
             signal: new AbortController().signal,
         });
     }

@@ -3,7 +3,7 @@ import { Injectable, Logger } from "@nestjs/common";
 
 import { type TaskName, TaskStatus } from "./entities/task.enums";
 import { TaskRun } from "./entities/task-run.entity";
-import { TaskLog, type TaskRunContext } from "./task-log";
+import { type StoredTaskLogEntry, TaskLog, type TaskRunContext } from "./task-log";
 
 const SAVE_LOG_INTERVAL_MS = 2_000;
 const SAVED_RUNS_PER_TASK = 100;
@@ -17,6 +17,11 @@ interface TaskRunOptions {
     controller: AbortController;
     /** Throws if the task fails or is stopped */
     run: (context: TaskRunContext) => Promise<void>;
+}
+
+interface TaskRunResult {
+    status: TaskStatus;
+    skipReason: StoredTaskLogEntry | null;
 }
 
 @Injectable()
@@ -39,11 +44,11 @@ export class TaskRunService {
     }
 
     /** Saves the log and the result of the run. Only throws if they cannot be saved. */
-    async execute({ task, isManual, startedAt = new Date(), libraryName, controller, run }: TaskRunOptions): Promise<TaskStatus> {
+    async execute({ task, isManual, startedAt = new Date(), libraryName, controller, run }: TaskRunOptions): Promise<TaskRunResult> {
         const em = this.entityManager.fork();
         const log = new TaskLog();
         const { id } = await this.add({ task, isManual, startedAt, libraryName });
-        const saveLog = (changes: { status?: TaskStatus; finishedAt?: Date } = {}) => {
+        const saveLog = (changes: Partial<TaskRunResult> & { finishedAt?: Date } = {}) => {
             const { entries, omittedEntryCount, problemCount } = log;
             return em.nativeUpdate(TaskRun, { id }, { entries, omittedEntryCount, problemCount, ...changes });
         };
@@ -51,9 +56,10 @@ export class TaskRunService {
             saveLog().catch((error) => this.logger.error(`Cannot save the log of the task ${task}`, error));
         }, SAVE_LOG_INTERVAL_MS);
 
-        let status = TaskStatus.succeeded;
+        let status: TaskStatus;
         try {
-            await run({ log: log.write, signal: controller.signal, runId: id });
+            await run({ log: log.write, skip: log.skip, signal: controller.signal, runId: id });
+            status = log.skipReason ? TaskStatus.skipped : TaskStatus.succeeded;
         } catch (error) {
             if (controller.signal.aborted) {
                 status = TaskStatus.stopped;
@@ -69,8 +75,9 @@ export class TaskRunService {
         } finally {
             clearInterval(saveTimer);
         }
-        await saveLog({ status, finishedAt: new Date() });
-        return status;
+        const result = { status, skipReason: status === TaskStatus.skipped ? log.skipReason : null };
+        await saveLog({ ...result, finishedAt: new Date() });
+        return result;
     }
 
     private async add(values: Pick<TaskRun, "task" | "isManual" | "startedAt" | "libraryName">): Promise<TaskRun> {

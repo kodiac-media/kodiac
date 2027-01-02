@@ -18,7 +18,7 @@ import { useEffect, useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { TaskLogLevelChip, taskLogLevelMessages } from "./enums/TaskLogLevelChip";
-import { TaskStatusChip } from "./enums/TaskStatusChip";
+import { taskSkipReasonFragment, TaskStatusChip } from "./enums/TaskStatusChip";
 import { getTaskLogText } from "./taskLogText";
 import type { GQLTaskLogEntryItemFragment, GQLTaskRunPageQuery, GQLTaskRunPageQueryVariables } from "./TaskRunPage.generated";
 
@@ -30,6 +30,9 @@ const taskRunPageQuery = gql`
             id
             task
             status
+            skipReason {
+                ...TaskSkipReason
+            }
             startedAt
             problemCount
             omittedEntryCount
@@ -44,6 +47,7 @@ const taskRunPageQuery = gql`
         code
         values
     }
+    ${taskSkipReasonFragment}
 `;
 
 type Row = GQLTaskLogEntryItemFragment & { id: number; text: string };
@@ -78,7 +82,10 @@ export function TaskRunPage({ id }: { id: string }) {
 
     return (
         <StackPageTitle title={title}>
-            <PageHeader title={title} status={run && <TaskStatusChip name={run.task} status={run.status} problemCount={run.problemCount} />} />
+            <PageHeader
+                title={title}
+                status={run && <TaskStatusChip name={run.task} status={run.status} skipReason={run.skipReason} problemCount={run.problemCount} />}
+            />
             <StackMainContent fullHeight>
                 {run ? (
                     <TaskLogGrid rows={rows} omittedEntryCount={run.omittedEntryCount} />

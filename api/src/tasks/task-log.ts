@@ -12,6 +12,8 @@ export enum TaskLogCode {
     libraryScanFailed = "libraryScanFailed",
     libraryScanStopped = "libraryScanStopped",
     libraryAlreadyScanning = "libraryAlreadyScanning",
+    allLibrariesAlreadyScanning = "allLibrariesAlreadyScanning",
+    noLibraries = "noLibraries",
     fileAdded = "fileAdded",
     fileChanged = "fileChanged",
     fileRemoved = "fileRemoved",
@@ -29,7 +31,11 @@ export enum TaskLogCode {
     ratingsLimitReached = "ratingsLimitReached",
     ratingsUpdated = "ratingsUpdated",
     animeListUpdated = "animeListUpdated",
+    /** Only in logs of older versions */
     animeListUpToDate = "animeListUpToDate",
+    animeListLoadedRecently = "animeListLoadedRecently",
+    animeListLastLoadFailed = "animeListLastLoadFailed",
+    animeListAlreadyLoading = "animeListAlreadyLoading",
     animeListFailed = "animeListFailed",
     animeListIsOff = "animeListIsOff",
     stopped = "stopped",
@@ -43,6 +49,8 @@ interface TaskLogValues {
     libraryScanFailed: { library: string; error: string };
     libraryScanStopped: { library: string };
     libraryAlreadyScanning: { library: string };
+    allLibrariesAlreadyScanning: Record<string, never>;
+    noLibraries: Record<string, never>;
     fileAdded: { path: string };
     fileChanged: { path: string };
     fileRemoved: { path: string };
@@ -61,6 +69,9 @@ interface TaskLogValues {
     ratingsUpdated: { updated: number; notFound: number; withoutImdbId: number };
     animeListUpdated: { names: number };
     animeListUpToDate: Record<string, never>;
+    animeListLoadedRecently: { loadedAt: string; nextUpdateAt: string };
+    animeListLastLoadFailed: { nextUpdateAt: string };
+    animeListAlreadyLoading: Record<string, never>;
     animeListFailed: { error: string };
     animeListIsOff: Record<string, never>;
     stopped: Record<string, never>;
@@ -71,6 +82,8 @@ export type WriteTaskLog = <Code extends keyof TaskLogValues>(code: Code, values
 
 export interface TaskRunContext {
     log: WriteTaskLog;
+    /** Writes to the log why the task cannot or need not do its work. The run then counts as skipped instead of successful. */
+    skip: WriteTaskLog;
     /** Aborted when a user stops the task. The task then throws, after it has finished what it cannot leave half done. */
     signal: AbortSignal;
     /** Missing if the run is not saved */
@@ -94,6 +107,7 @@ const levels: Partial<Record<TaskLogCode, TaskLogLevel>> = {
     ratingsKeyRejected: TaskLogLevel.error,
     ratingsFailed: TaskLogLevel.error,
     animeListFailed: TaskLogLevel.warning,
+    animeListLastLoadFailed: TaskLogLevel.warning,
     unexpectedError: TaskLogLevel.error,
 };
 
@@ -110,18 +124,32 @@ export class TaskLog {
     readonly entries: StoredTaskLogEntry[] = [];
     omittedEntryCount = 0;
     problemCount = 0;
+    skipReason: StoredTaskLogEntry | null = null;
 
     constructor(private readonly maxEntries = 1000) {}
 
     readonly write: WriteTaskLog = (code, values) => {
-        const level = levels[TaskLogCode[code]] ?? TaskLogLevel.info;
+        this.add(createEntry(code, values));
+    };
+
+    readonly skip: WriteTaskLog = (code, values) => {
+        this.skipReason = createEntry(code, values);
+        this.add(this.skipReason);
+    };
+
+    private add(entry: StoredTaskLogEntry): void {
+        const { level, code } = entry;
         if (level !== TaskLogLevel.info) {
             this.problemCount++;
         }
-        if (this.entries.length >= this.maxEntries && !summaryCodes.includes(TaskLogCode[code])) {
+        if (this.entries.length >= this.maxEntries && !summaryCodes.includes(code)) {
             this.omittedEntryCount++;
             return;
         }
-        this.entries.push({ createdAt: new Date().toISOString(), level, code: TaskLogCode[code], values });
-    };
+        this.entries.push(entry);
+    }
+}
+
+function createEntry<Code extends keyof TaskLogValues>(code: Code, values: TaskLogValues[Code]): StoredTaskLogEntry {
+    return { createdAt: new Date().toISOString(), level: levels[TaskLogCode[code]] ?? TaskLogLevel.info, code: TaskLogCode[code], values };
 }

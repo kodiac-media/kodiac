@@ -1,7 +1,9 @@
 import { BaseEntity, Entity, Enum, PrimaryKey, Property } from "@mikro-orm/postgresql";
 import { Field, Int, ObjectType } from "@nestjs/graphql";
 
+import type { StoredTaskLogEntry } from "../task-log";
 import { TaskFrequency, TaskName, TaskStatus } from "./task.enums";
+import { TaskLogEntry } from "./task-run.entity";
 
 @Entity()
 @ObjectType()
@@ -30,6 +32,10 @@ export class Task extends BaseEntity {
     @Enum({ items: () => TaskStatus })
     @Field(() => TaskStatus)
     status: TaskStatus = TaskStatus.neverRun;
+
+    @Property({ type: "json", nullable: true })
+    @Field(() => TaskLogEntry, { nullable: true, description: "Only set if the status is `skipped`" })
+    skipReason?: StoredTaskLogEntry | null;
 
     @Property({ columnType: "timestamp with time zone", nullable: true })
     @Field(() => Date, { nullable: true, description: "Start of the current or last run" })

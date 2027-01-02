@@ -14,6 +14,16 @@ describe("TaskLog", () => {
         expect(log.problemCount).toBe(2);
     });
 
+    it("keeps the reason why the run was skipped", () => {
+        const log = new TaskLog();
+        expect(log.skipReason).toBeNull();
+
+        log.skip("noLibraries", {});
+
+        expect(log.skipReason).toMatchObject({ code: "noLibraries", level: "info" });
+        expect(log.entries).toEqual([log.skipReason]);
+    });
+
     it("limits the entries, but keeps summaries", () => {
         const log = new TaskLog(1);
 

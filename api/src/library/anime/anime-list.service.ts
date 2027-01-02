@@ -60,31 +60,30 @@ export class AnimeListService {
         return (isAnimeListUsed && animeListLoadedAt) || null;
     }
 
-    /** Returns `null` if the list can already be updated. */
-    private async getNextUpdateAt(): Promise<Date | null> {
-        const { animeListRequestedAt } = await this.settingsService.get();
-        const nextUpdateAt = new Date((animeListRequestedAt?.getTime() ?? 0) + MIN_AGE_MS);
-        return nextUpdateAt.getTime() > Date.now() ? nextUpdateAt : null;
-    }
-
     private countNames(): Promise<number> {
         return this.entityManager.fork().count(AnimeName);
     }
 
     /** Throws if a list cannot be loaded. The previous names then stay. */
-    async update({ log, signal }: Pick<TaskRunContext, "log" | "signal">): Promise<void> {
+    async update({ log, skip, signal }: Pick<TaskRunContext, "log" | "skip" | "signal">): Promise<void> {
         if (!(await this.settingsService.get()).isAnimeListUsed) {
-            log("animeListIsOff", {});
+            skip("animeListIsOff", {});
             return;
         }
         if (this.isLoading) {
-            log("animeListUpToDate", {});
+            skip("animeListAlreadyLoading", {});
             return;
         }
         this.isLoading = true;
         try {
-            if (await this.getNextUpdateAt()) {
-                log("animeListUpToDate", {});
+            const { animeListRequestedAt, animeListLoadedAt } = await this.settingsService.get();
+            if (animeListRequestedAt && animeListRequestedAt.getTime() + MIN_AGE_MS > Date.now()) {
+                const nextUpdateAt = new Date(animeListRequestedAt.getTime() + MIN_AGE_MS).toISOString();
+                if (animeListLoadedAt && animeListLoadedAt >= animeListRequestedAt) {
+                    skip("animeListLoadedRecently", { loadedAt: animeListLoadedAt.toISOString(), nextUpdateAt });
+                } else {
+                    skip("animeListLastLoadFailed", { nextUpdateAt });
+                }
                 return;
             }
             await this.load({ log, signal });
@@ -99,7 +98,8 @@ export class AnimeListService {
             return;
         }
         try {
-            await this.update({ log, signal });
+            // Only the list is skipped, not the scan
+            await this.update({ log, skip: log, signal });
         } catch (error) {
             signal.throwIfAborted();
             log("animeListFailed", { error: error instanceof Error ? error.message : String(error) });

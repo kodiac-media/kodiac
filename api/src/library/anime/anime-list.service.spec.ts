@@ -46,6 +46,7 @@ describe("AnimeListService", () => {
     const getLog = () => log.entries.map(({ code }) => code);
     const getAniDbRequests = () => request.mock.calls.filter(([host]) => host === "anidb.net").length;
     const write: TaskLog["write"] = (...entry) => log.write(...entry);
+    const update = () => service.update({ log: log.write, skip: log.skip, signal });
 
     beforeEach(() => {
         stored = [];
@@ -80,13 +81,14 @@ describe("AnimeListService", () => {
 
     describe("update", () => {
         it("loads the list only once a day", async () => {
-            await service.update({ log: write, signal });
-            await service.update({ log: write, signal });
+            await update();
+            await update();
 
             expect(stored).toMatchObject([{ key: "shingekinokyojin", metadataId: "1429" }]);
             expect(settings.animeListLoadedAt).toBeInstanceOf(Date);
             expect(getAniDbRequests()).toBe(1);
-            expect(getLog()).toEqual(["animeListUpdated", "animeListUpToDate"]);
+            expect(getLog()).toEqual(["animeListUpdated", "animeListLoadedRecently"]);
+            expect(log.skipReason).toMatchObject({ level: "info", values: { loadedAt: settings.animeListLoadedAt?.toISOString() } });
         });
 
         it("also waits a day after AniDB has refused the request", async () => {
@@ -104,38 +106,42 @@ describe("AnimeListService", () => {
             await service.ensureLoaded({ log: write, signal });
 
             expect(getAniDbRequests()).toBe(2);
+            // The scan goes on without the list
+            expect(log.skipReason).toBeNull();
         });
 
         it("also waits a day after a list that cannot be read, and keeps the previous names", async () => {
             stored = [createName({})];
             request.mockImplementation((host) => new Response(host === "anidb.net" ? "<html>" : mappings));
 
-            await expect(service.update({ log: write, signal })).rejects.toThrow();
-            await service.update({ log: write, signal });
+            await expect(update()).rejects.toThrow();
+            await update();
 
             expect(getAniDbRequests()).toBe(1);
             expect(stored).toHaveLength(1);
+            expect(log.skipReason).toMatchObject({ code: "animeListLastLoadFailed", level: "warning" });
         });
 
         it("does not ask AniDB if the other list cannot be loaded, and tries it again", async () => {
             request.mockImplementation(() => new Response(null, { status: 500 }));
-            await expect(service.update({ log: write, signal })).rejects.toThrow();
+            await expect(update()).rejects.toThrow();
             expect(getAniDbRequests()).toBe(0);
 
             request.mockImplementation((host) => new Response(host === "anidb.net" ? gzipSync(names) : mappings));
-            await service.update({ log: write, signal });
+            await update();
             expect(stored).toHaveLength(1);
         });
 
         it("loads the list only once if a task and a scan need it at the same time", async () => {
-            await Promise.all([service.update({ log: write, signal }), service.ensureLoaded({ log: write, signal })]);
+            await Promise.all([update(), service.ensureLoaded({ log: write, signal })]);
 
             expect(getAniDbRequests()).toBe(1);
         });
 
         it("does not ask anyone if the list is turned off", async () => {
             settings.isAnimeListUsed = false;
-            await service.update({ log: write, signal });
+            await update();
+            expect(log.skipReason).toMatchObject({ code: "animeListIsOff" });
             await service.ensureLoaded({ log: write, signal });
 
             expect(request).not.toHaveBeenCalled();

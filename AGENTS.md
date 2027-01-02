@@ -17,7 +17,7 @@ Self-hosted media server for movies, series and anime. Decisions and the order o
 - There is only one site. Dextinity needs a content scope, so `api/src/dextinity-config.json` defines a fixed one that is only technical. Never use it to separate content or permissions, and don't show it in the admin.
 - The site takes the language from the URL.
 - Styles of the site take colors, radii, shadows and font sizes from `site/src/styles/theme.scss`, so that another theme can change them. Everything that opens next to a button uses the mixins in `site/src/styles/menu.scss`.
-- Work that runs regularly is a task in `api/src/tasks`, so that admins can start and schedule it. Don't add other timers. It writes what it does to its log with a code from `api/src/tasks/task-log.ts`, and `admin/src/tasks/taskLogText.ts` contains the texts. It ends soon after its `signal` is aborted and leaves nothing half done.
+- Work that runs regularly is a task in `api/src/tasks`, so that admins can start and schedule it. Don't add other timers. It writes what it does to its log with a code from `api/src/tasks/task-log.ts`, and `admin/src/tasks/taskLogText.ts` contains the texts. If it cannot or need not do its work, such as without an API key, it calls `skip` with the reason instead of `log`. It ends soon after its `signal` is aborted and leaves nothing half done.
 - The task `deleteUnusedImages` deletes every stored image that `TitleImageStorageService` does not know as used. Extend `getUsedFiles` when something else uses these images.
 - Ratings of other websites come from a `RatingsProvider` and are deleted after 7 days, because MDBList does not allow to keep them longer. Only the task `updateRatings` requests them.
 

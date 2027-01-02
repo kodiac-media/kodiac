@@ -99,7 +99,9 @@ function TasksGrid() {
                 display: "flex",
                 headerName: intl.formatMessage({ id: "tasks.status", defaultMessage: "Status" }),
                 width: 160,
-                renderCell: ({ row }) => <TaskStatusChip name={row.name} status={row.status} isStopping={row.isStopping} />,
+                renderCell: ({ row }) => (
+                    <TaskStatusChip name={row.name} status={row.status} skipReason={row.skipReason} isStopping={row.isStopping} />
+                ),
             },
             {
                 field: "actions",

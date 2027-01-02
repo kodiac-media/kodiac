@@ -63,7 +63,9 @@ export function TaskPage({ name }: { name: GQLTaskName }) {
                     <SaveBoundary>
                         <PageHeader
                             title={<TaskName value={name} />}
-                            status={task && <TaskStatusChip name={name} status={task.status} isStopping={task.isStopping} />}
+                            status={
+                                task && <TaskStatusChip name={name} status={task.status} skipReason={task.skipReason} isStopping={task.isStopping} />
+                            }
                             actions={
                                 isSettingsTab ? (
                                     <SaveBoundarySaveButton />

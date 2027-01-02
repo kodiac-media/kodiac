@@ -20,6 +20,7 @@ export enum TaskStatus {
     neverRun = "neverRun",
     running = "running",
     succeeded = "succeeded",
+    skipped = "skipped",
     failed = "failed",
     stopped = "stopped",
     interrupted = "interrupted",
@@ -27,6 +28,7 @@ export enum TaskStatus {
 registerEnumType(TaskStatus, {
     name: "TaskStatus",
     valuesMap: {
+        skipped: { description: "The last run had nothing to do or could not do its work, for example because of a setting" },
         stopped: { description: "A user stopped the last run" },
         interrupted: { description: "The API was stopped during the last run" },
     },

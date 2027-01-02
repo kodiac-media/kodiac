@@ -10,7 +10,7 @@ import type { GQLTaskName } from "@src/graphql.generated";
 import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { TaskStatusChip } from "./enums/TaskStatusChip";
+import { taskSkipReasonFragment, TaskStatusChip } from "./enums/TaskStatusChip";
 import type { GQLTaskRunItemFragment, GQLTaskRunsQuery, GQLTaskRunsQueryVariables } from "./TaskRuns.generated";
 
 const POLL_INTERVAL_MS = 2000;
@@ -29,10 +29,14 @@ const taskRunsQuery = gql`
         isManual
         libraryName
         status
+        skipReason {
+            ...TaskSkipReason
+        }
         startedAt
         finishedAt
         problemCount
     }
+    ${taskSkipReasonFragment}
 `;
 
 export function TaskRuns({ name }: { name: GQLTaskName }) {
@@ -88,7 +92,9 @@ export function TaskRuns({ name }: { name: GQLTaskName }) {
                 display: "flex",
                 headerName: intl.formatMessage({ id: "tasks.status", defaultMessage: "Status" }),
                 width: 180,
-                renderCell: ({ row }) => <TaskStatusChip name={name} status={row.status} problemCount={row.problemCount} />,
+                renderCell: ({ row }) => (
+                    <TaskStatusChip name={name} status={row.status} skipReason={row.skipReason} problemCount={row.problemCount} />
+                ),
             },
             {
                 field: "actions",
