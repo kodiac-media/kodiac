@@ -1,10 +1,10 @@
-import type { GQLVideoQuality } from "@src/graphql.generated";
 import { fetchEditionPlaybackStates, type PlaybackState } from "@src/playback/playbackStates";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import styles from "./EditionActions.module.scss";
 import { MovieActions } from "./MovieActions";
+import { qualityNames } from "./qualityNames";
 import type { GQLTitleDetailFragment } from "./TitleDetail.fragment.generated";
 
 interface EditionActionsProps {
@@ -13,8 +13,6 @@ interface EditionActionsProps {
     /** More buttons */
     children?: ReactNode;
 }
-
-const qualityNames: Record<GQLVideoQuality, string> = { uhd: "4K", fullHd: "1080p", hd: "720p", sd: "SD" };
 
 /** Lets the viewer choose the edition of a movie. Starts with the last watched one. */
 export const EditionActions = ({ id, editions, children }: EditionActionsProps) => {

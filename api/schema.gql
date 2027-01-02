@@ -1531,6 +1531,9 @@ type Season {
     """Leaves out episodes that are in the same file as a previous one"""
     isOnePerFile: Boolean! = false
   ): [Episode!]!
+
+  """Size of all files in bytes"""
+  fileSize: Float!
   hasUploadedPoster: Boolean!
   id: ID!
 

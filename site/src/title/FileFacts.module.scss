@@ -1,0 +1,17 @@
+.root {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-s300) var(--spacing-s500);
+    margin: var(--spacing-s200) 0 0;
+}
+
+.label {
+    color: var(--text-secondary);
+    font-size: var(--font-size-200);
+}
+
+.value {
+    margin: 0;
+    font-weight: 600;
+    font-size: var(--font-size-400);
+}
