@@ -30,9 +30,9 @@ npm --prefix api run fixtures
 
 **Der Befehl löscht die ganze Datenbank**, auch Seiten, eigene Texte und Wiedergabestände. Nur das Token für TMDB und der Key für MDBList bleiben erhalten, Videos ändert er nicht. Danach legt er die Bibliotheken „Filme“, „Serien“, „Anime“ und „Gemischt“ neu an und scannt sie. Die Ordner dafür sucht er direkt in `MEDIA_ROOT` nach ihrem Namen, z. B. `filme` oder `Movies`. Alle Namen stehen in `api/src/db/fixtures/find-libraries.ts`.
 
-Für Titel, Beschreibungen und Poster trägst du im Admin unter „Einstellungen“ das „API Read Access Token“ aus deinem [TMDB-Konto](https://www.themoviedb.org/settings/api) ein.
+Für Titel, Beschreibungen und Poster trägst du im Admin unter „Einstellungen“ im Tab „Metadaten und Bewertungen“ das „API Read Access Token“ aus deinem [TMDB-Konto](https://www.themoviedb.org/settings/api) ein.
 
-Bewertungen von IMDb, Rotten Tomatoes und weiteren Quellen sind optional. Den kostenlosen API-Key dafür gibt es nach der Anmeldung bei [MDBList](https://mdblist.com/preferences/#api) unter „Preferences“ im Bereich „API“. Trage ihn im Admin unter „Einstellungen“ bei „Bewertungen“ ein, danach lädt die Aufgabe „Bewertungen aktualisieren“ sie. Ohne Key zeigt die Site die Bewertung von TMDB. Titel, die schon in der Mediathek waren, bekommen Bewertungen erst nach dem nächsten Scan. Der kostenlose Key gilt nur für private Nutzung.
+Bewertungen von IMDb, Rotten Tomatoes und weiteren Quellen sind optional. Den kostenlosen API-Key dafür gibt es nach der Anmeldung bei [MDBList](https://mdblist.com/preferences/#api) unter „Preferences“ im Bereich „API“. Trage ihn im Admin unter „Einstellungen“ im Tab „Metadaten und Bewertungen“ ein, danach lädt die Aufgabe „Bewertungen aktualisieren“ sie. Ohne Key zeigt die Site die Bewertung von TMDB. Titel, die schon in der Mediathek waren, bekommen Bewertungen erst nach dem nächsten Scan. Der kostenlose Key gilt nur für private Nutzung.
 
 Umgewandelte Videos liegen in `.media-cache/`. Einen anderen Ordner legst du mit `MEDIA_CACHE_PATH` fest. Öffnest du die Site auf einem anderen Gerät, muss es auch den Media-Dienst unter `MEDIA_PUBLIC_URL` erreichen.
 
@@ -67,7 +67,9 @@ Voraussetzungen auf dem Server:
 - Docker mit Compose
 - ein Reverse Proxy, der TLS übernimmt und zwei Hostnamen (Site und Admin) an `KODIAC_PORT` weiterleitet. Der `Host`-Header muss erhalten bleiben. Antworten unter `/media` auf dem Host der Site darf er nicht zwischenspeichern oder puffern, bei nginx z. B. mit `proxy_buffering off`.
 - ein Ordner mit den Medien, den alle Benutzer lesen dürfen. Der Media-Dienst läuft als `nobody`.
-- für GPU-Transcoding der NVIDIA-Treiber und das [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+- für Transcoding mit einer GPU, auch mit mehreren zugleich:
+    - NVIDIA: der NVIDIA-Treiber und das [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+    - AMD und Intel: ein Linux-Server, auf dem es `/dev/dri/renderD128` gibt. Die Treiber sind im Image enthalten. In der `.env` kommt `:compose.vaapi.yaml` zu `COMPOSE_FILE`, und `RENDER_GROUP_ID` bekommt die Nummer, die `stat -c %g /dev/dri/renderD128` ausgibt.
 
 **Kodiac noch nicht im Internet freigeben:** Die Site ist bisher ohne Login erreichbar.
 
@@ -82,9 +84,9 @@ docker compose up -d
 
 5. Im Admin unter „Einstellungen“ das kostenlose „API Read Access Token“ von [TMDB](https://www.themoviedb.org/settings/api) eintragen und unter „Mediathek“ die Bibliotheken anlegen. Für Bewertungen von IMDb und Rotten Tomatoes dort auch den API-Key von [MDBList](https://mdblist.com/preferences/#api) eintragen.
 
-Den Media-Dienst begrenzen drei Variablen in der `.env`: `MEDIA_CACHE_MAX_GB` für den Speicherplatz umgewandelter Videos, `MEDIA_MAX_STREAMS` für die Anzahl gleichzeitiger ffmpeg-Prozesse und `MEDIA_MAX_CONVERSIONS` dafür, wie viele davon das Bild umwandeln. Ohne eigenen Wert sind es 4 mit einer NVIDIA-GPU und 2 ohne, weil die Umwandlung den Prozessor stark auslastet.
+Den Media-Dienst begrenzen zwei Variablen in der `.env`: `MEDIA_CACHE_MAX_GB` für den Speicherplatz umgewandelter Videos und `MEDIA_MAX_STREAMS` für die Anzahl gleichzeitiger ffmpeg-Prozesse.
 
-Ob die GPU erkannt wurde, zeigt das Dashboard im Admin.
+Ob die GPU erkannt wurde, zeigt das Dashboard im Admin. GPU, Qualität und Anzahl gleichzeitiger Umwandlungen stehen dort unter „Einstellungen“ im Tab „Transcoding“.
 
 Update auf eine neue Version:
 

@@ -7,7 +7,12 @@ COPY src src
 RUN touch src/main.rs && cargo build --release --locked
 
 FROM debian:trixie-slim
-RUN apt-get update && apt-get install --yes --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+# The drivers are for GPUs of AMD and Intel, the one for NVIDIA comes from the server. With the free driver, Intel GPUs
+# cannot limit the bit rate. `pci.ids` contains the names of the GPUs.
+RUN sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
+    && apt-get install --yes --no-install-recommends ffmpeg intel-media-va-driver-non-free mesa-va-drivers pci.ids \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/target/release/kodiac-media /usr/local/bin/
 # A new volume takes over the owner of this folder
 RUN install --directory --owner=nobody --group=nogroup /cache

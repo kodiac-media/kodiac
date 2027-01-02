@@ -88,7 +88,7 @@ export async function startPlayback({ signal, ...input }: StartOptions): Promise
 /** Details that only the media service knows */
 export interface ConversionStatistics {
     /** `null` if the video is copied */
-    videoEncoder: "cpu" | "nvidia" | null;
+    videoEncoder: "cpu" | "nvidia" | "vaapi" | null;
     /** How many seconds of the video are created per second */
     speed: number | null;
     /** In bits per second */

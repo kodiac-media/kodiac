@@ -22,6 +22,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use crate::{
     ffmpeg::{Ffmpeg, VideoEncoder},
     file_name::LibraryType,
+    gpu::Gpu,
     library::{self, FileList},
     playback::{
         routes::{self, Playback},
@@ -37,14 +38,15 @@ const MAX_PARALLEL_PROBES: usize = 4;
 pub struct AppState {
     token: String,
     ffmpeg: Ffmpeg,
+    gpus: Vec<Gpu>,
     ffprobe_path: PathBuf,
     media_root: PathBuf,
     probes: Semaphore,
 }
 
 impl AppState {
-    pub fn new(token: String, ffmpeg: Ffmpeg, ffprobe_path: PathBuf, media_root: PathBuf) -> Self {
-        Self { token, ffmpeg, ffprobe_path, media_root, probes: Semaphore::new(MAX_PARALLEL_PROBES) }
+    pub fn new(token: String, ffmpeg: Ffmpeg, gpus: Vec<Gpu>, ffprobe_path: PathBuf, media_root: PathBuf) -> Self {
+        Self { token, ffmpeg, gpus, ffprobe_path, media_root, probes: Semaphore::new(MAX_PARALLEL_PROBES) }
     }
 }
 
@@ -104,6 +106,8 @@ struct Status {
     ffmpeg_version: String,
     /// Encoders that work on this machine, ordered by preference
     video_encoders: Vec<VideoEncoder>,
+    /// GPUs that can convert video
+    gpus: Vec<Gpu>,
 }
 
 #[utoipa::path(
@@ -118,6 +122,7 @@ async fn status(State(state): State<Arc<AppState>>) -> Json<Status> {
         version: env!("CARGO_PKG_VERSION").into(),
         ffmpeg_version: state.ffmpeg.version.clone(),
         video_encoders: state.ffmpeg.encoders.clone(),
+        gpus: state.gpus.clone(),
     })
 }
 
@@ -269,10 +274,8 @@ mod tests {
     use super::*;
     use crate::{
         ffmpeg::VideoCodec,
-        playback::{
-            convert::Encoder,
-            session::{Sessions, Settings},
-        },
+        gpu::{Device, Devices},
+        playback::session::{Sessions, Settings},
     };
 
     const TOKEN: &str = "test-token-with-enough-characters";
@@ -285,13 +288,13 @@ mod tests {
             cache_path: cache.path().into(),
             max_cache_size: 0,
             max_processes: 1,
-            max_conversions: 1,
-            encoder: Encoder::Cpu,
+            devices: Devices::new(Vec::new(), Device::Cpu),
         };
         let playback = Playback::new(TOKEN, media_root.into(), Sessions::new(settings).unwrap()).unwrap();
         let encoder = VideoEncoder { name: "h264_nvenc".into(), codec: VideoCodec::H264, hardware: true };
         let ffmpeg = Ffmpeg { version: "7.1".into(), encoders: vec![encoder] };
-        router(Arc::new(AppState::new(TOKEN.into(), ffmpeg, "ffprobe".into(), media_root.into())), Arc::new(playback))
+        let gpus = vec![Gpu { id: "GPU-1".into(), name: "NVIDIA GeForce RTX 3080".into() }];
+        router(Arc::new(AppState::new(TOKEN.into(), ffmpeg, gpus, "ffprobe".into(), media_root.into())), Arc::new(playback))
     }
 
     fn test_router() -> Router {
@@ -371,6 +374,7 @@ mod tests {
                 "version": env!("CARGO_PKG_VERSION"),
                 "ffmpegVersion": "7.1",
                 "videoEncoders": [{ "name": "h264_nvenc", "codec": "h264", "hardware": true }],
+                "gpus": [{ "id": "GPU-1", "name": "NVIDIA GeForce RTX 3080" }],
             })
         );
     }

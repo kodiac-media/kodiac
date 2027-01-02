@@ -20,8 +20,9 @@ use tokio::{
     time::timeout,
 };
 
+use crate::gpu::Device;
 use crate::playback::{
-    convert::{self, Encoder, VideoFormat},
+    convert::{self, VideoFormat},
     mp4::{self, OutputSample, OutputTrack, Sample, Track, Tracks},
     plan::{Plan, TICKS_PER_SECOND, from_seconds, to_seconds},
     token::{AudioMode, HlsSelection},
@@ -80,9 +81,14 @@ pub struct Remuxer {
 }
 
 impl Remuxer {
-    pub fn start(ffmpeg_path: &Path, source: &Source, encoder: Encoder, plan: Arc<Plan>, first_segment: usize) -> anyhow::Result<Self> {
-        let mut process = Command::new(ffmpeg_path)
-            .args(arguments(source, encoder, &plan, first_segment))
+    pub fn start(ffmpeg_path: &Path, source: &Source, device: &Device, plan: Arc<Plan>, first_segment: usize) -> anyhow::Result<Self> {
+        let mut command = Command::new(ffmpeg_path);
+        if let Device::Nvidia { id: Some(id) } = device {
+            // The order of several GPUs can change, their IDs stay the same
+            command.env("CUDA_VISIBLE_DEVICES", id);
+        }
+        let mut process = command
+            .args(arguments(source, device, &plan, first_segment))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -159,7 +165,7 @@ impl Remuxer {
 
 fn arguments(
     Source { file, selection, video_format }: &Source,
-    encoder: Encoder,
+    device: &Device,
     plan: &Plan,
     first_segment: usize,
 ) -> Vec<std::ffi::OsString> {
@@ -173,15 +179,17 @@ fn arguments(
         add(&["-noaccurate_seek", "-seek_timestamp", "1", "-ss", &format!("{:.6}", (start - LEAD_TIME).max(0.0))]);
     }
     if video_format.is_some() {
-        add(convert::input_arguments(encoder));
+        for argument in convert::input_arguments(device) {
+            add(&[&argument]);
+        }
     }
     add(&["-i"]);
     arguments.push(file.into());
 
     let mut add = |values: &[&str]| arguments.extend(values.iter().map(Into::into));
     add(&["-map", &format!("0:{}", selection.video_index)]);
-    if let (Some(conversion), Some(format)) = (selection.video_conversion, video_format) {
-        for argument in convert::arguments(encoder, conversion, format, plan, first_segment) {
+    if let (Some(conversion), Some(format)) = (&selection.video_conversion, video_format) {
+        for argument in convert::arguments(device, conversion, format, plan, first_segment) {
             add(&[&argument]);
         }
     } else {

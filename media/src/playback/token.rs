@@ -38,12 +38,29 @@ pub struct AudioSelection {
     pub mode: AudioMode,
 }
 
-/// Converts the video to H.264 with 8 bit
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum ConversionQuality {
+    DataSaver,
+    Balanced,
+    High,
+}
+
+/// Value of `VideoConversion.device` that avoids the GPU
+pub const CPU_DEVICE: &str = "cpu";
+
+/// Converts the video to H.264 with 8 bit
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct VideoConversion {
     /// Larger videos are scaled down. Applies to the width of portrait videos.
     pub max_height: u32,
+    pub quality: ConversionQuality,
+    /// `cpu` or the ID of a GPU. Without it, the CPU is only used if there is no GPU.
+    pub device: Option<String>,
+    /// Number of videos that are converted at the same time, for all clients. Missing if only the number of all
+    /// processes is limited.
+    pub max_conversions: Option<usize>,
 }
 
 /// Streams for the delivery with HLS
@@ -128,7 +145,12 @@ mod tests {
             hls: Some(HlsSelection {
                 video_index: 0,
                 video_codec: "hevc".into(),
-                video_conversion: Some(VideoConversion { max_height: 720 }),
+                video_conversion: Some(VideoConversion {
+                    max_height: 720,
+                    quality: ConversionQuality::High,
+                    device: Some(CPU_DEVICE.into()),
+                    max_conversions: Some(3),
+                }),
                 audio: Some(AudioSelection { index: 2, mode: AudioMode::Stereo }),
             }),
         }

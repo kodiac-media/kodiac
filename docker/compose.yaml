@@ -145,7 +145,6 @@ services:
       MEDIA_CACHE_PATH: /cache
       MEDIA_CACHE_MAX_GB: ${MEDIA_CACHE_MAX_GB:-10}
       MEDIA_MAX_STREAMS: ${MEDIA_MAX_STREAMS:-8}
-      MEDIA_MAX_CONVERSIONS: ${MEDIA_MAX_CONVERSIONS:-}
       MEDIA_SERVICE_TOKEN: ${MEDIA_SERVICE_TOKEN:?}
     healthcheck:
       test: [CMD, kodiac-media, healthcheck]

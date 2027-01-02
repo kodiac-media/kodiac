@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { MediaServiceClient, MediaServiceError } from "./media-service.client";
 
-const status = { version: "0.1.0", ffmpegVersion: "7.1", videoEncoders: [] };
+const status = { version: "0.1.0", ffmpegVersion: "7.1", videoEncoders: [], gpus: [] };
 
 describe("MediaServiceClient", () => {
     let server: Server;

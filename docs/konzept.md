@@ -46,7 +46,8 @@ Zielhardware ist eine NVIDIA RTX 3080 Laptop GPU:
 - Beim Start wandelt der Media-Dienst ein paar Testbilder um. Nur wenn das klappt, nutzt er die GPU.
 - Scheitert die GPU an einem Video oder hängt sie, macht die CPU weiter. Hat der Player schon einen Teil geladen, startet er die Wiedergabe an derselben Stelle neu, weil die Bilddaten beider Encoder nicht zusammenpassen.
 - H.264 mit 10 Bit, verbreitet bei älteren Anime-Releases, kann die GPU nicht decodieren. Das übernimmt die CPU, die GPU encodiert.
-- Andere GPUs (Quick Sync, VAAPI) werden zunächst nicht unterstützt, die Auswahl des Encoders bleibt aber austauschbar.
+- GPUs von AMD und Intel nutzt der Media-Dienst über VAAPI, weil das unter Linux mit beiden geht. Quick Sync bräuchte einen eigenen Weg nur für Intel. Gibt es mehrere GPUs, nimmt er ohne Auswahl im Admin die von NVIDIA.
+- Jede GPU wird beim Start einzeln getestet. Manche von Intel haben nur den sparsamen Encoder, den probiert er als Zweites. Kann der die Bitrate nicht begrenzen, gilt nur die Qualität.
 
 Weitere Regeln:
 
@@ -56,6 +57,8 @@ Weitere Regeln:
 - Umgewandelte Videos haben eine feste Bildrate. Dadurch stehen die Segmentgrenzen ohne Keyframes der Originaldatei fest, und jeder ffmpeg-Prozess erzeugt dieselben Segmente.
 - Gibt es einen Titel in mehreren Dateien, spielt Kodiac zuerst die, deren Bild nicht umgewandelt werden muss, auch bei niedrigerer Auflösung.
 - Wie viele Videos gleichzeitig umgewandelt werden, ist eigens begrenzt. Ist kein Platz frei, sagt das der Player.
+- Admins stellen ein, ob Bild und Ton umgewandelt werden dürfen, mit welcher GPU oder der CPU, in welcher Qualität und wie viele Videos gleichzeitig. Die API gibt das dem Media-Dienst im Token jeder Wiedergabe mit. So fragt er nie bei der API nach, und er braucht keinen Neustart.
+- Offen: Transcoding pro User erlauben. Das geht erst mit dem Login, weil sich bis dahin alle Zuschauer einen User teilen.
 - H.264-Videos mit Open GOP können nach dem Springen abbrechen, wenn der Browser per Software dekodiert. Dort verweisen Bilder auf frühere Bilder, die nach dem Sprung fehlen. Hardware-Decoder wie D3D11 stört das nicht. Falls es nötig wird, entfernt der Media-Dienst diese Verweise im ersten Segment nach einem Sprung.
 - Kann das Gerät keinen Mehrkanalton, wird auf Stereo gemischt. Der Center-Kanal ist dabei lauter, damit Dialoge verständlich bleiben.
 - ffmpeg läuft als eigener Prozess und wird beendet, sobald niemand mehr zuschaut.
@@ -248,7 +251,7 @@ Renovate aktualisiert npm, Cargo, Dockerfiles, Compose und GitHub Actions. Patch
 - TLS übernimmt ein vorhandener Reverse Proxy vor Kodiac.
 - Dienste: interner Reverse Proxy, API, Admin, Site, Media, Postgres, imgproxy, oauth2-proxy.
 - Update mit `docker compose pull` und `docker compose up -d`. Datenbank-Migrationen laufen beim Start der API. Sie werden nie rückgängig gemacht und haben deshalb kein `down`.
-- Die GPU wird nur in den Media-Container durchgereicht. Auf dem Server sind dafür der NVIDIA-Treiber und das NVIDIA Container Toolkit nötig.
+- Die GPU wird nur in den Media-Container durchgereicht. Für NVIDIA sind auf dem Server der Treiber und das NVIDIA Container Toolkit nötig, für AMD und Intel nur der Zugriff auf `/dev/dri`.
 - Dauerhaft gespeichert und zu sichern sind Postgres und der Blob Storage. Der Transcoding-Cache darf jederzeit gelöscht werden.
 
 ## Reihenfolge

@@ -67,6 +67,7 @@
     "player.error.resolution": "The resolution of the video is too high for your device or browser.",
     "player.error.retry": "Try again",
     "player.error.title": "This video cannot be played",
+    "player.error.transcodingNotAllowed": "Your device or browser can only play this video after transcoding, and that is turned off on this server.",
     "player.error.unreachable": "Kodiac cannot be reached. Please check your connection.",
     "player.error.videoCodec": "Your device or browser does not support the video format {codec}. Try another device or browser.",
     "player.error.videoProfile": "Your device or browser supports {codec}, but not this variant with its color depth. Try another device or browser.",

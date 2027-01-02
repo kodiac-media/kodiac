@@ -15,6 +15,10 @@ const mediaServiceStatusQuery = gql`
                 name
                 hardware
             }
+            gpus {
+                id
+                name
+            }
         }
     }
 `;
@@ -38,6 +42,8 @@ function Status({ status }: { status: GQLMediaServiceStatusQuery["mediaServiceSt
         );
     }
 
+    // An NVIDIA driver does not always tell its GPUs
+    const encoders = status.videoEncoders.filter(({ hardware }) => !hardware || status.gpus.length === 0);
     return (
         <Stack spacing={4} sx={{ padding: 4 }}>
             <Typography>
@@ -47,8 +53,11 @@ function Status({ status }: { status: GQLMediaServiceStatusQuery["mediaServiceSt
                     values={{ version: status.version, ffmpegVersion: status.ffmpegVersion }}
                 />
             </Typography>
-            <Stack direction="row" spacing={2}>
-                {status.videoEncoders.map(({ name, hardware }) => (
+            <Stack direction="row" useFlexGap spacing={2} sx={{ flexWrap: "wrap" }}>
+                {status.gpus.map(({ id, name }) => (
+                    <Chip key={id} color="success" label={name} />
+                ))}
+                {encoders.map(({ name, hardware }) => (
                     <Chip
                         key={name}
                         color={hardware ? "success" : "default"}
@@ -58,7 +67,7 @@ function Status({ status }: { status: GQLMediaServiceStatusQuery["mediaServiceSt
                     />
                 ))}
             </Stack>
-            {!status.videoEncoders.some(({ hardware }) => hardware) && (
+            {status.gpus.length === 0 && !encoders.some(({ hardware }) => hardware) && (
                 <Alert severity="warning">
                     <FormattedMessage
                         id="mediaServiceStatus.noHardware"

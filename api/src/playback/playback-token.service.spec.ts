@@ -10,7 +10,12 @@ const content: PlaybackTokenContent = {
     session: "0b0f4b1e-7c39-4f0c-9d57-0f6f3f1f8f0a",
     expiresAt: 1_800_000_000,
     path: "movies/Amélie (2001).mkv",
-    hls: { videoIndex: 0, videoCodec: "hevc", videoConversion: { maxHeight: 720 }, audio: { index: 2, mode: "stereo" } },
+    hls: {
+        videoIndex: 0,
+        videoCodec: "hevc",
+        videoConversion: { maxHeight: 720, quality: "high", device: "cpu", maxConversions: 3 },
+        audio: { index: 2, mode: "stereo" },
+    },
     viewerId: "default",
     fileId: "file",
 };

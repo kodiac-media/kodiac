@@ -6,12 +6,15 @@
 use std::{path::Path, process::Stdio, time::Duration};
 
 use anyhow::{Context, ensure};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use tokio::{process::Command, time::timeout};
 
-use crate::playback::{
-    plan::{FrameRate, Plan, from_seconds, to_seconds},
-    token::VideoConversion,
+use crate::{
+    gpu::Device,
+    playback::{
+        plan::{FrameRate, Plan, from_seconds, to_seconds},
+        token::{ConversionQuality, VideoConversion},
+    },
 };
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(60);
@@ -31,47 +34,26 @@ const COMMON_FRAME_RATES: [FrameRate; 8] = [
 /// The video is often a little shorter than the file. Its last picture stays visible for at most this time.
 const MAX_PADDING_SECONDS: u32 = 10;
 
-const NVIDIA_INPUT: [&str; 10] = [
-    "-init_hw_device",
-    "cuda=gpu",
-    "-filter_hw_device",
-    "gpu",
-    "-hwaccel",
-    "cuda",
-    "-hwaccel_device",
-    "gpu",
-    "-hwaccel_output_format",
-    "cuda",
-];
 const ENCODER_TEST_TIMEOUT: Duration = Duration::from_secs(30);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Encoder {
-    Cpu,
-    Nvidia,
-}
-
-impl Encoder {
-    /// Converts a few pictures to find out whether everything works that is needed for playback: driver, filters and encoder.
-    pub async fn detect(ffmpeg_path: &Path) -> Self {
-        let filter = picture_filter(Self::Nvidia, 720, false);
-        let output = Command::new(ffmpeg_path)
-            .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-init_hw_device", "cuda=gpu", "-filter_hw_device", "gpu"])
-            .args(["-f", "lavfi", "-i", "color=size=1920x1080:rate=25,format=p010le", "-frames:v", "5"])
-            .args(["-vf", &filter, "-c:v", "h264_nvenc", "-f", "null", "-"])
-            .stdin(Stdio::null())
-            .kill_on_drop(true)
-            .output();
-        match timeout(ENCODER_TEST_TIMEOUT, output).await {
-            Ok(Ok(output)) if output.status.success() => Self::Nvidia,
-            Ok(Ok(output)) => {
-                let message = String::from_utf8_lossy(&output.stderr);
-                tracing::info!(reason = message.lines().next(), "Cannot convert video with an NVIDIA GPU, using the CPU");
-                Self::Cpu
-            }
-            _ => Self::Cpu,
-        }
+/// Converts a few pictures to find out whether everything works that is needed for playback: driver, filters and encoder.
+/// Returns the reason if it does not.
+pub async fn test(ffmpeg_path: &Path, device: &Device) -> Result<(), String> {
+    let output = Command::new(ffmpeg_path)
+        .args(["-hide_banner", "-loglevel", "error", "-nostdin"])
+        .args(device_arguments(device))
+        .args(["-f", "lavfi", "-i", "color=size=1920x1080:rate=25,format=p010le", "-frames:v", "5"])
+        .args(["-vf", &picture_filter(device, 720, false)])
+        .args(encoder_arguments(device, ConversionQuality::Balanced, max_bit_rate(720, ConversionQuality::Balanced)))
+        .args(["-f", "null", "-"])
+        .stdin(Stdio::null())
+        .kill_on_drop(true)
+        .output();
+    match timeout(ENCODER_TEST_TIMEOUT, output).await {
+        Ok(Ok(output)) if output.status.success() => Ok(()),
+        Ok(Ok(output)) => Err(String::from_utf8_lossy(&output.stderr).lines().next().unwrap_or("Unknown error").into()),
+        Ok(Err(error)) => Err(error.to_string()),
+        Err(_) => Err("The test takes too long".into()),
     }
 }
 
@@ -161,32 +143,56 @@ fn limit_frame_rate(rate: FrameRate) -> FrameRate {
 }
 
 /// Options of ffmpeg in front of the input
-pub fn input_arguments(encoder: Encoder) -> &'static [&'static str] {
-    match encoder {
-        Encoder::Cpu => &[],
-        Encoder::Nvidia => &NVIDIA_INPUT,
-    }
+pub fn input_arguments(device: &Device) -> Vec<String> {
+    let acceleration = match device {
+        Device::Cpu => return Vec::new(),
+        Device::Nvidia { .. } => "cuda",
+        Device::Vaapi { .. } => "vaapi",
+    };
+    let decoding = ["-hwaccel", acceleration, "-hwaccel_device", "gpu", "-hwaccel_output_format", acceleration];
+    device_arguments(device).into_iter().chain(decoding.map(Into::into)).collect()
+}
+
+fn device_arguments(device: &Device) -> Vec<String> {
+    let name = match device {
+        Device::Cpu => return Vec::new(),
+        Device::Nvidia { .. } => "cuda=gpu".into(),
+        Device::Vaapi { path, .. } => format!("vaapi=gpu:{}", path.display()),
+    };
+    ["-init_hw_device", &name, "-filter_hw_device", "gpu"].map(Into::into).into()
 }
 
 /// Options of ffmpeg that create the video from the start of the segment.
-pub fn arguments(
-    encoder: Encoder,
-    VideoConversion { max_height }: VideoConversion,
-    format: &VideoFormat,
-    plan: &Plan,
-    first_segment: usize,
-) -> Vec<String> {
-    let filter = [timing_filter(format, plan, first_segment), picture_filter(encoder, max_height, format.is_interlaced)].join(",");
+pub fn arguments(device: &Device, conversion: &VideoConversion, format: &VideoFormat, plan: &Plan, first_segment: usize) -> Vec<String> {
+    let filter =
+        [timing_filter(format, plan, first_segment), picture_filter(device, conversion.max_height, format.is_interlaced)].join(",");
     let frames_per_segment = format.frame_rate.frames_per_segment().to_string();
-    let max_bit_rate = max_bit_rate(max_height);
-    let encoding: &[&str] = match encoder {
-        // The first frame is the start of a segment, so that each segment starts with a keyframe
-        Encoder::Cpu => &["-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-keyint_min", &frames_per_segment, "-sc_threshold", "0"],
-        Encoder::Nvidia => &["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "23", "-b:v", "0"],
-    };
+    let max_bit_rate = max_bit_rate(conversion.max_height, conversion.quality);
+
+    // The first frame is the start of a segment, so that each segment starts with a keyframe
+    let mut arguments: Vec<String> = ["-vf", &filter, "-g", &frames_per_segment].map(Into::into).into();
+    if *device == Device::Cpu {
+        arguments.extend(["-keyint_min", &frames_per_segment, "-sc_threshold", "0"].map(Into::into));
+    }
+    arguments.extend(encoder_arguments(device, conversion.quality, max_bit_rate));
+    arguments
+}
+
+/// `max_bit_rate` is in kilobits per second.
+fn encoder_arguments(device: &Device, quality: ConversionQuality, max_bit_rate: u32) -> Vec<String> {
+    let quality_level = quality_level(device, quality).to_string();
     let (max_rate, buffer_size) = (format!("{max_bit_rate}k"), format!("{}k", 2 * max_bit_rate));
-    let limits = ["-profile:v", "high", "-g", &frames_per_segment, "-maxrate", &max_rate, "-bufsize", &buffer_size];
-    ["-vf", &filter].iter().chain(encoding).chain(&limits).map(ToString::to_string).collect()
+    let encoding: &[&str] = match device {
+        Device::Cpu => &["-c:v", "libx264", "-preset", "veryfast", "-crf", &quality_level],
+        Device::Nvidia { .. } => &["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", &quality_level, "-b:v", "0"],
+        Device::Vaapi { is_low_power, .. } => {
+            let low_power = if *is_low_power { "1" } else { "0" };
+            // ffmpeg ignores the quality if the GPU can only limit the bit rate
+            &["-c:v", "h264_vaapi", "-low_power", low_power, "-global_quality", &quality_level, "-b:v", &max_rate]
+        }
+    };
+    let limits = ["-profile:v", "high", "-maxrate", &max_rate, "-bufsize", &buffer_size];
+    encoding.iter().chain(&limits).map(ToString::to_string).collect()
 }
 
 /// Creates a constant frame rate from the start of the segment to the end of the plan.
@@ -201,31 +207,56 @@ fn timing_filter(format: &VideoFormat, plan: &Plan, first_segment: usize) -> Str
     )
 }
 
-fn picture_filter(encoder: Encoder, max_height: u32, is_interlaced: bool) -> String {
+fn picture_filter(device: &Device, max_height: u32, is_interlaced: bool) -> String {
     let max_width = max_height * 16 / 9;
     let size = format!(
         "w='min(iw,if(gte(iw,ih),{max_width},{max_height}))':h='min(ih,if(gte(iw,ih),{max_height},{max_width}))'\
          :force_original_aspect_ratio=decrease:force_divisible_by=2"
     );
-    match encoder {
-        Encoder::Cpu => {
+    // The GPU cannot decode every format. ffmpeg then decodes with the CPU, and the pictures have to be uploaded.
+    match device {
+        Device::Cpu => {
             let deinterlace = if is_interlaced { "bwdif=mode=send_frame," } else { "" };
             format!("{deinterlace}scale={size},format=yuv420p")
         }
-        Encoder::Nvidia => {
+        Device::Nvidia { .. } => {
             let deinterlace = if is_interlaced { "bwdif_cuda=mode=send_frame," } else { "" };
-            // The GPU cannot decode every format. ffmpeg then decodes with the CPU, and the pictures have to be uploaded.
             format!("format=nv12|p010le|cuda,hwupload,{deinterlace}scale_cuda={size}:format=yuv420p")
+        }
+        Device::Vaapi { .. } => {
+            let deinterlace = if is_interlaced { "deinterlace_vaapi=rate=frame," } else { "" };
+            // This filter cannot round to even sizes itself
+            let factor = format!("min(1,if(gte(iw,ih),min({max_width}/iw,{max_height}/ih),min({max_height}/iw,{max_width}/ih)))");
+            let [width, height] = ["iw", "ih"].map(|side| format!("2*trunc({side}*{factor}/2)"));
+            format!("format=nv12|p010le|vaapi,hwupload,{deinterlace}scale_vaapi=w='{width}':h='{height}':format=nv12")
         }
     }
 }
 
+/// All encoders need fewer bits with a higher value.
+fn quality_level(device: &Device, quality: ConversionQuality) -> u32 {
+    let balanced = match device {
+        Device::Cpu => 22,
+        Device::Nvidia { .. } | Device::Vaapi { .. } => 23,
+    };
+    match quality {
+        ConversionQuality::DataSaver => balanced + 4,
+        ConversionQuality::Balanced => balanced,
+        ConversionQuality::High => balanced - 3,
+    }
+}
+
 /// In kilobits per second
-fn max_bit_rate(max_height: u32) -> u32 {
-    match max_height {
+fn max_bit_rate(max_height: u32, quality: ConversionQuality) -> u32 {
+    let balanced = match max_height {
         0..=480 => 2_500,
         481..=720 => 5_000,
         _ => 10_000,
+    };
+    match quality {
+        ConversionQuality::DataSaver => balanced * 6 / 10,
+        ConversionQuality::Balanced => balanced,
+        ConversionQuality::High => balanced * 16 / 10,
     }
 }
 

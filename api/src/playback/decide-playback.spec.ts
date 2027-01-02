@@ -184,11 +184,11 @@ describe("decidePlayback", () => {
             ["a video that is converted to 1080p anyway", video({ ...hevc, width: 3840, height: 2160 }), [720, 480]],
             ["HDR", video({ width: 3840, height: 2160, dynamicRange: "hdr10" }), []],
         ])("offers only lower qualities for %s", (_, stream, heights) => {
-            expect(getSelectableHeights(stream, browser)).toEqual(heights);
+            expect(getSelectableHeights({ video: stream }, browser)).toEqual(heights);
         });
 
         it("offers nothing without HLS", () => {
-            expect(getSelectableHeights(video(), { ...browser, hls: undefined })).toEqual([]);
+            expect(getSelectableHeights({ video: video() }, { ...browser, hls: undefined })).toEqual([]);
         });
 
         it("converts a video that the device could play", () => {
@@ -207,6 +207,55 @@ describe("decidePlayback", () => {
         });
     });
 
+    describe("with limits of the admins", () => {
+        const limits = { isVideoAllowed: true, isAudioAllowed: true, maxHeight: 1080 };
+        const hevc = mkv({ videoStreams: [video({ codec: "hevc", profile: "Main" })] });
+        const problem = PlaybackProblem.transcodingNotAllowed;
+
+        it("does not convert video", () => {
+            const choices = { limits: { ...limits, isVideoAllowed: false } };
+
+            expect(decidePlayback(hevc, browser, choices)).toEqual({ method: null, problem });
+            expect(getSelectableHeights({ video: video() }, browser, choices.limits)).toEqual([]);
+            expect(decidePlayback(mp4(), browser, { ...choices, maxHeight: 720 }).method).toBe(PlaybackMethod.directPlay);
+        });
+
+        it("does not convert audio", () => {
+            const choices = { limits: { ...limits, isAudioAllowed: false } };
+            const unsupportedAudio = mkv({ audioStreams: [audio({ codec: "dts" })] });
+
+            expect(decidePlayback(unsupportedAudio, browser, choices)).toEqual({ method: null, problem });
+            expect(decidePlayback(mkv(), browser, choices).method).toBe(PlaybackMethod.remux);
+        });
+
+        it("offers no lower quality if it would need converted audio that is not allowed", () => {
+            const choices = { limits: { ...limits, isAudioAllowed: false }, maxHeight: 480 };
+            const mp3 = { codec: "mp3", maxChannels: 2 };
+            const device = { ...browser, files: [{ container: "mp4", video: [h264], audio: [mp3] }] };
+            const file = mp4({ audioStreams: [audio({ codec: "mp3" })] });
+
+            expect(getSelectableHeights({ video: video(), audio: file.audioStreams[0] }, device, choices.limits)).toEqual([]);
+            expect(decidePlayback(file, device, choices).method).toBe(PlaybackMethod.directPlay);
+        });
+
+        it("limits the resolution of converted videos, but not of others", () => {
+            const choices = { limits: { ...limits, maxHeight: 720 } };
+
+            expect(decidePlayback(hevc, browser, choices)).toMatchObject({ videoConversion: { maxHeight: 720 } });
+            expect(getSelectableHeights({ video: video({ width: 3840, height: 2160 }) }, browser, choices.limits)).toEqual([720, 480]);
+            expect(decidePlayback(mp4(), browser, choices).method).toBe(PlaybackMethod.directPlay);
+        });
+
+        it("keeps the reason if the video could not be converted anyway", () => {
+            const hdr = mkv({ videoStreams: [video({ codec: "hevc", dynamicRange: "hdr10" })] });
+
+            expect(decidePlayback(hdr, browser, { limits: { ...limits, isVideoAllowed: false } })).toEqual({
+                method: null,
+                problem: PlaybackProblem.videoCodec,
+            });
+        });
+    });
+
     it("prefers a version that needs no converted video, and then the best picture with the least work", () => {
         const size = (width: number, height: number) => ({ width, height });
         const decide = (stream: Partial<VideoStream>, create = mkv) => decidePlayback(create({ videoStreams: [video(stream)] }), browser);
@@ -221,6 +270,17 @@ describe("decidePlayback", () => {
         ];
 
         expect(sorted.toReversed().sort(compareDecisions)).toEqual(sorted);
+    });
+
+    it("prefers a version in the chosen quality to a larger one that cannot be converted", () => {
+        const hdr = mp4({ videoStreams: [video({ width: 3840, height: 2160, dynamicRange: "hdr10" })] });
+        const small = mp4({ videoStreams: [video({ width: 720, height: 480 })] });
+        const sort = (files: PlayableFile[], maxHeight?: number) =>
+            files.map((file) => decidePlayback(file, browser, { maxHeight })).sort((a, b) => compareDecisions(a, b, maxHeight));
+
+        expect(sort([hdr, mp4()], 480)[0]).toMatchObject({ method: PlaybackMethod.convertVideo, video: { height: 1080 } });
+        expect(sort([hdr, mp4(), small], 480)[0]).toMatchObject({ method: PlaybackMethod.directPlay, video: { height: 480 } });
+        expect(sort([mp4(), hdr])[0]).toMatchObject({ method: PlaybackMethod.directPlay, video: { height: 2160 } });
     });
 
     it("plays portrait videos and other versions of Dolby Vision", () => {
