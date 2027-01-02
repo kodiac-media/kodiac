@@ -41,7 +41,7 @@ export const PosterCard = ({ title, state, rank }: PosterCardProps) => {
                             name={name}
                             posterSmall={posterSmall}
                             posterLarge={posterLarge}
-                            sizes="(min-width: 600px) clamp(150px, 12.6vw, 210px), 30vw"
+                            sizes="(min-width: 1900px) 10vw, (min-width: 1200px) 13vw, (min-width: 900px) 18vw, (min-width: 600px) 23vw, 30vw"
                         />
                         {mainRating && (
                             <span className={styles.rating}>

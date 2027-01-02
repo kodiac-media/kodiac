@@ -1,46 +1,46 @@
 @use "@src/styles/variables" as *;
+@use "./sizes" as *;
 
 .root {
+    @include row-sizes;
+
+    container-type: inline-size;
     max-width: 2560px;
     margin: 0 auto;
-    padding: 0 0 50px calc(100% / 24);
     overflow: hidden;
 }
 
 .heading {
-    width: 180px;
+    width: 220px;
     height: 24px;
-    margin-bottom: 18px;
-    border-radius: 4px;
-    background: var(--brand-grey-800);
+    margin: 0 var(--gutter) 14px;
+    border-radius: var(--radius-small);
+    background: var(--surface-raised);
+
+    @media (min-width: $breakpoint-md) {
+        height: 31px;
+    }
 }
 
 .track {
     display: flex;
-    gap: 10px;
+    gap: var(--gap);
+    padding: 0 0 60px var(--gutter);
 }
 
 .poster,
 .landscape {
     flex: none;
-    border-radius: 6px;
-    background: var(--brand-grey-800);
+    border-radius: var(--radius-medium);
+    background: var(--surface-raised);
 }
 
 .poster {
-    width: 30vw;
+    width: var(--poster-width);
     aspect-ratio: 2 / 3;
-
-    @media (min-width: $breakpoint-sm) {
-        width: clamp(150px, 12.6vw, 210px);
-    }
 }
 
 .landscape {
-    width: 68vw;
+    width: var(--landscape-width);
     aspect-ratio: 16 / 9;
-
-    @media (min-width: $breakpoint-sm) {
-        width: clamp(260px, 22vw, 380px);
-    }
 }

@@ -12,7 +12,7 @@
 .link {
     display: flex;
     flex-direction: column;
-    border-radius: 6px;
+    border-radius: var(--radius-medium);
     color: inherit;
     text-decoration: none;
 }
@@ -20,7 +20,7 @@
 .artwork {
     position: relative;
     overflow: hidden;
-    border-radius: 6px;
+    border-radius: var(--radius-medium);
     transition:
         transform 0.22s ease-out,
         box-shadow 0.22s ease-out;
@@ -38,9 +38,9 @@
 
     /* The icon has the same space on three sides, the number needs more at its end */
     padding: 4px 8px 4px 4px;
-    border-radius: 6px;
-    background: rgb(22 22 24 / 85%);
-    font-size: 12px;
+    border-radius: var(--radius-small);
+    background: with-opacity(var(--surface), 85%);
+    font-size: var(--font-size-100);
     line-height: 1;
 
     /* The title page names the provider, here is no space for it */
@@ -53,8 +53,8 @@
     position: absolute;
     inset: auto 0 0;
     padding: 40px 10px 10px;
-    background: linear-gradient(to top, rgb(22 22 24 / 95%), transparent);
-    font-size: 12px;
+    background: linear-gradient(to top, with-opacity(var(--surface), 95%), transparent);
+    font-size: var(--font-size-100);
     font-weight: 600;
     opacity: 0;
     transition: opacity 0.22s ease-out;
@@ -64,7 +64,7 @@
     display: -webkit-box;
     margin-top: 10px;
     overflow: hidden;
-    font-size: 14px;
+    font-size: var(--font-size-300);
     font-weight: 600;
     line-height: 1.4;
     -webkit-box-orient: vertical;
@@ -76,7 +76,7 @@
     gap: var(--spacing-s200);
     min-height: 20px;
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-size-200);
 }
 
 .link:focus-visible .genres {
@@ -86,7 +86,7 @@
 @media (hover: hover) {
     .card:hover {
         .artwork {
-            box-shadow: 0 14px 30px rgb(0 0 0 / 65%);
+            box-shadow: var(--shadow-large);
             transform: translateY(-4px) scale(1.03);
         }
 
@@ -109,11 +109,11 @@
     font-weight: 700;
     letter-spacing: -0.09em;
     user-select: none;
-    fill: var(--brand-grey-900);
+    fill: var(--surface);
 
     /* The fill covers the inner half of the outline, where the shapes of the font overlap */
     paint-order: stroke fill;
-    stroke: var(--brand-grey-500);
+    stroke: with-opacity(var(--text-secondary), 75%);
     stroke-width: 6px;
     stroke-linejoin: round;
 }

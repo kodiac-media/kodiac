@@ -48,7 +48,7 @@ export const TitleRowBlock = createCompositeBlock(
             showRanks: createField<boolean>(false),
             headingDe: createField<string | undefined>(undefined),
             headingEn: createField<string | undefined>(undefined),
-            spaceBelow: createField<TitleRowBlockData["spaceBelow"]>("s500"),
+            spaceBelow: createField<TitleRowBlockData["spaceBelow"]>("d200"),
         },
     },
     (block) => {

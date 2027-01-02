@@ -7,9 +7,6 @@ import { useIntl } from "react-intl";
 
 import styles from "./Row.module.scss";
 
-/** Leaves a part of the last card visible, so that the viewer keeps the overview. */
-const PAGE_SHARE = 0.85;
-
 interface RowProps {
     heading: ReactNode;
     /** Next to the heading */
@@ -45,16 +42,32 @@ export const Row = ({ heading, link, isLandscape = false, children }: RowProps) 
         };
     }, [children]);
 
+    /** Moves by all cards that are completely visible, so that the first one is below the heading again. */
     const scroll = (direction: 1 | -1) => {
         const track = trackRef.current;
+        if (!track) {
+            return;
+        }
+        const gutter = parseFloat(getComputedStyle(track).paddingLeft);
+        const visibleWidth = track.clientWidth - 2 * gutter;
+        const start = track.scrollLeft;
+        const cards = Array.from(track.children, (card) => {
+            const left = (card as HTMLElement).offsetLeft - gutter;
+            return { left, right: left + (card as HTMLElement).offsetWidth };
+        });
+        // Browsers round the position
+        const target =
+            direction === 1
+                ? cards.find(({ left, right }) => left > start + 1 && right > start + visibleWidth + 1)
+                : cards.find(({ left }) => left >= start - visibleWidth - 1);
         const isReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        track?.scrollBy({ left: direction * track.clientWidth * PAGE_SHARE, behavior: isReduced ? "auto" : "smooth" });
+        track.scrollTo({ left: target?.left, behavior: isReduced ? "auto" : "smooth" });
     };
 
     return (
         <section className={clsx(styles.root, isLandscape && styles["root--landscape"])} aria-labelledby={headingId}>
             <div className={styles.header}>
-                <Typography variant="headline450" as="h2" id={headingId}>
+                <Typography variant="headline550" as="h2" id={headingId} className={styles.heading}>
                     {heading}
                 </Typography>
                 {link}
@@ -69,7 +82,7 @@ export const Row = ({ heading, link, isLandscape = false, children }: RowProps) 
                 >
                     <SvgUse href="/assets/icons/chevron-left.svg#root" width={28} height={28} />
                 </button>
-                <ul ref={trackRef} className={styles.track}>
+                <ul ref={trackRef} className={clsx(styles.track, hasPrevious && styles["track--hasPrevious"], hasNext && styles["track--hasNext"])}>
                     {children}
                 </ul>
                 <button

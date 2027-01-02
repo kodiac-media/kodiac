@@ -1,6 +1,6 @@
 import styles from "./RowSkeleton.module.scss";
 
-const CARD_COUNT = 8;
+const CARD_COUNT = 12;
 
 /** Keeps the place of a row while the browser loads it, so that the page does not jump. */
 export const RowSkeleton = ({ isLandscape = false }: { isLandscape?: boolean }) => (

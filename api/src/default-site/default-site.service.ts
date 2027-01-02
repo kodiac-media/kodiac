@@ -148,5 +148,5 @@ interface Row {
 }
 
 function createRow({ content = TitleRowContent.titles, selection = {}, showRanks = false }: Partial<Row>) {
-    return { type: "titleRow" as const, props: { content, selection: createSelection(selection), showRanks, spaceBelow: Spacing.s500 } };
+    return { type: "titleRow" as const, props: { content, selection: createSelection(selection), showRanks, spaceBelow: Spacing.d200 } };
 }
