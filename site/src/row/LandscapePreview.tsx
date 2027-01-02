@@ -1,4 +1,5 @@
 import { SvgUse } from "@src/common/helpers/SvgUse";
+import { BookmarkButton } from "@src/watchlist/BookmarkButton";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -17,7 +18,7 @@ interface LandscapePreviewProps {
     children: ReactNode;
 }
 
-/** Larger version of a card with actions. Outside of the row, which would cut it off. The keyboard skips it, because the card has the same links. */
+/** Larger version of a card with actions. Outside of the row, which would cut it off. The keyboard skips it, because the card leads to the same pages. */
 export const LandscapePreview = ({
     title,
     position: { left, centerY, width, startScale },
@@ -41,6 +42,7 @@ export const LandscapePreview = ({
                     >
                         <SvgUse href="/assets/icons/play.svg#root" width={24} height={24} />
                     </Link>
+                    <BookmarkButton title={title} variant="round" />
                     <Link
                         className={styles.detailsLink}
                         href={detailsHref}

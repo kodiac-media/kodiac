@@ -47,6 +47,53 @@ export enum MetadataStatus {
 }
 registerEnumType(MetadataStatus, { name: "MetadataStatus" });
 
+export enum MatchSource {
+    manual = "manual",
+    path = "path",
+    anidb = "anidb",
+    search = "search",
+}
+registerEnumType(MatchSource, {
+    name: "MatchSource",
+    description: "How the entry in the metadata source was found",
+    valuesMap: {
+        manual: { description: "Chosen by an admin. Scans keep it." },
+        path: { description: "The path of the files contains the ID" },
+        anidb: { description: "AniDB knows the name" },
+        search: { description: "Search in the metadata source" },
+    },
+});
+
+export enum NotFoundReason {
+    noResults = "noResults",
+    differentName = "differentName",
+    differentYear = "differentYear",
+    missingEntry = "missingEntry",
+}
+registerEnumType(NotFoundReason, {
+    name: "NotFoundReason",
+    valuesMap: {
+        noResults: { description: "The search of the metadata source finds nothing" },
+        differentName: { description: "The search only finds entries with another name" },
+        differentYear: { description: "Entries with this name are from another year" },
+        missingEntry: { description: "The assigned entry does not exist" },
+    },
+});
+
+export enum FileProblemReason {
+    unknownEpisode = "unknownEpisode",
+    tooShort = "tooShort",
+    tooLong = "tooLong",
+}
+registerEnumType(FileProblemReason, {
+    name: "FileProblemReason",
+    valuesMap: {
+        unknownEpisode: { description: "The metadata source does not have the episode" },
+        tooShort: { description: "Much shorter than the movie or episode, so probably incomplete" },
+        tooLong: { description: "Much longer than the movie or episode, so probably something else" },
+    },
+});
+
 export enum Language {
     de = "de",
     en = "en",

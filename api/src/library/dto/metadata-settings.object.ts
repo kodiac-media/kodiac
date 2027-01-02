@@ -7,4 +7,7 @@ export class MetadataSettings {
 
     @Field({ description: "Keep posters and backgrounds in the blob storage" })
     storeImages: boolean;
+
+    @Field({ description: "Scans recognize anime with the names of AniDB" })
+    isAnimeListUsed: boolean;
 }

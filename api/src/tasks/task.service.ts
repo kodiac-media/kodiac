@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Injectable, Logger, OnApplicationShutdown } from "@nestjs/common";
+import { AnimeListService } from "@src/library/anime/anime-list.service";
 import { RatingsService } from "@src/library/ratings/ratings.service";
 import { LibraryScanService } from "@src/library/scan/library-scan.service";
 import { TitleImageStorageService } from "@src/library/title-image-storage.service";
@@ -38,6 +39,7 @@ export class TaskService implements OnApplicationShutdown {
         private readonly libraryScanService: LibraryScanService,
         private readonly settingsService: SettingsService,
         private readonly taskRunService: TaskRunService,
+        animeListService: AnimeListService,
         ratingsService: RatingsService,
         titleImageStorageService: TitleImageStorageService,
     ) {
@@ -48,6 +50,7 @@ export class TaskService implements OnApplicationShutdown {
                 defaultFrequency: TaskFrequency.daily,
                 run: (context) => titleImageStorageService.removeUnused(context),
             },
+            [TaskName.updateAnimeList]: { defaultFrequency: TaskFrequency.daily, run: (context) => animeListService.update(context) },
         };
     }
 

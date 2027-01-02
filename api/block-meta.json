@@ -2365,6 +2365,7 @@
                 "enum": [
                     "titles",
                     "continueWatching",
+                    "watchlist",
                     "recommendation",
                     "upcomingEpisodes"
                 ],
@@ -2416,6 +2417,7 @@
                 "enum": [
                     "titles",
                     "continueWatching",
+                    "watchlist",
                     "recommendation",
                     "upcomingEpisodes"
                 ],

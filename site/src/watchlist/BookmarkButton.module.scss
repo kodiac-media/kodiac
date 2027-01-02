@@ -1,0 +1,92 @@
+@use "@src/styles/variables" as *;
+
+/* As high as the rating on the other side of the poster */
+.root {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-small);
+    background: with-opacity(var(--surface), 85%);
+    color: var(--text-primary);
+    cursor: pointer;
+    opacity: var(--bookmark-opacity, 0);
+    pointer-events: auto;
+    transition:
+        opacity 0.22s ease-out,
+        color 0.2s ease-out;
+
+    /* Larger area to click */
+    &::after {
+        position: absolute;
+        inset: -6px;
+        content: "";
+    }
+
+    &:hover {
+        color: var(--brand-primary-main);
+    }
+
+    &:focus-visible {
+        opacity: 1;
+    }
+
+    /* Too small for fingers, which use the button on the page of the title */
+    @media (hover: none) {
+        display: none;
+    }
+}
+
+.root--round {
+    width: 44px;
+    height: 44px;
+    box-sizing: border-box;
+    border: 2px solid with-opacity(var(--text-primary), 40%);
+    border-radius: var(--radius-full);
+    background: none;
+    opacity: 1;
+    transition: border-color 0.2s ease-out;
+
+    &::after {
+        content: none;
+    }
+
+    &:hover {
+        border-color: var(--text-primary);
+        color: inherit;
+    }
+}
+
+.icon {
+    fill: none;
+}
+
+.root--saved {
+    color: var(--brand-primary-main);
+    opacity: 1;
+
+    .icon {
+        fill: currentcolor;
+    }
+
+    @media (hover: none) {
+        display: grid;
+        pointer-events: none;
+    }
+}
+
+.root--animated .icon {
+    animation: pop 0.35s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes pop {
+    40% {
+        transform: scale(1.35);
+    }
+}

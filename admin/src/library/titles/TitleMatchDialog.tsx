@@ -9,10 +9,14 @@ interface TitleMatchDialogProps {
     title: { id: string; name: string };
     onClose: () => void;
     onMatched: () => void;
+    /** The title does not exist anymore, because its file belongs to another one. Default: `onMatched` */
+    onMoved?: () => void;
 }
 
-export function TitleMatchDialog({ title: { id, name }, onClose, onMatched }: TitleMatchDialogProps) {
+export function TitleMatchDialog({ title: { id, name }, onClose, onMatched, onMoved = onMatched }: TitleMatchDialogProps) {
     const { showSuccess } = useFeedbackSnackbar();
+    const showReassigned = () =>
+        showSuccess(<FormattedMessage id="library.titleMatchDialog.saved" defaultMessage="“{name}” reassigned" values={{ name }} />);
 
     return (
         <Dialog
@@ -28,7 +32,23 @@ export function TitleMatchDialog({ title: { id, name }, onClose, onMatched }: Ti
                     onMatched={() => {
                         onClose();
                         onMatched();
-                        showSuccess(<FormattedMessage id="library.titleMatchDialog.saved" defaultMessage="“{name}” reassigned" values={{ name }} />);
+                        showReassigned();
+                    }}
+                    onMoved={() => {
+                        onClose();
+                        onMoved();
+                        showReassigned();
+                    }}
+                    onReset={() => {
+                        onClose();
+                        onMatched();
+                        showSuccess(
+                            <FormattedMessage
+                                id="library.titleMatchDialog.reset"
+                                defaultMessage="Scan started, which recognizes “{name}” automatically"
+                                values={{ name }}
+                            />,
+                        );
                     }}
                 />
             </DialogContent>

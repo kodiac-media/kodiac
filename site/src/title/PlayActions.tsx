@@ -16,10 +16,12 @@ interface PlayActionsProps {
     state?: PlaybackState;
     label: ReactNode;
     showWatched?: boolean;
+    /** More buttons */
+    children?: ReactNode;
 }
 
 /** Continues at the last position. If there is one, the viewer can also start from the beginning. */
-export const PlayActions = ({ itemId, edition, state, label, showWatched = false }: PlayActionsProps) => {
+export const PlayActions = ({ itemId, edition, state, label, showWatched = false, children }: PlayActionsProps) => {
     const { locale } = useIntl();
     const getHref = (parameters?: Record<string, string>) => {
         const search = new URLSearchParams({ ...(edition !== undefined && { [EDITION_PARAMETER]: edition }), ...parameters }).toString();
@@ -36,6 +38,7 @@ export const PlayActions = ({ itemId, edition, state, label, showWatched = false
                         <FormattedMessage id="title.playFromBeginning" defaultMessage="From the beginning" />
                     </Button>
                 )}
+                {children}
                 {showWatched && <WatchedBadge state={state} />}
             </div>
             <PlaybackProgress state={state} />

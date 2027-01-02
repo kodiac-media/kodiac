@@ -136,7 +136,9 @@ describe("TmdbProvider", () => {
         ["uses the one of each language", "Matrix", ["de", "en"], { de: "/de.png", en: "/en.png" }],
         ["uses another language if the name is the same", "Matrix", ["en"], { de: "/en.png", en: "/en.png" }],
         ["uses no logo with another name", "Die Matrix", ["en"], { de: null, en: "/en.png" }],
-        ["uses no vector images and no logos without a language", "Matrix", ["none"], { de: null, en: null }],
+        ["uses another language if the name is only spelled differently", "MATRIX!", ["en"], { de: "/en.png", en: "/en.png" }],
+        ["uses vector images as PNG", "Die Matrix", ["svg"], { de: "/vector.png", en: null }],
+        ["uses no logos without a language", "Matrix", ["none"], { de: null, en: null }],
     ])("%s as logo", async (_description, germanName, logoLanguages, expected) => {
         const createLogo = (file_path: string, iso_639_1: string | null) => ({ file_path, iso_639_1, width: 500, height: 200 });
         respond = (url) => ({
@@ -149,9 +151,13 @@ describe("TmdbProvider", () => {
                 genres: [],
                 images: {
                     logos: [
-                        createLogo("/vector.svg", "de"),
                         createLogo("/none.png", null),
-                        ...logoLanguages.map((language) => createLogo(`/${language}.png`, language === "none" ? "fr" : language)),
+                        ...logoLanguages.map((language) => {
+                            if (language === "svg") {
+                                return createLogo("/vector.svg", "de");
+                            }
+                            return createLogo(`/${language}.png`, language === "none" ? "fr" : language);
+                        }),
                     ],
                 },
             },
@@ -199,7 +205,7 @@ describe("TmdbProvider", () => {
                       body: {
                           posters: [image("/ja.jpg", "ja"), image("/fr.jpg", "fr"), image("/de.jpg", "de")],
                           backdrops: [image("/none.jpg", null), image("/xx.jpg", "xx")],
-                          logos: [image("/en.svg", "en"), image("/en.png", "en"), image("/fr.png", "fr")],
+                          logos: [image("/vector.svg", "en"), image("/en.png", "en"), image("/fr.png", "fr")],
                       },
                   }
                 : { body: { original_language: "ja" } };
@@ -213,8 +219,10 @@ describe("TmdbProvider", () => {
                 { path: "/none.jpg", language: null, width: 2000, height: 3000 },
                 { path: "/xx.jpg", language: null, width: 2000, height: 3000 },
             ],
-            // No vector images
-            logos: [{ path: "/en.png", language: "en", width: 2000, height: 3000 }],
+            logos: [
+                { path: "/vector.png", language: "en", width: 2000, height: 3000 },
+                { path: "/en.png", language: "en", width: 2000, height: 3000 },
+            ],
         });
         expect(requests.map(({ pathname }) => pathname).sort()).toEqual(["/3/tv/1", "/3/tv/1/images"]);
     });
@@ -284,5 +292,52 @@ describe("TmdbProvider", () => {
         expect(provider.getImageUrl("/a.jpg", "backdrop", 1200)).toBe("https://images.example.com/w1280/a.jpg");
         expect(provider.getImageUrl("/a.jpg", "backdrop", 1920)).toBe("https://images.example.com/original/a.jpg");
         expect(provider.getImageUrl("/a.jpg", "poster", 1080)).toBe("https://images.example.com/original/a.jpg");
+    });
+
+    it("returns other orders of the episodes", async () => {
+        const episodes = (season: number, ...numbers: number[]) =>
+            numbers.map((episode_number, index) => ({ season_number: season, episode_number, order: index }));
+        respond = ({ pathname }) => {
+            if (pathname === "/3/tv/1/episode_groups") {
+                return { body: { results: [{ id: "a" }, { id: "b" }, { id: "gone" }] } };
+            }
+            if (pathname === "/3/tv/episode_group/a") {
+                return { body: { name: "Absolute", groups: [{ order: 0, episodes: episodes(1, 2, 1).reverse() }] } };
+            }
+            return pathname === "/3/tv/episode_group/b"
+                ? {
+                      body: {
+                          name: "DVD",
+                          groups: [
+                              { order: 2, episodes: episodes(2, 1) },
+                              { order: 0, episodes: episodes(0, 1) },
+                              { order: 1, episodes: episodes(1, 1) },
+                          ],
+                      },
+                  }
+                : { status: 404 };
+        };
+
+        await expect(provider.getEpisodeOrders("1")).resolves.toEqual([
+            {
+                name: "Absolute",
+                seasons: [
+                    {
+                        number: 0,
+                        episodes: [
+                            { season: 1, episode: 2 },
+                            { season: 1, episode: 1 },
+                        ],
+                    },
+                ],
+            },
+            {
+                name: "DVD",
+                seasons: [
+                    { number: 1, episodes: [{ season: 1, episode: 1 }] },
+                    { number: 2, episodes: [{ season: 2, episode: 1 }] },
+                ],
+            },
+        ]);
     });
 });

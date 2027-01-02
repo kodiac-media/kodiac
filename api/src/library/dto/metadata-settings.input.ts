@@ -12,4 +12,8 @@ export class MetadataSettingsInput {
     @Field()
     @IsBoolean()
     storeImages: boolean;
+
+    @Field()
+    @IsBoolean()
+    isAnimeListUsed: boolean;
 }

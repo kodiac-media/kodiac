@@ -16,6 +16,7 @@ export const titleMetadataFragment = gql`
         overview(language: $language)
         runtimeMinutes
         metadataStatus
+        matchSource
         posterUrl(width: 320)
         ...TitleBackdrop
         translations {

@@ -188,6 +188,32 @@ type EntityInfo {
   visible: Boolean!
 }
 
+input EntryAssignmentInput {
+  """At least one for series, empty for movies"""
+  episodes: [Int!]! = []
+
+  """ID in the metadata source"""
+  metadataId: ID!
+
+  """Required for series"""
+  season: Int
+  type: TitleType!
+}
+
+type EntryEpisode {
+  """Falls back to English"""
+  name: String
+  number: Int!
+  season: Int!
+}
+
+type EntryEpisodes {
+  episodes: [EntryEpisode!]!
+
+  """Its name is part of the file name"""
+  suggestion: EntryEpisode
+}
+
 type Episode {
   """Date in the format `YYYY-MM-DD`"""
   airDate: String
@@ -240,6 +266,25 @@ type EpisodeTranslation {
 
 input EpisodeUpdateInput {
   translations: [TranslationInput!]!
+}
+
+type FileProblem {
+  file: MediaFile!
+
+  """An admin has hidden the warning"""
+  isIgnored: Boolean!
+  reason: FileProblemReason!
+}
+
+enum FileProblemReason {
+  """Much longer than the movie or episode, so probably something else"""
+  tooLong
+
+  """Much shorter than the movie or episode, so probably incomplete"""
+  tooShort
+
+  """The metadata source does not have the episode"""
+  unknownEpisode
 }
 
 enum FocalPoint {
@@ -504,6 +549,27 @@ input ManyToOneFilter {
   notEqual: ID
 }
 
+"""How the entry in the metadata source was found"""
+enum MatchSource {
+  """AniDB knows the name"""
+  anidb
+
+  """Chosen by an admin. Scans keep it."""
+  manual
+
+  """The path of the files contains the ID"""
+  path
+
+  """Search in the metadata source"""
+  search
+}
+
+input MatchSourceEnumFilter {
+  equal: MatchSource
+  isAnyOf: [MatchSource!]
+  notEqual: MatchSource
+}
+
 type MediaFile {
   """Title and episodes of the file. A suggestion if the file has no title."""
   assignment: MediaFileAssignment
@@ -577,6 +643,9 @@ type MetadataCandidate {
   originalName: String!
   overview: String
   posterUrl(width: Int!): String
+
+  """AniDB, the search of the metadata source, or both"""
+  sources: [MatchSource!]!
   year: Int
 }
 
@@ -584,11 +653,15 @@ type MetadataSettings {
   """The token itself cannot be read"""
   hasTmdbAccessToken: Boolean!
 
+  """Scans recognize anime with the names of AniDB"""
+  isAnimeListUsed: Boolean!
+
   """Keep posters and backgrounds in the blob storage"""
   storeImages: Boolean!
 }
 
 input MetadataSettingsInput {
+  isAnimeListUsed: Boolean!
   storeImages: Boolean!
 
   """`null` removes the token, without a value it stays the same"""
@@ -635,6 +708,11 @@ type Mutation {
   """
   assignMediaFile(id: ID!, input: MediaFileAssignmentInput!): Boolean!
 
+  """
+  Moves the only file of the title to a movie or series of the metadata source and returns its title. The previous title is deleted.
+  """
+  assignTitleToEntry(id: ID!, input: EntryAssignmentInput!): ID!
+
   """Creates a library and starts its first scan"""
   createLibrary(input: LibraryInput!): LibraryPayload!
   createPageTreeNode(category: String!, input: PageTreeNodeCreateInput!, scope: PageTreeNodeScopeInput!): PageTreeNode!
@@ -671,6 +749,11 @@ type Mutation {
 
   """Uses the edition from the path of the file again"""
   resetMediaFileEdition(id: ID!): MediaFile!
+
+  """
+  Starts a scan that recognizes the title again, also if it was assigned manually
+  """
+  resetTitleMatch(id: ID!): Boolean!
   saveFooter(input: FooterInput!, lastUpdatedAt: DateTime): Footer!
   saveHeader(input: HeaderInput!, lastUpdatedAt: DateTime): Header!
   saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
@@ -714,6 +797,11 @@ type Mutation {
   updateEpisodeStill(id: ID!, input: ImageUpdateInput!): Episode!
   updateGeneralSettings(input: GeneralSettingsInput!): GeneralSettings!
 
+  """
+  Hides or shows the warnings about the current files. Changed files and new problems are always shown.
+  """
+  updateIgnoredFileProblems(id: ID!, isIgnored: Boolean!): Title!
+
   """Starts a scan if the type or folders change"""
   updateLibrary(id: ID!, input: LibraryInput!): LibraryPayload!
 
@@ -748,11 +836,28 @@ type Mutation {
   Scans keep a chosen thumbnail. It is also shown if the name was changed manually.
   """
   updateTitleThumbnail(id: ID!, input: TitleThumbnailUpdateInput!): Title!
+
+  """Returns false if the title does not exist anymore"""
+  updateWatchlist(isSaved: Boolean!, titleId: ID!): Boolean!
   userPermissionsCreatePermission(input: UserPermissionInput!, userId: String!): UserPermission!
   userPermissionsDeletePermission(id: ID!): Boolean!
   userPermissionsUpdateContentScopes(input: UserContentScopesInput!, userId: String!): Boolean!
   userPermissionsUpdateOverrideContentScopes(input: UserPermissionOverrideContentScopesInput!): UserPermission!
   userPermissionsUpdatePermission(id: String!, input: UserPermissionInput!): UserPermission!
+}
+
+enum NotFoundReason {
+  """The search only finds entries with another name"""
+  differentName
+
+  """Entries with this name are from another year"""
+  differentYear
+
+  """The assigned entry does not exist"""
+  missingEntry
+
+  """The search of the metadata source finds nothing"""
+  noResults
 }
 
 input NumberFilter {
@@ -1051,6 +1156,11 @@ type Query {
 
   """Progress in each edition of a movie that the current user has started"""
   editionPlaybackStates(titleId: ID!): [PlaybackState!]!
+
+  """
+  Episodes of a series in the metadata source that the file of the title can be
+  """
+  entryEpisodes(language: Language!, metadataId: ID!, titleId: ID!): EntryEpisodes!
   episode(id: ID!): Episode!
 
   """Episode with which the current user continues the series"""
@@ -1085,7 +1195,16 @@ type Query {
   mediaServiceStatus: MediaServiceStatus
 
   """Searches the metadata source for entries that fit the title"""
-  metadataCandidates(language: Language!, search: String!, titleId: ID!): [MetadataCandidate!]!
+  metadataCandidates(
+    language: Language!
+
+    """Name, ID in TMDB or link to TMDB"""
+    search: String!
+    titleId: ID!
+
+    """Default: type of the title"""
+    type: TitleType
+  ): [MetadataCandidate!]!
   metadataSettings: MetadataSettings!
   page(id: ID!): Page!
   pageTreeNode(id: ID!): PageTreeNode
@@ -1135,6 +1254,9 @@ type Query {
     """The title has at least one of these genres"""
     genres: [Genre!]
 
+    """Whether there is a file that does not fit to its movie or episode"""
+    hasFileProblems: Boolean
+
     """
     Whether aired episodes have no file. Movies and specials never have missing episodes.
     """
@@ -1174,6 +1296,17 @@ type Query {
   userPermissionsPermissionList(userId: String!): [UserPermission!]!
   userPermissionsUserById(id: String!): UserPermissionsUser!
   userPermissionsUsers(filter: UserPermissionsUserFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [UserPermissionsUserSort!]): UserPermissionPaginatedUserList!
+
+  """
+  Titles that the current user has saved, the last one first. Leaves out titles that cannot be played, and contains a title of several libraries only once.
+  """
+  watchlist(
+    """All titles if it is not set"""
+    limit: Int
+  ): [Title!]!
+
+  """IDs of all titles that the current user has saved"""
+  watchlistTitleIds: [ID!]!
 }
 
 type RatingSettings {
@@ -1460,6 +1593,10 @@ enum TaskFrequency {
 }
 
 enum TaskLogCode {
+  animeListFailed
+  animeListIsOff
+  animeListUpToDate
+  animeListUpdated
   fileAdded
   fileChanged
   fileNotProcessed
@@ -1502,6 +1639,7 @@ enum TaskLogLevel {
 enum TaskName {
   deleteUnusedImages
   scanLibraries
+  updateAnimeList
   updateRatings
 }
 
@@ -1582,6 +1720,14 @@ type Title {
 
   """Episodes with a file"""
   episodeCount: Int!
+
+  """
+  Order in the metadata source that the files follow instead of its seasons
+  """
+  episodeOrderName: String
+
+  """Files that don't fit to the movie or their episode"""
+  fileProblems: [FileProblem!]!
   fileSummary: TitleFileSummary!
   files: [MediaFile!]!
   genres: [Genre!]!
@@ -1605,6 +1751,9 @@ type Title {
   """From the source that an admin chose, falls back to TMDB"""
   mainRating: TitleRating
 
+  """Missing without an entry in the metadata source"""
+  matchSource: MatchSource
+
   """ID in the metadata source"""
   metadataId: String
 
@@ -1617,6 +1766,11 @@ type Title {
 
   """Falls back to English, the original name and the name from the path"""
   name(language: Language! = en): String!
+
+  """
+  Only for titles that were not found. Missing if the last search was long ago.
+  """
+  notFoundReason: NotFoundReason
   originalName: String
 
   """Falls back to English"""
@@ -1701,6 +1855,7 @@ input TitleFilter {
   createdAt: DateTimeFilter
   id: IdFilter
   library: ManyToOneFilter
+  matchSource: MatchSourceEnumFilter
   metadataStatus: MetadataStatusEnumFilter
   or: [TitleFilter!]
   type: TitleTypeEnumFilter

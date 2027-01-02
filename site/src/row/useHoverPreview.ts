@@ -21,6 +21,7 @@ export function useHoverPreview<Element extends HTMLElement>({ isEnabled }: { is
     const ref = useRef<Element>(null);
     const timeoutRef = useRef<number>(undefined);
     const [position, setPosition] = useState<PreviewPosition | null>(null);
+    const isOpen = position !== null;
 
     const close = useCallback(() => {
         window.clearTimeout(timeoutRef.current);
@@ -30,21 +31,33 @@ export function useHoverPreview<Element extends HTMLElement>({ isEnabled }: { is
     useEffect(() => () => window.clearTimeout(timeoutRef.current), []);
 
     useEffect(() => {
-        if (!position) {
+        if (!isOpen) {
             return;
         }
         const handleKeyDown = ({ key }: KeyboardEvent) => key === "Escape" && close();
         // The preview moves with the page, but not with the row
         const handleScroll = ({ target }: Event) => target !== document && close();
+        // A bookmark can open or close the row of saved titles, which moves the card
+        let isFirstCall = true;
+        const observer = new ResizeObserver(() => {
+            // It is also called at the start, when the card is still raised
+            if (!isFirstCall && ref.current) {
+                const centerY = getCenterY(ref.current.getBoundingClientRect());
+                setPosition((current) => current && { ...current, centerY });
+            }
+            isFirstCall = false;
+        });
+        observer.observe(document.body);
         window.addEventListener("keydown", handleKeyDown);
         window.addEventListener("scroll", handleScroll, true);
         window.addEventListener("resize", close);
         return () => {
+            observer.disconnect();
             window.removeEventListener("keydown", handleKeyDown);
             window.removeEventListener("scroll", handleScroll, true);
             window.removeEventListener("resize", close);
         };
-    }, [position, close]);
+    }, [isOpen, close]);
 
     const handlers = {
         onPointerEnter: ({ pointerType }: PointerEvent) => {
@@ -66,8 +79,12 @@ function getPosition(card: DOMRect): PreviewPosition {
     const left = card.left + (card.width - width) / 2;
     return {
         left: Math.min(Math.max(left, MARGIN), pageWidth - MARGIN - width) + window.scrollX,
-        centerY: card.top + card.height / 2 + window.scrollY,
+        centerY: getCenterY(card),
         width,
         startScale: card.width / width,
     };
+}
+
+function getCenterY(card: DOMRect): number {
+    return card.top + card.height / 2 + window.scrollY;
 }

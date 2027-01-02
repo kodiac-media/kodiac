@@ -9,13 +9,13 @@ export interface NamedEpisode {
 }
 
 /** Finds the episode whose name is in the file name. Prefers the longest name, because short ones can be part of others. */
-export function suggestEpisode(path: string, episodes: NamedEpisode[]): NamedEpisode | undefined {
-    const fileName = ` ${normalizeName(path.slice(path.lastIndexOf("/") + 1))} `;
+export function suggestEpisode<Episode extends NamedEpisode>(path: string, episodes: Episode[]): Episode | undefined {
+    const fileName = ` ${normalizeForSearch(path.slice(path.lastIndexOf("/") + 1))} `;
     const getLength = ({ names }: NamedEpisode) =>
         Math.max(
             0,
             ...names
-                .map((name) => normalizeName(name))
+                .map(normalizeForSearch)
                 .filter((name) => name.length >= MIN_NAME_LENGTH && fileName.includes(` ${name} `))
                 .map((name) => name.length),
         );
@@ -24,6 +24,11 @@ export function suggestEpisode(path: string, episodes: NamedEpisode[]): NamedEpi
         .filter(({ length }) => length > 0)
         .sort((a, b) => b.length - a.length);
     return best?.episode;
+}
+
+/** `normalizeName` turns `&` into the English word, also in German names. */
+function normalizeForSearch(name: string): string {
+    return normalizeName(name).replace(/\bund\b/g, "and");
 }
 
 /** Reads the season from names such as `Series S00 - Name.mkv` and `Season 00`. */

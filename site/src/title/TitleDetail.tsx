@@ -4,6 +4,7 @@ import { PageLayout } from "@src/layout/PageLayout";
 import { TitlePoster } from "@src/library/TitlePoster";
 import { usePlaybackStates } from "@src/playback/usePlaybackStates";
 import { createSitePath } from "@src/util/createSitePath";
+import { WatchlistButton } from "@src/watchlist/WatchlistButton";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -36,6 +37,7 @@ export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
     } = title;
     const isMovie = type === "movie";
     const states = usePlaybackStates(isMovie ? [id] : seasons.flatMap(({ episodes }) => episodes.map((episode) => episode.id)));
+    const watchlistButton = <WatchlistButton titleId={id} />;
 
     return (
         <PageLayout grid>
@@ -74,9 +76,21 @@ export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
                     </Typography>
                     <Ratings mainRating={mainRating} ratings={ratings} ratingsProvider={ratingsProvider} />
                     <div className={styles.actions}>
-                        {!isMovie && <SeriesActions title={title} states={states} />}
+                        {!isMovie && (
+                            <SeriesActions title={title} states={states}>
+                                {watchlistButton}
+                            </SeriesActions>
+                        )}
                         {isMovie &&
-                            (editions.length > 1 ? <EditionActions id={id} editions={editions} /> : <MovieActions id={id} state={states.get(id)} />)}
+                            (editions.length > 1 ? (
+                                <EditionActions id={id} editions={editions}>
+                                    {watchlistButton}
+                                </EditionActions>
+                            ) : (
+                                <MovieActions id={id} state={states.get(id)}>
+                                    {watchlistButton}
+                                </MovieActions>
+                            ))}
                     </div>
                     {overview && <Typography className={styles.overview}>{overview}</Typography>}
                 </div>

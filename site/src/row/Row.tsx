@@ -1,4 +1,5 @@
 "use client";
+import { usePreview } from "@dextinity/site-nextjs";
 import { Typography } from "@src/common/components/Typography";
 import { SvgUse } from "@src/common/helpers/SvgUse";
 import clsx from "clsx";
@@ -15,12 +16,35 @@ interface RowProps {
     children: ReactNode;
 }
 
-/** Cards side by side. Scrolls with arrows, a finger or the keyboard. */
+/** Cards side by side. Scrolls with arrows, a finger or the keyboard. The cards fly in when the viewer reaches the row. */
 export const Row = ({ heading, link, isLandscape = false, children }: RowProps) => {
     const intl = useIntl();
     const headingId = useId();
+    const rootRef = useRef<HTMLElement>(null);
     const trackRef = useRef<HTMLUListElement>(null);
+    // The block preview updates while someone edits the page, so it shows no entrance
+    const hasEntrance = usePreview().previewType !== "BlockPreview";
+    const [isReached, setIsReached] = useState(false);
     const [{ hasPrevious, hasNext }, setPosition] = useState({ hasPrevious: false, hasNext: false });
+
+    useEffect(() => {
+        const root = rootRef.current;
+        if (!root) {
+            return;
+        }
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some(({ isIntersecting }) => isIntersecting)) {
+                    setIsReached(true);
+                    observer.disconnect();
+                }
+            },
+            // A part of the row has to be visible, otherwise nobody sees the animation
+            { rootMargin: "0px 0px -80px" },
+        );
+        observer.observe(root);
+        return () => observer.disconnect();
+    }, []);
 
     useEffect(() => {
         const track = trackRef.current;
@@ -65,7 +89,15 @@ export const Row = ({ heading, link, isLandscape = false, children }: RowProps) 
     };
 
     return (
-        <section className={clsx(styles.root, isLandscape && styles["root--landscape"])} aria-labelledby={headingId}>
+        <section
+            ref={rootRef}
+            className={clsx(
+                styles.root,
+                isLandscape && styles["root--landscape"],
+                hasEntrance && (isReached ? styles["root--entering"] : styles["root--waiting"]),
+            )}
+            aria-labelledby={headingId}
+        >
             <div className={styles.header}>
                 <Typography variant="headline550" as="h2" id={headingId} className={styles.heading}>
                     {heading}

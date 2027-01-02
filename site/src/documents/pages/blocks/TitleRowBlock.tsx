@@ -8,25 +8,32 @@ import { PlaybackProgress } from "@src/playback/PlaybackProgress";
 import { usePlaybackStates } from "@src/playback/usePlaybackStates";
 import { ContinueWatchingPreview } from "@src/row/ContinueWatchingPreview";
 import { LandscapeCard } from "@src/row/LandscapeCard";
-import { fetchContinueWatching, fetchRecommendation } from "@src/row/personalRows";
+import { fetchContinueWatching, fetchRecommendation, fetchWatchlistRow } from "@src/row/personalRows";
 import { PosterCard } from "@src/row/PosterCard";
 import { Row } from "@src/row/Row";
 import type { GQLRowPosterFragment } from "@src/row/RowCard.fragment.generated";
-import { RowSkeleton } from "@src/row/RowSkeleton";
+import { RowPlaceholder } from "@src/row/RowPlaceholder";
+import { useAnimatedRow } from "@src/row/useAnimatedRow";
 import { usePersonalRow } from "@src/row/usePersonalRow";
-import type { ReactNode } from "react";
+import { useWatchlistVersion } from "@src/watchlist/watchlist";
+import { type ReactNode, type RefObject, useRef } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
 import type { LoadedTitleRow } from "./TitleRowBlock.loader";
 import styles from "./TitleRowBlock.module.scss";
 import { TitleRowHeading } from "./TitleRowHeading";
 
+/** Always the same array, because a new one counts as a change */
+const NO_TITLES: GQLRowPosterFragment[] = [];
+
 type TitleRowProps = PropsWithData<TitleRowBlockData & { loaded: LoadedTitleRow }>;
 
-const TitleRow = ({ data }: TitleRowProps) => {
+const TitleRow = ({ data, containerRef }: TitleRowProps & { containerRef: RefObject<HTMLElement | null> }) => {
     switch (data.content) {
         case "continueWatching":
             return <ContinueWatchingRow data={data} />;
+        case "watchlist":
+            return <WatchlistRow data={data} containerRef={containerRef} />;
         case "recommendation":
             return <RecommendationRow data={data} />;
         case "upcomingEpisodes":
@@ -37,11 +44,14 @@ const TitleRow = ({ data }: TitleRowProps) => {
 };
 
 export const TitleRowBlock = withPreview(
-    ({ data }: TitleRowProps) => (
-        <div className={styles.root} style={data.spaceBelow && { marginBottom: `var(--spacing-${data.spaceBelow})` }}>
-            <TitleRow data={data} />
-        </div>
-    ),
+    ({ data }: TitleRowProps) => {
+        const ref = useRef<HTMLDivElement>(null);
+        return (
+            <div ref={ref} className={styles.root} style={data.spaceBelow && { marginBottom: `var(--spacing-${data.spaceBelow})` }}>
+                <TitleRow data={data} containerRef={ref} />
+            </div>
+        );
+    },
     { label: "Title row" },
 );
 
@@ -77,7 +87,7 @@ const TitlesRow = ({ data }: TitleRowProps) => {
                     selection.libraryId &&
                     selection.source !== "manual" &&
                     !selection.genre &&
-                    !selection.kind && <ShowAllLink id={selection.libraryId} />
+                    !selection.kind && <ShowAllLink path={`/library/${selection.libraryId}`} />
                 }
             >
                 <PosterCards titles={loaded.titles} showRanks={showRanks} />
@@ -89,7 +99,7 @@ const TitlesRow = ({ data }: TitleRowProps) => {
 const ContinueWatchingRow = ({ data }: TitleRowProps) => {
     const items = usePersonalRow(fetchContinueWatching);
     if (items === undefined) {
-        return <RowSkeleton isLandscape />;
+        return <RowPlaceholder isLandscape />;
     }
     return (
         <HiddenIfEmpty hasContent={Boolean(items?.length)}>
@@ -109,10 +119,25 @@ const ContinueWatchingRow = ({ data }: TitleRowProps) => {
     );
 };
 
+const WatchlistRow = ({ data, containerRef }: TitleRowProps & { containerRef: RefObject<HTMLElement | null> }) => {
+    const loadedTitles = usePersonalRow(fetchWatchlistRow, useWatchlistVersion());
+    const titles = useAnimatedRow(containerRef, loadedTitles === null ? NO_TITLES : loadedTitles);
+    if (titles === undefined) {
+        return <RowPlaceholder />;
+    }
+    return (
+        <HiddenIfEmpty hasContent={titles.length > 0}>
+            <Row heading={<TitleRowHeading data={data} />} link={<ShowAllLink path="/watchlist" />}>
+                <PosterCards titles={titles} />
+            </Row>
+        </HiddenIfEmpty>
+    );
+};
+
 const RecommendationRow = ({ data }: TitleRowProps) => {
     const recommendation = usePersonalRow(fetchRecommendation);
     if (recommendation === undefined) {
-        return <RowSkeleton />;
+        return <RowPlaceholder />;
     }
     return (
         <HiddenIfEmpty hasContent={Boolean(recommendation?.titles.length)}>

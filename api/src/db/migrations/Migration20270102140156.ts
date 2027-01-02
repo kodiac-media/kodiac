@@ -1,6 +1,6 @@
 import { Migration } from "@mikro-orm/migrations";
 
-export class Migration20270102121003 extends Migration {
+export class Migration20270102140156 extends Migration {
     async up(): Promise<void> {
         this.addSql(
             `alter table "TitleTranslation" add column "thumbnailPath" text null, add column "isThumbnailLocked" boolean not null default false;`,

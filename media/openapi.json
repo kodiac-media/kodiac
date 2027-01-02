@@ -327,6 +327,21 @@
           "episodes"
         ],
         "properties": {
+          "alternativeTitle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Title of a series in the name of the file, if the folder of the series has another name"
+          },
+          "alternativeYear": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
           "edition": {
             "type": [
               "string",
