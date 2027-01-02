@@ -80,7 +80,7 @@
         z-index: -1;
         inset: 0 0 var(--header-shade-bottom);
         background: var(--header-shade);
-        opacity: calc(1 - var(--header-background-opacity, 0));
+        opacity: calc(1 - var(--header-scroll-progress, 0));
         content: "";
         pointer-events: none;
     }
@@ -91,21 +91,28 @@
     }
 }
 
-/* At first it scrolls with the page, until `--header-inset` of its padding is out of the window. So it gets less high without an animation. */
+/* As high at the top of the page as while scrolling, so that nothing in it moves. Less high than other headers, because it always covers content. */
 .sticky {
     position: sticky;
     z-index: 30;
-    top: calc(-1 * var(--header-inset, 0px));
+    top: 0;
+
+    .content {
+        min-height: 0;
+        padding-block: var(--spacing-s400);
+    }
 
     /* Keeps the header readable on the content below. A separate element, because a filter on the header would clip the mobile menu. */
     & > .bar::after {
         position: absolute;
         z-index: -1;
-        inset: 0 0 var(--header-inset, 0);
+        inset: 0;
         border-bottom: 1px solid with-opacity(var(--text-primary), 10%);
         background-color: with-opacity(var(--background), 82%);
         backdrop-filter: blur(16px);
-        opacity: var(--header-background-opacity, 0);
+
+        /* Completely visible after 16px, before text of the page reaches the blocks */
+        opacity: min(1, 5 * var(--header-scroll-progress, 0));
         content: "";
         pointer-events: none;
     }
@@ -114,12 +121,17 @@
 /* Takes no space in the page, unlike on pages without an image */
 .sticky.overlaysImage:has(~ main > [data-has-image-at-top]:first-child) {
     position: sticky;
-    top: calc(-1 * var(--header-inset, 0px));
     height: 0;
+
+    & > .bar::after {
+        opacity: var(--header-scroll-progress, 0);
+    }
 }
 
 /* Otherwise the header would cover what gets the focus or is the target of a link */
 html:has(.sticky) {
+    --header-height: 72px;
+
     scroll-padding-top: var(--header-height);
 }
 

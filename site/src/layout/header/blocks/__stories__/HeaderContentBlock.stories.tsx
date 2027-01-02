@@ -284,14 +284,11 @@ export const StickyOnTopOfImage: Story = {
         await expect(image.getBoundingClientRect().top).toBe(0);
         await expect(getComputedStyle(header.firstElementChild as Element, "::after").opacity).toBe("0");
 
-        // It scrolls with the page first
-        window.scrollTo({ top: 10 });
-        await waitFor(() => expect(header.getBoundingClientRect().top).toBe(-10));
-        await expect(image.getBoundingClientRect().top).toBe(-10);
+        const logoTop = within(header).getAllByRole("link")[0].getBoundingClientRect().top;
 
         window.scrollTo({ top: 1000 });
         await waitFor(() => expect(getComputedStyle(header.firstElementChild as Element, "::after").opacity).toBe("1"));
-        await waitFor(() => expect(header.getBoundingClientRect().top).toBe(-26));
+        await expect(within(header).getAllByRole("link")[0].getBoundingClientRect().top).toBe(logoTop);
     },
 };
 
@@ -303,16 +300,11 @@ export const StickyMobileMenu: Story = {
         const header = within(canvasElement).getByRole("banner");
         const bar = header.firstElementChild as Element;
         window.scrollTo({ top: 1000 });
-        await waitFor(() => expect(header.getBoundingClientRect().top).toBeLessThan(0));
 
         const button = within(canvasElement).getByRole("button", { name: "Menu" });
         await userEvent.click(button);
-        const menuTop = button.nextElementSibling?.getBoundingClientRect().top;
-        await expect(menuTop).toBe(bar.getBoundingClientRect().bottom + header.getBoundingClientRect().top);
-
-        // The header moves down when the page scrolls behind the menu
-        window.scrollTo({ top: 0 });
-        await waitFor(() => expect(button.nextElementSibling?.getBoundingClientRect().top).toBe(bar.getBoundingClientRect().bottom));
+        await expect(bar.getBoundingClientRect().top).toBe(0);
+        await expect(button.nextElementSibling?.getBoundingClientRect().top).toBe(bar.getBoundingClientRect().bottom);
     },
 };
 
@@ -333,7 +325,7 @@ export const StickyWithoutImage: Story = {
         const mainTop = main.getBoundingClientRect().top + window.scrollY;
 
         window.scrollTo({ top: 1000 });
-        await waitFor(() => expect(header.getBoundingClientRect().top).toBe(-26));
+        await waitFor(() => expect(header.getBoundingClientRect().top).toBe(0));
         await expect(main.getBoundingClientRect().top + window.scrollY).toBe(mainTop);
     },
 };
