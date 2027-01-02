@@ -52,6 +52,7 @@ Weitere Regeln:
 
 - Auslieferung als HLS mit fMP4-Segmenten. Beim Springen startet ffmpeg an der neuen Stelle neu.
 - Ohne Transcoding des Bildes lässt sich nur an Keyframes schneiden. Der Media-Dienst liest deshalb zuerst die Keyframes und legt daraus alle Segmentgrenzen fest. So passen Playlist und Zeitstempel auch nach mehrfachem Springen zusammen.
+- Zuschauer können im Player eine niedrigere Qualität wählen: 1080p, 720p oder 480p. Angeboten wird nur, was kleiner als das Original ist. Kodiac wechselt die Qualität nie von selbst, und die Auswahl gilt nur für den geöffneten Tab.
 - Umgewandelte Videos haben eine feste Bildrate. Dadurch stehen die Segmentgrenzen ohne Keyframes der Originaldatei fest, und jeder ffmpeg-Prozess erzeugt dieselben Segmente.
 - Gibt es einen Titel in mehreren Dateien, spielt Kodiac zuerst die, deren Bild nicht umgewandelt werden muss, auch bei niedrigerer Auflösung.
 - Wie viele Videos gleichzeitig umgewandelt werden, ist eigens begrenzt. Ist kein Platz frei, sagt das der Player.

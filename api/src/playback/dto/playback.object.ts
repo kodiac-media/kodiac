@@ -65,6 +65,12 @@ export class PlaybackSource {
     @Field(() => Int, { nullable: true, description: "Index of the selected audio stream in the file" })
     audioStreamIndex?: number;
 
+    @Field(() => Int, { nullable: true, description: "Quality that the viewer has chosen. Missing for the original." })
+    maxHeight?: number;
+
+    @Field(() => [Int], { description: "Lower qualities that the viewer can choose, from the best to the worst" })
+    selectableHeights: number[];
+
     @Field(() => [PlaybackSubtitle], { description: "Only subtitles that clients can show" })
     subtitles: PlaybackSubtitle[];
 

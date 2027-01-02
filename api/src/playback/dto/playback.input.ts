@@ -1,7 +1,8 @@
 import { Field, Float, ID, InputType, Int } from "@nestjs/graphql";
 import { Type } from "class-transformer";
-import { IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested } from "class-validator";
+import { IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested } from "class-validator";
 
+import { CONVERTED_HEIGHTS } from "../decide-playback";
 import { PlaybackDeviceInput } from "./playback-device.input";
 
 // Highest value of the database column, more than 24 days
@@ -37,6 +38,14 @@ export class StartPlaybackInput {
     @IsOptional()
     @IsInt()
     audioStreamIndex?: number;
+
+    @Field(() => Int, {
+        nullable: true,
+        description: "One of `selectableHeights`. Ignored if the original is not larger, and missing for the original quality.",
+    })
+    @IsOptional()
+    @IsIn(CONVERTED_HEIGHTS)
+    maxHeight?: number;
 }
 
 @InputType()
