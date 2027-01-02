@@ -36,7 +36,7 @@ Wie schnell transcodiert wird, bestimmen ffmpeg und die Hardware, nicht die Prog
 1. **Direct Play:** Datei unverändert mit HTTP-Range-Requests ausliefern.
 2. **Remux:** Nur den Container wechseln, z. B. MKV zu fMP4. Bild und Ton bleiben gleich.
 3. **Nur Ton transcodieren:** Bild kopieren, Ton z. B. zu AAC wandeln.
-4. **Voll transcodieren:** Mit der GPU, sonst mit der CPU. Das gibt es ab Schritt 4, bis dahin zeigt der Player, woran die Wiedergabe scheitert.
+4. **Voll transcodieren:** Das Bild mit der CPU zu H.264 wandeln, mit 8 Bit und höchstens 1080p. Die GPU folgt in Schritt 4. Bei HDR zeigt der Player bis zum Tone Mapping, woran die Wiedergabe scheitert, weil die Farben sonst falsch wären.
 
 Diese Entscheidung und der Wiedergabestand liegen in eigenen Services der API, damit später auch der Jellyfin-Adapter sie nutzen kann.
 
@@ -50,6 +50,9 @@ Weitere Regeln:
 
 - Auslieferung als HLS mit fMP4-Segmenten. Beim Springen startet ffmpeg an der neuen Stelle neu.
 - Ohne Transcoding des Bildes lässt sich nur an Keyframes schneiden. Der Media-Dienst liest deshalb zuerst die Keyframes und legt daraus alle Segmentgrenzen fest. So passen Playlist und Zeitstempel auch nach mehrfachem Springen zusammen.
+- Umgewandelte Videos haben eine feste Bildrate. Dadurch stehen die Segmentgrenzen ohne Keyframes der Originaldatei fest, und jeder ffmpeg-Prozess erzeugt dieselben Segmente.
+- Gibt es einen Titel in mehreren Dateien, spielt Kodiac zuerst die, deren Bild nicht umgewandelt werden muss, auch bei niedrigerer Auflösung.
+- Wie viele Videos gleichzeitig umgewandelt werden, ist eigens begrenzt. Ist kein Platz frei, sagt das der Player.
 - H.264-Videos mit Open GOP können nach dem Springen abbrechen, wenn der Browser per Software dekodiert. Dort verweisen Bilder auf frühere Bilder, die nach dem Sprung fehlen. Hardware-Decoder wie D3D11 stört das nicht. Falls es nötig wird, entfernt der Media-Dienst diese Verweise im ersten Segment nach einem Sprung.
 - Kann das Gerät keinen Mehrkanalton, wird auf Stereo gemischt. Der Center-Kanal ist dabei lauter, damit Dialoge verständlich bleiben.
 - ffmpeg läuft als eigener Prozess und wird beendet, sobald niemand mehr zuschaut.
