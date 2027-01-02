@@ -17,6 +17,7 @@ import {
     type TitleLogo,
     type TitleMetadata,
 } from "./metadata-provider";
+import { isSameName } from "./pick-best-match";
 
 const TIMEOUT_MS = 15_000;
 const MAX_ATTEMPTS = 4;
@@ -247,7 +248,7 @@ export class TmdbProvider extends MetadataProvider {
             rating: getRating(title),
             translations,
             logos: mapLanguages((language) =>
-                pickLogo(title.images?.logos ?? [], language, (wanted) => translations[wanted].name ?? translations.en.name),
+                pickLogo(getUsableLogos(title.images?.logos), language, (wanted) => translations[wanted].name ?? translations.en.name),
             ),
         };
     }
@@ -262,7 +263,7 @@ export class TmdbProvider extends MetadataProvider {
             images && {
                 posters: mapUsedImages(images.posters, title),
                 backdrops: mapUsedImages(images.backdrops, title),
-                logos: mapUsedImages((images.logos ?? []).filter(isUsableLogo), title),
+                logos: mapUsedImages(getUsableLogos(images.logos), title),
             }
         );
     }
@@ -336,16 +337,16 @@ function getRating({ vote_average, vote_count }: TmdbTitle): LoadedRating | null
     return vote_average && vote_count ? { source: RatingSource.tmdb, value: vote_average, scale: 10, voteCount: vote_count } : null;
 }
 
-/** The blob storage and imgproxy only handle pixel images. */
-function isUsableLogo({ file_path, height }: TmdbImage): boolean {
-    return !file_path.endsWith(".svg") && height > 0;
+/** The blob storage and imgproxy only handle pixel images. TMDB also offers every SVG as a PNG with the same name. */
+function getUsableLogos(logos: TmdbImage[] = []): TmdbImage[] {
+    return logos.filter(({ height }) => height > 0).map((logo) => ({ ...logo, file_path: logo.file_path.replace(/\.svg$/, ".png") }));
 }
 
 /** The logo shows the name of the title, so one in another language only fits if the name is the same. */
 function pickLogo(logos: TmdbImage[], language: Language, getName: (language: Language) => string | null): TitleLogo | null {
-    const fittingLanguages = [language, ...languages.filter((other) => other !== language && getName(other) === getName(language))];
+    const fittingLanguages = [language, ...languages.filter((other) => other !== language && isSameName(getName(other), getName(language)))];
     for (const fittingLanguage of fittingLanguages) {
-        const logo = logos.find((image) => image.iso_639_1 === fittingLanguage && isUsableLogo(image));
+        const logo = logos.find((image) => image.iso_639_1 === fittingLanguage);
         if (logo) {
             return { path: logo.file_path, aspectRatio: logo.width / logo.height };
         }

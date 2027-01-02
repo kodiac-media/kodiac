@@ -15,6 +15,11 @@ export function normalizeName(name: string): string {
         .trim();
 }
 
+/** Ignores different spellings. Names without letters and numbers have to be identical, because nothing is left of them. */
+export function isSameName(a: string | null | undefined, b: string | null | undefined): boolean {
+    return a === b || Boolean(a && b && normalizeName(a) && normalizeName(a) === normalizeName(b));
+}
+
 /** Returns nothing if no candidate is certain enough. `candidates` are ordered by relevance. */
 export function pickBestMatch(candidates: MetadataCandidate[], detected: { name: string; year?: number | null }): MetadataCandidate | undefined {
     const detectedName = normalizeName(detected.name);

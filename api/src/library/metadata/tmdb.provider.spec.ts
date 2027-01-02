@@ -135,7 +135,9 @@ describe("TmdbProvider", () => {
         ["uses the one of each language", "Matrix", ["de", "en"], { de: "/de.png", en: "/en.png" }],
         ["uses another language if the name is the same", "Matrix", ["en"], { de: "/en.png", en: "/en.png" }],
         ["uses no logo with another name", "Die Matrix", ["en"], { de: null, en: "/en.png" }],
-        ["uses no vector images and no logos without a language", "Matrix", ["none"], { de: null, en: null }],
+        ["uses another language if the name is only spelled differently", "MATRIX!", ["en"], { de: "/en.png", en: "/en.png" }],
+        ["uses vector images as PNG", "Die Matrix", ["svg"], { de: "/vector.png", en: null }],
+        ["uses no logos without a language", "Matrix", ["none"], { de: null, en: null }],
     ])("%s as logo", async (_description, germanName, logoLanguages, expected) => {
         const createLogo = (file_path: string, iso_639_1: string | null) => ({ file_path, iso_639_1, width: 500, height: 200 });
         respond = (url) => ({
@@ -148,9 +150,13 @@ describe("TmdbProvider", () => {
                 genres: [],
                 images: {
                     logos: [
-                        createLogo("/vector.svg", "de"),
                         createLogo("/none.png", null),
-                        ...logoLanguages.map((language) => createLogo(`/${language}.png`, language === "none" ? "fr" : language)),
+                        ...logoLanguages.map((language) => {
+                            if (language === "svg") {
+                                return createLogo("/vector.svg", "de");
+                            }
+                            return createLogo(`/${language}.png`, language === "none" ? "fr" : language);
+                        }),
                     ],
                 },
             },
@@ -172,7 +178,7 @@ describe("TmdbProvider", () => {
                       body: {
                           posters: [image("/ja.jpg", "ja"), image("/fr.jpg", "fr"), image("/de.jpg", "de")],
                           backdrops: [image("/none.jpg", null)],
-                          logos: [image("/en.svg", "en"), image("/en.png", "en"), image("/fr.png", "fr")],
+                          logos: [image("/vector.svg", "en"), image("/en.png", "en"), image("/fr.png", "fr")],
                       },
                   }
                 : { body: { original_language: "ja" } };
@@ -183,8 +189,10 @@ describe("TmdbProvider", () => {
                 { path: "/de.jpg", language: "de", width: 2000, height: 3000 },
             ],
             backdrops: [{ path: "/none.jpg", language: null, width: 2000, height: 3000 }],
-            // No vector images
-            logos: [{ path: "/en.png", language: "en", width: 2000, height: 3000 }],
+            logos: [
+                { path: "/vector.png", language: "en", width: 2000, height: 3000 },
+                { path: "/en.png", language: "en", width: 2000, height: 3000 },
+            ],
         });
         expect(requests.map(({ pathname }) => pathname).sort()).toEqual(["/3/tv/1", "/3/tv/1/images"]);
     });

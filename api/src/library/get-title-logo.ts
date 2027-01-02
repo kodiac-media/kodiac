@@ -1,5 +1,6 @@
 import { Language, TranslatedField } from "./entities/library.enums";
 import type { TitleTranslation } from "./entities/title-translation.entity";
+import { isSameName } from "./metadata/pick-best-match";
 
 type Translation = Pick<TitleTranslation, "language" | "name" | "logoPath" | "logoAspectRatio" | "isLogoLocked" | "lockedFields">;
 
@@ -13,7 +14,7 @@ interface LogoOfTitle {
 
 /**
  * A logo that was chosen for one language is also used in all others with the same name, so that it does not have to be chosen for each
- * language. A language without a logo uses the one of another language, even if the name there is different.
+ * language.
  */
 export function getTitleLogo(translations: Translation[], language: Language): LogoOfTitle | null {
     const find = (wanted: Language) => translations.find((translation) => translation.language === wanted);
@@ -25,22 +26,17 @@ export function getTitleLogo(translations: Translation[], language: Language): L
         return toLogo(own, true);
     }
 
-    const others = translations
-        .filter((translation) => translation.language !== language)
+    const chosen = translations
+        .filter((translation) => translation.isLogoLocked && isSameName(getName(translation), getName(own)))
         // English first, otherwise the result depends on the order in the database
-        .sort((a, b) => Number(b.language === Language.en) - Number(a.language === Language.en) || a.language.localeCompare(b.language));
-    const chosen = others.find((translation) => translation.isLogoLocked && getName(translation) === getName(own));
+        .sort((a, b) => Number(b.language === Language.en) - Number(a.language === Language.en) || a.language.localeCompare(b.language))
+        .at(0);
     if (chosen) {
         return toLogo(chosen, false);
     }
 
     // A logo that nobody chose does not show a name that was changed manually
-    const hasChangedName = (translation?: Translation) => translation?.lockedFields.includes(TranslatedField.name) ?? false;
-    if (hasChangedName(own)) {
-        return null;
-    }
-    const fallback = others.find((translation) => translation.logoPath && (translation.isLogoLocked || !hasChangedName(translation)));
-    return (own && toLogo(own, false)) ?? (fallback ? toLogo(fallback, false) : null);
+    return own && !own.lockedFields.includes(TranslatedField.name) ? toLogo(own, false) : null;
 }
 
 function toLogo({ language, logoPath, logoAspectRatio }: Translation, isChosen: boolean): LogoOfTitle | null {

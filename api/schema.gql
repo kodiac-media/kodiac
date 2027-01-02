@@ -1589,7 +1589,7 @@ type Title {
   """Chosen manually, therefore not overwritten by the metadata source"""
   lockedImages: [TitleImageType!]!
 
-  """Image with the name of the title. Falls back to another language."""
+  """Image with the name of the title in this language"""
   logo(language: Language!): TitleLogo
 
   """From the source that an admin chose, falls back to TMDB"""

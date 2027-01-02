@@ -77,7 +77,7 @@ export function ImageSelection({
                         {type === "logo" ? (
                             <FormattedMessage
                                 id="library.titleImages.automaticLogo.description"
-                                defaultMessage="A logo chosen for another language if the title is the same, otherwise the one from TMDB. If there is none, the logo of another language."
+                                defaultMessage="A logo chosen for another language if the title is the same, otherwise the one from TMDB"
                             />
                         ) : (
                             <FormattedMessage id="library.titleImages.automatic.description" defaultMessage="Always the image from TMDB" />

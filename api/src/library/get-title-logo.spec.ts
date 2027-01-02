@@ -27,6 +27,11 @@ describe("getTitleLogo", () => {
         expect(getPath([create(en, { isLogoLocked: true })], de)).toBe("/en.png");
     });
 
+    it("uses a chosen logo if the name is only spelled differently", () => {
+        const german = create(de, { name: "Ringfall – Der Anfang" });
+        expect(getPath([german, create(en, { name: "Ringfall: Der Anfang", isLogoLocked: true })], de)).toBe("/en.png");
+    });
+
     it("uses no chosen logo with another name", () => {
         expect(getPath([create(de, { name: "Ringsturz" }), create(en, { isLogoLocked: true })], de)).toBe("/de.png");
     });
@@ -42,25 +47,6 @@ describe("getTitleLogo", () => {
         const lockedFields = [TranslatedField.name];
         expect(getPath([create(de, { lockedFields })], de)).toBeUndefined();
         expect(getPath([create(de, { lockedFields, isLogoLocked: true })], de)).toBe("/de.png");
-    });
-
-    it("uses the logo of another language if the language has none", () => {
-        const german = create(de, { name: "James Bond 007 - Skyfall", logoPath: null });
-        expect(getTitleLogo([german, create(en, { name: "Skyfall" })], de)).toEqual({
-            language: en,
-            path: "/en.png",
-            aspectRatio: 2,
-            isChosen: false,
-        });
-        expect(getPath([create(de), create(en, { name: "Ringfall 2", logoPath: null })], en)).toBe("/de.png");
-        expect(getPath([create(en)], de)).toBe("/en.png");
-    });
-
-    it("uses no logo of another language if one of the names was changed", () => {
-        const lockedFields = [TranslatedField.name];
-        expect(getPath([create(de, { logoPath: null, lockedFields }), create(en, { name: "Skyfall" })], de)).toBeUndefined();
-        expect(getPath([create(de, { logoPath: null }), create(en, { name: "Skyfall", lockedFields })], de)).toBeUndefined();
-        expect(getPath([create(de, { logoPath: null }), create(en, { name: "Skyfall", lockedFields, isLogoLocked: true })], de)).toBe("/en.png");
     });
 
     it("has no logo without an image", () => {
