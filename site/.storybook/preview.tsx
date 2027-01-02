@@ -5,9 +5,13 @@ import "@src/styles/global.scss";
 
 import { Controls, Description, Primary, Stories, Subtitle, Title } from "@storybook/addon-docs/blocks";
 import type { Preview } from "@storybook/nextjs-vite";
+import { sb } from "storybook/test";
 
 import { IntlProviderDecorator } from "./decorators/IntlProvider.decorator";
 import { loadPublicSiteConfig, SiteConfigProviderDecorator } from "./decorators/SiteConfigProvider.decorator";
+
+// Queries only work in the built site, so stories set the results themselves
+sb.mock(import("../src/search/searchTitles.ts"), { spy: true });
 
 const preview: Preview = {
     tags: ["autodocs"],

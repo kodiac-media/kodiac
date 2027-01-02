@@ -24,10 +24,17 @@ export class TitleService {
         const words = search.split(/\s+/).filter(Boolean);
         return {
             $and: words.map((word) => {
+                // Without spaces, so that "spiderman" also finds "Spider Man"
                 const contains = (column: string) => ({
-                    [raw((alias) => `"searchKey"(${alias}."${column}") like '%' || "searchKey"(?) || '%'`, [word])]: [],
+                    [raw((alias) => `replace(${alias}."${column}", ' ', '') like '%' || "searchText"(?) || '%'`, [word])]: [],
                 });
-                return { $or: [contains("detectedName"), contains("originalName"), { translations: { $some: contains("name") } }] };
+                return {
+                    $or: [
+                        contains("detectedNameSearchText"),
+                        contains("originalNameSearchText"),
+                        { translations: { $some: contains("nameSearchText") } },
+                    ],
+                };
             }),
         };
     }

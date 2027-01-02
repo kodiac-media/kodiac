@@ -112,7 +112,7 @@ export class TitleListService {
         }
         const { timeZone, mainRatingSource } = await this.settingsService.get();
         // Titles of the same scan can have the same values, and pages need a fixed order
-        const orderBy = [...sort.flatMap((item) => getOrderBy(item, { language, timeZone, mainRatingSource })), { id: "asc" as const }];
+        const orderBy = [...sort.flatMap((item) => getOrderBy(item, { language, search, timeZone, mainRatingSource })), { id: "asc" as const }];
         return this.entityManager.findAndCount(Title, withoutDuplicates ? this.getFirstTitles(conditions) : { $and: conditions }, {
             offset,
             limit,
@@ -257,13 +257,30 @@ function getNameOrder(language: Language, direction: SortDirection): QueryOrderM
     return { [name]: getDirection(direction) };
 }
 
+/** The lower, the better the best name in any language fits the search. Articles at the start of a name don't count. */
+function getSearchRankSql(alias: string): string {
+    return `(select min(case
+            when wanted = any(array[name, short_name]) then 0
+            when starts_with(short_name, wanted) or starts_with(name, wanted) then 1
+            when position(' ' || wanted in name) > 0 then 2
+            else 3
+        end)
+        from (select "searchText"(?) as wanted) as search,
+            lateral (
+                select "nameSearchText" as name from "TitleTranslation" where "title" = ${alias}."id"
+                union all values (${alias}."originalNameSearchText"), (${alias}."detectedNameSearchText")
+            ) as names,
+            lateral (select regexp_replace(name, '^(${Object.values(articles).join("|")}) ', '') as short_name) as short_names
+        where name is not null)`;
+}
+
 function getDirection(direction: SortDirection): "desc nulls last" | "asc nulls last" {
     return direction === SortDirection.DESC ? "desc nulls last" : "asc nulls last";
 }
 
 function getOrderBy(
     { field, direction }: TitleSort,
-    { language, timeZone, mainRatingSource }: { language: Language; timeZone: string; mainRatingSource: RatingSource },
+    { language, search = "", timeZone, mainRatingSource }: { language: Language; search?: string; timeZone: string; mainRatingSource: RatingSource },
 ): QueryOrderMap<Title> | QueryOrderMap<Title>[] {
     const nullsLast = getDirection(direction);
     if (field === TitleSortField.sortName) {
@@ -283,6 +300,9 @@ function getOrderBy(
     }
     if (field === TitleSortField.randomOfDay) {
         return { [raw((alias) => `md5(${alias}."id"::text || (now() at time zone ?)::date)`, [timeZone])]: nullsLast };
+    }
+    if (field === TitleSortField.relevance) {
+        return { [raw(getSearchRankSql, [search])]: nullsLast };
     }
     return gqlSortToMikroOrmOrderBy([{ field, direction }]) as QueryOrderMap<Title>[];
 }

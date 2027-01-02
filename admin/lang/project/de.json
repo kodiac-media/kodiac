@@ -443,6 +443,8 @@
     "richTextBlock.paragraph": "Absatz",
     "richTextBlock.small": "Klein",
     "richTextBlock.standard": "Standard",
+    "searchBlock.description": "Zeigt eine Lupe, die die Suche nach Filmen und Serien öffnet",
+    "searchBlock.displayName": "Suche",
     "seoBlock.alternativeLinks": "Alternative Links",
     "seoBlock.alternativeLinks.code": "Sprachcode",
     "seoBlock.alternativeLinks.url": "URL",

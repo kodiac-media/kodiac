@@ -1,10 +1,12 @@
 import type { CallToActionListBlockData, HeaderContentBlockData, LinkListBlockData } from "@src/blocks.generated";
 import { HeaderContentBlock } from "@src/layout/header/blocks/HeaderContentBlock";
+import type { GQLSearchResultFragment } from "@src/search/SearchResult.fragment.generated";
+import { searchTitles } from "@src/search/searchTitles";
 import { createBlocksItems, createExternalLink, createInternalLink } from "@src/storybook/blockFixtures";
 import { navigationNodes } from "@src/storybook/pageTreeFixtures";
 import { THEME_STORAGE_KEY } from "@src/util/theme";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, mocked, userEvent, waitFor, within } from "storybook/test";
 
 const linkList: LinkListBlockData = {
     blocks: [
@@ -25,6 +27,7 @@ const callToActionList: CallToActionListBlockData = {
 
 const logo = { type: "logo", props: {} };
 const languageSwitch = { type: "languageSwitch", props: {} };
+const search = { type: "search", props: {} };
 const themeSwitch = { type: "themeSwitch", props: {} };
 const menu = { type: "menu", props: { loaded: navigationNodes } };
 
@@ -103,6 +106,57 @@ export const LanguageSwitch: Story = {
         await userEvent.keyboard("{Escape}");
         await expect(canvas.queryByRole("link", { name: "Deutsch" })).not.toBeInTheDocument();
         await expect(button).toHaveFocus();
+    },
+};
+
+const createSearchResult = (name: string): GQLSearchResultFragment => ({
+    id: name,
+    type: "movie",
+    name,
+    year: 2008,
+    genres: ["action", "crime"],
+    runtimeMinutes: 152,
+    overview: "A story that takes place at night.",
+    logo: null,
+    mainRating: { source: "imdb", value: 7.9, scale: 10 },
+    ratingsProvider: null,
+    posterSmall: null,
+    posterLarge: null,
+    backdrop384: null,
+    backdrop828: null,
+});
+
+export const Search: Story = {
+    args: { data: createHeader(logo, menu, search, languageSwitch) },
+    beforeEach: () => {
+        mocked(searchTitles).mockImplementation(async (value) => {
+            const titles = (value === "dark" ? ["Dark", "The Dark Knight"] : ["Inception"]).map(createSearchResult);
+            return { titles, totalCount: titles.length };
+        });
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const button = canvas.getByRole("button", { name: "Search" });
+
+        await userEvent.click(button);
+        const field = canvas.getByRole("combobox");
+        await expect(field).toHaveFocus();
+        await expect(await canvas.findByRole("option", { name: /Inception/ })).toHaveAttribute("aria-selected", "true");
+
+        await userEvent.keyboard("dark");
+        const secondResult = await canvas.findByRole("option", { name: /The Dark Knight/ });
+        await expect(secondResult).toHaveAttribute("href", "/en/title/The Dark Knight");
+        await userEvent.keyboard("{ArrowDown}");
+        await expect(secondResult).toHaveAttribute("aria-selected", "true");
+        await expect(field).toHaveFocus();
+
+        await userEvent.click(canvas.getByRole("button", { name: "Close search" }));
+        await waitFor(() => expect(canvas.queryByRole("dialog")).not.toBeInTheDocument());
+        await expect(button).toHaveFocus();
+
+        await userEvent.keyboard("/");
+        await expect(field).toHaveFocus();
+        await expect(field).toHaveValue("");
     },
 };
 

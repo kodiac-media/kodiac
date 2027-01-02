@@ -26,6 +26,10 @@ export class TitleTranslation extends BaseEntity {
     @Field(() => String, { nullable: true })
     name?: string | null;
 
+    // Stored, because the search would be slow if it had to calculate it for all titles
+    @Property({ columnType: "text", nullable: true, lazy: true, generated: `("searchText"("name")) stored` })
+    nameSearchText?: string | null;
+
     @Property({ columnType: "text", nullable: true })
     @Field(() => String, { nullable: true })
     overview?: string | null;

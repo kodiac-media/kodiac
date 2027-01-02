@@ -60,6 +60,9 @@ export class Title extends BaseEntity {
     @Field({ description: "Read from the path of the files" })
     detectedName: string;
 
+    @Property({ columnType: "text", nullable: true, lazy: true, generated: `("searchText"("detectedName")) stored` })
+    detectedNameSearchText?: string | null;
+
     @Property({ columnType: "integer", nullable: true })
     @Field(() => Int, { nullable: true, description: "Read from the path of the files" })
     detectedYear?: number | null;
@@ -75,6 +78,9 @@ export class Title extends BaseEntity {
     @Property({ columnType: "text", nullable: true })
     @Field(() => String, { nullable: true })
     originalName?: string | null;
+
+    @Property({ columnType: "text", nullable: true, lazy: true, generated: `("searchText"("originalName")) stored` })
+    originalNameSearchText?: string | null;
 
     @Property({ columnType: "integer", nullable: true })
     @Field(() => Int, { nullable: true })

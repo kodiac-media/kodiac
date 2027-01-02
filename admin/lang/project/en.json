@@ -443,6 +443,8 @@
     "richTextBlock.paragraph": "Paragraph",
     "richTextBlock.small": "Small",
     "richTextBlock.standard": "Standard",
+    "searchBlock.description": "Shows a magnifying glass that opens the search for movies and series",
+    "searchBlock.displayName": "Search",
     "seoBlock.alternativeLinks": "Alternative links",
     "seoBlock.alternativeLinks.code": "Language code",
     "seoBlock.alternativeLinks.url": "URL",

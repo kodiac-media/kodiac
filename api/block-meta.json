@@ -677,6 +677,7 @@
                                 "callToActionList": "CallToActionList",
                                 "linkList": "LinkList",
                                 "languageSwitch": "LanguageSwitch",
+                                "search": "Search",
                                 "themeSwitch": "ThemeSwitch"
                             },
                             "nullable": false
@@ -717,6 +718,7 @@
                                 "callToActionList": "CallToActionList",
                                 "linkList": "LinkList",
                                 "languageSwitch": "LanguageSwitch",
+                                "search": "Search",
                                 "themeSwitch": "ThemeSwitch"
                             },
                             "nullable": false
@@ -2009,6 +2011,11 @@
                 }
             }
         ]
+    },
+    {
+        "name": "Search",
+        "fields": [],
+        "inputFields": []
     },
     {
         "name": "Seo",
