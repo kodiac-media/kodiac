@@ -28,6 +28,10 @@ export class Library extends BaseEntity {
     @Enum({ items: () => LibraryType, nullable: true })
     scannedType?: LibraryType | null;
 
+    // Version of the list of anime that the files were last assigned with. If there is another one, the next scan assigns all files again.
+    @Property({ columnType: "timestamp with time zone", nullable: true })
+    scannedAnimeListAt?: Date | null;
+
     @Property({ type: "array", columnType: "text[]" })
     @Field(() => [String], { description: "Relative to the media root" })
     folders: string[];

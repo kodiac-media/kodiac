@@ -1,4 +1,4 @@
-import type { Genre, Language } from "../entities/library.enums";
+import type { Genre, Language, TitleType } from "../entities/library.enums";
 import type { SeasonEpisodeCount } from "../entities/title.entity";
 import type { LoadedRating } from "../ratings/ratings-provider";
 
@@ -38,6 +38,12 @@ export interface TitleMetadata {
 export interface TitleLogo {
     path: string;
     aspectRatio: number;
+}
+
+export interface ReleaseYears {
+    year: number | null;
+    /** Empty for movies */
+    seasons: { season: number; year: number | null }[];
 }
 
 export interface TitleImages {
@@ -84,6 +90,7 @@ export abstract class MetadataProvider {
     /** The following methods return `null` if the ID does not exist. */
     abstract getMovie(id: string): Promise<TitleMetadata | null>;
     abstract getSeries(id: string): Promise<TitleMetadata | null>;
+    abstract getReleaseYears(type: TitleType, id: string): Promise<ReleaseYears | null>;
     abstract getSeason(seriesId: string, season: number): Promise<SeasonMetadata | null>;
 
     /** Returns the images without text or with a text in the original language or a language of Kodiac. The best rated ones come first. */

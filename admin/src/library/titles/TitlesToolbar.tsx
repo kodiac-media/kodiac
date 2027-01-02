@@ -22,6 +22,7 @@ import { type ReactNode, useId, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 
 import { genreMessageDescriptorMap } from "../enums/Genre";
+import { matchSourceMessageDescriptorMap } from "../enums/MatchSource";
 import { metadataStatusMessageDescriptorMap } from "../enums/MetadataStatus";
 import { titleTypeMessageDescriptorMap } from "../enums/TitleType";
 import { videoQualityMessageDescriptorMap } from "../enums/VideoQuality";
@@ -175,6 +176,14 @@ function FilterButton({ libraryId, libraryType, filter, onChange }: FilterButton
                         "metadataStatus",
                         <FormattedMessage id="library.title.metadata" defaultMessage="Metadata" />,
                         messageDescriptorMapToValueOptions(metadataStatusMessageDescriptorMap, intl),
+                    )}
+                    {renderSelect(
+                        "matchSource",
+                        <FormattedMessage id="library.title.matchSource" defaultMessage="Recognized by" />,
+                        // Only anime are searched in AniDB
+                        messageDescriptorMapToValueOptions(matchSourceMessageDescriptorMap, intl).filter(
+                            ({ value }) => value !== "anidb" || libraryType === "anime",
+                        ),
                     )}
                     {libraryType !== "movies" && (
                         <FormControlLabel

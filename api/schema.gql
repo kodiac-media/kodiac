@@ -504,6 +504,27 @@ input ManyToOneFilter {
   notEqual: ID
 }
 
+"""How the entry in the metadata source was found"""
+enum MatchSource {
+  """AniDB knows the name"""
+  anidb
+
+  """Chosen by an admin. Scans keep it."""
+  manual
+
+  """The path of the files contains the ID"""
+  path
+
+  """Search in the metadata source"""
+  search
+}
+
+input MatchSourceEnumFilter {
+  equal: MatchSource
+  isAnyOf: [MatchSource!]
+  notEqual: MatchSource
+}
+
 type MediaFile {
   """Title and episodes of the file. A suggestion if the file has no title."""
   assignment: MediaFileAssignment
@@ -584,11 +605,15 @@ type MetadataSettings {
   """The token itself cannot be read"""
   hasTmdbAccessToken: Boolean!
 
+  """Scans recognize anime with the names of AniDB"""
+  isAnimeListUsed: Boolean!
+
   """Keep posters and backgrounds in the blob storage"""
   storeImages: Boolean!
 }
 
 input MetadataSettingsInput {
+  isAnimeListUsed: Boolean!
   storeImages: Boolean!
 
   """`null` removes the token, without a value it stays the same"""
@@ -1455,6 +1480,10 @@ enum TaskFrequency {
 }
 
 enum TaskLogCode {
+  animeListFailed
+  animeListIsOff
+  animeListUpToDate
+  animeListUpdated
   fileAdded
   fileChanged
   fileNotProcessed
@@ -1497,6 +1526,7 @@ enum TaskLogLevel {
 enum TaskName {
   deleteUnusedImages
   scanLibraries
+  updateAnimeList
   updateRatings
 }
 
@@ -1595,6 +1625,9 @@ type Title {
   """From the source that an admin chose, falls back to TMDB"""
   mainRating: TitleRating
 
+  """Missing without an entry in the metadata source"""
+  matchSource: MatchSource
+
   """ID in the metadata source"""
   metadataId: String
 
@@ -1688,6 +1721,7 @@ input TitleFilter {
   createdAt: DateTimeFilter
   id: IdFilter
   library: ManyToOneFilter
+  matchSource: MatchSourceEnumFilter
   metadataStatus: MetadataStatusEnumFilter
   or: [TitleFilter!]
   type: TitleTypeEnumFilter

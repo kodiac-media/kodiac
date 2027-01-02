@@ -39,8 +39,8 @@ export class MetadataSettingsResolver {
 
     @Query(() => MetadataSettings)
     async metadataSettings(): Promise<MetadataSettings> {
-        const { tmdbAccessToken, storeImages } = await this.settingsService.get();
-        return { hasTmdbAccessToken: Boolean(tmdbAccessToken), storeImages };
+        const { tmdbAccessToken, storeImages, isAnimeListUsed } = await this.settingsService.get();
+        return { hasTmdbAccessToken: Boolean(tmdbAccessToken), storeImages, isAnimeListUsed };
     }
 
     // The access log leaves out arguments named `input`, so the token is not logged
@@ -56,7 +56,8 @@ export class MetadataSettingsResolver {
             }
         }
 
-        await this.settingsService.update({ storeImages: input.storeImages, ...(tmdbAccessToken === undefined ? {} : { tmdbAccessToken }) });
+        const { storeImages, isAnimeListUsed } = input;
+        await this.settingsService.update({ storeImages, isAnimeListUsed, ...(tmdbAccessToken === undefined ? {} : { tmdbAccessToken }) });
         if (tmdbAccessToken) {
             // Loads the metadata of titles that were found without a token
             await this.libraryScanService.startAll();

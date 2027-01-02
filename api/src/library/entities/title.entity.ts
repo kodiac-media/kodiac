@@ -16,7 +16,7 @@ import { Field, ID, Int, ObjectType } from "@nestjs/graphql";
 import { randomUUID } from "crypto";
 
 import { Library } from "./library.entity";
-import { Genre, MetadataStatus, TitleField, TitleImageType, TitleType } from "./library.enums";
+import { Genre, MatchSource, MetadataStatus, TitleField, TitleImageType, TitleType } from "./library.enums";
 import { MediaFile } from "./media-file.entity";
 import { Season } from "./season.entity";
 import { TitleRating } from "./title-rating.entity";
@@ -31,7 +31,8 @@ export interface SeasonEpisodeCount {
 @ObjectType()
 @Unique({ properties: ["library", "type", "detectedKey"] })
 export class Title extends BaseEntity {
-    [OptionalProps]?: "genres" | "lockedFields" | "lockedImages" | "metadataStatus" | "seasonEpisodeCounts" | "createdAt" | "updatedAt";
+    [OptionalProps]?:
+        "genres" | "isMatchOutdated" | "lockedFields" | "lockedImages" | "metadataStatus" | "seasonEpisodeCounts" | "createdAt" | "updatedAt";
 
     @PrimaryKey({ type: "uuid" })
     @Field(() => ID)
@@ -101,6 +102,14 @@ export class Title extends BaseEntity {
     @Property({ columnType: "text", nullable: true })
     @Field(() => String, { nullable: true, description: "ID in the metadata source" })
     metadataId?: string | null;
+
+    @Enum({ items: () => MatchSource, nullable: true })
+    @Field(() => MatchSource, { nullable: true, description: "Missing without an entry in the metadata source" })
+    matchSource?: MatchSource | null;
+
+    // The next refresh searches for the entry in the metadata source again
+    @Property({ columnType: "boolean" })
+    isMatchOutdated: boolean = false;
 
     @Property({ columnType: "timestamp with time zone", nullable: true })
     @Field(() => Date, { nullable: true, description: "Last search or load in the metadata source" })

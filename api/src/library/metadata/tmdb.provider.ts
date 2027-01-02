@@ -4,12 +4,13 @@ import { CONFIG } from "@src/config/config.module";
 import { SettingsService } from "@src/settings/settings.service";
 import { setTimeout as sleep } from "timers/promises";
 
-import { Genre, Language, languages, RatingSource } from "../entities/library.enums";
+import { Genre, Language, languages, RatingSource, TitleType } from "../entities/library.enums";
 import type { LoadedRating } from "../ratings/ratings-provider";
 import {
     type ImageType,
     type MetadataCandidate,
     MetadataProvider,
+    type ReleaseYears,
     type SearchOptions,
     type SeasonMetadata,
     type TitleImage,
@@ -81,7 +82,7 @@ interface TmdbTitle extends TmdbSearchResult {
     poster_path: string | null;
     backdrop_path: string | null;
     genres: { id: number }[];
-    seasons?: { season_number: number; episode_count: number }[];
+    seasons?: { season_number: number; episode_count: number; air_date?: string | null }[];
     vote_average?: number;
     vote_count?: number;
     external_ids?: { imdb_id?: string | null };
@@ -142,6 +143,16 @@ export class TmdbProvider extends MetadataProvider {
 
     getSeries(id: string): Promise<TitleMetadata | null> {
         return this.getTitle(`/tv/${encodeURIComponent(id)}`);
+    }
+
+    async getReleaseYears(type: TitleType, id: string): Promise<ReleaseYears | null> {
+        const title = await this.get<TmdbTitle>(`/${type === TitleType.movie ? "movie" : "tv"}/${encodeURIComponent(id)}`, {});
+        return (
+            title && {
+                year: parseYear(title.release_date ?? title.first_air_date),
+                seasons: (title.seasons ?? []).map(({ season_number, air_date }) => ({ season: season_number, year: parseYear(air_date) })),
+            }
+        );
     }
 
     async getSeason(seriesId: string, season: number): Promise<SeasonMetadata | null> {
@@ -353,6 +364,6 @@ function pickLogo(logos: TmdbImage[], language: Language, getName: (language: La
     return null;
 }
 
-function parseYear(date: string | undefined): number | null {
+function parseYear(date: string | null | undefined): number | null {
     return date ? Number(date.slice(0, 4)) : null;
 }

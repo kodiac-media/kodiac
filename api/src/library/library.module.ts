@@ -4,6 +4,8 @@ import { MediaModule } from "@src/media/media.module";
 import { SettingsModule } from "@src/settings/settings.module";
 import { TaskRunsModule } from "@src/tasks/task-runs.module";
 
+import { AnimeListService } from "./anime/anime-list.service";
+import { AnimeName } from "./entities/anime-name.entity";
 import { Episode } from "./entities/episode.entity";
 import { EpisodeTranslation } from "./entities/episode-translation.entity";
 import { Library } from "./entities/library.entity";
@@ -41,11 +43,12 @@ import { TitleLogoResolver } from "./title-logo.resolver";
         MediaModule,
         SettingsModule,
         TaskRunsModule,
-        MikroOrmModule.forFeature([Library, Title, TitleRating, TitleTranslation, Season, Episode, EpisodeTranslation, MediaFile]),
+        MikroOrmModule.forFeature([Library, Title, TitleRating, TitleTranslation, Season, Episode, EpisodeTranslation, MediaFile, AnimeName]),
     ],
     controllers: [TitleImagesController],
     providers: [
         { provide: MetadataProvider, useExisting: TmdbProvider },
+        AnimeListService,
         { provide: RatingsProvider, useExisting: MdblistProvider },
         EpisodeResolver,
         LibraryResolver,
@@ -68,6 +71,6 @@ import { TitleLogoResolver } from "./title-logo.resolver";
         TitleService,
         TmdbProvider,
     ],
-    exports: [LibraryScanService, RatingsProvider, RatingsService, TitleImageStorageService, TitleListService],
+    exports: [AnimeListService, LibraryScanService, RatingsProvider, RatingsService, TitleImageStorageService, TitleListService],
 })
 export class LibraryModule {}

@@ -1,6 +1,6 @@
 import type { MetadataCandidate } from "./metadata-provider";
 
-const MAX_YEAR_DIFFERENCE = 1;
+export const MAX_YEAR_DIFFERENCE = 1;
 
 /** Makes different spellings of the same name equal, for example `Amélie & Co.` and `amelie and co` */
 export function normalizeName(name: string): string {

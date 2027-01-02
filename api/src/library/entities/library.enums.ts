@@ -47,6 +47,23 @@ export enum MetadataStatus {
 }
 registerEnumType(MetadataStatus, { name: "MetadataStatus" });
 
+export enum MatchSource {
+    manual = "manual",
+    path = "path",
+    anidb = "anidb",
+    search = "search",
+}
+registerEnumType(MatchSource, {
+    name: "MatchSource",
+    description: "How the entry in the metadata source was found",
+    valuesMap: {
+        manual: { description: "Chosen by an admin. Scans keep it." },
+        path: { description: "The path of the files contains the ID" },
+        anidb: { description: "AniDB knows the name" },
+        search: { description: "Search in the metadata source" },
+    },
+});
+
 export enum Language {
     de = "de",
     en = "en",

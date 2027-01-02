@@ -55,6 +55,9 @@ pub struct Detected {
     pub title_type: TitleType,
     pub title: String,
     pub year: Option<u16>,
+    /// Title of a series in the name of the file, if the folder of the series has another name
+    pub alternative_title: Option<String>,
+    pub alternative_year: Option<u16>,
     /// Missing if the path contains no season. The episodes can then be numbered across all seasons.
     pub season: Option<u16>,
     /// Empty for movies
@@ -131,6 +134,8 @@ fn detect_movie(stem: &str, folders: &[String]) -> Option<Detected> {
         title_type: TitleType::Movie,
         title: name.title,
         year: name.year,
+        alternative_title: None,
+        alternative_year: None,
         season: None,
         episodes: Vec::new(),
         tmdb_id: None,
@@ -147,16 +152,38 @@ fn detect_episode(stem: &str, folders: &[String], is_anime: bool) -> Option<Dete
     let from_folder = folders.first().filter(|folder| !SEASON_FOLDER.is_match(folder)).map(|folder| parse_name(folder));
     let season = position.season.or_else(|| folders.iter().rev().find_map(|folder| season_of_folder(folder))).or(from_file.season);
 
-    let name = from_folder.filter(|name| !name.title.is_empty()).unwrap_or(from_file);
+    let (name, alternative) = match from_folder.filter(|name| !name.title.is_empty()) {
+        Some(name) => {
+            // The folder of a single episode is often easier to read than its file: `Show.E01.1080p-GROUP/group-show.e01.mkv`
+            let from_inner_folder = folders[1..].iter().rev().find_map(|folder| title_of_episode_folder(folder));
+            let alternative = from_inner_folder.unwrap_or(from_file);
+            let is_different = !alternative.title.is_empty() && alternative.title.to_lowercase() != name.title.to_lowercase();
+            (name, is_different.then_some(alternative))
+        }
+        None => (from_file, None),
+    };
+    let (alternative_title, alternative_year) = alternative.map_or((None, None), |name| (Some(name.title), name.year));
     (!name.title.is_empty()).then_some(Detected {
         title_type: TitleType::Series,
         title: name.title,
         year: name.year,
+        alternative_title,
+        alternative_year,
         season,
         episodes: position.episodes,
         tmdb_id: None,
         edition: None,
     })
+}
+
+fn title_of_episode_folder(folder: &str) -> Option<Name> {
+    if SEASON_FOLDER.is_match(folder) {
+        return None;
+    }
+    let folder = BRACKETS.replace_all(folder, " ");
+    let folder = folder.trim();
+    let name = parse_name(&folder[..find_episode(folder, false, false)?.start]);
+    (!name.title.is_empty()).then_some(name)
 }
 
 fn is_clearly_episode(stem: &str, folders: &[String]) -> bool {
@@ -392,6 +419,23 @@ mod tests {
 
         let detected = detect(Path::new("Your Name. (2016)/Your Name. (2016).mkv"), LibraryType::Anime).unwrap();
         assert_eq!((detected.title_type, detected.title.as_str(), detected.year), (TitleType::Movie, "Your Name", Some(2016)));
+    }
+
+    #[test]
+    fn reads_another_title_from_the_file() {
+        for (path, title, alternative) in [
+            ("Deathnote/Staffel 1/Death.Note.E01.German.1080p.mkv", "Deathnote", Some(("Death Note", None))),
+            ("Racal/Rascal.Does.Not.Dream.2018.S01E01.German.1080p.mkv", "Racal", Some(("Rascal Does Not Dream", Some(2018)))),
+            ("Dragonball Classic/Dragonball.E001.Son.Goku.1080p-A/a-db.r.e001.1080p.mkv", "Dragonball Classic", Some(("Dragonball", None))),
+            ("Dragonball Kai/01 Saiyan Saga/Dragon Ball Kai - E001.mkv", "Dragonball Kai", Some(("Dragon Ball Kai", None))),
+            ("Naruto/Season 01/naruto.E001.mkv", "Naruto", None),
+            ("Naruto/Season 01/05 - Name.mkv", "Naruto", None),
+            ("[Group] Naruto - 05.mkv", "Naruto", None),
+        ] {
+            let detected = detect(Path::new(path), LibraryType::Anime).unwrap();
+            assert_eq!(detected.title, title, "{path}");
+            assert_eq!(detected.alternative_title.as_deref().map(|name| (name, detected.alternative_year)), alternative, "{path}");
+        }
     }
 
     #[test]
