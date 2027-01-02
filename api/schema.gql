@@ -751,6 +751,11 @@ type Mutation {
   resetMediaFileEdition(id: ID!): MediaFile!
 
   """
+  Forgets how far the current user is in a movie or series and removes it from `startedItems`. Watched episodes stay watched. Returns false if the user has not started it.
+  """
+  resetPlaybackProgress(titleId: ID!): Boolean!
+
+  """
   Starts a scan that recognizes the title again, also if it was assigned manually
   """
   resetTitleMatch(id: ID!): Boolean!

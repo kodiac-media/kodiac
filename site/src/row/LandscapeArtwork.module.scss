@@ -7,7 +7,7 @@
     aspect-ratio: 16 / 9;
     overflow: hidden;
     border-radius: inherit;
-    background: var(--surface-raised);
+    background: var(--surface-raised) center / cover;
 }
 
 .image {

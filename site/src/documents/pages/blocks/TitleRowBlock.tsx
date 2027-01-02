@@ -5,6 +5,7 @@ import { ShowAllLink } from "@src/library/ShowAllLink";
 import { getWatchPath } from "@src/playback/itemsToWatch";
 import { ItemToWatchDetails } from "@src/playback/ItemToWatchDetails";
 import { PlaybackProgress } from "@src/playback/PlaybackProgress";
+import { reloadPlaybackStates, resetPlaybackProgress, usePlaybackVersion } from "@src/playback/playbackStates";
 import { usePlaybackStates } from "@src/playback/usePlaybackStates";
 import { ContinueWatchingPreview } from "@src/row/ContinueWatchingPreview";
 import { LandscapeCard } from "@src/row/LandscapeCard";
@@ -16,7 +17,7 @@ import { RowPlaceholder } from "@src/row/RowPlaceholder";
 import { useAnimatedRow } from "@src/row/useAnimatedRow";
 import { usePersonalRow } from "@src/row/usePersonalRow";
 import { useWatchlistVersion } from "@src/watchlist/watchlist";
-import { type ReactNode, type RefObject, useRef } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
 import type { LoadedTitleRow } from "./TitleRowBlock.loader";
@@ -24,14 +25,17 @@ import styles from "./TitleRowBlock.module.scss";
 import { TitleRowHeading } from "./TitleRowHeading";
 
 /** Always the same array, because a new one counts as a change */
-const NO_TITLES: GQLRowPosterFragment[] = [];
+const NO_TITLES: never[] = [];
+
+/** As long as a card folds up, see `LandscapeCard.module.scss` */
+const LEAVE_DURATION_MS = 350;
 
 type TitleRowProps = PropsWithData<TitleRowBlockData & { loaded: LoadedTitleRow }>;
 
 const TitleRow = ({ data, containerRef }: TitleRowProps & { containerRef: RefObject<HTMLElement | null> }) => {
     switch (data.content) {
         case "continueWatching":
-            return <ContinueWatchingRow data={data} />;
+            return <ContinueWatchingRow data={data} containerRef={containerRef} />;
         case "watchlist":
             return <WatchlistRow data={data} containerRef={containerRef} />;
         case "recommendation":
@@ -96,15 +100,29 @@ const TitlesRow = ({ data }: TitleRowProps) => {
     );
 };
 
-const ContinueWatchingRow = ({ data }: TitleRowProps) => {
-    const items = usePersonalRow(fetchContinueWatching);
+const ContinueWatchingRow = ({ data, containerRef }: TitleRowProps & { containerRef: RefObject<HTMLElement | null> }) => {
+    const loadedItems = usePersonalRow(fetchContinueWatching, usePlaybackVersion());
+    const items = useAnimatedRow(containerRef, loadedItems === null ? NO_TITLES : loadedItems);
+    const [leavingIds, setLeavingIds] = useState<string[]>([]);
+
+    const handleRemove = async (titleId: string) => {
+        setLeavingIds((ids) => [...ids, titleId]);
+        try {
+            await Promise.all([resetPlaybackProgress(titleId), new Promise((resolve) => setTimeout(resolve, LEAVE_DURATION_MS))]);
+            reloadPlaybackStates();
+        } catch (error) {
+            console.error(error);
+            setLeavingIds((ids) => ids.filter((id) => id !== titleId));
+        }
+    };
+
     if (items === undefined) {
         return <RowPlaceholder isLandscape />;
     }
     return (
-        <HiddenIfEmpty hasContent={Boolean(items?.length)}>
+        <HiddenIfEmpty hasContent={items.length > 0}>
             <Row isLandscape heading={<TitleRowHeading data={data} />}>
-                {items?.map((item) => (
+                {items.map((item) => (
                     <LandscapeCard
                         key={item.title.id}
                         title={item.title}
@@ -112,6 +130,8 @@ const ContinueWatchingRow = ({ data }: TitleRowProps) => {
                         progress={<PlaybackProgress state={item.state ?? undefined} />}
                         details={<ItemToWatchDetails item={item} />}
                         preview={<ContinueWatchingPreview item={item} />}
+                        onRemove={() => void handleRemove(item.title.id)}
+                        isLeaving={leavingIds.includes(item.title.id)}
                     />
                 ))}
             </Row>

@@ -7,7 +7,25 @@
     width: var(--landscape-width);
 }
 
+/* The cards after it close the gap */
+.root--leaving {
+    width: 0;
+    margin-right: calc(-1 * var(--gap));
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        width 0.35s ease-in-out,
+        margin-right 0.35s ease-in-out,
+        opacity 0.2s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
 .link {
+    /* Keeps its size while the card folds up */
+    width: var(--landscape-width);
     display: flex;
     flex-direction: column;
     border-radius: var(--radius-medium);
@@ -76,7 +94,9 @@
     }
 }
 
+/* Stays raised below the preview, so that the preview closes onto the same place */
 @media (hover: hover) {
+    .root--hasPreview .artwork,
     .link:hover .artwork {
         box-shadow: var(--shadow-large);
         transform: translateY(-4px) scale(1.02);
@@ -88,6 +108,7 @@
         transition: none;
     }
 
+    .root--hasPreview .artwork,
     .link:hover .artwork {
         transform: none;
     }

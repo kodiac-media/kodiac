@@ -39,6 +39,7 @@
     "landscapeCard.detailsOf": "Details of “{name}”",
     "landscapePreview.details": "Details",
     "landscapePreview.play": "Play",
+    "landscapePreview.remove": "Reset the progress of “{name}” and remove it from this row",
     "library.showAll": "Show all ({count})",
     "mediaBar.carousel": "carousel",
     "mediaBar.continue": "Continue",

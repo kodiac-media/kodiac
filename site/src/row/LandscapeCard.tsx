@@ -1,5 +1,6 @@
 import { SvgUse } from "@src/common/helpers/SvgUse";
 import { createSitePath } from "@src/util/createSitePath";
+import clsx from "clsx";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
@@ -18,17 +19,23 @@ interface LandscapeCardProps {
     details: ReactNode;
     /** Content of the preview that a mouse opens. Only for cards whose click starts the video, because the preview also leads to the details. */
     preview?: ReactNode;
+    /** Shows a button in the preview that removes the title from the row */
+    onRemove?: () => void;
+    /** Folds the card up before it is removed */
+    isLeaving?: boolean;
 }
 
-export const LandscapeCard = ({ title, path, progress, details, preview }: LandscapeCardProps) => {
+export const LandscapeCard = ({ title, path, progress, details, preview, onRemove, isLeaving = false }: LandscapeCardProps) => {
     const intl = useIntl();
-    const { ref, position, handlers } = useHoverPreview<HTMLLIElement>({ isEnabled: Boolean(preview) });
+    const { ref, imageRef, position, isClosing, close, handlers } = useHoverPreview<HTMLLIElement, HTMLDivElement>({
+        isEnabled: Boolean(preview) && !isLeaving,
+    });
     const href = createSitePath({ language: intl.locale, path });
     const detailsHref = createSitePath({ language: intl.locale, path: `/title/${title.id}` });
     return (
-        <li ref={ref} className={styles.root} {...handlers}>
+        <li ref={ref} className={clsx(styles.root, position && styles["root--hasPreview"], isLeaving && styles["root--leaving"])} {...handlers}>
             <Link className={styles.link} href={href}>
-                <div className={styles.artwork}>
+                <div ref={imageRef} className={styles.artwork}>
                     <LandscapeArtwork
                         title={title}
                         sizes="(min-width: 1600px) 18vw, (min-width: 1200px) 23vw, (min-width: 900px) 31vw, (min-width: 600px) 46vw, 70vw"
@@ -50,7 +57,22 @@ export const LandscapeCard = ({ title, path, progress, details, preview }: Lands
                 </Link>
             )}
             {position && (
-                <LandscapePreview title={title} position={position} watchHref={href} detailsHref={detailsHref}>
+                <LandscapePreview
+                    title={title}
+                    position={position}
+                    isClosing={isClosing}
+                    isLeaving={isLeaving}
+                    loadedSrc={imageRef.current?.querySelector("img")?.currentSrc}
+                    watchHref={href}
+                    detailsHref={detailsHref}
+                    onRemove={
+                        onRemove &&
+                        (() => {
+                            close();
+                            onRemove();
+                        })
+                    }
+                >
                     {preview}
                 </LandscapePreview>
             )}

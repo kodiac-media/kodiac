@@ -39,6 +39,7 @@
     "landscapeCard.detailsOf": "Details zu „{name}“",
     "landscapePreview.details": "Details",
     "landscapePreview.play": "Abspielen",
+    "landscapePreview.remove": "Fortschritt von „{name}“ zurücksetzen und aus der Reihe entfernen",
     "library.showAll": "Alle anzeigen ({count})",
     "mediaBar.carousel": "Karussell",
     "mediaBar.continue": "Fortsetzen",

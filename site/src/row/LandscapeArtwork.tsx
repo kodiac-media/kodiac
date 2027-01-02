@@ -7,14 +7,16 @@ import type { GQLRowLandscapeFragment } from "./RowCard.fragment.generated";
 interface LandscapeArtworkProps {
     title: GQLRowLandscapeFragment;
     sizes: string;
+    /** Shown until the image is loaded. Only for artwork that is visible immediately. */
+    loadedSrc?: string;
 }
 
 /** Shows the thumbnail, or the background with the logo if there is none. Needs `--artwork-width`. */
-export const LandscapeArtwork = ({ title, sizes }: LandscapeArtworkProps) => {
+export const LandscapeArtwork = ({ title, sizes, loadedSrc }: LandscapeArtworkProps) => {
     const { name, thumbnail, backdropSmall, backdropLarge, logo } = title;
     const image = thumbnail ?? (backdropSmall && backdropLarge ? { small: backdropSmall, large: backdropLarge } : null);
     return (
-        <div className={styles.root}>
+        <div className={styles.root} style={loadedSrc ? { backgroundImage: `url("${loadedSrc}")` } : undefined}>
             {image ? (
                 <img
                     className={styles.image}
@@ -22,7 +24,7 @@ export const LandscapeArtwork = ({ title, sizes }: LandscapeArtworkProps) => {
                     src={getTitleImagePath(image.small)}
                     sizes={sizes}
                     alt=""
-                    loading="lazy"
+                    loading={loadedSrc ? "eager" : "lazy"}
                     decoding="async"
                 />
             ) : (
@@ -33,7 +35,7 @@ export const LandscapeArtwork = ({ title, sizes }: LandscapeArtworkProps) => {
             {/* A thumbnail already contains the name */}
             {image && !thumbnail && logo && (
                 <div className={styles.logoArea} aria-hidden>
-                    <TitleLogo title={title} className={styles.logo} sizes="(min-width: 600px) 240px, 40vw" isLazy />
+                    <TitleLogo title={title} className={styles.logo} sizes="(min-width: 600px) 240px, 40vw" isLazy={!loadedSrc} />
                 </div>
             )}
         </div>
