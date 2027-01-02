@@ -93,7 +93,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - In der Site kommen Farben, Rundungen, Schatten und Schriftgrößen nur aus dem Theme. Ein weiteres Theme ändert dort nur die Grundwerte, alles andere leitet sich davon ab. Der Player und alles, was direkt auf Postern liegt, bleibt in jedem Theme dunkel. Media-Bar und Header folgen dem Theme.
 - Der Hintergrund des hellen Themes ist ein weiches Grau statt Weiß, weil die meist dunklen Bilder sonst zu hart davor stehen. Gefüllte Buttons haben das Grün des hellen Logos. Grüne Texte und Icons sind dunkler (`#00753A`), weil sie sonst nicht lesbar sind. Das Logo von Kodiac hat dort dunkle Schrift.
 - Die Site ist weich gerundet: Buttons und große Flächen am stärksten, Poster, Karten und Menüs etwas weniger.
-- Logos von Titeln sind oft weiß. Der Browser misst das beim Laden und dunkelt im hellen Theme die hellen Stellen solcher Logos ab. Weiß wird fast schwarz, kräftige Farben bleiben.
+- Logos von Titeln sind oft weiß. Der Browser misst das beim Laden und macht rein weiße Logos im hellen Theme schwarz. Logos mit Farbe bleiben immer im Original, weil veränderte Farben schlecht aussehen.
 - Offen: Ein eigenes Logo im Header gibt es nur einmal, es muss also zu beiden Themes passen.
 
 ## Site-Builder

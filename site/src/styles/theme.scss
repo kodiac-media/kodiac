@@ -37,7 +37,7 @@
 
     --logo-accent: #0f6;
     --logo-text: #f2fff7;
-    --bright-logo-filter: none;
+    --white-logo-filter: none;
 
     --shadow-small: 0 4px 16px rgb(16 16 18 / 50%);
     --shadow-large: 0 12px 32px rgb(0 0 0 / 50%);
@@ -70,8 +70,8 @@
     --logo-accent: #00d956;
     --logo-text: #041208;
 
-    /* Most logos of titles are made for dark backgrounds. Defined in `BrightLogoFilter`. */
-    --bright-logo-filter: url("#bright-logo-filter");
+    /* White logos of titles would not be visible on the light background */
+    --white-logo-filter: invert(1) hue-rotate(180deg);
 
     --shadow-small: 0 4px 16px rgb(20 26 23 / 14%);
     --shadow-large: 0 12px 32px rgb(20 26 23 / 24%);

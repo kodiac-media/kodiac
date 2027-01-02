@@ -5,8 +5,8 @@
     aspect-ratio: var(--aspect-ratio);
 }
 
-.isBright {
-    filter: var(--bright-logo-filter);
+.isWhite {
+    filter: var(--white-logo-filter);
 }
 
 /* Otherwise a white logo would be visible for a moment before it turns black */

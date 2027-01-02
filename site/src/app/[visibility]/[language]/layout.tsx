@@ -1,5 +1,4 @@
 import { ThemeScript } from "@src/layout/ThemeScript";
-import { BrightLogoFilter } from "@src/title/BrightLogoFilter";
 import animateBoxInOnScrollStyles from "@src/util/animations/AnimateBoxInOnScroll.module.scss";
 import { IntlProvider } from "@src/util/IntlProvider";
 import { loadMessages } from "@src/util/loadMessages";
@@ -25,7 +24,6 @@ export default async function Layout({ children, params }: LayoutProps<"/[visibi
                 </noscript>
             </head>
             <body>
-                <BrightLogoFilter />
                 <IntlProvider locale={language} messages={messages}>
                     {children}
                 </IntlProvider>
