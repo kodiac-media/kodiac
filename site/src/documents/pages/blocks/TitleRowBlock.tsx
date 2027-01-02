@@ -11,6 +11,7 @@ import { ContinueWatchingPreview } from "@src/row/ContinueWatchingPreview";
 import { LandscapeCard } from "@src/row/LandscapeCard";
 import { fetchContinueWatching, fetchRecommendation, fetchWatchlistRow } from "@src/row/personalRows";
 import { PosterCard } from "@src/row/PosterCard";
+import { discoveryCard } from "@src/row/posterCardSettings";
 import { Row } from "@src/row/Row";
 import type { GQLRowPosterFragment } from "@src/row/RowCard.fragment.generated";
 import { RowPlaceholder } from "@src/row/RowPlaceholder";
@@ -79,7 +80,7 @@ interface PosterCardsProps {
     settings?: PosterCardBlockData;
 }
 
-const PosterCards = ({ titles, showRanks = false, settings }: PosterCardsProps) => {
+const PosterCards = ({ titles, showRanks = false, settings = discoveryCard }: PosterCardsProps) => {
     const states = usePlaybackStates(titles.filter(({ type }) => type === "movie").map(({ id }) => id));
     return titles.map((title, index) => (
         <PosterCard key={title.id} title={title} state={states.get(title.id)} rank={showRanks ? index + 1 : undefined} settings={settings} />

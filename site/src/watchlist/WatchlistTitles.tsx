@@ -3,6 +3,7 @@ import { gql } from "@dextinity/site-nextjs";
 import { Typography } from "@src/common/components/Typography";
 import { getContentLanguage } from "@src/library/getContentLanguage";
 import { TitleGrid } from "@src/library/TitleGrid";
+import { discoveryCard } from "@src/row/posterCardSettings";
 import { rowPosterFragment } from "@src/row/RowCard.fragment";
 import { usePersonalRow } from "@src/row/usePersonalRow";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
@@ -49,5 +50,5 @@ export const WatchlistTitles = () => {
             </Typography>
         );
     }
-    return <TitleGrid titles={titles} />;
+    return <TitleGrid titles={titles} card={discoveryCard} />;
 };

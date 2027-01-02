@@ -2,6 +2,7 @@ import { gql } from "@dextinity/site-nextjs";
 import { Typography } from "@src/common/components/Typography";
 import type { GQLLibraryType, GQLTitleFilter, GQLTitleType } from "@src/graphql.generated";
 import { PageLayout } from "@src/layout/PageLayout";
+import { discoveryCard } from "@src/row/posterCardSettings";
 import { rowPosterFragment } from "@src/row/RowCard.fragment";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 
@@ -66,7 +67,7 @@ export const LibraryOverview = async ({ path, language }: { path: string; langua
                                 </div>
                             )}
                             {isStartPage ? (
-                                <TitleGrid titles={nodes} />
+                                <TitleGrid titles={nodes} card={discoveryCard} />
                             ) : (
                                 <LibraryTitles variables={{ filter: getFilter(id, titleType) }} initialTitles={nodes} totalCount={totalCount} />
                             )}

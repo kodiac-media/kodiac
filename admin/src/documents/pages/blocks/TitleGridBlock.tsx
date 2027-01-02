@@ -6,7 +6,7 @@ import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum
 import { defineMessage, FormattedMessage } from "react-intl";
 
 import { HeadingSection } from "./HeadingSection";
-import { defaultPosterCard, PosterCardSection } from "./PosterCardSection";
+import { catalogCard, PosterCardSection } from "./PosterCardSection";
 import { getTitleFilterFormValues, parseTitleFilterFormValues, TitleFilterFields, TitleFilterSummary } from "./TitleFilterFields";
 
 const { Component: TitleGridSorting, options: sortingOptions } = createTranslatableEnum<TitleGridBlockData["sorting"]>({
@@ -25,7 +25,7 @@ export const TitleGridBlock: BlockInterface<TitleGridBlockData, TitleGridBlockDa
         defineMessage({ id: "titleGridBlock.tag.titles", defaultMessage: "Titles" }),
         defineMessage({ id: "titleGridBlock.tag.catalog", defaultMessage: "Catalog" }),
     ],
-    defaultValues: () => ({ sorting: "name", card: defaultPosterCard }),
+    defaultValues: () => ({ sorting: "name", card: catalogCard }),
     extractTextContents: ({ headingDe, headingEn }) => [headingDe, headingEn].filter((heading) => heading !== undefined),
     previewContent: ({ kind, genre, sorting, headingDe, headingEn }) => [
         ...(headingDe || headingEn ? [{ type: "text" as const, content: headingDe || headingEn }] : []),

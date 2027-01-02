@@ -20,22 +20,15 @@ interface PosterCardProps {
     state?: PlaybackState;
     /** Large number next to the poster */
     rank?: number;
-    /** What the card shows, otherwise everything */
-    settings?: PosterCardBlockData;
+    /** What the card shows */
+    settings: PosterCardBlockData;
     className?: string;
 }
 
 export const PosterCard = ({ title, state, rank, settings, className }: PosterCardProps) => {
     const intl = useIntl();
     const { id, name, year, genres, mainRating, ratingsProvider, posterSmall, posterLarge } = title;
-    const {
-        showRating = true,
-        showGenres = true,
-        showBookmark = true,
-        showProgress = true,
-        showName = true,
-        showYear = true,
-    }: Partial<PosterCardBlockData> = settings ?? {};
+    const { showRating, showGenres, showBookmark, showProgress, showName, showYear } = settings;
     return (
         <li className={clsx(styles.root, rank !== undefined && rank >= 10 && styles["root--wideRank"], className)}>
             {rank !== undefined && (

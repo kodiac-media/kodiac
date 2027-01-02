@@ -8,7 +8,7 @@ import { defineMessage, FormattedMessage } from "react-intl";
 
 import { getAutomaticHeading } from "./getAutomaticHeading";
 import { HeadingSection } from "./HeadingSection";
-import { defaultPosterCard, PosterCardSection } from "./PosterCardSection";
+import { discoveryCard, PosterCardSection } from "./PosterCardSection";
 import { createTitleSelectionBlock } from "./TitleSelectionBlock";
 
 const MAX_TITLES = 30;
@@ -42,7 +42,7 @@ export const TitleRowBlock = createCompositeBlock(
             content: createField<TitleRowBlockData["content"]>("titles"),
             selection: { block: TitleSelectionBlock },
             showRanks: createField<boolean>(false),
-            card: createField<TitleRowBlockData["card"]>(defaultPosterCard),
+            card: createField<TitleRowBlockData["card"]>(discoveryCard),
             headingDe: createField<string | undefined>(undefined),
             headingEn: createField<string | undefined>(undefined),
             spaceBelow: createField<TitleRowBlockData["spaceBelow"]>("d200"),
@@ -115,7 +115,7 @@ export const TitleRowBlock = createCompositeBlock(
                     />
                     {(state.content === "titles" || state.content === "watchlist" || state.content === "recommendation") && (
                         <PosterCardSection
-                            state={state.card ?? defaultPosterCard}
+                            state={state.card ?? discoveryCard}
                             onChange={(card) => updateState((current) => ({ ...current, card }))}
                         />
                     )}

@@ -8,8 +8,8 @@ import styles from "./TitleGrid.module.scss";
 
 interface TitleGridProps {
     titles: GQLRowPosterFragment[];
-    /** What the cards show, otherwise everything */
-    card?: PosterCardBlockData;
+    /** What the cards show */
+    card: PosterCardBlockData;
 }
 
 /** The same cards as in a row, one below the other. Needs the width of the page without its margins. */

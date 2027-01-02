@@ -4,14 +4,18 @@ import type { PosterCardBlockData } from "@src/blocks.generated";
 import { BlockSection } from "@src/common/blocks/BlockSection";
 import { FormattedMessage } from "react-intl";
 
-export const defaultPosterCard: PosterCardBlockData = {
+/** For viewers who look for something to watch. The rating helps them to decide. The same as `discoveryCard` in the site. */
+export const discoveryCard: PosterCardBlockData = {
     showRating: true,
     showGenres: true,
     showBookmark: true,
     showProgress: true,
     showName: true,
-    showYear: true,
+    showYear: false,
 };
+
+/** For lists of all titles, where viewers look for a certain one. The year tells titles with the same name apart. */
+export const catalogCard: PosterCardBlockData = { ...discoveryCard, showRating: false, showYear: true };
 
 interface PosterCardSectionProps {
     state: PosterCardBlockData;

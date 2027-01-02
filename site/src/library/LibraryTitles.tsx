@@ -2,6 +2,7 @@
 import { gql } from "@dextinity/site-nextjs";
 import type { PosterCardBlockData } from "@src/blocks.generated";
 import type { GQLQuerytitlesArgs } from "@src/graphql.generated";
+import { catalogCard } from "@src/row/posterCardSettings";
 import { rowPosterFragment } from "@src/row/RowCard.fragment";
 import type { GQLRowPosterFragment } from "@src/row/RowCard.fragment.generated";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
@@ -22,12 +23,12 @@ interface LibraryTitlesProps {
     variables: TitleListVariables;
     initialTitles: GQLRowPosterFragment[];
     totalCount: number;
-    /** What the cards show, otherwise everything */
+    /** What the cards show */
     card?: PosterCardBlockData;
 }
 
 /** Shows all titles that fit the variables and loads more of them while scrolling. */
-export const LibraryTitles = ({ variables, initialTitles, totalCount, card }: LibraryTitlesProps) => {
+export const LibraryTitles = ({ variables, initialTitles, totalCount, card = catalogCard }: LibraryTitlesProps) => {
     const { locale } = useIntl();
     const [moreTitles, setMoreTitles] = useState<GQLRowPosterFragment[]>([]);
     const endRef = useRef<HTMLDivElement>(null);

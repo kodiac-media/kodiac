@@ -37,7 +37,7 @@ class TitleRowBlockData extends BlockData {
     @BlockField()
     showRanks: boolean;
 
-    // Only for cards with a poster. Without a value, they show everything.
+    // Only for cards with a poster. Without a value, the site shows what helps to discover titles.
     @ChildBlock(PosterCardBlock, { nullable: true })
     card?: BlockDataInterface;
 

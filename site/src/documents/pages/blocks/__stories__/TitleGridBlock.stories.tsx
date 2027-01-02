@@ -1,4 +1,5 @@
 import { TitleGridBlock } from "@src/documents/pages/blocks/TitleGridBlock";
+import { catalogCard } from "@src/row/posterCardSettings";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 type TitleGridBlockData = Parameters<typeof TitleGridBlock>[0]["data"];
@@ -17,7 +18,7 @@ const titles: TitleGridBlockData["loaded"]["titles"] = Array.from({ length: 18 }
 
 const data: TitleGridBlockData = {
     sorting: "name",
-    card: { showRating: true, showGenres: true, showBookmark: true, showProgress: true, showName: true, showYear: true },
+    card: catalogCard,
     headingEn: "All series",
     headingDe: "Alle Serien",
     loaded: { titles, totalCount: titles.length, variables: {} },
