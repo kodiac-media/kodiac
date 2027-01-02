@@ -6,7 +6,7 @@
 use std::{path::Path, process::Stdio, time::Duration};
 
 use anyhow::{Context, ensure};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tokio::{process::Command, time::timeout};
 
 use crate::playback::{
@@ -45,7 +45,8 @@ const NVIDIA_INPUT: [&str; 10] = [
 ];
 const ENCODER_TEST_TIMEOUT: Duration = Duration::from_secs(30);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Encoder {
     Cpu,
     Nvidia,

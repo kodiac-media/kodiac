@@ -12,6 +12,7 @@ use std::{
 };
 
 use anyhow::Context;
+use serde::Serialize;
 use tokio::{
     fs::File,
     sync::{Mutex as AsyncMutex, OwnedSemaphorePermit, Semaphore, watch},
@@ -23,7 +24,7 @@ use crate::playback::{
     cache::{self, Cache},
     convert::{self, Encoder, VideoFormat},
     keyframes,
-    plan::{Plan, TICKS_PER_SECOND, from_seconds},
+    plan::{Plan, TICKS_PER_SECOND, from_seconds, to_seconds},
     remux::{Output, Remuxer, Source},
     token::HlsSelection,
 };
@@ -94,10 +95,33 @@ struct Run {
     abort: AbortHandle,
 }
 
+/// What the last process has done
+#[derive(Clone, Copy, Default)]
+struct Work {
+    /// Length of the created segments, in ticks of the plan
+    created: i64,
+    /// Without the time in which the process waits for the client
+    duration: Duration,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Statistics {
+    /// Missing if the video is copied
+    video_encoder: Option<Encoder>,
+    /// How many seconds of the video are created per second
+    speed: Option<f64>,
+    /// In bits per second, of the segments in the cache
+    bit_rate: Option<f64>,
+    /// Since the start of the playback
+    sent_bytes: u64,
+}
+
 #[derive(Default)]
 struct State {
     run: Option<Run>,
     has_init: bool,
+    work: Work,
     segments: BTreeMap<usize, CachedSegment>,
     /// Last segment that the client asked for
     requested: usize,
@@ -134,11 +158,31 @@ pub struct Session {
     /// Prevents that requests at the same time start several processes
     start: AsyncMutex<()>,
     last_used: Mutex<Instant>,
+    sent_bytes: AtomicU64,
 }
 
 impl Session {
     pub fn plan(&self) -> &Plan {
         &self.plan
+    }
+
+    pub fn add_sent_bytes(&self, count: usize) {
+        self.sent_bytes.fetch_add(count as u64, Ordering::Relaxed);
+    }
+
+    fn statistics(&self) -> Statistics {
+        let state = self.state.borrow();
+        let ratio = |value: f64, seconds: f64| (seconds > 0.0).then(|| value / seconds);
+        let size: u64 = state.segments.values().map(|segment| segment.size).sum();
+        let duration: i64 = state.segments.keys().map(|index| self.plan.start(index + 1) - self.plan.start(*index)).sum();
+        #[expect(clippy::cast_precision_loss, reason = "The size of the cache is far below 2^52")]
+        let bits = size as f64 * 8.0;
+        Statistics {
+            video_encoder: self.is_converting().then(|| *lock(&self.encoder)),
+            speed: ratio(to_seconds(state.work.created), state.work.duration.as_secs_f64()).filter(|speed| *speed > 0.0),
+            bit_rate: ratio(bits, to_seconds(duration)),
+            sent_bytes: self.sent_bytes.load(Ordering::Relaxed),
+        }
     }
 
     fn is_converting(&self) -> bool {
@@ -270,6 +314,11 @@ impl Sessions {
         }
     }
 
+    /// Does not count as use of the session, so that it still ends if the client only asks for statistics.
+    pub async fn statistics(&self, id: &str) -> Option<Statistics> {
+        self.active.lock().await.get(id).map(|session| session.statistics())
+    }
+
     pub async fn get_or_create(&self, id: &str, file: PathBuf, selection: HlsSelection) -> Result<Arc<Session>, SessionError> {
         if let Some(session) = self.active.lock().await.get(id) {
             session.touch();
@@ -290,6 +339,7 @@ impl Sessions {
             state: watch::Sender::default(),
             start: AsyncMutex::default(),
             last_used: Mutex::new(Instant::now()),
+            sent_bytes: AtomicU64::default(),
         });
         sessions.insert(id.into(), session.clone());
         Ok(session)
@@ -534,6 +584,8 @@ impl Sessions {
 
     async fn run(&self, session: &Session, id: u64, mut remuxer: Remuxer) -> anyhow::Result<()> {
         let mut changes = session.state.subscribe();
+        session.state.send_modify(|state| state.work = Work::default());
+        let mut started_at = Instant::now();
         let time_limit = if session.uses_gpu() { GPU_TIMEOUT } else { Duration::MAX };
         while let Some(output) = timeout(time_limit, remuxer.next()).await.context("ffmpeg creates no output")?? {
             match output {
@@ -550,12 +602,15 @@ impl Sessions {
                     session.state.send_modify(|state| {
                         replaced = state.segments.insert(segment.index, CachedSegment { size, last_used: Instant::now() });
                         state.update_run(id, |run| run.next = next);
+                        state.work.created += session.plan.start(next) - session.plan.start(next - 1);
+                        state.work.duration += started_at.elapsed();
                     });
                     self.cache_size.fetch_add(size, Ordering::Relaxed);
                     self.cache_size.fetch_sub(replaced.map_or(0, |replaced| replaced.size), Ordering::Relaxed);
                     self.limit_cache().await;
 
                     changes.wait_for(|state| !self.is_far_ahead(&session.plan, state, next)).await?;
+                    started_at = Instant::now();
                 }
             }
         }

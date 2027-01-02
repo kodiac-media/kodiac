@@ -7,15 +7,17 @@ use std::{
 };
 
 use axum::{
-    Router,
+    Json, Router,
     body::Body,
     extract::{Path, Query, Request, State},
     http::{HeaderName, HeaderValue, Method, StatusCode, header},
     response::{IntoResponse, Response},
     routing::{get, post},
 };
+use futures_util::TryStreamExt;
 use serde::Deserialize;
 use tokio::{fs::File, sync::Semaphore};
+use tokio_util::io::ReaderStream;
 use tower::ServiceExt;
 use tower_http::{cors::CorsLayer, services::ServeFile, set_header::SetResponseHeaderLayer};
 
@@ -159,6 +161,7 @@ pub fn router(playback: Arc<Playback>) -> Router {
         .route("/media/{token}/init.mp4", get(init))
         .route("/media/{token}/subtitles/{index}", get(subtitles))
         .route("/media/{token}/{segment}", get(segment))
+        .route("/media/{token}/statistics", get(statistics))
         .route("/media/{token}/renew", post(renew))
         .route("/media/{token}/stop", post(stop))
         .layer(no_buffering)
@@ -198,23 +201,33 @@ async fn playlist(
 
 async fn init(State(playback): State<Arc<Playback>>, Path(token): Path<String>) -> Result<Response, PlaybackError> {
     let session = playback.session(&token).await?;
-    stream(playback.sessions.init(&session).await?).await
+    let file = playback.sessions.init(&session).await?;
+    stream(session, file).await
 }
 
 async fn segment(State(playback): State<Arc<Playback>>, Path((token, name)): Path<(String, String)>) -> Result<Response, PlaybackError> {
     let segment = name.strip_suffix(".m4s").and_then(|segment| segment.parse().ok()).ok_or(PlaybackError::NotFound)?;
     let session = playback.session(&token).await?;
-    stream(playback.sessions.segment(&session, segment).await?).await
+    let file = playback.sessions.segment(&session, segment).await?;
+    stream(session, file).await
 }
 
-async fn stream(file: File) -> Result<Response, PlaybackError> {
+/// Technical details that the player can show. Not available for unchanged files.
+async fn statistics(State(playback): State<Arc<Playback>>, Path(token): Path<String>) -> Result<Response, PlaybackError> {
+    let (claims, _) = playback.authorize(&token).await?;
+    let statistics = playback.sessions.statistics(&claims.session).await.ok_or(PlaybackError::NotFound)?;
+    Ok(([(header::CACHE_CONTROL, NO_STORE)], Json(statistics)).into_response())
+}
+
+async fn stream(session: Arc<Session>, file: File) -> Result<Response, PlaybackError> {
     let size = file.metadata().await.map_err(anyhow::Error::from)?.len();
     let headers = [
         (header::CONTENT_TYPE, HeaderValue::from_static("video/mp4")),
         (header::CONTENT_LENGTH, size.into()),
         (header::CACHE_CONTROL, CACHE_PRIVATE),
     ];
-    Ok((headers, Body::from_stream(tokio_util::io::ReaderStream::with_capacity(file, FILE_BUFFER_SIZE))).into_response())
+    let chunks = ReaderStream::with_capacity(file, FILE_BUFFER_SIZE).inspect_ok(move |chunk| session.add_sent_bytes(chunk.len()));
+    Ok((headers, Body::from_stream(chunks)).into_response())
 }
 
 #[derive(Deserialize)]
