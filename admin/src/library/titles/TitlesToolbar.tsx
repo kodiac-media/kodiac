@@ -22,6 +22,7 @@ import { type ReactNode, useId, useState } from "react";
 import { defineMessages, FormattedMessage, useIntl } from "react-intl";
 
 import { genreMessageDescriptorMap } from "../enums/Genre";
+import { matchSourceMessageDescriptorMap } from "../enums/MatchSource";
 import { metadataStatusMessageDescriptorMap } from "../enums/MetadataStatus";
 import { titleTypeMessageDescriptorMap } from "../enums/TitleType";
 import { videoQualityMessageDescriptorMap } from "../enums/VideoQuality";
@@ -176,6 +177,14 @@ function FilterButton({ libraryId, libraryType, filter, onChange }: FilterButton
                         <FormattedMessage id="library.title.metadata" defaultMessage="Metadata" />,
                         messageDescriptorMapToValueOptions(metadataStatusMessageDescriptorMap, intl),
                     )}
+                    {renderSelect(
+                        "matchSource",
+                        <FormattedMessage id="library.title.matchSource" defaultMessage="Recognized by" />,
+                        // Only anime are searched in AniDB
+                        messageDescriptorMapToValueOptions(matchSourceMessageDescriptorMap, intl).filter(
+                            ({ value }) => value !== "anidb" || libraryType === "anime",
+                        ),
+                    )}
                     {libraryType !== "movies" && (
                         <FormControlLabel
                             control={
@@ -187,6 +196,15 @@ function FilterButton({ libraryId, libraryType, filter, onChange }: FilterButton
                             label={<FormattedMessage id="library.titlesToolbar.missingEpisodes" defaultMessage="Only with missing episodes" />}
                         />
                     )}
+                    <FormControlLabel
+                        control={
+                            <Checkbox
+                                checked={filter.files.length > 0}
+                                onChange={(_, checked) => onChange({ ...filter, files: checked ? ["problem"] : [] })}
+                            />
+                        }
+                        label={<FormattedMessage id="library.titlesToolbar.fileProblems" defaultMessage="Only with files that don't fit" />}
+                    />
                     <Button variant="textDark" startIcon={<Reset />} disabled={count === 0} onClick={() => onChange(emptyTitlesFilter)}>
                         <FormattedMessage id="library.titlesToolbar.resetFilter" defaultMessage="Reset filter" />
                     </Button>

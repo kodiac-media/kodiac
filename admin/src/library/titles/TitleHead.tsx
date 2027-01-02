@@ -2,6 +2,7 @@ import { gql } from "@apollo/client";
 import { Image } from "@dextinity/admin-icons";
 import { FormattedMessage } from "react-intl";
 
+import { MatchSource } from "../enums/MatchSource";
 import { Fact } from "../Facts";
 import { useGenreNames } from "../useGenreNames";
 import { BannerButton, MediaHead } from "./MediaHead";
@@ -22,6 +23,8 @@ export const titleHeadFragment = gql`
     fragment TitleHead on Title {
         type
         originalName
+        matchSource
+        episodeOrderName
         overview(language: $language)
         runtimeMinutes
         posterUrl(width: 320)
@@ -42,7 +45,20 @@ interface TitleHeadProps {
 }
 
 export function TitleHead({ title, onChangeImages }: TitleHeadProps) {
-    const { type, originalName, overview, runtimeMinutes, posterUrl, backdropUrl, genres, episodeCount, missingEpisodeCount, files } = title;
+    const {
+        type,
+        originalName,
+        matchSource,
+        episodeOrderName,
+        overview,
+        runtimeMinutes,
+        posterUrl,
+        backdropUrl,
+        genres,
+        episodeCount,
+        missingEpisodeCount,
+        files,
+    } = title;
     const isMovie = type === "movie";
     const genreNames = useGenreNames(genres);
 
@@ -75,6 +91,16 @@ export function TitleHead({ title, onChangeImages }: TitleHeadProps) {
                     )}
                     {originalName && (
                         <Fact label={<FormattedMessage id="library.title.originalName" defaultMessage="Original title" />}>{originalName}</Fact>
+                    )}
+                    {matchSource && (
+                        <Fact label={<FormattedMessage id="library.title.matchSource" defaultMessage="Recognized by" />}>
+                            <MatchSource value={matchSource} />
+                        </Fact>
+                    )}
+                    {episodeOrderName && (
+                        <Fact label={<FormattedMessage id="library.title.episodeOrder" defaultMessage="Order of the episodes" />}>
+                            {episodeOrderName}
+                        </Fact>
                     )}
                     {isMovie ? (
                         <Fact label={<FormattedMessage id="library.title.files" defaultMessage="Files" />}>{files.length}</Fact>

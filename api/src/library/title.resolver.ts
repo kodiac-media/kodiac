@@ -5,6 +5,9 @@ import { Args, ID, Int, Mutation, Parent, Query, ResolveField, Resolver } from "
 import { Config } from "@src/config/config";
 import { CONFIG } from "@src/config/config.module";
 
+import { EntryAssignmentInput } from "./dto/entry-assignment.input";
+import { EntryEpisodes } from "./dto/entry-episodes.object";
+import { FileProblem } from "./dto/file-problem.object";
 import { MetadataCandidate } from "./dto/metadata-candidate.object";
 import { PaginatedTitles } from "./dto/paginated-titles";
 import { RatingsProviderInfo } from "./dto/ratings-provider-info.object";
@@ -28,10 +31,12 @@ import { TitleTranslation } from "./entities/title-translation.entity";
 import { getImageUrl } from "./get-image-url";
 import { getTitleLogo } from "./get-title-logo";
 import { MetadataProvider } from "./metadata/metadata-provider";
+import { TitleCandidatesService } from "./metadata/title-candidates.service";
 import { getOrCreateTranslation, TitleMetadataService } from "./metadata/title-metadata.service";
 import { isMissing } from "./missing-episodes";
 import { RatingsService } from "./ratings/ratings.service";
 import { TitleService } from "./title.service";
+import { TitleAssignmentService } from "./title-assignment.service";
 import { TitleListService } from "./title-list.service";
 import { isUploadedImage } from "./uploaded-image";
 import { getVideoQuality } from "./video-quality";
@@ -44,6 +49,8 @@ export class TitleResolver {
         private readonly entityManager: EntityManager,
         private readonly metadataProvider: MetadataProvider,
         private readonly ratingsService: RatingsService,
+        private readonly titleAssignmentService: TitleAssignmentService,
+        private readonly titleCandidatesService: TitleCandidatesService,
         private readonly titleListService: TitleListService,
         private readonly titleMetadataService: TitleMetadataService,
         private readonly titleService: TitleService,
@@ -76,11 +83,22 @@ export class TitleResolver {
     @AffectedEntity(Title, { idArg: "titleId" })
     async metadataCandidates(
         @Args("titleId", { type: () => ID }) titleId: string,
-        @Args("search") search: string,
+        @Args("search", { description: "Name, ID in TMDB or link to TMDB" }) search: string,
         @Args("language", { type: () => Language }) language: Language,
+        @Args("type", { type: () => TitleType, nullable: true, description: "Default: type of the title" }) type?: TitleType,
     ): Promise<MetadataCandidate[]> {
-        const { type } = await this.entityManager.findOneOrFail(Title, titleId);
-        return this.titleMetadataService.search({ type, name: search }, language);
+        const title = await this.entityManager.findOneOrFail(Title, titleId);
+        return this.titleCandidatesService.find(title, { search, type: type ?? title.type, language });
+    }
+
+    @Query(() => EntryEpisodes, { description: "Episodes of a series in the metadata source that the file of the title can be" })
+    @AffectedEntity(Title, { idArg: "titleId" })
+    async entryEpisodes(
+        @Args("titleId", { type: () => ID }) titleId: string,
+        @Args("metadataId", { type: () => ID }) metadataId: string,
+        @Args("language", { type: () => Language }) language: Language,
+    ): Promise<EntryEpisodes> {
+        return this.titleAssignmentService.getEntryEpisodes(await this.entityManager.findOneOrFail(Title, titleId), metadataId, language);
     }
 
     @Mutation(() => Title)
@@ -136,10 +154,43 @@ export class TitleResolver {
         return this.reload(title);
     }
 
+    @Mutation(() => ID, {
+        description:
+            "Moves the only file of the title to a movie or series of the metadata source and returns its title. The previous title is deleted.",
+    })
+    @AffectedEntity(Title)
+    async assignTitleToEntry(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("input", { type: () => EntryAssignmentInput }) input: EntryAssignmentInput,
+    ): Promise<string> {
+        return this.titleAssignmentService.assignToEntry(id, input);
+    }
+
+    @Mutation(() => Boolean, { description: "Starts a scan that recognizes the title again, also if it was assigned manually" })
+    @AffectedEntity(Title)
+    async resetTitleMatch(@Args("id", { type: () => ID }) id: string): Promise<boolean> {
+        await this.titleAssignmentService.reset(id);
+        return true;
+    }
+
     @Mutation(() => Title, { description: "Loads the metadata again. Keeps manual changes." })
     @AffectedEntity(Title)
     async refreshTitle(@Args("id", { type: () => ID }) id: string): Promise<Title> {
         return this.refresh(await this.entityManager.findOneOrFail(Title, id));
+    }
+
+    @Mutation(() => Title, { description: "Hides or shows the warnings about the current files. Changed files and new problems are always shown." })
+    @AffectedEntity(Title)
+    async updateIgnoredFileProblems(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("isIgnored", { type: () => Boolean }) isIgnored: boolean,
+    ): Promise<Title> {
+        const title = await this.entityManager.findOneOrFail(Title, id);
+        for (const { file, reason } of await this.titleListService.getFileProblems(title)) {
+            file.ignoredFileProblem = isIgnored ? reason : null;
+        }
+        await this.entityManager.flush();
+        return title;
     }
 
     @ResolveField(() => String, { description: "Falls back to English, the original name and the name from the path" })
@@ -263,9 +314,19 @@ export class TitleResolver {
         return this.titleListService.getEpisodeCount(title);
     }
 
+    @ResolveField(() => String, { nullable: true, description: "Order in the metadata source that the files follow instead of its seasons" })
+    episodeOrderName(@Parent() title: Title): string | null {
+        return title.episodeOrder?.name ?? null;
+    }
+
     @ResolveField(() => Int, { description: "Aired episodes without a file, without specials" })
     async missingEpisodeCount(@Parent() title: Title): Promise<number> {
         return this.titleListService.getMissingEpisodeCount(title);
+    }
+
+    @ResolveField(() => [FileProblem], { description: "Files that don't fit to the movie or their episode" })
+    async fileProblems(@Parent() title: Title): Promise<FileProblem[]> {
+        return this.titleListService.getFileProblems(title);
     }
 
     @ResolveField(() => String, { nullable: true })

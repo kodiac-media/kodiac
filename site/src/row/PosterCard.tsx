@@ -4,6 +4,7 @@ import { WatchedBadge } from "@src/playback/PlaybackProgress";
 import type { PlaybackState } from "@src/playback/playbackStates";
 import { MainRating } from "@src/title/MainRating";
 import { createSitePath } from "@src/util/createSitePath";
+import { BookmarkButton } from "@src/watchlist/BookmarkButton";
 import clsx from "clsx";
 import Link from "next/link";
 import { useIntl } from "react-intl";
@@ -63,6 +64,10 @@ export const PosterCard = ({ title, state, rank }: PosterCardProps) => {
                         <WatchedBadge state={state} />
                     </span>
                 </Link>
+                {/* A link must not contain a button, so it lies on top and moves with the poster */}
+                <div className={styles.overlay}>
+                    <BookmarkButton title={title} className={styles.bookmark} />
+                </div>
             </div>
         </li>
     );

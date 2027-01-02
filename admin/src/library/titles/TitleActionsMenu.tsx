@@ -1,4 +1,4 @@
-import { Image, Link, Reload } from "@dextinity/admin-icons";
+import { Image, Link, Reload, StatusWarningSolid } from "@dextinity/admin-icons";
 import { ActionsMenu } from "@src/common/ActionsMenu";
 import { FormattedMessage } from "react-intl";
 
@@ -7,10 +7,12 @@ interface TitleActionsMenuProps {
     onMatch: () => void;
     /** Without it, the metadata cannot be reloaded because its source is not set up */
     onRefresh?: () => void;
+    /** Only if there are hidden warnings */
+    onShowFileProblems?: () => void;
     hasLabel?: boolean;
 }
 
-export function TitleActionsMenu({ onChangeImages, onMatch, onRefresh, hasLabel }: TitleActionsMenuProps) {
+export function TitleActionsMenu({ onChangeImages, onMatch, onRefresh, onShowFileProblems, hasLabel }: TitleActionsMenuProps) {
     return (
         <ActionsMenu
             hasLabel={hasLabel}
@@ -31,6 +33,15 @@ export function TitleActionsMenu({ onChangeImages, onMatch, onRefresh, hasLabel 
                     onClick: () => onRefresh?.(),
                     disabled: !onRefresh,
                 },
+                ...(onShowFileProblems
+                    ? [
+                          {
+                              label: <FormattedMessage id="library.titleActions.showFileProblems" defaultMessage="Show hidden warnings" />,
+                              icon: <StatusWarningSolid />,
+                              onClick: onShowFileProblems,
+                          },
+                      ]
+                    : []),
             ]}
         />
     );

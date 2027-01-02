@@ -4,6 +4,8 @@ import { MediaModule } from "@src/media/media.module";
 import { SettingsModule } from "@src/settings/settings.module";
 import { TaskRunsModule } from "@src/tasks/task-runs.module";
 
+import { AnimeListService } from "./anime/anime-list.service";
+import { AnimeName } from "./entities/anime-name.entity";
 import { Episode } from "./entities/episode.entity";
 import { EpisodeTranslation } from "./entities/episode-translation.entity";
 import { Library } from "./entities/library.entity";
@@ -20,6 +22,7 @@ import { MediaFileAssignmentService } from "./media-file-assignment.service";
 import { MediaFileEditionService } from "./media-file-edition.service";
 import { MetadataProvider } from "./metadata/metadata-provider";
 import { MetadataSettingsResolver } from "./metadata/metadata-settings.resolver";
+import { TitleCandidatesService } from "./metadata/title-candidates.service";
 import { TitleMetadataService } from "./metadata/title-metadata.service";
 import { TmdbProvider } from "./metadata/tmdb.provider";
 import { MetadataCandidateResolver } from "./metadata-candidate.resolver";
@@ -30,6 +33,7 @@ import { LibraryScanService } from "./scan/library-scan.service";
 import { SeasonResolver } from "./season.resolver";
 import { TitleResolver } from "./title.resolver";
 import { TitleService } from "./title.service";
+import { TitleAssignmentService } from "./title-assignment.service";
 import { TitleImageResolver } from "./title-image.resolver";
 import { TitleImageStorageService } from "./title-image-storage.service";
 import { TitleImagesController } from "./title-images.controller";
@@ -41,11 +45,12 @@ import { TitleLogoResolver } from "./title-logo.resolver";
         MediaModule,
         SettingsModule,
         TaskRunsModule,
-        MikroOrmModule.forFeature([Library, Title, TitleRating, TitleTranslation, Season, Episode, EpisodeTranslation, MediaFile]),
+        MikroOrmModule.forFeature([Library, Title, TitleRating, TitleTranslation, Season, Episode, EpisodeTranslation, MediaFile, AnimeName]),
     ],
     controllers: [TitleImagesController],
     providers: [
         { provide: MetadataProvider, useExisting: TmdbProvider },
+        AnimeListService,
         { provide: RatingsProvider, useExisting: MdblistProvider },
         EpisodeResolver,
         LibraryResolver,
@@ -59,6 +64,8 @@ import { TitleLogoResolver } from "./title-logo.resolver";
         MetadataSettingsResolver,
         RatingsService,
         SeasonResolver,
+        TitleAssignmentService,
+        TitleCandidatesService,
         TitleImageResolver,
         TitleImageStorageService,
         TitleListService,
@@ -68,6 +75,6 @@ import { TitleLogoResolver } from "./title-logo.resolver";
         TitleService,
         TmdbProvider,
     ],
-    exports: [LibraryScanService, RatingsProvider, RatingsService, TitleImageStorageService, TitleListService],
+    exports: [AnimeListService, LibraryScanService, RatingsProvider, RatingsService, TitleImageStorageService, TitleListService],
 })
 export class LibraryModule {}

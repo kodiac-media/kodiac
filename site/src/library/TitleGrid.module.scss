@@ -17,8 +17,23 @@
 
 /* Browsers skip entries outside of the viewport in long lists */
 .item {
+    position: relative;
     content-visibility: auto;
     contain-intrinsic-size: auto 320px;
+}
+
+.bookmark {
+    position: absolute;
+
+    /* 6 px from the edge of the poster, as on the cards of a row */
+    top: 11px;
+    right: 11px;
+}
+
+@media (hover: hover) {
+    .item:hover {
+        --bookmark-opacity: 1;
+    }
 }
 
 .card {

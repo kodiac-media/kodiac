@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { NotFoundReason } from "../entities/library.enums";
 import type { MetadataCandidate } from "./metadata-provider";
-import { normalizeName, pickBestMatch } from "./pick-best-match";
+import { getNotFoundReason, normalizeName, pickBestMatch } from "./pick-best-match";
 
 function candidate(id: string, name: string, year: number | null, originalName = name): MetadataCandidate {
     return { id, name, originalName, year, overview: null, posterPath: null };
@@ -50,5 +51,15 @@ describe("pickBestMatch", () => {
         expect(pickBestMatch(candidates, { name: "Frieren" })?.id).toBe("1");
         expect(pickBestMatch(candidates, { name: "Holiday" })).toBeUndefined();
         expect(pickBestMatch([], { name: "Frieren" })).toBeUndefined();
+    });
+});
+
+describe("getNotFoundReason", () => {
+    it("tells what differs", () => {
+        const candidates = [candidate("1", "Dune", 1984)];
+
+        expect(getNotFoundReason([], { name: "Dune" })).toBe(NotFoundReason.noResults);
+        expect(getNotFoundReason(candidates, { name: "Dune" })).toBe(NotFoundReason.differentYear);
+        expect(getNotFoundReason(candidates, { name: "Arrakis" })).toBe(NotFoundReason.differentName);
     });
 });

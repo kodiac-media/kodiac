@@ -18,6 +18,11 @@ describe("suggestEpisode", () => {
         expect(suggestEpisode("SpongeBob/Patchys Strandparty.mkv", episodes)?.number).toBe(96);
     });
 
+    it("finds German names with an ampersand", () => {
+        const named = [{ season: 19, number: 48, names: ["Die Legende von X,Y und Z!"] }];
+        expect(suggestEpisode("Pokemon/Pokemon XYZ - Die Legende von X, Y & Z (Spezial).mkv", named)?.number).toBe(48);
+    });
+
     it("ignores folders, parts of words and very short names", () => {
         expect(suggestEpisode("SpongeBob/SpongeBobs Pi.mkv", episodes)).toBeUndefined();
     });

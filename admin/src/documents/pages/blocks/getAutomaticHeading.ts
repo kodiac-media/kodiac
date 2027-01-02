@@ -15,6 +15,7 @@ const messages = defineMessages({
     top: { id: "titleRowBlock.automaticHeading.top", defaultMessage: "Top {count} at home" },
     topOf: { id: "titleRowBlock.automaticHeading.topOf", defaultMessage: "Top {count}: {topic}" },
     upcomingEpisodes: { id: "titleRowBlock.automaticHeading.upcomingEpisodes", defaultMessage: "New episodes soon" },
+    watchlist: { id: "titleRowBlock.automaticHeading.watchlist", defaultMessage: "My list" },
 });
 
 /** The heading that the site shows for a row without its own one. Has the same rules as `TitleRowHeading` of the site. */
@@ -25,6 +26,8 @@ export function getAutomaticHeading(
     switch (content) {
         case "continueWatching":
             return intl.formatMessage(messages.continueWatching);
+        case "watchlist":
+            return intl.formatMessage(messages.watchlist);
         case "recommendation":
             // Only the site knows what the viewer has watched
             return intl.formatMessage(messages.becauseWatched, { title: "…" });

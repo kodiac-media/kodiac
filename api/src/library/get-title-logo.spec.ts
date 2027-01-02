@@ -27,6 +27,11 @@ describe("getTitleLogo", () => {
         expect(getPath([create(en, { isLogoLocked: true })], de)).toBe("/en.png");
     });
 
+    it("uses a chosen logo if the name is only spelled differently", () => {
+        const german = create(de, { name: "Ringfall – Der Anfang" });
+        expect(getPath([german, create(en, { name: "Ringfall: Der Anfang", isLogoLocked: true })], de)).toBe("/en.png");
+    });
+
     it("uses no chosen logo with another name", () => {
         expect(getPath([create(de, { name: "Ringsturz" }), create(en, { isLogoLocked: true })], de)).toBe("/de.png");
     });

@@ -1,5 +1,5 @@
-import type { Genre, Language } from "../entities/library.enums";
-import type { SeasonEpisodeCount } from "../entities/title.entity";
+import type { Genre, Language, TitleType } from "../entities/library.enums";
+import type { EpisodeOrder, SeasonEpisodeCount } from "../entities/title.entity";
 import type { LoadedRating } from "../ratings/ratings-provider";
 
 export type ImageType = "poster" | "backdrop" | "still" | "logo";
@@ -38,6 +38,12 @@ export interface TitleMetadata {
 export interface TitleLogo {
     path: string;
     aspectRatio: number;
+}
+
+export interface ReleaseYears {
+    year: number | null;
+    /** Empty for movies */
+    seasons: { season: number; year: number | null }[];
 }
 
 export interface TitleImages {
@@ -84,7 +90,11 @@ export abstract class MetadataProvider {
     /** The following methods return `null` if the ID does not exist. */
     abstract getMovie(id: string): Promise<TitleMetadata | null>;
     abstract getSeries(id: string): Promise<TitleMetadata | null>;
+    abstract getReleaseYears(type: TitleType, id: string): Promise<ReleaseYears | null>;
     abstract getSeason(seriesId: string, season: number): Promise<SeasonMetadata | null>;
+
+    /** Returns other orders of the episodes, for example of DVDs or other countries, without specials before the first season. */
+    abstract getEpisodeOrders(seriesId: string): Promise<Omit<EpisodeOrder, "isContinuous">[]>;
 
     /** Returns the images without text or with a text in the original language or a language of Kodiac. The best rated ones come first. */
     abstract getMovieImages(id: string): Promise<TitleImages | null>;

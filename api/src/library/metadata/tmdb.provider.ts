@@ -4,12 +4,14 @@ import { CONFIG } from "@src/config/config.module";
 import { SettingsService } from "@src/settings/settings.service";
 import { setTimeout as sleep } from "timers/promises";
 
-import { Genre, Language, languages, RatingSource } from "../entities/library.enums";
+import { Genre, Language, languages, RatingSource, TitleType } from "../entities/library.enums";
+import type { EpisodeOrder } from "../entities/title.entity";
 import type { LoadedRating } from "../ratings/ratings-provider";
 import {
     type ImageType,
     type MetadataCandidate,
     MetadataProvider,
+    type ReleaseYears,
     type SearchOptions,
     type SeasonMetadata,
     type TitleImage,
@@ -17,6 +19,7 @@ import {
     type TitleLogo,
     type TitleMetadata,
 } from "./metadata-provider";
+import { isSameName } from "./pick-best-match";
 
 const TIMEOUT_MS = 15_000;
 const MAX_ATTEMPTS = 4;
@@ -81,7 +84,7 @@ interface TmdbTitle extends TmdbSearchResult {
     poster_path: string | null;
     backdrop_path: string | null;
     genres: { id: number }[];
-    seasons?: { season_number: number; episode_count: number }[];
+    seasons?: { season_number: number; episode_count: number; air_date?: string | null }[];
     vote_average?: number;
     vote_count?: number;
     external_ids?: { imdb_id?: string | null };
@@ -93,6 +96,11 @@ interface TmdbImage {
     iso_639_1: string | null;
     width: number;
     height: number;
+}
+
+interface TmdbEpisodeGroup {
+    name: string;
+    groups: { order: number; episodes: { order: number; season_number: number; episode_number: number }[] }[];
 }
 
 interface TmdbSeason {
@@ -144,6 +152,16 @@ export class TmdbProvider extends MetadataProvider {
         return this.getTitle(`/tv/${encodeURIComponent(id)}`);
     }
 
+    async getReleaseYears(type: TitleType, id: string): Promise<ReleaseYears | null> {
+        const title = await this.get<TmdbTitle>(`/${type === TitleType.movie ? "movie" : "tv"}/${encodeURIComponent(id)}`, {});
+        return (
+            title && {
+                year: parseYear(title.release_date ?? title.first_air_date),
+                seasons: (title.seasons ?? []).map(({ season_number, air_date }) => ({ season: season_number, year: parseYear(air_date) })),
+            }
+        );
+    }
+
     async getSeason(seriesId: string, season: number): Promise<SeasonMetadata | null> {
         const path = `/tv/${encodeURIComponent(seriesId)}/season/${season}`;
         const localized = await this.getForAllLanguages<TmdbSeason>(path);
@@ -168,6 +186,29 @@ export class TmdbProvider extends MetadataProvider {
                 }),
             })),
         };
+    }
+
+    async getEpisodeOrders(seriesId: string): Promise<Omit<EpisodeOrder, "isContinuous">[]> {
+        const list = await this.get<{ results: { id: string }[] }>(`/tv/${encodeURIComponent(seriesId)}/episode_groups`, {});
+        const orders = await Promise.all((list?.results ?? []).map(({ id }) => this.get<TmdbEpisodeGroup>(`/tv/episode_group/${id}`, {})));
+        return orders.flatMap((order) => {
+            if (!order) {
+                return [];
+            }
+            // The first part has the number 0 if it contains specials
+            const parts = order.groups.length > 1 ? order.groups.filter(({ order: number }) => number > 0) : order.groups;
+            return {
+                name: order.name,
+                seasons: parts
+                    .toSorted((a, b) => a.order - b.order)
+                    .map(({ order: number, episodes }) => ({
+                        number,
+                        episodes: episodes
+                            .toSorted((a, b) => a.order - b.order)
+                            .map(({ season_number, episode_number }) => ({ season: season_number, episode: episode_number })),
+                    })),
+            };
+        });
     }
 
     getMovieImages(id: string): Promise<TitleImages | null> {
@@ -247,7 +288,7 @@ export class TmdbProvider extends MetadataProvider {
             rating: getRating(title),
             translations,
             logos: mapLanguages((language) =>
-                pickLogo(title.images?.logos ?? [], language, (wanted) => translations[wanted].name ?? translations.en.name),
+                pickLogo(getUsableLogos(title.images?.logos), language, (wanted) => translations[wanted].name ?? translations.en.name),
             ),
         };
     }
@@ -262,7 +303,7 @@ export class TmdbProvider extends MetadataProvider {
             images && {
                 posters: mapUsedImages(images.posters, title),
                 backdrops: mapUsedImages(images.backdrops, title),
-                logos: mapUsedImages((images.logos ?? []).filter(isUsableLogo), title),
+                logos: mapUsedImages(getUsableLogos(images.logos), title),
             }
         );
     }
@@ -336,16 +377,16 @@ function getRating({ vote_average, vote_count }: TmdbTitle): LoadedRating | null
     return vote_average && vote_count ? { source: RatingSource.tmdb, value: vote_average, scale: 10, voteCount: vote_count } : null;
 }
 
-/** The blob storage and imgproxy only handle pixel images. */
-function isUsableLogo({ file_path, height }: TmdbImage): boolean {
-    return !file_path.endsWith(".svg") && height > 0;
+/** The blob storage and imgproxy only handle pixel images. TMDB also offers every SVG as a PNG with the same name. */
+function getUsableLogos(logos: TmdbImage[] = []): TmdbImage[] {
+    return logos.filter(({ height }) => height > 0).map((logo) => ({ ...logo, file_path: logo.file_path.replace(/\.svg$/, ".png") }));
 }
 
 /** The logo shows the name of the title, so one in another language only fits if the name is the same. */
 function pickLogo(logos: TmdbImage[], language: Language, getName: (language: Language) => string | null): TitleLogo | null {
-    const fittingLanguages = [language, ...languages.filter((other) => other !== language && getName(other) === getName(language))];
+    const fittingLanguages = [language, ...languages.filter((other) => other !== language && isSameName(getName(other), getName(language)))];
     for (const fittingLanguage of fittingLanguages) {
-        const logo = logos.find((image) => image.iso_639_1 === fittingLanguage && isUsableLogo(image));
+        const logo = logos.find((image) => image.iso_639_1 === fittingLanguage);
         if (logo) {
             return { path: logo.file_path, aspectRatio: logo.width / logo.height };
         }
@@ -353,6 +394,6 @@ function pickLogo(logos: TmdbImage[], language: Language, getName: (language: La
     return null;
 }
 
-function parseYear(date: string | undefined): number | null {
+function parseYear(date: string | null | undefined): number | null {
     return date ? Number(date.slice(0, 4)) : null;
 }

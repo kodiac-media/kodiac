@@ -116,6 +116,7 @@ function createHomeBlocks() {
         },
         { type: "space" as const, props: { spacing: Spacing.s500 } },
         createRow({ content: TitleRowContent.continueWatching }),
+        createRow({ content: TitleRowContent.watchlist }),
         createRow({ selection: { source: TitleSelectionSource.newest } }),
         createRow({ selection: { source: TitleSelectionSource.bestRated, count: 10 }, showRanks: true }),
         createRow({ content: TitleRowContent.recommendation }),
