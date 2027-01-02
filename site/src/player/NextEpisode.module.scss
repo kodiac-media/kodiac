@@ -6,14 +6,16 @@
     max-width: calc(100% - 2 * var(--spacing-s400));
     box-sizing: border-box;
     padding: var(--spacing-s400);
-    border: 1px solid var(--brand-grey-700);
-    border-radius: 4px;
-    background-color: var(--brand-grey-900);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-large);
+    background-color: var(--surface);
+    box-shadow: var(--shadow-large);
+    color: var(--text-primary);
 }
 
 .label {
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-size-200);
 }
 
 .name {

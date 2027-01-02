@@ -43,14 +43,14 @@
     place-items: center;
     width: 44px;
     height: 44px;
-    color: rgb(255 255 255 / 80%);
-    filter: drop-shadow(0 0 5px rgb(16 16 18 / 85%));
+    color: with-opacity(var(--text-primary), 80%);
+    filter: drop-shadow(0 0 5px with-opacity(var(--background), 85%));
     transition:
         color 0.2s ease-out,
         transform 0.2s ease-out;
 
     &:hover {
-        color: #fff;
+        color: var(--text-primary);
         transform: scale(1.15);
     }
 }
@@ -130,18 +130,18 @@
     width: 100%;
     height: 4px;
     overflow: hidden;
-    border-radius: 2px;
-    background-color: rgb(255 255 255 / 38%);
+    border-radius: var(--radius-full);
+    background-color: with-opacity(var(--text-primary), 38%);
 
     /* Visible on bright images */
-    box-shadow: 0 0 6px rgb(16 16 18 / 60%);
+    box-shadow: 0 0 6px with-opacity(var(--background), 60%);
     transition:
         height 0.2s ease-out,
         background-color 0.2s ease-out;
 
     .bar:hover & {
         height: 6px;
-        background-color: rgb(255 255 255 / 75%);
+        background-color: with-opacity(var(--text-primary), 75%);
     }
 }
 
@@ -150,7 +150,7 @@
     flex: 1;
     align-items: center;
     gap: var(--spacing-s300);
-    font-size: 15px;
+    font-size: var(--font-size-400);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -188,9 +188,9 @@
     width: 88px;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: 10px;
-    background-color: var(--brand-grey-800);
-    box-shadow: 0 4px 16px rgb(16 16 18 / 50%);
+    border-radius: var(--radius-small);
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-small);
 
     @media (min-width: $breakpoint-md) {
         width: 112px;
@@ -210,14 +210,14 @@
     }
 
     &[aria-current="true"]:not(:focus-visible) {
-        outline: 2px solid #fff;
+        outline: 2px solid var(--text-primary);
         outline-offset: 2px;
     }
 
     .progress {
         inset: auto 0 0;
         height: 4px;
-        background-color: rgb(16 16 18 / 70%);
+        background-color: with-opacity(var(--background), 70%);
     }
 }
 
@@ -229,7 +229,7 @@
     &::after {
         display: block;
         height: 100%;
-        background-color: #fff;
+        background-color: var(--text-primary);
         transform-origin: left;
         content: "";
     }

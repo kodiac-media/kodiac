@@ -23,6 +23,7 @@ const callToActionList: CallToActionListBlockData = {
 };
 
 const logo = { type: "logo", props: {} };
+const languageSwitch = { type: "languageSwitch", props: {} };
 const menu = { type: "menu", props: { loaded: navigationNodes } };
 
 function createHeader(...blocks: Array<{ type: string; props: unknown }>) {
@@ -63,6 +64,22 @@ export const AllBlocks: Story = {
         // Has no English text
         await expect(canvas.getByRole("link", { name: "Hilfe" })).toBeVisible();
         await expect(canvas.getByRole("link", { name: "Watch now" })).toBeVisible();
+    },
+};
+
+export const LanguageSwitch: Story = {
+    args: { data: createHeader(logo, menu, languageSwitch) },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const button = canvas.getByRole("button", { name: "Language: English" });
+
+        await userEvent.click(button);
+        await expect(canvas.getByRole("link", { name: "English" })).toHaveAttribute("aria-current", "true");
+        await expect(canvas.getByRole("link", { name: "Deutsch" })).toHaveAttribute("href", "/de/products");
+
+        await userEvent.keyboard("{Escape}");
+        await expect(canvas.queryByRole("link", { name: "Deutsch" })).not.toBeInTheDocument();
+        await expect(button).toHaveFocus();
     },
 };
 

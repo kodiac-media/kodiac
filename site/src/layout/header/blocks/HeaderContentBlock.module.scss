@@ -15,6 +15,13 @@
     }
 }
 
+/* Keeps the button of the menu next to the language switch instead of in the middle */
+.menu:not(:first-child):has(+ .languageSwitch) {
+    @media (max-width: ($breakpoint-md - 1px)) {
+        margin-left: auto;
+    }
+}
+
 /* Only on pages that start with an image. On all others, the header would cover the content. */
 .overlaysImage:has(~ main > [data-has-image-at-top]:first-child) {
     position: absolute;
@@ -24,7 +31,7 @@
     left: 0;
 
     /* Keeps the header readable on bright images */
-    background: linear-gradient(to bottom, rgb(16 16 18 / 80%) 0, rgb(16 16 18 / 45%) 60%, rgb(16 16 18 / 0%) 100%);
+    background: linear-gradient(to bottom, with-opacity(var(--background), 80%) 0, with-opacity(var(--background), 45%) 60%, transparent 100%);
 
     /* What must not be below the header moves down by this space */
     & ~ main > [data-has-image-at-top]:first-child {

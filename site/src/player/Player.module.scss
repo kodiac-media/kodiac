@@ -7,8 +7,8 @@
 .root {
     position: fixed;
     inset: 0;
-    background-color: #000;
-    color: var(--text-primary);
+    background-color: var(--media-dark);
+    color: var(--media-light);
     user-select: none;
 }
 
@@ -32,12 +32,12 @@
 /* stylelint-disable-next-line selector-pseudo-element-no-unknown -- Safari shows a dark box without it */
 .video::cue {
     background-color: transparent;
-    color: #fff;
+    color: var(--media-light);
     text-shadow:
-        0 0 3px #000,
-        0 0 3px #000,
-        0 1px 4px #000,
-        0 2px 6px #000;
+        0 0 3px var(--media-dark),
+        0 0 3px var(--media-dark),
+        0 1px 4px var(--media-dark),
+        0 2px 6px var(--media-dark);
 }
 
 .isHidden {
@@ -52,7 +52,7 @@
     gap: var(--spacing-s400);
     padding: max(var(--spacing-s400), env(safe-area-inset-top)) max(var(--spacing-s400), env(safe-area-inset-right)) var(--spacing-s600)
         max(var(--spacing-s400), env(safe-area-inset-left));
-    background-image: linear-gradient(rgb(0 0 0 / 75%), rgb(0 0 0 / 0%));
+    background-image: linear-gradient(with-opacity(var(--media-dark), 75%), transparent);
     transition: opacity 0.2s ease-out;
 }
 
@@ -65,7 +65,7 @@
 .backLink {
     flex-shrink: 0;
     padding: 10px;
-    border-radius: 4px;
+    border-radius: var(--radius-small);
     color: inherit;
 
     &:hover {
@@ -80,22 +80,22 @@
 .title {
     overflow: hidden;
     font-family: var(--font-family-heading);
-    font-size: 18px;
+    font-size: var(--font-size-600);
     font-weight: 700;
     line-height: 1.25;
     text-overflow: ellipsis;
     white-space: nowrap;
 
     @media (min-width: $breakpoint-sm) {
-        font-size: 22px;
+        font-size: var(--font-size-800);
     }
 }
 
 .subtitle {
     margin-top: 2px;
     overflow: hidden;
-    color: var(--brand-grey-200);
-    font-size: 14px;
+    color: with-opacity(var(--media-light), 80%);
+    font-size: var(--font-size-300);
     text-overflow: ellipsis;
     white-space: nowrap;
 }

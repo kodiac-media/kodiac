@@ -18,7 +18,7 @@
     margin-bottom: var(--spacing-s200);
     padding: 0;
     color: var(--text-secondary);
-    font-size: 15px;
+    font-size: var(--font-size-400);
 }
 
 .edition {
@@ -29,7 +29,7 @@
     min-width: 140px;
     padding: var(--spacing-s300);
     border: 1px solid var(--cta-outlined-default-border);
-    border-radius: 4px;
+    border-radius: var(--radius-medium);
     cursor: pointer;
     transition: border-color 0.2s ease-out;
 
@@ -43,7 +43,7 @@
     }
 
     &:has(:focus-visible) {
-        outline: 2px solid var(--brand-primary-main);
+        outline: 3px solid var(--functional-focus-main);
         outline-offset: 2px;
     }
 }
@@ -60,5 +60,5 @@
 
 .details {
     color: var(--text-secondary);
-    font-size: 14px;
+    font-size: var(--font-size-300);
 }

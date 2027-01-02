@@ -13,5 +13,20 @@ export default {
         "value-keyword-case": null,
         "scss/percent-placeholder-pattern": null,
         "custom-property-empty-line-before": null,
+
+        // Only `theme.scss` contains these values, so that another theme can change them
+        "color-named": "never",
+        "color-no-hex": true,
+        "declaration-property-value-disallowed-list": {
+            "/^border.*-radius$/": ["/[1-9]\\d*px/"],
+            "font-size": ["/^\\d+px/"],
+        },
+        "function-disallowed-list": ["/^rgba?$/", "/^hsla?$/"],
     },
+    overrides: [
+        {
+            files: ["src/styles/theme.scss"],
+            rules: { "color-no-hex": null, "function-disallowed-list": null },
+        },
+    ],
 };

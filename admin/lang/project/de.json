@@ -59,6 +59,8 @@
     "headlineRichTextBlock.size500": "Größe 500",
     "headlineRichTextBlock.size550": "Größe 550",
     "headlineRichTextBlock.size600": "Größe 600",
+    "languageSwitchBlock.description": "Zeigt alle Sprachen der Site und bleibt beim Wechseln auf derselben Seite",
+    "languageSwitchBlock.displayName": "Sprachauswahl",
     "library.addLibrary": "Bibliothek hinzufügen",
     "library.added": "Bibliothek „{name}“ hinzugefügt",
     "library.assignFileDialog.assignTo": "Film oder Serie",
