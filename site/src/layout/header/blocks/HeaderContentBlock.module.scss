@@ -63,19 +63,23 @@
         --header-overlap: var(--header-height);
     }
 
-    /* A light gradient would not be enough for dark text on dark images */
+    /* Dark text on a dark image needs more of the background than light text */
     @include in-light-theme {
         background: none;
 
-        /* Not on the header itself, because the mobile menu in it is fixed to the window */
         &::before {
             position: absolute;
             z-index: -1;
-            inset: 0 0 -32px;
-            background: with-opacity(var(--background), 72%);
+            inset: 0 0 -48px;
+            background: linear-gradient(
+                to bottom,
+                with-opacity(var(--background), 88%) 0,
+                with-opacity(var(--background), 76%) 35%,
+                with-opacity(var(--background), 42%) 62%,
+                with-opacity(var(--background), 12%) 84%,
+                transparent 100%
+            );
             content: "";
-            backdrop-filter: blur(24px) saturate(1.8);
-            mask-image: linear-gradient(to top, transparent 0, var(--background) 50%);
             pointer-events: none;
         }
     }
