@@ -11,7 +11,7 @@ import { AnimeName } from "../entities/anime-name.entity";
 import { TitleType } from "../entities/library.enums";
 import { MetadataProvider } from "../metadata/metadata-provider";
 import { MAX_YEAR_DIFFERENCE, normalizeName } from "../metadata/pick-best-match";
-import { getAnimeKey, pickCertainNames, readAnimeNames } from "./anime-names";
+import { findAnimePlace, findSeasonKey, getAnimeKey, pickCertainNames, readAnimeNames } from "./anime-names";
 
 const NAMES_URL = "https://anidb.net/api/anime-titles.xml.gz";
 const MAPPINGS_URL = "https://raw.githubusercontent.com/Anime-Lists/anime-lists/master/anime-list-master.xml";
@@ -24,6 +24,7 @@ export interface DetectedName {
     type: keyof typeof TitleType;
     title: string;
     year?: number | null;
+    season?: number | null;
     alternativeTitle?: string | null;
     alternativeYear?: number | null;
 }
@@ -112,8 +113,8 @@ export class AnimeListService {
         let isComplete = true;
         for (const detected of files) {
             signal.throwIfAborted();
-            const { type, title, year, alternativeTitle, alternativeYear } = detected;
-            const key = JSON.stringify([type, title, year, alternativeTitle, alternativeYear]);
+            const { type, title, year, season, alternativeTitle, alternativeYear } = detected;
+            const key = JSON.stringify([type, title, year, season == null, alternativeTitle, alternativeYear]);
             let anime = known.get(key);
             if (anime === undefined) {
                 const result = await this.recognize(detected);
@@ -167,12 +168,47 @@ export class AnimeListService {
 
         const anime = { key: getAnimeKey(title), title, year };
         try {
+            const seasonOfYear = detected.season == null ? await this.findSeasonOfYear(names, year ?? detected.year, type) : undefined;
+            if (seasonOfYear) {
+                return { anime: { ...anime, ...seasonOfYear }, isCertain: true };
+            }
             const ids = new Set((await this.filterByYear(names, year ?? detected.year, type)).map(({ metadataId }) => metadataId));
             return { anime: ids.size > 0 ? { ...anime, metadataId: ids.size === 1 ? [...ids][0] : undefined } : null, isCertain: true };
         } catch (error) {
             this.logger.warn(`Cannot check the year of the anime ${title}`, error);
             return { anime: { ...anime, metadataId: undefined }, isCertain: false };
         }
+    }
+
+    /**
+     * Without a season, the year can be the only hint for a later one, for example in `My Hero Academia (2017) - 01`. Returns a name
+     * that only stands for this season, because the one of the file also stands for the first one.
+     */
+    private async findSeasonOfYear(
+        names: AnimeName[],
+        year: number | null | undefined,
+        type: TitleType,
+    ): Promise<{ key: string; metadataId: string } | undefined> {
+        if (!year || type !== TitleType.series) {
+            return undefined;
+        }
+        const found: { key: string; metadataId: string }[] = [];
+        for (const metadataId of new Set(pickCertainNames(names).map((name) => name.metadataId))) {
+            if ((findAnimePlace(names, metadataId)?.season ?? 1) !== 1) {
+                continue;
+            }
+            const release = await this.metadataProvider.getReleaseYears(type, metadataId);
+            const seasons = (release?.seasons ?? []).filter((season) => season.season > 0 && season.year === year).map(({ season }) => season);
+            // The year of the series fits better than the one of a later season
+            if (release?.year === year || seasons.includes(1)) {
+                return undefined;
+            }
+            const key = seasons.length === 1 ? findSeasonKey(await this.findParts(metadataId, type), metadataId, seasons[0]) : undefined;
+            if (key) {
+                found.push({ key, metadataId });
+            }
+        }
+        return found.length === 1 ? found[0] : undefined;
     }
 
     /** AniDB does not publish the years. Without this check, a remake would become the old series with the same name. */

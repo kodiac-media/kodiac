@@ -118,6 +118,19 @@ export function findAnimePlace<Name extends AnimePlace & Pick<AnimeName, "isOffi
         : undefined;
 }
 
+/** Returns a name that only stands for the beginning of this season. `parts` are all anime of the entry `metadataId`. */
+export function findSeasonKey<Name extends AnimePlace & Pick<AnimeName, "isOfficial" | "key">>(
+    parts: Name[],
+    metadataId: string,
+    season: number,
+): string | undefined {
+    const places = [...Map.groupBy(parts, ({ key }) => key).values()].flatMap((names) => findAnimePlace(names, metadataId) ?? []);
+    const [first] = places
+        .filter((place) => place.season === season)
+        .sort((a, b) => a.episodeOffset - b.episodeOffset || Number(b.isOfficial) - Number(a.isOfficial) || (a.key < b.key ? -1 : 1));
+    return first?.key;
+}
+
 /**
  * Converts the numbers of an anime that is a later season in the metadata source, for example `Kimetsu no Yaiba: Yuukaku Hen - 05`.
  * Files with only other seasons than the first one already have the numbers of the whole series. Otherwise, their season 2 is the

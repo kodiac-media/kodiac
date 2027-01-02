@@ -60,8 +60,8 @@ describe("AnimeListService", () => {
             fork: () => database,
             transactional: (callback: (em: unknown) => Promise<void>) => callback(database),
             count: async () => stored.length,
-            find: async (_entity: unknown, { key, type }: { key: string; type: TitleType }) =>
-                stored.filter((name) => name.key === key && name.type === type),
+            find: async (_entity: unknown, where: Partial<Name>) =>
+                stored.filter((name) => Object.entries(where).every(([field, value]) => name[field as keyof Name] === value)),
             nativeDelete: async () => (stored = []),
             insertMany: async (_entity: unknown, data: Name[]) => stored.push(...data),
             upsert: async (_entity: unknown, values: object) => Object.assign(settings, values),
@@ -143,7 +143,9 @@ describe("AnimeListService", () => {
     });
 
     describe("recognizeAll", () => {
-        const recognize = async (...detected: { title: string; year?: number; alternativeTitle?: string; alternativeYear?: number }[]) => {
+        const recognize = async (
+            ...detected: { title: string; year?: number; season?: number; alternativeTitle?: string; alternativeYear?: number }[]
+        ) => {
             const { results, isComplete } = await service.recognizeAll(
                 detected.map((values) => ({ type: "series" as const, ...values })),
                 signal,
@@ -214,6 +216,44 @@ describe("AnimeListService", () => {
             const { results } = await recognize({ title, year: 2013 }, { title, year: 2018 }, { title, year: 2023 });
 
             expect(results.map(({ year }) => year)).toEqual([2013, 2018]);
+        });
+
+        describe("with the year of a later season", () => {
+            const title = "My Hero Academia";
+
+            beforeEach(() => {
+                stored = [
+                    createName({ key: "myheroacademia", metadataId: "65930", season: 1 }),
+                    createName({ key: "bokunoheroacademia", metadataId: "65930", season: 1 }),
+                    createName({ key: "bokunoheroacademia", anidbId: 2, metadataId: "65930", season: 2 }),
+                    createName({ key: "myheroacademiaseason2", anidbId: 2, metadataId: "65930", season: 2 }),
+                ];
+                years = {
+                    65930: {
+                        year: 2016,
+                        seasons: [
+                            { season: 1, year: 2016 },
+                            { season: 2, year: 2017 },
+                        ],
+                    },
+                };
+            });
+
+            it("uses this season", async () => {
+                const { results } = await recognize({ title, year: 2017 }, { title: "Boku no Hero Academia", year: 2017 });
+
+                expect(results.map(({ key }) => key)).toEqual(["myheroacademiaseason2", "myheroacademiaseason2"]);
+            });
+
+            it("accepts a difference of one year only if no season fits exactly", async () => {
+                const { results } = await recognize({ title, year: 2016 }, { title, year: 2015 }, { title });
+
+                expect(results.map(({ key }) => key)).toEqual(["myheroacademia", "myheroacademia", "myheroacademia"]);
+            });
+
+            it("keeps the season in the file name", async () => {
+                expect((await recognize({ title, year: 2017, season: 1 })).results).toMatchObject([{ key: "myheroacademia" }]);
+            });
         });
 
         it("compares the year of the folder if the files have none", async () => {
