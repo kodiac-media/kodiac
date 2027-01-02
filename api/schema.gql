@@ -951,13 +951,14 @@ type Mutation {
   Scans keep a chosen logo. It is also shown if the name was changed manually.
   """
   updateTitleLogo(id: ID!, input: TitleLogoUpdateInput!): Title!
+
+  """Returns false if the title does not exist anymore"""
+  updateWatchlist(isSaved: Boolean!, titleId: ID!): Boolean!
   userPermissionsCreatePermission(input: UserPermissionInput!, userId: String!): UserPermission!
   userPermissionsDeletePermission(id: ID!): Boolean!
   userPermissionsUpdateContentScopes(input: UserContentScopesInput!, userId: String!): Boolean!
   userPermissionsUpdateOverrideContentScopes(input: UserPermissionOverrideContentScopesInput!): UserPermission!
   userPermissionsUpdatePermission(id: String!, input: UserPermissionInput!): UserPermission!
-  """Returns false if the title does not exist anymore"""
-  updateWatchlist(isSaved: Boolean!, titleId: ID!): Boolean!
 }
 
 input NumberFilter {
@@ -1360,12 +1361,20 @@ type Query {
     itemIds: [ID!]!
   ): [PlaybackState!]!
   ratingSettings: RatingSettings!
+
+  """Null if the current user has not finished anything yet"""
+  recommendation(limit: Int! = 20): Recommendation
   redirect(id: ID!): Redirect!
   redirectBySource(scope: RedirectScopeInput!, source: String!, sourceType: RedirectSourceType!): Redirect
   redirectSourceAvailable(scope: RedirectScopeInput!, source: String!): Boolean!
   redirects(active: Boolean, query: String, scope: RedirectScopeInput!, sortColumnName: String, sortDirection: SortDirection! = ASC, type: RedirectGenerationType): [Redirect!]! @deprecated(reason: "Use paginatedRedirects instead. Will be removed in the next version.")
   season(id: ID!): Season!
   sitePreviewJwt(includeInvisible: Boolean!, path: String!, scope: JSONObject!): String!
+
+  """
+  Movies and series that the current user has started without finishing them, the last watched one first
+  """
+  startedItems(limit: Int! = 20): [ItemToWatch!]!
   task(name: TaskName!): Task!
   taskRun(id: ID!): TaskRun!
   tasks: [Task!]!
@@ -1385,6 +1394,9 @@ type Query {
     Whether aired episodes have no file. Movies and specials never have missing episodes.
     """
     hasMissingEpisodes: Boolean
+
+    """Whether the library is meant for anime"""
+    isAnime: Boolean
 
     """
     Whether there is a file that can be read. Series need an episode with such a file.
@@ -1406,6 +1418,9 @@ type Query {
     """
     withoutDuplicates: Boolean! = false
   ): PaginatedTitles!
+
+  """The next episode of each series that airs today or later"""
+  upcomingEpisodes(limit: Int! = 20): [UpcomingEpisode!]!
   userPermissionsAvailableContentScopeDimensions: [ContentScopeDimension!]!
   userPermissionsAvailableContentScopes: [ContentScopeWithLabel!]!
   userPermissionsAvailablePermissions: [String!]!
@@ -1414,10 +1429,12 @@ type Query {
   userPermissionsPermissionList(userId: String!): [UserPermission!]!
   userPermissionsUserById(id: String!): UserPermissionsUser!
   userPermissionsUsers(filter: UserPermissionsUserFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [UserPermissionsUserSort!]): UserPermissionPaginatedUserList!
+
   """
   Titles that the current user has saved, the last one first. Leaves out titles that cannot be played.
   """
   watchlist(limit: Int! = 20): [Title!]!
+
   """IDs of all titles that the current user has saved"""
   watchlistTitleIds: [ID!]!
 }
@@ -1465,6 +1482,14 @@ enum RatingSource {
 type RatingsProviderInfo {
   name: String!
   url: String!
+}
+
+type Recommendation {
+  """The title that the user has watched last"""
+  basedOn: Title!
+
+  """Similar titles that the user has not started, the best one first"""
+  titles: [Title!]!
 }
 
 type Redirect {
@@ -2089,6 +2114,11 @@ input TranslationInput {
 
   """Uses the overview from the metadata source if empty"""
   overview: String
+}
+
+type UpcomingEpisode {
+  episode: Episode!
+  title: Title!
 }
 
 input UpdateDamFileInput {

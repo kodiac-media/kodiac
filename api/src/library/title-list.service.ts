@@ -8,7 +8,7 @@ import { type TitleSort, TitleSortField } from "./dto/title.sort";
 import type { TitleFileSummary } from "./dto/title-file-summary.object";
 import type { TitlesArgs } from "./dto/titles.args";
 import type { Library } from "./entities/library.entity";
-import { type Genre, Language, RatingSource, TitleBadge } from "./entities/library.enums";
+import { type Genre, Language, LibraryType, RatingSource, TitleBadge } from "./entities/library.enums";
 import { DynamicRange } from "./entities/media-streams.object";
 import { Title } from "./entities/title.entity";
 import { countedMissingEpisodeSql } from "./missing-episodes";
@@ -66,6 +66,7 @@ export class TitleListService {
         isPlayable,
         withoutDuplicates,
         excludedIds,
+        isAnime,
         language,
         sort,
         offset,
@@ -91,6 +92,9 @@ export class TitleListService {
         }
         if (isPlayable !== undefined) {
             conditions.push({ [raw((alias) => getPlayableSql(alias))]: isPlayable });
+        }
+        if (isAnime !== undefined) {
+            conditions.push({ library: { type: isAnime ? LibraryType.anime : { $ne: LibraryType.anime } } });
         }
         if (excludedIds?.length) {
             const isExcluded = raw(

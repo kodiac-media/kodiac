@@ -10,7 +10,7 @@ import type { ItemToWatch } from "./dto/playback.object";
 import { PlaybackState } from "./entities/playback-state.entity";
 import { findPlaybackStates } from "./find-playback-states";
 import { PlaybackService } from "./playback.service";
-import { hasReachedEnd, pickEpisodeToWatch } from "./playback-progress";
+import { hasReachedEnd, pickEpisodeToWatch, WATCHED_RATIO } from "./playback-progress";
 
 interface Progress {
     itemId: string;
@@ -93,6 +93,26 @@ export class PlaybackStateService {
         const titles = await this.entityManager.find(Title, { id: { $in: titleIds }, files: { $some: { problem: null } } });
         const items = await Promise.all(titles.map((title) => this.findItemToWatch(viewerId, title)));
         return items.filter((item) => item !== null);
+    }
+
+    /** Returns what the viewer continues, the last watched title first. */
+    async findStartedItems(viewerId: string, limit: number): Promise<ItemToWatch[]> {
+        // For a series, the next episode decides whether it is finished
+        const rows = await this.entityManager.execute<{ id: string }[]>(
+            `select coalesce(ps."title", s."title") as "id" from "PlaybackState" as ps
+            left join "Episode" as e on e."id" = ps."episode" left join "Season" as s on s."id" = e."season"
+            where ps."viewerId" = ? and (ps."episode" is not null or (ps."positionMs" > 0 and ps."positionMs" < ps."durationMs" * ?))
+            group by 1 order by max(ps."lastWatchedAt") desc`,
+            [viewerId, WATCHED_RATIO],
+        );
+        const ids = rows.map(({ id }) => id);
+        const items: ItemToWatch[] = [];
+        for (let offset = 0; offset < ids.length && items.length < limit; offset += limit) {
+            const batch = ids.slice(offset, offset + limit);
+            const found = (await this.findItemsToWatch(viewerId, batch)).filter(({ canContinue }) => canContinue);
+            items.push(...found.sort((a, b) => batch.indexOf(a.title.id) - batch.indexOf(b.title.id)));
+        }
+        return items.slice(0, limit);
     }
 
     private async findItemToWatch(viewerId: string, title: Title): Promise<ItemToWatch | null> {

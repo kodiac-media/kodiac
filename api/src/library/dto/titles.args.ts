@@ -53,6 +53,11 @@ export class TitlesArgs extends OffsetBasedPaginationArgs {
     @IsUUID(undefined, { each: true })
     excludedIds?: string[];
 
+    @Field({ nullable: true, description: "Whether the library is meant for anime" })
+    @IsOptional()
+    @IsBoolean()
+    isAnime?: boolean;
+
     @Field(() => Language, { defaultValue: Language.en, description: "Used to sort by name" })
     @IsEnum(Language)
     language: Language;
