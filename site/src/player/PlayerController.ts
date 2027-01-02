@@ -15,6 +15,9 @@ export interface PlayerState {
     file?: PlaybackFile | null;
     method?: PlaybackSource["method"];
     audioStreamIndex?: number | null;
+    /** Quality that the viewer has chosen, `null` for the original */
+    maxHeight?: number | null;
+    selectableHeights?: number[];
     subtitles?: Subtitle[];
     /** `null` without subtitles, `undefined` as long as neither the viewer nor the API has chosen */
     subtitleIndex?: number | null;
@@ -54,6 +57,8 @@ const RENEW_RETRY_MS = 20_000;
 const RECOVERY_INTERVAL_MS = 15_000;
 const SEEK_CHECK_INTERVAL_MS = 200;
 const VOLUME_STORAGE_KEY = "kodiac-volume";
+/** Only for this tab, so that a slow connection on the way does not affect later visits */
+const QUALITY_STORAGE_KEY = "kodiac-quality";
 
 const initialState: PlayerState = {
     status: "loading",
@@ -173,6 +178,15 @@ export class PlayerController {
         void this.load({ position: this.state.position, audioStreamIndex: index, fileId: this.state.file?.id });
     };
 
+    /** `null` plays the original. */
+    selectQuality = (maxHeight: number | null): void => {
+        storeQuality(maxHeight);
+        if (maxHeight !== (this.state.maxHeight ?? null)) {
+            this.report();
+            void this.load({ position: this.state.position, audioStreamIndex: this.state.audioStreamIndex, fileId: this.state.file?.id });
+        }
+    };
+
     /** `null` hides the subtitles. */
     selectSubtitle = (index: number | null): void => {
         const subtitle = this.source?.subtitles.find((candidate) => candidate.index === index) ?? null;
@@ -188,6 +202,10 @@ export class PlayerController {
 
     retry = (): void => {
         this.lastRecoveryAt = -Infinity;
+        if (this.state.error?.type === "busy") {
+            // The original may not have to be converted
+            storeQuality(null);
+        }
         void this.reload();
     };
 
@@ -222,6 +240,7 @@ export class PlayerController {
                 device: this.device.capabilities,
                 fileId,
                 audioStreamIndex: audioStreamIndex ?? undefined,
+                maxHeight: restoreQuality(),
                 signal,
             });
             if (signal.aborted) {
@@ -238,7 +257,8 @@ export class PlayerController {
                 return;
             }
             this.source = source;
-            this.update({ method: source.method, audioStreamIndex: source.audioStreamIndex, subtitles: source.subtitles });
+            const { method, audioStreamIndex: selectedAudioIndex, maxHeight, selectableHeights, subtitles } = source;
+            this.update({ method, audioStreamIndex: selectedAudioIndex, maxHeight, selectableHeights, subtitles });
             this.selectSubtitle(this.state.subtitleIndex === undefined ? (source.defaultSubtitleIndex ?? null) : this.state.subtitleIndex);
             this.scheduleRenewal(source.renewIntervalSeconds * 1000);
             await this.open(source, signal);
@@ -573,6 +593,27 @@ export class PlayerController {
         } catch {
             // The storage can be disabled
         }
+    }
+}
+
+function restoreQuality(): number | undefined {
+    try {
+        return Number(sessionStorage.getItem(QUALITY_STORAGE_KEY)) || undefined;
+    } catch {
+        // The storage can be disabled
+        return undefined;
+    }
+}
+
+function storeQuality(maxHeight: number | null): void {
+    try {
+        if (maxHeight === null) {
+            sessionStorage.removeItem(QUALITY_STORAGE_KEY);
+        } else {
+            sessionStorage.setItem(QUALITY_STORAGE_KEY, String(maxHeight));
+        }
+    } catch {
+        // The storage can be disabled
     }
 }
 

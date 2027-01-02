@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { compareDecisions, decidePlayback, type PlayableFile, type PlaybackDevice, PlaybackMethod, PlaybackProblem } from "./decide-playback";
+import {
+    compareDecisions,
+    decidePlayback,
+    getSelectableHeights,
+    type PlayableFile,
+    type PlaybackDevice,
+    PlaybackMethod,
+    PlaybackProblem,
+} from "./decide-playback";
 
 type VideoStream = PlayableFile["videoStreams"][number];
 type AudioStream = PlayableFile["audioStreams"][number];
@@ -91,9 +99,12 @@ describe("decidePlayback", () => {
         });
 
         it("remuxes another track if the device cannot select it", () => {
-            expect(decidePlayback(file, browser, 2)).toMatchObject({ method: PlaybackMethod.remux, audio: { index: 2 } });
-            expect(decidePlayback(file, browser, 3)).toMatchObject({ method: PlaybackMethod.convertAudio, audio: { index: 3 } });
-            expect(decidePlayback(file, { ...browser, canSelectAudioTrack: true }, 2).method).toBe(PlaybackMethod.directPlay);
+            expect(decidePlayback(file, browser, { audioStreamIndex: 2 })).toMatchObject({ method: PlaybackMethod.remux, audio: { index: 2 } });
+            expect(decidePlayback(file, browser, { audioStreamIndex: 3 })).toMatchObject({
+                method: PlaybackMethod.convertAudio,
+                audio: { index: 3 },
+            });
+            expect(decidePlayback(file, { ...browser, canSelectAudioTrack: true }, { audioStreamIndex: 2 }).method).toBe(PlaybackMethod.directPlay);
         });
 
         it("does not play the wrong track if the default is not the first one", () => {
@@ -157,6 +168,42 @@ describe("decidePlayback", () => {
             expect(decidePlayback(hdr, browser)).toEqual({ method: null, problem: PlaybackProblem.videoCodec });
             expect(decidePlayback(dolbyVision, browser).method).toBeNull();
             expect(decidePlayback(mkv({ videoStreams: [video({ codec: "unknown" })] }), browser).method).toBeNull();
+        });
+    });
+
+    describe("with a quality that the viewer chooses", () => {
+        const hevc = { codec: "hevc", profile: "Main" };
+
+        it.each([
+            ["a 1080p video", video(), [720, 480]],
+            ["a 4K video", video({ width: 3840, height: 2160 }), [1080, 720, 480]],
+            ["a cropped movie", video({ width: 1920, height: 800 }), [720, 480]],
+            ["a portrait video", video({ width: 720, height: 1280 }), [480]],
+            ["a video that is hardly larger", video({ width: 1920, height: 1088 }), [720, 480]],
+            ["a small video", video({ width: 720, height: 480 }), []],
+            ["a video that is converted to 1080p anyway", video({ ...hevc, width: 3840, height: 2160 }), [720, 480]],
+            ["HDR", video({ width: 3840, height: 2160, dynamicRange: "hdr10" }), []],
+        ])("offers only lower qualities for %s", (_, stream, heights) => {
+            expect(getSelectableHeights(stream, browser)).toEqual(heights);
+        });
+
+        it("offers nothing without HLS", () => {
+            expect(getSelectableHeights(video(), { ...browser, hls: undefined })).toEqual([]);
+        });
+
+        it("converts a video that the device could play", () => {
+            expect(decidePlayback(mp4(), browser, { maxHeight: 720 })).toMatchObject({
+                method: PlaybackMethod.convertVideo,
+                videoConversion: { maxHeight: 720 },
+                audioMode: "copy",
+            });
+        });
+
+        it("ignores a quality that is not lower than the original", () => {
+            expect(decidePlayback(mp4(), browser, { maxHeight: 1080 }).method).toBe(PlaybackMethod.directPlay);
+            expect(decidePlayback(mkv({ videoStreams: [video(hevc)] }), browser, { maxHeight: 1080 })).toMatchObject({
+                videoConversion: { maxHeight: 1080 },
+            });
         });
     });
 

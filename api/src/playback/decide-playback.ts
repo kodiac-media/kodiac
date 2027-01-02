@@ -64,29 +64,39 @@ const HLS_AUDIO_CODECS = ["aac", "ac3", "eac3", "flac", "mp3", "opus"];
 const CONVERTED_AUDIO_CODEC = "aac";
 const SURROUND_CHANNELS = 6;
 const CONVERTED_VIDEO = { codec: "h264", profile: "High", bitDepth: 8 };
-const CONVERTED_HEIGHTS = [1080, 720, 480];
+/** Heights to which Kodiac converts videos, from the best to the worst quality */
+export const CONVERTED_HEIGHTS = [1080, 720, 480];
+/** A slightly smaller picture would only cost quality and computing power. */
+const MIN_REDUCTION = 1.05;
+
+interface PlaybackChoices {
+    audioStreamIndex?: number;
+    /** Lower quality that the viewer has chosen. Ignored if the original is not larger. */
+    maxHeight?: number;
+}
 /** This profile has no picture that devices without Dolby Vision can show in the right colors. */
 const DOLBY_VISION_ONLY_PROFILE = 5;
 
 /** Takes the first way that works: unchanged file, other container, converted audio, converted video. */
-export function decidePlayback(file: PlayableFile, device: PlaybackDevice, audioStreamIndex?: number | null): PlaybackDecision {
+export function decidePlayback(file: PlayableFile, device: PlaybackDevice, { audioStreamIndex, maxHeight }: PlaybackChoices = {}): PlaybackDecision {
     const video = file.videoStreams.at(0);
     if (!video) {
         return { method: null, problem: PlaybackProblem.noFile };
     }
     const audio = pickAudioStream(file.audioStreams, audioStreamIndex);
 
+    const isReduced = maxHeight !== undefined && getSelectableHeights(video, device).includes(maxHeight);
     const container = getContainer(file);
     // Devices play the first audio track if they cannot select another one
     const canPlayTrack = device.canSelectAudioTrack || audio === file.audioStreams.at(0);
     const formats = device.files.filter((format) => format.container === container);
-    if (canPlayTrack && formats.some((format) => canPlayVideo(format, video) && canPlayAudio(format, audio))) {
+    if (!isReduced && canPlayTrack && formats.some((format) => canPlayVideo(format, video) && canPlayAudio(format, audio))) {
         return { method: PlaybackMethod.directPlay, video, audio };
     }
 
     const { hls } = device;
-    const canCopyVideo = hls && HLS_VIDEO_CODECS.includes(video.codec) && canPlayVideo(hls, video);
-    const videoConversion = hls && !canCopyVideo ? getVideoConversion(hls, video) : undefined;
+    const canCopyVideo = !isReduced && hls && HLS_VIDEO_CODECS.includes(video.codec) && canPlayVideo(hls, video);
+    const videoConversion = hls && !canCopyVideo ? getVideoConversion(hls, video, isReduced ? maxHeight : undefined) : undefined;
     if (!hls || (!canCopyVideo && !videoConversion)) {
         return { method: null, problem: getVideoProblem([...device.files, ...(hls ? [hls] : [])], video) };
     }
@@ -103,22 +113,39 @@ export function decidePlayback(file: PlayableFile, device: PlaybackDevice, audio
 }
 
 /** Returns `undefined` if the video cannot be converted for the device. */
-function getVideoConversion({ video: codecs }: DeviceFormat, { codec, dynamicRange }: VideoStream): VideoConversion | undefined {
+function getVideoConversion({ video: codecs }: DeviceFormat, { codec, dynamicRange }: VideoStream, highest = Infinity): VideoConversion | undefined {
     // HDR would have wrong colors, because its brightness is not converted
     if (codec === "unknown" || dynamicRange !== "sdr") {
         return undefined;
     }
-    const maxHeight = CONVERTED_HEIGHTS.find((height) =>
-        codecs.some(
-            (device) =>
-                device.codec === CONVERTED_VIDEO.codec &&
-                device.profiles.includes(CONVERTED_VIDEO.profile) &&
-                device.maxBitDepth >= CONVERTED_VIDEO.bitDepth &&
-                device.maxHeight >= height &&
-                device.maxWidth >= (height * 16) / 9 - 1,
-        ),
+    const maxHeight = CONVERTED_HEIGHTS.find(
+        (height) =>
+            height <= highest &&
+            codecs.some(
+                (device) =>
+                    device.codec === CONVERTED_VIDEO.codec &&
+                    device.profiles.includes(CONVERTED_VIDEO.profile) &&
+                    device.maxBitDepth >= CONVERTED_VIDEO.bitDepth &&
+                    device.maxHeight >= height &&
+                    device.maxWidth >= (height * 16) / 9 - 1,
+            ),
     );
     return maxHeight === undefined ? undefined : { maxHeight };
+}
+
+/** Lower qualities that the viewer can choose. Empty if the video cannot be converted for the device. */
+export function getSelectableHeights(video: VideoStream, { files, hls }: PlaybackDevice): number[] {
+    const conversion = hls && getVideoConversion(hls, video);
+    if (!conversion) {
+        return [];
+    }
+    const canPlayOriginal = [...files, hls].some((format) => canPlayVideo(format, video));
+    const [shortSide, longSide] = [video.width, video.height].sort((a, b) => a - b);
+    return CONVERTED_HEIGHTS.filter((height) => {
+        const isReduced = shortSide > height * MIN_REDUCTION || longSide > ((height * 16) / 9) * MIN_REDUCTION;
+        // Without a choice, a video that the device cannot play already has the highest of these qualities
+        return isReduced && (canPlayOriginal ? height <= conversion.maxHeight : height < conversion.maxHeight);
+    });
 }
 
 /** Returns `null` if the audio cannot be converted for the device. */

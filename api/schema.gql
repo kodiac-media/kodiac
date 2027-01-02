@@ -1095,10 +1095,16 @@ type PlaybackSource {
 
   """Index of the subtitles that are shown if users choose no other ones"""
   defaultSubtitleIndex: Int
+
+  """Quality that the viewer has chosen. Missing for the original."""
+  maxHeight: Int
   method: PlaybackMethod!
 
   """Clients renew the playback in this interval, also while it is paused"""
   renewIntervalSeconds: Int!
+
+  """Lower qualities that the viewer can choose, from the best to the worst"""
+  selectableHeights: [Int!]!
 
   """
   Clients send a POST request to this address when they stop. Without it, resources are freed later.
@@ -1523,6 +1529,11 @@ input StartPlaybackInput {
 
   """ID of a movie or an episode"""
   itemId: ID!
+
+  """
+  One of `selectableHeights`. Ignored if the original is not larger, and missing for the original quality.
+  """
+  maxHeight: Int
 }
 
 input StringFilter {

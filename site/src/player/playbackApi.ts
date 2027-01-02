@@ -22,6 +22,7 @@ interface StartOptions {
     device: GQLPlaybackDeviceInput;
     fileId?: string;
     audioStreamIndex?: number;
+    maxHeight?: number;
     signal: AbortSignal;
 }
 
@@ -39,6 +40,8 @@ export async function startPlayback({ signal, ...input }: StartOptions): Promise
                         token
                         renewIntervalSeconds
                         audioStreamIndex
+                        maxHeight
+                        selectableHeights
                         defaultSubtitleIndex
                         subtitles {
                             index

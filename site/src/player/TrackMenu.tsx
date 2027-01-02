@@ -5,10 +5,10 @@ import controlStyles from "./PlayerControls.module.scss";
 import styles from "./TrackMenu.module.scss";
 
 interface Track {
-    /** `null` for an entry that turns the tracks off */
+    /** `null` for an entry without a track, such as no subtitles or the original quality */
     index: number | null;
     name: string;
-    details?: Array<string | null | false>;
+    details?: Array<string | null | undefined | false>;
 }
 
 interface TrackMenuProps {

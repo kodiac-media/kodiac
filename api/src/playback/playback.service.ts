@@ -10,7 +10,15 @@ import { Title } from "@src/library/entities/title.entity";
 import { getDefaultAudioIndex, isTrackHidden } from "@src/library/media-file-tracks";
 import { randomUUID } from "crypto";
 
-import { compareDecisions, decidePlayback, type PlaybackDecision, type PlaybackDevice, PlaybackMethod, PlaybackProblem } from "./decide-playback";
+import {
+    compareDecisions,
+    decidePlayback,
+    getSelectableHeights,
+    type PlaybackDecision,
+    type PlaybackDevice,
+    PlaybackMethod,
+    PlaybackProblem,
+} from "./decide-playback";
 import type { PlayableItem, Playback, PlaybackSource } from "./dto/playback.object";
 import { findPlaybackStates } from "./find-playback-states";
 import { pickEdition, pickState } from "./pick-edition";
@@ -28,6 +36,7 @@ interface StartOptions {
     edition?: string;
     fileId?: string;
     audioStreamIndex?: number;
+    maxHeight?: number;
     viewerId: string;
 }
 
@@ -70,7 +79,7 @@ export class PlaybackService {
         return { id, title: season.title.getEntity(), episode, nextEpisode: nextEpisode ?? undefined };
     }
 
-    async start({ itemId, device, edition: requestedEdition, fileId, audioStreamIndex, viewerId }: StartOptions): Promise<Playback> {
+    async start({ itemId, device, edition: requestedEdition, fileId, audioStreamIndex, maxHeight, viewerId }: StartOptions): Promise<Playback> {
         const files = await this.entityManager.find(
             MediaFile,
             {
@@ -84,7 +93,7 @@ export class PlaybackService {
         const edition = pickEdition(editions, states, requestedEdition);
         const options = files
             .filter((file) => (fileId ? file.id === fileId : (file.edition ?? "") === edition))
-            .map((file) => ({ file, decision: decidePlayback(file, device, getAudioIndex(file, audioStreamIndex)) }))
+            .map((file) => ({ file, decision: decidePlayback(file, device, { audioStreamIndex: getAudioIndex(file, audioStreamIndex), maxHeight }) }))
             .sort((a, b) => compareDecisions(a.decision, b.decision));
         const [best] = options;
         if (!best) {
@@ -96,7 +105,9 @@ export class PlaybackService {
         return {
             file,
             resumePositionMs,
-            ...(decision.method === null ? { problem: decision.problem } : { source: this.createSource(file, decision, viewerId) }),
+            ...(decision.method === null
+                ? { problem: decision.problem }
+                : { source: { ...this.createSource(file, decision, viewerId), ...getQuality(decision, device, maxHeight) } }),
         };
     }
 
@@ -113,7 +124,7 @@ export class PlaybackService {
         return this.getUrl(this.tokenService.seal({ ...content, expiresAt: getExpiry() }), "renew");
     }
 
-    private createSource(file: MediaFile, decision: SuccessfulDecision, viewerId: string): PlaybackSource {
+    private createSource(file: MediaFile, decision: SuccessfulDecision, viewerId: string): Omit<PlaybackSource, "maxHeight" | "selectableHeights"> {
         const { method, video, audio } = decision;
         const token = this.tokenService.seal({
             session: randomUUID(),
@@ -152,6 +163,15 @@ export class PlaybackService {
     private getUrl(token: string, name: string): string {
         return `${this.config.mediaService.publicUrl}/${token}/${name}`;
     }
+}
+
+function getQuality(
+    { video }: SuccessfulDecision,
+    device: PlaybackDevice,
+    maxHeight?: number,
+): Pick<PlaybackSource, "maxHeight" | "selectableHeights"> {
+    const selectableHeights = getSelectableHeights(video, device);
+    return { selectableHeights, maxHeight: selectableHeights.find((height) => height === maxHeight) };
 }
 
 function getExpiry(): number {
