@@ -10,7 +10,7 @@ import { Timeline } from "./Timeline";
 import { TrackMenu } from "./TrackMenu";
 import { SKIP_SECONDS } from "./usePlayerShortcuts";
 
-export type PlayerMenu = "audio" | "subtitles";
+export type PlayerMenu = "audio" | "subtitles" | "quality";
 
 interface PlayerControlsProps {
     controller: PlayerController;
@@ -23,9 +23,12 @@ interface PlayerControlsProps {
 
 export const PlayerControls = ({ controller, state, isFullscreen, onToggleFullscreen, openMenu, onOpenMenuChange }: PlayerControlsProps) => {
     const intl = useIntl();
-    const { isPlaying, isMuted, position, duration, file, audioStreamIndex, subtitles = [], subtitleIndex } = state;
+    const { isPlaying, isMuted, position, duration, file, audioStreamIndex, subtitles = [], subtitleIndex, selectableHeights = [] } = state;
     const volume = isMuted ? 0 : state.volume;
     const audioStreams = file?.audioStreams.filter(({ isHidden }) => !isHidden) ?? [];
+
+    const video = file?.videoStreams.at(0);
+    const isOriginalConverted = state.method === "convertVideo" && !state.maxHeight;
 
     const getTrackName = (language: string | null, position: number) =>
         getLanguageName(language, intl.locale) ??
@@ -118,6 +121,28 @@ export const PlayerControls = ({ controller, state, isFullscreen, onToggleFullsc
                             isOpen={openMenu === "subtitles"}
                             onOpenChange={(isOpen) => onOpenMenuChange(isOpen ? "subtitles" : null)}
                             onSelect={controller.selectSubtitle}
+                        />
+                    )}
+                    {selectableHeights.length > 0 && (
+                        <TrackMenu
+                            icon="quality"
+                            label={intl.formatMessage({ id: "player.quality", defaultMessage: "Quality" })}
+                            tracks={[
+                                {
+                                    index: null,
+                                    name: intl.formatMessage({ id: "player.originalQuality", defaultMessage: "Original" }),
+                                    details: [
+                                        video && `${video.width} × ${video.height}`,
+                                        isOriginalConverted &&
+                                            intl.formatMessage({ id: "player.convertedQuality", defaultMessage: "Converted for your device" }),
+                                    ],
+                                },
+                                ...selectableHeights.map((height) => ({ index: height, name: `${height}p` })),
+                            ]}
+                            selectedIndex={state.maxHeight ?? null}
+                            isOpen={openMenu === "quality"}
+                            onOpenChange={(isOpen) => onOpenMenuChange(isOpen ? "quality" : null)}
+                            onSelect={controller.selectQuality}
                         />
                     )}
                     <ControlButton
