@@ -1,9 +1,10 @@
 import { SvgUse } from "@src/common/helpers/SvgUse";
 import { getTitleImagePath } from "@src/library/titleImage";
 import { createSitePath } from "@src/util/createSitePath";
+import { useIsAppleDevice } from "@src/util/useIsAppleDevice";
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
-import { type KeyboardEvent, useCallback, useId, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import styles from "./SearchPanel.module.scss";
@@ -11,6 +12,9 @@ import { SearchPreview } from "./SearchPreview";
 import { SearchResult } from "./SearchResult";
 import { searchTitles } from "./searchTitles";
 import { useTitleSearch } from "./useTitleSearch";
+
+// Results around the selected one whose images are loaded for the background
+const MAX_GLOW_DISTANCE = 6;
 
 interface SearchPanelProps {
     value: string;
@@ -24,14 +28,51 @@ export const SearchPanel = ({ value, isOpen, onChange, onClose }: SearchPanelPro
     const intl = useIntl();
     const router = useRouter();
     const listId = useId();
+    const resultsRef = useRef<HTMLDivElement>(null);
+    const endRef = useRef<HTMLDivElement>(null);
+    const isAppleDevice = useIsAppleDevice();
     const [activeIndex, setActiveIndex] = useState(0);
     const search = value.trim();
-    const selectFirst = useCallback(() => setActiveIndex(0), []);
-    const { state, isLoading } = useTitleSearch(search, { isEnabled: isOpen, onLoad: selectFirst });
+    const selectFirst = useCallback(() => {
+        setActiveIndex(0);
+        resultsRef.current?.scrollTo({ top: 0 });
+    }, []);
+    const { state, isLoading, loadMore } = useTitleSearch(search, { isEnabled: isOpen, onLoad: selectFirst });
 
     const titles = state?.results?.titles ?? [];
     const activeTitle = titles.at(activeIndex);
+    const hasMore = titles.length < (state?.results?.totalCount ?? 0);
     const getOptionId = (id: string) => `${listId}-${id}`;
+
+    useEffect(() => {
+        if (!hasMore || !endRef.current) {
+            return;
+        }
+        const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && loadMore(), {
+            root: resultsRef.current,
+            rootMargin: "300px",
+        });
+        observer.observe(endRef.current);
+        return () => observer.disconnect();
+    }, [hasMore, loadMore]);
+
+    /** Only the keyboard scrolls to the selected result. With a pointer, the list would move below it. */
+    const moveSelection = (step: 1 | -1) => {
+        let index = activeIndex + step;
+        if (index < 0 || index >= titles.length) {
+            if (hasMore) {
+                // The other end is not known yet
+                return;
+            }
+            index = (index + titles.length) % titles.length;
+        }
+        setActiveIndex(index);
+        if (index === 0) {
+            resultsRef.current?.scrollTo({ top: 0 });
+        } else {
+            document.getElementById(getOptionId(titles[index].id))?.scrollIntoView({ block: "nearest" });
+        }
+    };
 
     const openSelected = async () => {
         // Whoever types fast and presses Enter means the first result of the whole search, not of the previous letters
@@ -52,7 +93,7 @@ export const SearchPanel = ({ value, isOpen, onChange, onClose }: SearchPanelPro
             openSelected().catch(console.error);
         } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && titles.length > 0) {
             event.preventDefault();
-            setActiveIndex((activeIndex + (event.key === "ArrowDown" ? 1 : -1) + titles.length) % titles.length);
+            moveSelection(event.key === "ArrowDown" ? 1 : -1);
         }
     };
 
@@ -60,8 +101,9 @@ export const SearchPanel = ({ value, isOpen, onChange, onClose }: SearchPanelPro
         <div className={styles.root}>
             <div className={styles.glow} aria-hidden>
                 {titles.map(
-                    ({ id, backdrop384 }) =>
-                        backdrop384 && (
+                    ({ id, backdrop384 }, index) =>
+                        backdrop384 &&
+                        Math.abs(index - activeIndex) <= MAX_GLOW_DISTANCE && (
                             <img
                                 key={id}
                                 className={clsx(styles.glowImage, id === activeTitle?.id && styles["glowImage--active"])}
@@ -103,7 +145,7 @@ export const SearchPanel = ({ value, isOpen, onChange, onClose }: SearchPanelPro
                 {isLoading && <span className={styles.loading} />}
             </div>
             <div className={styles.content}>
-                <div className={styles.results}>
+                <div ref={resultsRef} className={styles.results}>
                     <p className={styles.heading} role="status">
                         {state?.results && titles.length > 0 && !state.search && (
                             <FormattedMessage id="search.recentlyAdded" defaultMessage="Recently added" />
@@ -135,6 +177,7 @@ export const SearchPanel = ({ value, isOpen, onChange, onClose }: SearchPanelPro
                             />
                         ))}
                     </div>
+                    {hasMore && <div ref={endRef} />}
                 </div>
                 {activeTitle && <SearchPreview key={activeTitle.id} title={activeTitle} />}
             </div>
@@ -153,8 +196,18 @@ export const SearchPanel = ({ value, isOpen, onChange, onClose }: SearchPanelPro
                     <FormattedMessage id="search.hint.close" defaultMessage="Close" />
                 </span>
                 <span className={styles.shortcut}>
-                    <kbd>/</kbd>
-                    <FormattedMessage id="search.hint.shortcut" defaultMessage="Opens the search on every page" />
+                    <FormattedMessage
+                        id="search.hint.shortcut"
+                        defaultMessage="Shortcut for the search: {slash} or {combination}"
+                        values={{
+                            slash: <kbd key="slash">/</kbd>,
+                            combination: (
+                                <kbd key="combination">
+                                    {isAppleDevice ? "⌘" : <FormattedMessage id="search.hint.controlKey" defaultMessage="Ctrl" />} K
+                                </kbd>
+                            ),
+                        }}
+                    />
                 </span>
             </div>
         </div>

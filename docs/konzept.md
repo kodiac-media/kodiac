@@ -119,7 +119,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Die Sprachauswahl hat ebenfalls keine Einstellungen. Sie zeigt alle Sprachen der Site und bleibt beim Wechseln auf derselben Seite. Die Wahl steht nur in der URL und wird nicht gespeichert.
 - Am Handy stehen Sprachauswahl und Theme-Umschalter im Menü, weil der Header sonst zweizeilig wird. Nur ohne Menü-Block bleiben sie im Header.
 - Auch der Theme-Umschalter hat keine Einstellungen. Die Wahl speichert der Browser, weil alle Zuschauer dieselben vorab erzeugten Seiten bekommen. Die Einstellung des Geräts ändert nichts.
-- Der Such-Block zeigt nur eine Lupe. Sie öffnet die Suche als Overlay über der Seite und nicht als eigene Seite, damit sie sofort da ist und man danach dort weitermacht, wo man war. Am Handy füllt sie den ganzen Bildschirm. „/“ und Strg+K öffnen sie ebenfalls. Ohne Eingabe zeigt sie die neuesten Titel. Jeder Buchstabe sucht sofort in der API.
+- Der Such-Block zeigt nur eine Lupe. Sie öffnet die Suche als Overlay über der Seite und nicht als eigene Seite, damit sie sofort da ist und man danach dort weitermacht, wo man war. Am Handy füllt sie den ganzen Bildschirm. „/“ und Strg+K öffnen sie ebenfalls. Ohne Eingabe zeigt sie die neuesten Titel. Weitere Treffer lädt sie beim Scrollen nach. Jeder Buchstabe sucht sofort in der API.
 - Das Logo wird direkt im Block hochgeladen. Ein SVG wird nur umgewandelt ausgeliefert, weil es Skripte enthalten kann.
 - Der Header kann über dem Bild liegen, mit dem eine Seite beginnt, also über einer Media-Bar. Auf allen anderen Seiten steht er auch dann darüber, damit er keinen Inhalt verdeckt.
 - Blöcke, die im Header nicht nebeneinander passen, rutschen in die nächste Zeile.

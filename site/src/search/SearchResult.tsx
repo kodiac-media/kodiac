@@ -3,7 +3,6 @@ import { TitlePoster } from "@src/library/TitlePoster";
 import { createSitePath } from "@src/util/createSitePath";
 import clsx from "clsx";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
 import { useIntl } from "react-intl";
 
 import { highlightMatches } from "./highlightMatches";
@@ -22,19 +21,11 @@ interface SearchResultProps {
 
 export const SearchResult = ({ id, title, search, isActive, onSelect, onOpen }: SearchResultProps) => {
     const intl = useIntl();
-    const ref = useRef<HTMLAnchorElement>(null);
     const { type, name, year, genres, posterSmall, posterLarge } = title;
     const details = [intl.formatMessage(titleTypeMessages[type]), year, genres.length > 0 && intl.formatMessage(genreMessages[genres[0]])];
 
-    useEffect(() => {
-        if (isActive) {
-            ref.current?.scrollIntoView({ block: "nearest" });
-        }
-    }, [isActive]);
-
     return (
         <Link
-            ref={ref}
             id={id}
             role="option"
             aria-selected={isActive}

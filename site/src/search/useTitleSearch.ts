@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { type SearchResults, searchTitles } from "./searchTitles";
@@ -15,6 +15,7 @@ export function useTitleSearch(search: string, { isEnabled, onLoad }: { isEnable
     const [state, setState] = useState<SearchState>();
     const lastRequest = useRef(0);
     const shownRequest = useRef(0);
+    const isLoadingMore = useRef(false);
 
     useEffect(() => {
         if (!isEnabled) {
@@ -38,5 +39,24 @@ export function useTitleSearch(search: string, { isEnabled, onLoad }: { isEnable
         );
     }, [search, locale, isEnabled, onLoad]);
 
-    return { state, isLoading: isEnabled && state?.search !== search };
+    const loadMore = useCallback(async () => {
+        if (!state?.results || isLoadingMore.current) {
+            return;
+        }
+        isLoadingMore.current = true;
+        try {
+            const { titles } = state.results;
+            const nextResults = await searchTitles(state.search, locale, titles.length);
+            // A scan can move titles to the next page
+            const newTitles = nextResults.titles.filter(({ id }) => titles.every((title) => title.id !== id));
+            // Other results can be shown in the meantime
+            setState((current) => (current === state ? { ...state, results: { ...nextResults, titles: [...titles, ...newTitles] } } : current));
+        } catch (error) {
+            console.error(error);
+        } finally {
+            isLoadingMore.current = false;
+        }
+    }, [state, locale]);
+
+    return { state, isLoading: isEnabled && state?.search !== search, loadMore };
 }

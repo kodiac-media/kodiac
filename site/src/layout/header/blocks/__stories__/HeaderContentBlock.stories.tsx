@@ -160,6 +160,35 @@ export const Search: Story = {
     },
 };
 
+export const SearchWithManyResults: Story = {
+    args: { data: createHeader(logo, menu, search) },
+    beforeEach: () => {
+        const titles = Array.from({ length: 18 }, (_, index) => createSearchResult(`Star ${index + 1}`));
+        mocked(searchTitles).mockImplementation(async (_value, _locale, offset = 0) => ({
+            titles: offset === 0 ? titles.slice(0, 12) : titles.slice(offset),
+            totalCount: titles.length,
+        }));
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(canvas.getByRole("button", { name: "Search" }));
+        await canvas.findByRole("option", { name: /Star 12/ });
+        const list = canvas.getByRole("listbox").parentElement as HTMLElement;
+
+        // Is partly outside of the visible area, which must not make the list scroll
+        const cutOffResult = canvas
+            .getAllByRole("option")
+            .find((option) => option.getBoundingClientRect().bottom > list.getBoundingClientRect().bottom);
+        await userEvent.hover(cutOffResult as HTMLElement);
+        await expect(cutOffResult).toHaveAttribute("aria-selected", "true");
+        await expect(list.scrollTop).toBe(0);
+
+        list.scrollTo({ top: list.scrollHeight });
+        await expect(await canvas.findByRole("option", { name: /Star 18/ })).toBeInTheDocument();
+        await expect(canvas.getAllByRole("option")).toHaveLength(18);
+    },
+};
+
 export const ThemeSwitch: Story = {
     args: { data: createHeader(logo, menu, themeSwitch, languageSwitch) },
     beforeEach: () => () => {
