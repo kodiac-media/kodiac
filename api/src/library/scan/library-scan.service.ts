@@ -221,16 +221,21 @@ export class LibraryScanService {
                 await this.animeListService.ensureLoaded({ log: context.log, signal: context.scan.signal });
             }
             const animeListVersion = library.type === LibraryType.anime ? await this.animeListService.getVersion() : null;
-            const isAnimeListChanged = library.scannedAnimeListAt?.getTime() !== animeListVersion?.getTime();
-            const { isComplete } = await this.syncFiles(library, changedTitleIds, { ...context, isAnimeListChanged });
+            // Without the list, anime that are already recognized stay as they are. They are checked again when it is turned on.
+            const isAnimeListChanged = animeListVersion !== null && library.scannedAnimeListAt?.getTime() !== animeListVersion.getTime();
+            const { isComplete } = await this.syncFiles(library, changedTitleIds, {
+                ...context,
+                isAnimeListUsed: animeListVersion !== null,
+                isAnimeListChanged,
+            });
             const refreshedTitleIds = await this.refreshTitles(library, changedTitleIds, context);
+            await this.deleteEmptyTitles(libraryId);
             if (isAnimeListChanged) {
                 await this.placeAnimeAgain(library, refreshedTitleIds, context);
-                // Otherwise the next scan checks the anime again
-                if (isComplete) {
-                    await this.entityManager.fork().nativeUpdate(Library, { id: libraryId }, { scannedAnimeListAt: animeListVersion });
-                }
             }
+            // The next scan checks all anime again if the list was turned off or if one of them could not be checked
+            const scannedAnimeListAt = isComplete ? animeListVersion : null;
+            await this.entityManager.fork().nativeUpdate(Library, { id: libraryId }, { scannedAnimeListAt });
 
             const currentLibrary = await this.entityManager.fork().findOneOrFail(Library, libraryId);
             // The type or folders were changed during the scan
@@ -238,6 +243,7 @@ export class LibraryScanService {
         } catch (error) {
             if (context.scan.signal.aborted) {
                 await this.finishLater(changedTitleIds);
+                await this.deleteEmptyTitles(libraryId);
                 return null;
             }
             this.logger.error(`Scan of library ${libraryId} failed`, error);
@@ -270,7 +276,7 @@ export class LibraryScanService {
     private async syncFiles(
         library: Library,
         changedTitleIds: Set<string>,
-        context: ScanContext & { isAnimeListChanged: boolean },
+        context: ScanContext & { isAnimeListUsed: boolean; isAnimeListChanged: boolean },
     ): Promise<{ isComplete: boolean }> {
         const { scan } = context;
         setProgress(scan, LibraryScanPhase.listing);
@@ -286,6 +292,7 @@ export class LibraryScanService {
                     "modifiedAtMs",
                     "problem",
                     "title",
+                    "animeKey",
                     "trackSettings",
                     "manualEdition",
                     "isAssignedManually",
@@ -321,7 +328,11 @@ export class LibraryScanService {
                 // The list can contain them now
                 await em.nativeUpdate(Title, { library, metadataStatus: MetadataStatus.notFound }, { isMatchOutdated: true });
             }
-            isComplete = await this.recognizeAnime([...changed, ...filesToAssign], context.scan.signal);
+            if (context.isAnimeListUsed) {
+                isComplete = await this.recognizeAnime([...changed, ...filesToAssign], context.scan.signal);
+            } else {
+                keepAnime([...changed, ...filesToAssign], knownByPath);
+            }
             await this.updateOutdatedTitles(library, [...changed, ...filesToAssign]);
         }
         setProgress(scan, LibraryScanPhase.files, changed.length + filesToAssign.length);
@@ -370,8 +381,6 @@ export class LibraryScanService {
             await em.nativeUpdate(Library, { id: library.id }, { scannedType: library.type });
         }
 
-        const emptyTitles = await em.find(Title, { library, files: { $none: {} } }, { fields: ["id"] });
-        await em.nativeDelete(Title, { id: { $in: emptyTitles.map(({ id }) => id) } });
         context.log("libraryScanned", {
             library: library.name,
             files: listed.length,
@@ -380,6 +389,13 @@ export class LibraryScanService {
             removed: removed.length,
         });
         return { isComplete };
+    }
+
+    /** Not before all titles are refreshed, because until then the files still have the episodes of their previous title. */
+    private async deleteEmptyTitles(libraryId: string): Promise<void> {
+        const em = this.entityManager.fork();
+        const emptyTitles = await em.find(Title, { library: libraryId, files: { $none: {} } }, { fields: ["id"] });
+        await em.nativeDelete(Title, { id: { $in: emptyTitles.map(({ id }) => id) } });
     }
 
     /** Returns paths relative to the media root. */
@@ -402,7 +418,7 @@ export class LibraryScanService {
         const em = this.entityManager.fork();
         for (const { path, size, modifiedAt, detected: detectedFromPath } of files) {
             const file =
-                (await em.findOne(MediaFile, { library, path }, { populate: ["episodes"] })) ??
+                (await em.findOne(MediaFile, { library, path }, { populate: ["episodes", "title"] })) ??
                 em.create(MediaFile, { library: ref(library), path, size, modifiedAtMs: modifiedAt });
             if (file.title) {
                 changedTitleIds.add(file.title.id);
@@ -417,7 +433,7 @@ export class LibraryScanService {
                 file.trackSettings = {};
             }
             // Damaged files don't create titles, but a file that is unreadable for now keeps its title
-            const title = detected && (info || file.title) ? await this.findOrCreateTitle(em, library, detected) : null;
+            const title = detected && (info || file.title) ? await this.findOrCreateTitle(em, library, detected, file) : null;
             if (title) {
                 changedTitleIds.add(title.id);
             }
@@ -449,7 +465,7 @@ export class LibraryScanService {
     /** Files that stay the same movie or episode keep their title with all manual changes. */
     private async assignAgain(library: Library, files: ListedFile[], changedTitleIds: Set<string>): Promise<void> {
         const em = this.entityManager.fork();
-        const known = await em.find(MediaFile, { library, path: { $in: files.map(({ path }) => path) } }, { populate: ["episodes"] });
+        const known = await em.find(MediaFile, { library, path: { $in: files.map(({ path }) => path) } }, { populate: ["episodes", "title"] });
         const knownByPath = new Map(known.map((file) => [file.path, file]));
         for (const { path, detected } of files) {
             const file = knownByPath.get(path);
@@ -461,7 +477,7 @@ export class LibraryScanService {
                 await em.flush();
                 continue;
             }
-            const title = detected ? await this.findOrCreateTitle(em, library, detected) : null;
+            const title = detected ? await this.findOrCreateTitle(em, library, detected, file) : null;
             const detectedSeason = detected?.season ?? null;
             const detectedEpisodes = detected?.episodes ?? [];
             const animeKey = detected?.anime?.key ?? null;
@@ -534,13 +550,18 @@ export class LibraryScanService {
         await em.flush();
     }
 
-    private async findOrCreateTitle(em: EntityManager, library: Library, detected: Detected): Promise<Title> {
+    private async findOrCreateTitle(em: EntityManager, library: Library, detected: Detected, file: MediaFile): Promise<Title> {
         const type = TitleType[detected.type];
         const tmdbId = detected.tmdbId ? String(detected.tmdbId) : undefined;
 
+        const current = tmdbId ? null : await this.findTitleOfAnime(em, library, detected, file);
+        if (current && (!detected.anime?.metadataId || !(await canJoinTitle(em, current, detected.anime.metadataId)))) {
+            return current;
+        }
         const byPath = await em.findOne(Title, { library, type, detectedKey: getDetectedKey(detected) });
         // An ID in the path is always right, and titles that are already assigned or have manual changes keep their files
-        const anime = tmdbId || (byPath && !canJoinTitle(byPath)) ? undefined : detected.anime;
+        const canJoin = !tmdbId && (!byPath || (await canJoinTitle(em, byPath, detected.anime?.metadataId)));
+        const anime = canJoin ? detected.anime : undefined;
         if (anime?.metadataId) {
             const sameAnime = await em.findOne(Title, { library, type, metadataId: anime.metadataId }, { orderBy: { createdAt: "asc", id: "asc" } });
             if (sameAnime) {
@@ -571,6 +592,29 @@ export class LibraryScanService {
         });
     }
 
+    /**
+     * Returns the title that already contains the file as this anime. A title that was assigned manually also gets new files of the
+     * anime, because their folder can have another name.
+     */
+    private async findTitleOfAnime(em: EntityManager, library: Library, { type, year, anime }: Detected, file: MediaFile): Promise<Title | null> {
+        if (!anime) {
+            return null;
+        }
+        if (file.title) {
+            const title = file.title.getEntity();
+            return file.animeKey === anime.key && title.type === TitleType[type] ? title : null;
+        }
+        const assigned = await em.findOne(Title, {
+            library,
+            type: TitleType[type],
+            matchSource: MatchSource.manual,
+            files: { $some: { animeKey: anime.key, isAssignedManually: false } },
+        });
+        // A remake can have the same name
+        const fileYear = anime.year ?? year;
+        return assigned && (!fileYear || !assigned.detectedYear || fileYear === assigned.detectedYear) ? assigned : null;
+    }
+
     /** Returns the IDs of the refreshed titles. */
     private async refreshTitles(library: Library, changedTitleIds: Set<string>, context: ScanContext): Promise<Set<string>> {
         const now = Date.now();
@@ -578,7 +622,9 @@ export class LibraryScanService {
             Title,
             {
                 library,
+                files: { $some: {} },
                 $or: [
+                    { id: { $in: [...changedTitleIds] } },
                     { isMatchOutdated: true },
                     { metadataStatus: { $in: [MetadataStatus.pending, MetadataStatus.failed] } },
                     { metadataStatus: MetadataStatus.notFound, metadataLoadedAt: { $lt: new Date(now - RETRY_NOT_FOUND_AFTER_MS) } },
@@ -589,7 +635,7 @@ export class LibraryScanService {
             { fields: ["id"] },
         );
 
-        const ids = [...new Set([...changedTitleIds, ...outdated.map(({ id }) => id)])];
+        const ids = outdated.map(({ id }) => id);
         const refreshedIds = new Set(ids);
         setProgress(context.scan, LibraryScanPhase.titles, ids.length);
         const refreshNext = async (): Promise<void> => {
@@ -617,6 +663,17 @@ export class LibraryScanService {
     }
 }
 
+/** Without the list, files that are already recognized stay the same anime. */
+function keepAnime(files: ListedFile[], knownByPath: ReadonlyMap<string, Pick<MediaFile, "animeKey">>): void {
+    for (const file of files) {
+        const key = knownByPath.get(file.path)?.animeKey;
+        if (file.detected && key) {
+            const { title, year } = file.detected;
+            file.detected = { ...file.detected, anime: { key, title, year } };
+        }
+    }
+}
+
 function setProgress(scan: ActiveScan, phase: LibraryScanPhase, total = 0): void {
     Object.assign(scan, { phase, done: 0, total });
 }
@@ -636,10 +693,24 @@ function getDetectedKey({ title, year }: { title: string; year?: number | null }
     return [normalizeName(title) || title, year].filter(Boolean).join("|");
 }
 
-/** Titles that are already assigned or have manual changes stay on their own. */
-function canJoinTitle({ metadataStatus, matchSource, lockedFields, lockedImages }: Title): boolean {
-    const isAssigned = matchSource === MatchSource.manual || metadataStatus === MetadataStatus.matched;
-    return !isAssigned && lockedFields.length === 0 && lockedImages.length === 0;
+/**
+ * Titles that are already assigned or have manual changes stay on their own. Only those that a scan has assigned to the same entry
+ * `metadataId` become one, for example after an error of the metadata source.
+ */
+async function canJoinTitle(em: EntityManager, title: Title, metadataId?: string): Promise<boolean> {
+    const isOtherEntry = title.metadataStatus === MetadataStatus.matched && (!metadataId || title.metadataId !== metadataId);
+    if (isOtherEntry || title.matchSource === MatchSource.manual || title.matchSource === MatchSource.path) {
+        return false;
+    }
+    await em.populate(title, ["translations", "seasons"]);
+    // Changes of episodes move together with their files
+    return (
+        title.lockedFields.length === 0 &&
+        title.lockedImages.length === 0 &&
+        !title.sortName &&
+        !title.translations.exists(({ lockedFields, isLogoLocked }) => lockedFields.length > 0 || isLogoLocked) &&
+        !title.seasons.exists(({ isPosterLocked }) => isPosterLocked)
+    );
 }
 
 function getManualAssignment({ title, detectedSeason, detectedEpisodes, problem }: ManualAssignment) {
