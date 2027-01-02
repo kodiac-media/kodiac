@@ -13,7 +13,7 @@
     filter: var(--partly-white-logo-filter);
 }
 
-/* Otherwise a white logo would be visible for a moment before it turns black */
-:root[data-theme="light"] .isPending {
-    opacity: 0;
+/* Until it is known whether the logo needs a filter */
+.isPending {
+    opacity: var(--pending-logo-opacity);
 }

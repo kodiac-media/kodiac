@@ -1,23 +1,18 @@
-@use "@src/styles/theme" as *;
 @use "@src/styles/variables" as *;
 
-/* The light theme has the colors of the poster behind the header and the details */
+/* The colors of the poster behind the header and the details */
 .tint {
-    display: none;
-
-    @include in-light-theme {
-        position: absolute;
-        z-index: -1;
-        top: 0;
-        left: 0;
-        display: block;
-        width: 100%;
-        height: 720px;
-        object-fit: cover;
-        opacity: 0.3;
-        filter: blur(90px) saturate(1.8) brightness(1.25);
-        mask-image: linear-gradient(to top, transparent 0, var(--background) 70%);
-    }
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    display: var(--image-tint-display);
+    width: 100%;
+    height: 720px;
+    object-fit: cover;
+    opacity: 0.3;
+    filter: blur(90px) saturate(1.8) brightness(1.25);
+    mask-image: linear-gradient(to top, transparent 0, var(--background) 70%);
 }
 
 .root {

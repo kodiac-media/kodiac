@@ -2,7 +2,8 @@
 
 /*
  * Everything that decides what the site looks like. Another theme only overrides the values of `dark-colors`
- * and `theme-values`, the rest is derived from them. Styles of components only use these variables, which stylelint checks.
+ * and `theme-values`, the rest is derived from them. Styles of components only use these variables and never depend on
+ * the active theme, which stylelint checks.
  */
 
 @mixin dark-colors {
@@ -38,8 +39,32 @@
     --logo-accent: #0f6;
     --logo-text: #f2fff7;
 
+    /* Logos of titles */
     --white-logo-filter: none;
     --partly-white-logo-filter: none;
+    --pending-logo-opacity: 1;
+
+    /* The images at the start of a page are darkened, so white text is readable on them */
+    --header-shade: linear-gradient(
+        to bottom,
+        #{with-opacity(var(--background), 80%)} 0,
+        #{with-opacity(var(--background), 45%)} 60%,
+        transparent 100%
+    );
+    --header-shade-bottom: 0;
+    --media-bar-shade-display: block;
+    --media-bar-mask: linear-gradient(to right, transparent 0, var(--background) 32%);
+    --media-bar-mask-on-phone: none;
+    --image-tint-display: none;
+    --blurred-poster-filter: blur(38px) brightness(0.7);
+    --blurred-poster-mask: none;
+
+    /* The numbers of the top 10 */
+    --rank-fill: var(--surface);
+    --rank-stroke: #{with-opacity(var(--text-secondary), 75%)};
+
+    --switch-to-light-display: block;
+    --switch-to-dark-display: none;
 
     /* Of posters and other images on the page */
     --shadow-image: none;
@@ -77,6 +102,58 @@
     /* White logos of titles would not be visible on the light background */
     --white-logo-filter: invert(1) hue-rotate(180deg);
     --partly-white-logo-filter: url("#partly-white-logo");
+
+    /* Otherwise a white logo would be visible for a moment before it turns black */
+    --pending-logo-opacity: 0;
+
+    /*
+     * Covering the images with the light background would make them look washed out. Instead, they only fade out behind the
+     * text and the controls, where a hint of their colors stays.
+     */
+    --header-shade: linear-gradient(
+        to bottom,
+        #{with-opacity(var(--background), 88%)} 0,
+        #{with-opacity(var(--background), 76%)} 35%,
+        #{with-opacity(var(--background), 42%)} 62%,
+        #{with-opacity(var(--background), 12%)} 84%,
+        transparent 100%
+    );
+    --header-shade-bottom: -48px;
+    --media-bar-shade-display: none;
+    --media-bar-mask:
+        linear-gradient(
+            to right,
+            transparent 4%,
+            #{with-opacity(var(--background), 10%)} 20%,
+            #{with-opacity(var(--background), 26%)} 34%,
+            #{with-opacity(var(--background), 58%)} 47%,
+            #{with-opacity(var(--background), 88%)} 60%,
+            var(--background) 72%
+        ),
+        linear-gradient(
+            to top,
+            transparent 0,
+            #{with-opacity(var(--background), 14%)} 12%,
+            #{with-opacity(var(--background), 40%)} 24%,
+            #{with-opacity(var(--background), 80%)} 40%,
+            var(--background) 54%
+        );
+    --media-bar-mask-on-phone: linear-gradient(
+        to top,
+        transparent 8%,
+        #{with-opacity(var(--background), 14%)} 34%,
+        #{with-opacity(var(--background), 55%)} 52%,
+        var(--background) 72%
+    );
+    --image-tint-display: block;
+    --blurred-poster-filter: blur(38px) saturate(1.6) brightness(1.2) opacity(0.4);
+    --blurred-poster-mask: linear-gradient(to top, transparent 0, var(--background) 45%);
+
+    --rank-fill: var(--surface-raised);
+    --rank-stroke: var(--border);
+
+    --switch-to-light-display: none;
+    --switch-to-dark-display: block;
 
     --shadow-image: 0 1px 2px rgb(20 26 23 / 16%), 0 6px 16px rgb(20 26 23 / 12%);
     --shadow-small: 0 4px 16px rgb(20 26 23 / 14%);
@@ -169,16 +246,6 @@
 
     --cta-inline-link-default: var(--text-primary);
     --cta-inline-link-hover: var(--brand-primary-main);
-}
-
-/*
- * For what needs more than other values of the variables in the light theme.
- * Only for colors and effects, because the layout has to be the same in every theme.
- */
-@mixin in-light-theme {
-    :root[data-theme="light"] & {
-        @content;
-    }
 }
 
 /* For what lies directly on top of images and videos, which stays dark in every theme */

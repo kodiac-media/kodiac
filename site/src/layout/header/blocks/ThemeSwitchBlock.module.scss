@@ -19,16 +19,10 @@
     }
 }
 
-.moon {
-    display: none;
+.sun {
+    display: var(--switch-to-light-display);
 }
 
-:root[data-theme="light"] {
-    .sun {
-        display: none;
-    }
-
-    .moon {
-        display: block;
-    }
+.moon {
+    display: var(--switch-to-dark-display);
 }
