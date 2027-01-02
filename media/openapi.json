@@ -731,7 +731,7 @@
               "integer",
               "null"
             ],
-            "description": "Number of videos that are converted at the same time, for all clients. The default depends on the device.",
+            "description": "Number of videos that are converted at the same time, for all clients. Missing if only the number of all\nprocesses is limited.",
             "minimum": 0
           },
           "maxHeight": {

@@ -27,6 +27,6 @@ export class TranscodingSettings {
     @Field(() => Int, { description: "Highest resolution of transcoded videos" })
     maxHeight: number;
 
-    @Field(() => Int, { nullable: true, description: "Number of videos that are transcoded at the same time. Null for the default of the device." })
+    @Field(() => Int, { nullable: true, description: "Number of videos that are transcoded at the same time. Null without a limit." })
     maxVideos?: number | null;
 }

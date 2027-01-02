@@ -44,9 +44,6 @@ const CLEANUP_INTERVAL: Duration = Duration::from_secs(5);
 const MAX_CACHED_VIDEOS: usize = 100;
 /// A GPU that hangs does not report an error. Includes the time in which the first start compiles the code for the GPU.
 const GPU_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 6 } else { 15 });
-const DEFAULT_CPU_CONVERSIONS: usize = 2;
-/// Drivers of GPUs for consumers allow more, but other programs use them as well.
-const DEFAULT_GPU_CONVERSIONS: usize = 4;
 /// The reason can be temporary, for example if other programs use the GPU.
 const AVOID_GPU_FOR: Duration = Duration::from_mins(30);
 
@@ -353,20 +350,13 @@ impl Sessions {
         let mut failures = lock(&self.gpu_failures);
         failures.retain(|_, failed_at| failed_at.elapsed() < AVOID_GPU_FOR);
         let device = conversion.and_then(|conversion| conversion.device.clone());
-        if failures.contains_key(&(file.to_owned(), device)) { Encoder::Cpu } else { self.preferred_encoder(conversion) }
-    }
-
-    fn preferred_encoder(&self, conversion: Option<&VideoConversion>) -> Encoder {
-        let is_gpu_avoided = conversion.is_some_and(|conversion| conversion.device.as_deref() == Some(CPU_DEVICE));
+        let is_gpu_avoided = device.as_deref() == Some(CPU_DEVICE) || failures.contains_key(&(file.to_owned(), device));
         if is_gpu_avoided { Encoder::Cpu } else { self.settings.encoder }
     }
 
     /// Processes that already run stay, so a lower limit applies as soon as they end.
     fn limit_conversions(&self, conversion: &VideoConversion) {
-        let limit = conversion.max_conversions.unwrap_or(match self.preferred_encoder(Some(conversion)) {
-            Encoder::Cpu => DEFAULT_CPU_CONVERSIONS,
-            Encoder::Nvidia => DEFAULT_GPU_CONVERSIONS,
-        });
+        let limit = conversion.max_conversions.unwrap_or(self.settings.max_processes);
         let mut current = lock(&self.max_conversions);
         if limit > *current {
             self.conversions.add_permits(limit - *current);
