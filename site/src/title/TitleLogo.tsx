@@ -14,10 +14,12 @@ interface TitleLogoProps {
     sizes: string;
     isPriority?: boolean;
     isLazy?: boolean;
+    /** Only takes up the space of the logo and does not load it */
+    isPlaceholder?: boolean;
 }
 
 /** Shows the name of the title as its logo, or as text if it has none. White words become black in the light theme, black logos white in the dark one. */
-export const TitleLogo = ({ title: { name, logo }, className, sizes, isPriority = false, isLazy = false }: TitleLogoProps) => {
+export const TitleLogo = ({ title: { name, logo }, className, sizes, isPriority = false, isLazy = false, isPlaceholder = false }: TitleLogoProps) => {
     const [kind, setKind] = useState<LogoKind>();
 
     // The browser can finish loading the image before React listens to `onLoad`
@@ -26,6 +28,10 @@ export const TitleLogo = ({ title: { name, logo }, className, sizes, isPriority 
             setKind(getLogoKind(image));
         }
     };
+
+    if (logo && isPlaceholder) {
+        return <span className={clsx(styles.root, className)} style={{ "--aspect-ratio": logo.aspectRatio } as CSSProperties} />;
+    }
 
     return logo ? (
         <img

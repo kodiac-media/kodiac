@@ -63,7 +63,11 @@
 .isSelected {
     z-index: 1;
     opacity: 1;
+}
 
+/* The previous image must not zoom back while the next one fades in above it */
+.isSelected,
+.isPrevious {
     @media (prefers-reduced-motion: no-preference) {
         .backdrop {
             transform: none;

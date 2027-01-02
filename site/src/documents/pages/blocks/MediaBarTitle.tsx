@@ -30,36 +30,23 @@ interface MediaBarTitleProps {
     isInitial: boolean;
     /** Appears with an animation when the page opens */
     hasEntrance: boolean;
+    /** Disappears, because another title was selected */
+    isPrevious: boolean;
 }
 
-export const MediaBarTitle = ({ title, item, settings, isInitial, hasEntrance }: MediaBarTitleProps) => {
+export const MediaBarTitle = ({ title, item, settings, isInitial, hasEntrance, isPrevious }: MediaBarTitleProps) => {
     const { locale } = useIntl();
-    const { id, type, name, overview, mainRating, ratingsProvider, badge } = title;
+    const { id, type } = title;
     const detailsPath = createSitePath({ language: locale, path: `/title/${id}` });
     // Only the item tells which episode of a series follows
     const watchPath = item || type === "movie" ? createSitePath({ language: locale, path: item ? getWatchPath(item) : `/watch/${id}` }) : detailsPath;
 
     return (
-        <div className={clsx(styles.root, !isInitial && styles.fadesIn, hasEntrance && styles.hasEntrance)}>
-            {settings.showReason && badge && (
-                <p className={styles.badge}>
-                    <FormattedMessage {...titleBadgeMessages[badge]} />
-                </p>
-            )}
-            <h2 className={clsx(styles.name, name.length > LONG_NAME_LENGTH && styles.isLong)}>
-                {settings.showLogo === false ? (
-                    name
-                ) : (
-                    <TitleLogo title={title} className={styles.logo} sizes="(min-width: 900px) 480px, 290px" isPriority={isInitial} />
-                )}
-            </h2>
-            {((settings.showRating && mainRating) || settings.showDetails) && (
-                <div className={styles.details}>
-                    {settings.showRating && mainRating && <MainRating rating={mainRating} provider={ratingsProvider} />}
-                    {settings.showDetails && <Details title={title} />}
-                </div>
-            )}
-            {settings.showOverview && overview && <p className={styles.overview}>{overview}</p>}
+        <div
+            className={clsx(styles.root, isPrevious ? styles.isPrevious : !isInitial && styles.fadesIn, hasEntrance && styles.hasEntrance)}
+            inert={isPrevious}
+        >
+            <MediaBarTitleText title={title} settings={settings} isPriority={isInitial} />
             <div className={styles.buttons}>
                 <Button as={Link} href={watchPath} className={styles.watchButton}>
                     <SvgUse href="/assets/icons/play.svg#root" width={20} height={20} />
@@ -85,6 +72,58 @@ export const MediaBarTitle = ({ title, item, settings, isInitial, hasEntrance }:
                 )}
             </div>
         </div>
+    );
+};
+
+interface MediaBarTitlePlaceholderProps extends Pick<MediaBarTitleProps, "title" | "settings"> {
+    /** In advance, so that the logo appears together with the rest of the text */
+    loadsLogo: boolean;
+}
+
+/** Takes up the space of a title without showing it, so that the media bar is as high as its highest title and does not move when the title changes */
+export const MediaBarTitlePlaceholder = ({ title, settings, loadsLogo }: MediaBarTitlePlaceholderProps) => (
+    <div className={clsx(styles.root, styles.isPlaceholder)} aria-hidden>
+        <MediaBarTitleText title={title} settings={settings} hasLogoPlaceholder={!loadsLogo} />
+        <div className={styles.buttons} />
+        <div className={styles.progress} />
+    </div>
+);
+
+interface MediaBarTitleTextProps extends Pick<MediaBarTitleProps, "title" | "settings"> {
+    isPriority?: boolean;
+    hasLogoPlaceholder?: boolean;
+}
+
+const MediaBarTitleText = ({ title, settings, isPriority, hasLogoPlaceholder }: MediaBarTitleTextProps) => {
+    const { name, overview, mainRating, ratingsProvider, badge } = title;
+    return (
+        <>
+            {settings.showReason && badge && (
+                <p className={styles.badge}>
+                    <FormattedMessage {...titleBadgeMessages[badge]} />
+                </p>
+            )}
+            <h2 className={clsx(styles.name, name.length > LONG_NAME_LENGTH && styles.isLong)}>
+                {settings.showLogo === false ? (
+                    name
+                ) : (
+                    <TitleLogo
+                        title={title}
+                        className={styles.logo}
+                        sizes="(min-width: 900px) 480px, 290px"
+                        isPriority={isPriority}
+                        isPlaceholder={hasLogoPlaceholder}
+                    />
+                )}
+            </h2>
+            {((settings.showRating && mainRating) || settings.showDetails) && (
+                <div className={styles.details}>
+                    {settings.showRating && mainRating && <MainRating rating={mainRating} provider={ratingsProvider} />}
+                    {settings.showDetails && <Details title={title} />}
+                </div>
+            )}
+            {settings.showOverview && overview && <p className={styles.overview}>{overview}</p>}
+        </>
     );
 };
 
