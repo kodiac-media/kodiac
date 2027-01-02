@@ -1,0 +1,5 @@
+import { createListBlock } from "@dextinity/cms-api";
+
+import { CallToActionBlock } from "./call-to-action.block";
+
+export const CallToActionListBlock = createListBlock({ block: CallToActionBlock }, "CallToActionList");

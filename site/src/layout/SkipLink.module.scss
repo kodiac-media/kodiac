@@ -1,4 +1,4 @@
-.skipLink {
+.root {
     position: fixed;
     top: 120px;
     left: 20px;
@@ -18,20 +18,4 @@
         width: auto;
         clip-path: none;
     }
-}
-
-.pageLayoutContent {
-    grid-column: 2 / -2;
-}
-
-.root {
-    display: flex;
-    height: var(--header-height);
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid var(--brand-grey-700);
-}
-
-.logo {
-    flex-shrink: 0;
 }

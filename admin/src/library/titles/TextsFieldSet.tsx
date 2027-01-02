@@ -1,8 +1,7 @@
 import { FieldSet, TextAreaField, TextField } from "@dextinity/admin";
-import { Tab, Tabs } from "@mui/material";
-import { styled } from "@mui/material/styles";
 import { useAdminLanguage } from "@src/common/adminLanguage/AdminLanguageContext";
 import { InfoTooltip } from "@src/common/InfoTooltip";
+import { LanguageTabs } from "@src/common/LanguageTabs";
 import type { GQLLanguage, GQLTranslatedField, GQLTranslationInput } from "@src/graphql.generated";
 import { Fragment, useState } from "react";
 import { FormattedMessage } from "react-intl";
@@ -18,11 +17,6 @@ interface Translation {
 }
 
 export type TextsFormValues = Record<GQLLanguage, { name?: string; overview?: string }>;
-
-const languageLabels = {
-    de: <FormattedMessage id="library.language.de" defaultMessage="German" />,
-    en: <FormattedMessage id="library.language.en" defaultMessage="English" />,
-};
 
 export function getTextsFormValues(translations: Translation[]): TextsFormValues {
     const getValues = (language: GQLLanguage) => {
@@ -61,11 +55,7 @@ export function TextsFieldSet({ translations }: { translations: Translation[] })
             }
             initiallyExpanded
         >
-            <LanguageTabs value={language} onChange={(_, value) => setLanguage(value)}>
-                {contentLanguages.map((language) => (
-                    <Tab key={language} value={language} label={languageLabels[language]} />
-                ))}
-            </LanguageTabs>
+            <LanguageTabs value={language} onChange={setLanguage} />
             <Fragment key={language}>
                 <TextField
                     fullWidth
@@ -88,7 +78,3 @@ export function TextsFieldSet({ translations }: { translations: Translation[] })
         </FieldSet>
     );
 }
-
-const LanguageTabs = styled(Tabs)(({ theme }) => ({
-    marginBottom: theme.spacing(5),
-})) as typeof Tabs;

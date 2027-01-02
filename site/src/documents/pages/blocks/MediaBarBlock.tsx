@@ -81,6 +81,7 @@ const MediaBar = ({ titles, settings }: MediaBarProps) => {
 
     return (
         <section
+            data-has-image-at-top
             className={styles.root}
             style={{ "--duration": `${settings.secondsPerTitle}s`, "--play-state": isChanging ? "running" : "paused" } as CSSProperties}
             aria-roledescription={intl.formatMessage({ id: "mediaBar.carousel", defaultMessage: "carousel" })}

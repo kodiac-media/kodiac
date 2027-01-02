@@ -4,12 +4,13 @@ import { type NextRequest, NextResponse } from "next/server";
 import type { CustomMiddleware } from "./chain";
 
 const TITLE_IMAGE_PATH = /^\/title-images\/[0-9a-f-]+\/(poster|backdrop|logo\/[a-z]{2})\/\d+$/;
+const SITE_IMAGE_PATH = /^\/site-images\/upload-[0-9a-f-]+\.\w+\/\d+$/;
 
-/** Loads posters from the API, which only delivers them to logged-in users. */
+/** Loads the images of titles and blocks from the API, which only delivers them to logged-in users. */
 export function withTitleImagesRewriteMiddleware(middleware: CustomMiddleware) {
     return async (request: NextRequest) => {
         const { pathname, search } = request.nextUrl;
-        if (!TITLE_IMAGE_PATH.test(pathname)) {
+        if (!TITLE_IMAGE_PATH.test(pathname) && !SITE_IMAGE_PATH.test(pathname)) {
             return middleware(request);
         }
         const credentials = Buffer.from(`${SYSTEM_USER_NAME}:${process.env.API_BASIC_AUTH_SYSTEM_USER_PASSWORD}`).toString("base64");

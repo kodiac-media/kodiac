@@ -9,12 +9,13 @@ import { ImageOption } from "./ImageOptions";
 
 interface UploadImageOptionProps extends Pick<ComponentProps<typeof ImageOption>, "format" | "disabled"> {
     isUploading: boolean;
+    allowsSvg?: boolean;
     /** The current image, if it was uploaded. A click replaces it. */
     uploadedImageUrl?: string;
     onUpload: (file: File) => void;
 }
 
-export function UploadImageOption({ format, disabled, isUploading, uploadedImageUrl, onUpload }: UploadImageOptionProps) {
+export function UploadImageOption({ format, disabled, isUploading, allowsSvg = false, uploadedImageUrl, onUpload }: UploadImageOptionProps) {
     const inputRef = useRef<HTMLInputElement>(null);
 
     return (
@@ -40,7 +41,11 @@ export function UploadImageOption({ format, disabled, isUploading, uploadedImage
                             <FormattedMessage id="library.uploadImage" defaultMessage="Upload image" />
                         </Typography>
                         <Typography variant="body2" color="textSecondary">
-                            <FormattedMessage id="library.uploadImage.description" defaultMessage="JPEG, PNG or WebP, up to 20 MB" />
+                            {allowsSvg ? (
+                                <FormattedMessage id="library.uploadImage.descriptionWithSvg" defaultMessage="SVG, PNG, WebP or JPEG, up to 20 MB" />
+                            ) : (
+                                <FormattedMessage id="library.uploadImage.description" defaultMessage="JPEG, PNG or WebP, up to 20 MB" />
+                            )}
                         </Typography>
                     </>
                 )}
@@ -53,7 +58,7 @@ export function UploadImageOption({ format, disabled, isUploading, uploadedImage
             <input
                 ref={inputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept={`image/jpeg,image/png,image/webp${allowsSvg ? ",image/svg+xml" : ""}`}
                 hidden
                 onChange={({ target }) => {
                     const file = target.files?.[0];

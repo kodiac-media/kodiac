@@ -26,6 +26,7 @@
     "header.backButton.arialLabel": "Go back",
     "header.closeButton.arialLabel": "Close Menu",
     "header.closeMenu": "Close Menu",
+    "header.logo.label": "To the home page",
     "header.menu.arialLabel": "Menu",
     "header.overview": "Overview",
     "header.subMenu.arialLabel": "Submenu of {name}",

@@ -115,7 +115,10 @@ function LogoOfLanguageSelection({ titleId, language, onSelected }: TitleLogoSel
         updateTitleLogoMutation,
         { context: LocalErrorScopeApolloContext, onCompleted: onSelected, onError: () => {} },
     );
-    const { upload, isUploading, uploadError } = useUploadImage({ path: `${titleId}/logo/${language}`, onUploaded: async () => onSelected() });
+    const { upload, isUploading, uploadError } = useUploadImage({
+        path: `title-images/${titleId}/logo/${language}`,
+        onUploaded: async () => onSelected(),
+    });
 
     if (error) {
         return <QueryError error={error} onRetry={() => refetch()} />;

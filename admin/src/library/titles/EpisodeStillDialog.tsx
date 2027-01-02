@@ -119,7 +119,7 @@ function EpisodeStillSelection({ id, onSelected }: { id: string; onSelected: () 
         GQLUpdateEpisodeStillMutationVariables
     >(updateEpisodeStillMutation, { context: LocalErrorScopeApolloContext, onCompleted: onSelected, onError: () => {} });
     const { upload, isUploading, uploadError } = useUploadImage({
-        path: `episodes/${id}/still`,
+        path: `title-images/episodes/${id}/still`,
         onUploaded: async () => {
             // Updates the image everywhere in the admin
             await client.query<GQLEpisodeStillQuery, GQLEpisodeStillQueryVariables>({

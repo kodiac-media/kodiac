@@ -3,9 +3,11 @@ import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { Config } from "@src/config/config";
 import { CONFIG } from "@src/config/config.module";
+import { getHeaderImagePaths } from "@src/headers/blocks/header-content.block";
+import { Header } from "@src/headers/entities/header.entity";
 import { SettingsService } from "@src/settings/settings.service";
 import type { TaskRunContext } from "@src/tasks/task-log";
-import { basename } from "path";
+import { basename, extname } from "path";
 import { Readable } from "stream";
 
 import { Episode } from "./entities/episode.entity";
@@ -16,6 +18,7 @@ import { type ImageType, MetadataProvider } from "./metadata/metadata-provider";
 import { createUploadedImagePath, isUploadedImage } from "./uploaded-image";
 
 const TIMEOUT_MS = 30_000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const CONNECT_TIMEOUT_MS = 5_000;
 // Scaling needs a lot of CPU, which other requests need too
 const MAX_PARALLEL_JOBS = 2;
@@ -33,7 +36,7 @@ export interface TitleImageContent {
 }
 
 /**
- * Keeps the images of titles, seasons and episodes in the blob storage, as original and in every requested size. Until a size is stored, the image comes
+ * Keeps the images of titles, seasons, episodes and the header in the blob storage, as original and in every requested size. Until a size is stored, the image comes
  * from the metadata provider, because scaling takes seconds.
  */
 @Injectable()
@@ -69,6 +72,11 @@ export class TitleImageStorageService {
         if (!this.pendingFiles.has(file) && (await this.blobStorage.fileExists(this.directory, file))) {
             return this.readStored(file, format);
         }
+        // An SVG can contain scripts, so browsers only get the scaled image
+        if (isUploadedImage(path) && extname(path) === ".svg") {
+            await store();
+            return this.readStored(file, format);
+        }
 
         try {
             const image = isUploadedImage(path) ? await this.readUploaded(original) : await this.loadFromProvider(path, type, width);
@@ -98,14 +106,14 @@ export class TitleImageStorageService {
         return { contentType, stream: Readable.fromWeb(response.body) };
     }
 
-    /** Returns the path for the title. */
+    /** Returns the path under which the image can be used. */
     async storeUploaded(image: Buffer, { extension, contentType }: { extension: string; contentType: string }): Promise<string> {
         const path = createUploadedImagePath(extension);
         await this.write(basename(path), image, contentType);
         return path;
     }
 
-    /** Removes images that no title, season or episode uses. If storing is turned off, only uploaded images are used. */
+    /** Removes images that nothing uses. If storing is turned off, only uploaded images are used. */
     async removeUnused({ log, signal }: TaskRunContext): Promise<void> {
         // Listed before the titles are loaded, so that images of titles added in the meantime are kept
         const files = (await this.blobStorage.folderExists(this.directory)) ? await this.blobStorage.listFiles(this.directory) : [];
@@ -116,12 +124,23 @@ export class TitleImageStorageService {
         const usedFiles = await this.getUsedFiles();
         const isUsed = (original: string) => usedFiles.has(original) && (storeImages || isUploadedImage(original));
         const unusedFiles = files.filter((file) => !isUsed(file.split(WIDTH_SEPARATOR)[0]));
+        let deleted = 0;
         for (const file of unusedFiles) {
             signal.throwIfAborted();
+            if (isUploadedImage(file) && (await this.isRecent(file))) {
+                continue;
+            }
             await this.blobStorage.removeFile(this.directory, file);
+            deleted++;
             log("imageDeleted", { file });
         }
-        log("imagesChecked", { checked: files.length, deleted: unusedFiles.length });
+        log("imagesChecked", { checked: files.length, deleted });
+    }
+
+    /** The image of a block is uploaded before the block is saved. */
+    private async isRecent(file: string): Promise<boolean> {
+        const { lastModified } = await this.blobStorage.getFileMetaData(this.directory, file);
+        return lastModified !== undefined && Date.now() - lastModified.getTime() < DAY_MS;
     }
 
     /** Returns the names of the originals. */
@@ -131,11 +150,13 @@ export class TitleImageStorageService {
         const episodes = await em.findAll(Episode, { fields: ["stillPath"] });
         const seasons = await em.findAll(Season, { fields: ["posterPath"] });
         const translations = await em.findAll(TitleTranslation, { fields: ["logoPath"] });
+        const headers = await em.findAll(Header, { fields: ["content"] });
         const paths = [
             ...titles.flatMap(({ posterPath, backdropPath }) => [posterPath, backdropPath]),
             ...episodes.map(({ stillPath }) => stillPath),
             ...seasons.map(({ posterPath }) => posterPath),
             ...translations.map(({ logoPath }) => logoPath),
+            ...headers.flatMap(({ content }) => getHeaderImagePaths(content)),
         ];
         return new Set(paths.filter((path) => path != null).map((path) => basename(path)));
     }

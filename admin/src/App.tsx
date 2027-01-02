@@ -39,6 +39,7 @@ import { AppMasterMenu, masterMenuData, pageTreeDocumentTypes } from "./common/M
 import { createConfig } from "./config";
 import { Link } from "./documents/links/Link";
 import { Page } from "./documents/pages/Page";
+import { Header } from "./headers/Header";
 
 const GlobalStyle = () => (
     <Global
@@ -84,6 +85,7 @@ export function App() {
                 entityDependencyMap: {
                     Page,
                     Link,
+                    Header,
                     DamFile: createDamFileDependency(),
                 },
             }}

@@ -45,14 +45,15 @@
     flex-direction: column;
     justify-content: flex-end;
     gap: var(--spacing-s300);
-    padding: 32px 0 var(--spacing-s500);
+    padding: calc(32px + var(--header-overlap, 0px)) 0 var(--spacing-s500);
 
     @media (min-width: $breakpoint-lg) {
         flex-direction: row;
         align-items: flex-end;
         justify-content: space-between;
         gap: var(--spacing-s600);
-        padding-block: clamp(32px, calc(var(--full-viewport-height) * 0.06), 72px);
+        padding-block: calc(clamp(32px, calc(var(--full-viewport-height) * 0.06), 72px) + var(--header-overlap, 0px))
+            clamp(32px, calc(var(--full-viewport-height) * 0.06), 72px);
     }
 }
 

@@ -1,6 +1,8 @@
 import { type BlobStorageBackendService, ImgproxyService } from "@dextinity/cms-api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import type { Config } from "@src/config/config";
+import { HeaderContentBlock } from "@src/headers/blocks/header-content.block";
+import { Header } from "@src/headers/entities/header.entity";
 import type { SettingsService } from "@src/settings/settings.service";
 import { basename } from "path";
 import { Readable } from "stream";
@@ -18,11 +20,15 @@ describe("TitleImageStorageService", () => {
     let settings: { storeImages: boolean };
     let service: TitleImageStorageService;
     let uploadedPath: string | null;
+    let headerLogoPath: string | undefined;
+    let lastModified: Date | undefined;
     const fetchImage = vi.fn<typeof fetch>();
 
     beforeEach(() => {
         files = new Set();
         uploadedPath = null;
+        headerLogoPath = undefined;
+        lastModified = undefined;
         settings = { storeImages: true };
         fetchImage.mockReset().mockImplementation(async (url) => new Response(String(url), { headers: { "content-type": "image/jpeg" } }));
         vi.stubGlobal("fetch", fetchImage);
@@ -33,13 +39,24 @@ describe("TitleImageStorageService", () => {
                 [Season, [{ posterPath: "/season.jpg" }]],
                 [Episode, [{ stillPath: "/still.jpg" }]],
                 [TitleTranslation, [{ logoPath: "/logo.png" }, { logoPath: null }]],
+                [
+                    Header,
+                    [
+                        {
+                            content: HeaderContentBlock.blockDataFactory({
+                                overlaysImage: false,
+                                blocks: { blocks: [{ key: "logo", visible: false, type: "logo", props: { imagePath: headerLogoPath } }] },
+                            }),
+                        },
+                    ],
+                ],
             ]);
         const blobStorage = {
             folderExists: async () => true,
             fileExists: async (_folder: string, file: string) => files.has(file),
             createFile: async (_folder: string, file: string) => files.add(file),
             getFile: async (_folder: string, file: string) => Readable.from([`stored ${file}`]),
-            getFileMetaData: async () => ({ contentType: "image/png" }),
+            getFileMetaData: async () => ({ contentType: "image/png", lastModified }),
             listFiles: async () => [...files],
             removeFile: async (_folder: string, file: string) => files.delete(file),
             getBackendFilePathPrefix: () => "local:///",
@@ -130,6 +147,30 @@ describe("TitleImageStorageService", () => {
         await service.removeUnused({ log: () => undefined, signal: new AbortController().signal });
 
         expect([...files]).toEqual([basename(uploadedPath)]);
+    });
+
+    it("keeps the logo of the header, also if its block is hidden", async () => {
+        headerLogoPath = await service.storeUploaded(Buffer.from("image"), { extension: "png", contentType: "image/png" });
+
+        await service.removeUnused({ log: () => undefined, signal: new AbortController().signal });
+
+        expect([...files]).toEqual([basename(headerLogoPath)]);
+    });
+
+    it("keeps an image that was just uploaded, because its block may not be saved yet", async () => {
+        lastModified = new Date();
+        const path = await service.storeUploaded(Buffer.from("image"), { extension: "png", contentType: "image/png" });
+
+        await service.removeUnused({ log: () => undefined, signal: new AbortController().signal });
+
+        expect([...files]).toEqual([basename(path)]);
+    });
+
+    it("never delivers an uploaded SVG itself", async () => {
+        fetchImage.mockImplementation(async () => new Response("scaled", { headers: { "content-type": "image/avif" } }));
+        const path = await service.storeUploaded(Buffer.from("<svg/>"), { extension: "svg", contentType: "image/svg+xml" });
+
+        expect(await service.getImage(path, "logo", 384, "avif")).toMatchObject({ contentType: "image/avif" });
     });
 
     it("removes only images that no title, season or episode uses", async () => {

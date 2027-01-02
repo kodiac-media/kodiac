@@ -1,0 +1,33 @@
+@use "@src/styles/variables" as *;
+
+.content {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2 / -2;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-s300) var(--spacing-s500);
+    min-height: var(--header-height);
+    padding-block: var(--spacing-s300);
+
+    @media (min-width: $breakpoint-md) {
+        gap: var(--spacing-s300) var(--spacing-s600);
+    }
+}
+
+/* Only on pages that start with an image. On all others, the header would cover the content. */
+.overlaysImage:has(~ main > [data-has-image-at-top]:first-child) {
+    position: absolute;
+    z-index: 30;
+    top: 0;
+    right: 0;
+    left: 0;
+
+    /* Keeps the header readable on bright images */
+    background: linear-gradient(to bottom, rgb(16 16 18 / 80%) 0, rgb(16 16 18 / 45%) 60%, rgb(16 16 18 / 0%) 100%);
+
+    /* What must not be below the header moves down by this space */
+    & ~ main > [data-has-image-at-top]:first-child {
+        --header-overlap: var(--header-height);
+    }
+}

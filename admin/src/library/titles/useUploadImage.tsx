@@ -3,9 +3,9 @@ import { type ReactNode, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 interface UseUploadImageOptions {
-    /** Path of the image in the API, after `title-images/` */
+    /** Path after the URL of the API */
     path: string;
-    onUploaded: () => Promise<void>;
+    onUploaded: (response: Response) => Promise<void>;
 }
 
 export function useUploadImage({ path, onUploaded }: UseUploadImageOptions) {
@@ -19,12 +19,12 @@ export function useUploadImage({ path, onUploaded }: UseUploadImageOptions) {
         try {
             const body = new FormData();
             body.append("file", file);
-            const response = await fetch(`${apiUrl}/title-images/${path}`, { method: "PUT", body });
+            const response = await fetch(`${apiUrl}/${path}`, { method: "PUT", body });
             if (!response.ok) {
                 setUploadError(<UploadErrorReason status={response.status} />);
                 return;
             }
-            await onUploaded();
+            await onUploaded(response);
         } catch {
             setUploadError(<FormattedMessage id="common.apiError.unreachable" defaultMessage="The server could not be reached." />);
         } finally {
@@ -43,7 +43,7 @@ function UploadErrorReason({ status }: { status: number }) {
         return (
             <FormattedMessage
                 id="library.uploadImage.unsupported"
-                defaultMessage="The file is not a JPEG, PNG or WebP image or has more than 70 megapixels."
+                defaultMessage="The file is not an image in a supported format or has more than 70 megapixels."
             />
         );
     }

@@ -114,7 +114,7 @@ function SeasonPosterSelection({ id, onSelected }: { id: string; onSelected: () 
         GQLUpdateSeasonPosterMutationVariables
     >(updateSeasonPosterMutation, { context: LocalErrorScopeApolloContext, onCompleted: onSelected, onError: () => {} });
     const { upload, isUploading, uploadError } = useUploadImage({
-        path: `seasons/${id}/poster`,
+        path: `title-images/seasons/${id}/poster`,
         onUploaded: async () => {
             // Updates the image everywhere in the admin
             await client.query<GQLSeasonPosterQuery, GQLSeasonPosterQueryVariables>({

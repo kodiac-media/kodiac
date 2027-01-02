@@ -1,0 +1,12 @@
+.root {
+    display: block;
+    flex-shrink: 0;
+    max-width: 100%;
+}
+
+/* Has its final size before it is loaded */
+.image {
+    width: calc(var(--header-logo-height) * var(--aspect-ratio));
+    aspect-ratio: var(--aspect-ratio);
+    object-fit: contain;
+}
