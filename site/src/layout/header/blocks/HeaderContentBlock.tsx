@@ -8,7 +8,7 @@ import { MobileLanguageSwitch } from "@src/layout/header/MobileLanguageSwitch";
 import { MobileThemeSwitch } from "@src/layout/header/MobileThemeSwitch";
 import { PageLayout } from "@src/layout/PageLayout";
 import clsx from "clsx";
-import { type ComponentType, type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
+import { type ComponentType, type RefObject, useEffect, useRef } from "react";
 
 import styles from "./HeaderContentBlock.module.scss";
 import { LanguageSwitchBlock } from "./LanguageSwitchBlock";
@@ -52,45 +52,51 @@ const mobileSwitchComponents: Record<string, ComponentType | undefined> = {
 // Above and below the blocks while scrolling
 const COMPACT_PADDING = 16;
 
-/** While the page is scrolled, returns how much of the space above the blocks moves out of the window, otherwise `undefined`. */
-function useCompactInset(contentRef: RefObject<HTMLElement | null>, isEnabled: boolean) {
-    const [inset, setInset] = useState<number>();
+// The background is completely visible before content scrolls below the header
+const BACKGROUND_FADE_DISTANCE = 48;
 
+/** Measures how much of the space above the blocks can scroll out of the window. A header with several rows has less of it. */
+function measureInset(content: HTMLElement) {
+    const { top } = content.getBoundingClientRect();
+    const blockTops = Array.from(content.children, (block) => block.getBoundingClientRect())
+        .filter(({ height }) => height > 0)
+        .map((rect) => rect.top - top);
+    return blockTops.length > 0 ? Math.max(0, Math.round(Math.min(...blockTops)) - COMPACT_PADDING) : 0;
+}
+
+/** Sets the CSS variables of the sticky header directly, because a render for each scroll event would be slow. */
+function useStickyHeader(headerRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>, isEnabled: boolean) {
     useEffect(() => {
-        if (!isEnabled) {
-            setInset(undefined);
+        const header = headerRef.current;
+        const content = contentRef.current;
+        if (!isEnabled || !header || !content) {
             return;
         }
-        // Measured, because a header with several rows has less space
-        const measure = () => {
-            const content = contentRef.current;
-            if (!content) {
-                return 0;
-            }
-            const { top } = content.getBoundingClientRect();
-            const blockTops = Array.from(content.children, (block) => block.getBoundingClientRect())
-                .filter(({ height }) => height > 0)
-                .map((rect) => rect.top - top);
-            return blockTops.length > 0 ? Math.max(0, Math.round(Math.min(...blockTops)) - COMPACT_PADDING) : 0;
+        const updateInset = () => header.style.setProperty("--header-inset", `${measureInset(content)}px`);
+        const updateBackground = () => {
+            const opacity = Math.min(1, Math.max(0, window.scrollY / BACKGROUND_FADE_DISTANCE));
+            header.style.setProperty("--header-background-opacity", String(opacity));
         };
-        const update = () => setInset(window.scrollY > 8 ? measure() : undefined);
 
-        update(); // The browser restores the position after a reload
-        window.addEventListener("scroll", update, { passive: true });
-        window.addEventListener("resize", update);
+        updateInset();
+        updateBackground(); // The browser restores the position after a reload
+        const resizeObserver = new ResizeObserver(updateInset);
+        resizeObserver.observe(content);
+        window.addEventListener("scroll", updateBackground, { passive: true });
         return () => {
-            window.removeEventListener("scroll", update);
-            window.removeEventListener("resize", update);
+            resizeObserver.disconnect();
+            window.removeEventListener("scroll", updateBackground);
+            header.style.removeProperty("--header-inset");
+            header.style.removeProperty("--header-background-opacity");
         };
-    }, [contentRef, isEnabled]);
-
-    return inset;
+    }, [headerRef, contentRef, isEnabled]);
 }
 
 /** On top of an image, it needs to be a sibling of `<main>` that comes before it. */
 export const HeaderContentBlock = ({ data: { overlaysImage, isSticky, blocks } }: PropsWithData<HeaderContentBlockData>) => {
+    const headerRef = useRef<HTMLElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
-    const compactInset = useCompactInset(contentRef, isSticky ?? false);
+    useStickyHeader(headerRef, contentRef, (isSticky ?? false) && blocks.blocks.length > 0);
 
     if (blocks.blocks.length === 0) {
         return null;
@@ -102,25 +108,24 @@ export const HeaderContentBlock = ({ data: { overlaysImage, isSticky, blocks } }
     });
 
     return (
-        <header
-            className={clsx(overlaysImage && styles.overlaysImage, isSticky && styles.sticky, compactInset !== undefined && styles.scrolled)}
-            style={compactInset !== undefined ? ({ "--header-inset": `${compactInset}px` } as CSSProperties) : undefined}
-        >
-            <PageLayout grid>
-                <div ref={contentRef} className={styles.content}>
-                    <BlocksBlock
-                        data={blocks}
-                        supportedBlocks={{
-                            ...supportedBlocks,
-                            menu: (props) => (
-                                <div className={styles.menu}>
-                                    <MenuBlock data={props} mobileSwitches={mobileSwitches.length > 0 && mobileSwitches} />
-                                </div>
-                            ),
-                        }}
-                    />
-                </div>
-            </PageLayout>
+        <header ref={headerRef} className={clsx(overlaysImage && styles.overlaysImage, isSticky && styles.sticky)}>
+            <div className={styles.bar}>
+                <PageLayout grid>
+                    <div ref={contentRef} className={styles.content}>
+                        <BlocksBlock
+                            data={blocks}
+                            supportedBlocks={{
+                                ...supportedBlocks,
+                                menu: (props) => (
+                                    <div className={styles.menu}>
+                                        <MenuBlock data={props} mobileSwitches={mobileSwitches.length > 0 && mobileSwitches} />
+                                    </div>
+                                ),
+                            }}
+                        />
+                    </div>
+                </PageLayout>
+            </div>
         </header>
     );
 };

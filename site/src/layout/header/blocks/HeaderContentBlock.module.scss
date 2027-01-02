@@ -15,6 +15,10 @@
     }
 }
 
+.bar {
+    position: relative;
+}
+
 /* The mobile menu contains the switches, but not the search */
 .content:has(> .menu) > .switch {
     @media (max-width: ($breakpoint-md - 1px)) {
@@ -71,11 +75,12 @@
     left: 0;
 
     /* Keeps the header readable on the image. A separate element, because it can end below the header. */
-    &::before {
+    & > .bar::before {
         position: absolute;
         z-index: -1;
         inset: 0 0 var(--header-shade-bottom);
         background: var(--header-shade);
+        opacity: calc(1 - var(--header-background-opacity, 0));
         content: "";
         pointer-events: none;
     }
@@ -86,55 +91,39 @@
     }
 }
 
+/* At first it scrolls with the page, until `--header-inset` of its padding is out of the window. So it gets less high without an animation. */
 .sticky {
     position: sticky;
     z-index: 30;
-    top: 0;
-    transition: top 0.2s ease-out;
+    top: calc(-1 * var(--header-inset, 0px));
 
     /* Keeps the header readable on the content below. A separate element, because a filter on the header would clip the mobile menu. */
-    &::after {
+    & > .bar::after {
         position: absolute;
         z-index: -1;
         inset: 0 0 var(--header-inset, 0);
         border-bottom: 1px solid with-opacity(var(--text-primary), 10%);
         background-color: with-opacity(var(--background), 82%);
         backdrop-filter: blur(16px);
-        opacity: 0;
-        transition: opacity 0.2s ease-out;
+        opacity: var(--header-background-opacity, 0);
         content: "";
         pointer-events: none;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
-
-        &::after {
-            transition: none;
-        }
     }
 }
 
 /* Takes no space in the page, unlike on pages without an image */
 .sticky.overlaysImage:has(~ main > [data-has-image-at-top]:first-child) {
-    position: fixed;
-}
-
-/* Less high, by moving `--header-inset` of its padding out of the window. Changing its height would move the content of the page. */
-.scrolled,
-.scrolled.overlaysImage:has(~ main > [data-has-image-at-top]:first-child) {
-    top: calc(-1 * var(--header-inset));
-
-    &::before {
-        display: none;
-    }
-
-    &::after {
-        opacity: 1;
-    }
+    position: sticky;
+    top: calc(-1 * var(--header-inset, 0px));
+    height: 0;
 }
 
 /* Otherwise the header would cover what gets the focus or is the target of a link */
 html:has(.sticky) {
     scroll-padding-top: var(--header-height);
+}
+
+/* The space above is not for the header itself, otherwise the page would scroll up when something in the header gets the focus */
+.sticky * {
+    scroll-margin-top: calc(-1 * var(--header-height));
 }

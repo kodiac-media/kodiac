@@ -2,9 +2,6 @@
 @use "@src/styles/variables" as *;
 
 .root {
-    /* While scrolling, the visible part of the header ends earlier, see `HeaderContentBlock.module.scss` */
-    --menu-top: calc(var(--header-bottom) - var(--header-inset, 0px));
-
     @media (min-width: $breakpoint-md) {
         display: none;
     }
