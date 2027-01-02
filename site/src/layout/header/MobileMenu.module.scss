@@ -18,7 +18,7 @@
 .menuContainer {
     display: block;
     position: fixed;
-    top: var(--header-height);
+    top: var(--menu-top);
     left: 0;
     height: 0;
     width: 100vw;
@@ -32,7 +32,7 @@
 
     &--open {
         visibility: visible;
-        height: calc(var(--full-viewport-height) - var(--header-height));
+        height: calc(var(--full-viewport-height) - var(--menu-top));
         transition: height 0.25s ease-in;
     }
 }
@@ -46,9 +46,9 @@
 .subLevelNavigation {
     list-style-type: none;
     position: fixed;
-    top: var(--header-height);
+    top: var(--menu-top);
     left: 0;
-    height: calc(var(--full-viewport-height) - var(--header-height));
+    height: calc(var(--full-viewport-height) - var(--menu-top));
     width: 100vw;
     background-color: var(--background);
     padding: 0;

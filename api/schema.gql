@@ -451,6 +451,22 @@ enum Genre {
   western
 }
 
+type Header {
+  content: HeaderContentBlockData!
+  id: ID!
+  updatedAt: DateTime!
+}
+
+"""HeaderContent root block data"""
+scalar HeaderContentBlockData @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
+
+"""HeaderContent root block input"""
+scalar HeaderContentBlockInput @specifiedBy(url: "http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf")
+
+input HeaderInput {
+  content: HeaderContentBlockInput!
+}
+
 input IdFilter {
   equal: ID
   isAnyOf: [ID!]
@@ -843,6 +859,7 @@ type Mutation {
   resetMediaFileEdition(id: ID!): MediaFile!
   restoreDamFile(id: ID!): DamFile!
   restoreDamFiles(ids: [ID!]!): [DamFile!]!
+  saveHeader(input: HeaderInput!, lastUpdatedAt: DateTime): Header!
   saveLink(attachedPageTreeNodeId: ID, id: ID!, input: LinkInput!, lastUpdatedAt: DateTime): Link!
   savePage(attachedPageTreeNodeId: ID, input: PageInput!, lastUpdatedAt: DateTime, pageId: ID!): Page!
 
@@ -1274,6 +1291,9 @@ type Query {
   episodeToWatch(titleId: ID!): Episode
   findCopiesOfFileInScope(id: ID!, imageCropArea: ImageCropAreaInput, scope: DamScopeInput! = {}): [DamFile!]!
   generalSettings: GeneralSettings!
+
+  """Is `null` until the header was saved for the first time"""
+  header: Header
 
   """Whether titles, descriptions and images can be loaded"""
   isMetadataSourceConfigured: Boolean!

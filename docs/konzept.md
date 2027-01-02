@@ -98,7 +98,10 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 - Erste Blöcke: Media-Bar, Medienreihe, Kategorien, Medien-Grid, Text, Bild. Davon gibt es bisher Media-Bar, Text und Bild.
 - Die Media-Bar zeigt groß einen Titel der Mediathek und wechselt zwischen mehreren. Die Titel sind von Hand gewählt oder automatisch: zufällig, neu hinzugefügt oder am besten bewertet, voreingestellt ist zufällig, auf Wunsch nur aus einer Bibliothek oder einem Genre. Zufällige Titel wechseln täglich und sind für alle gleich, auf Wunsch wechseln sie bei jedem Aufruf. Der Block speichert nur die Auswahl, die Titel lädt die Site. Gelöschte und nicht abspielbare Titel fehlen deshalb von selbst.
 - Ein Badge haben nur wenige Titel, unabhängig von der Auswahl: „Neu hinzugefügt“ die neuesten, „Neue Folgen“ Serien mit Folgen, die später dazukamen, und „Top bewertet“ die besten.
-- Die Site hat vorerst keinen Header. Er kommt als Block im Seitenbaukasten zurück.
+- Der Header ist eine Liste von Blöcken und wird im Admin unter „Site“ zusammengestellt. Erlaubt sind Logo, Menü, Rich Text, Buttons und Linkliste. Die Liste steht im Code, und zwar mit denselben Namen in API, Admin und Site. Es gibt einen Header für alle Seiten, nur der Player hat keinen. Ohne Blöcke zeigt die Site keinen Header.
+- Das Menü hat keine eigenen Einstellungen. Es zeigt die Seiten aus dem Seitenbaum, neue erscheinen dort von selbst. Ohne eigenes Bild zeigt der Logo-Block das Logo von Kodiac.
+- Blöcke, die im Header nicht nebeneinander passen, rutschen in die nächste Zeile.
+- Offen: Der Footer wird genauso aufgebaut, mit einer eigenen Liste erlaubter Blöcke.
 - Der Text der Media-Bar steht oben, in der Mitte oder unten, voreingestellt ist unten. Am Handy steht er immer unten, damit er das Bild nicht verdeckt.
 - Die Media-Bar wird im Admin selbst auf eine Seite gesetzt. Kodiac ändert dafür keine vorhandene Seite. Die Übersicht der Bibliotheken steht weiterhin unter den Blöcken.
 - Fest programmiert sind Detailseite, Player, Suche und Einstellungen. Ihre Pfade sind im Seitenbaum gesperrt.
@@ -188,7 +191,7 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 **Bleibt:** API, Admin, Site, Seitenbaum, Menüs, Block-Vorschau, Redirects, Dependencies-Modul, DAM, Blob Storage, imgproxy, Benutzerrechte, Healthcheck, Lint und Tests.
 
-**Fliegt raus:** Accordion, CTA- und Link-Listen, Footer, Warnings-Modul, YouTube- und Vimeo-Videos, Jaeger, Valkey, DigitalOcean, Deploy-Preview, Greptile, `create-app`, die Lang-Repos, `@mui/x-data-grid-pro` sowie die mitgelieferten Workflows, Test-User und Zugriffsregeln.
+**Fliegt raus:** Accordion, Footer, Warnings-Modul, YouTube- und Vimeo-Videos, Jaeger, Valkey, DigitalOcean, Deploy-Preview, Greptile, `create-app`, die Lang-Repos, `@mui/x-data-grid-pro` sowie die mitgelieferten Workflows, Test-User und Zugriffsregeln.
 
 Redirects und Dependencies-Modul bleiben, weil Seitenbaum und DAM in Dextinity sie voraussetzen.
 

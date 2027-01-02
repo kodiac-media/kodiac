@@ -55,6 +55,7 @@ html {
     text-size-adjust: 100%;
 
     --header-height: 100px;
+    --header-logo-height: 40px;
     --full-viewport-height: 100vh;
 
     @supports (height: 100dvh) {

@@ -1,0 +1,16 @@
+.root {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-s200) var(--spacing-s500);
+}
+
+.link {
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: color 0.2s ease-out;
+
+    &:hover {
+        color: var(--brand-primary-main);
+    }
+}

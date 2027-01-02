@@ -4,7 +4,7 @@ import { PageLink } from "@src/layout/header/PageLink";
 import { PageLayout } from "@src/layout/PageLayout";
 import { useEscapeKeyPressed } from "@src/util/useEscapeKeyPressed";
 import clsx from "clsx";
-import { useState } from "react";
+import { type CSSProperties, type MouseEvent, useState } from "react";
 import FocusLock from "react-focus-lock";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -20,11 +20,15 @@ export const MobileMenu = ({ menu }: Props) => {
     const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
     const [expandedSubLevelNavigation, setExpandedSubLevelNavigation] = useState<string | null>(null);
 
-    const handleMenuButtonClick = () => {
+    // The header has several rows if its blocks don't fit next to each other, and it scrolls with the page
+    const [menuTop, setMenuTop] = useState(0);
+
+    const handleMenuButtonClick = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
         if (isMenuOpen) {
             setExpandedSubLevelNavigation(null);
             setIsMenuOpen(false);
         } else {
+            setMenuTop((currentTarget.closest("header") ?? currentTarget).getBoundingClientRect().bottom);
             setIsMenuOpen(true);
         }
     };
@@ -46,7 +50,7 @@ export const MobileMenu = ({ menu }: Props) => {
     });
 
     return (
-        <div className={styles.root}>
+        <div className={styles.root} style={{ "--menu-top": `${menuTop}px` } as CSSProperties}>
             <button
                 className={styles.menuButton}
                 aria-label={intl.formatMessage({

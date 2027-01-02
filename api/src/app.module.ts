@@ -22,6 +22,7 @@ import { Link } from "@src/documents/links/entities/link.entity";
 import { LinksModule } from "@src/documents/links/links.module";
 import { Page } from "@src/documents/pages/entities/page.entity";
 import { PagesModule } from "@src/documents/pages/pages.module";
+import { HeadersModule } from "@src/headers/headers.module";
 import { HealthcheckModule } from "@src/healthcheck/healthcheck.module";
 import { PageTreeNodeScope } from "@src/page-tree/dto/page-tree-node-scope";
 import { PageTreeNode } from "@src/page-tree/entities/page-tree-node.entity";
@@ -130,6 +131,7 @@ export class AppModule {
                 }),
                 DefaultSiteModule,
                 FixturesModule,
+                HeadersModule,
                 HealthcheckModule,
                 LibraryModule,
                 MediaModule,

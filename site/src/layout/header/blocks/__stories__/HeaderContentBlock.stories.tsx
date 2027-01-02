@@ -1,0 +1,97 @@
+import type { CallToActionListBlockData, HeaderContentBlockData, LinkListBlockData } from "@src/blocks.generated";
+import { HeaderContentBlock } from "@src/layout/header/blocks/HeaderContentBlock";
+import { createBlocksItems, createExternalLink, createInternalLink, emptyDamImage } from "@src/storybook/blockFixtures";
+import { navigationNodes } from "@src/storybook/pageTreeFixtures";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, userEvent, within } from "storybook/test";
+
+const linkList: LinkListBlockData = {
+    blocks: [
+        { key: "about", visible: true, props: { link: createInternalLink(), textDe: "Über uns", textEn: "About this site" } },
+        { key: "help", visible: true, props: { link: createExternalLink(), textDe: "Hilfe", textEn: "" } },
+    ],
+};
+
+const callToActionList: CallToActionListBlockData = {
+    blocks: [
+        {
+            key: "button",
+            visible: true,
+            props: { textLink: { link: createInternalLink(), textDe: "Jetzt ansehen", textEn: "Watch now" }, variant: "contained" },
+        },
+    ],
+};
+
+const logo = { type: "logo", props: emptyDamImage };
+const menu = { type: "menu", props: { loaded: navigationNodes } };
+
+function createHeader(...blocks: Array<{ type: string; props: unknown }>) {
+    return { blocks: createBlocksItems(blocks) } as HeaderContentBlockData;
+}
+
+const meta: Meta<typeof HeaderContentBlock> = {
+    title: "Layout/HeaderContentBlock",
+    component: HeaderContentBlock,
+    parameters: {
+        layout: "fullscreen",
+        nextjs: { appDirectory: true, navigation: { pathname: "/en/products" } },
+    },
+    args: {
+        data: createHeader(logo, menu),
+    },
+};
+
+export default meta;
+type Story = StoryObj<typeof HeaderContentBlock>;
+
+export const Desktop: Story = {
+    globals: { viewport: { value: "desktop" } },
+};
+
+export const Mobile: Story = {
+    globals: { viewport: { value: "mobile1" } },
+};
+
+export const AllBlocks: Story = {
+    args: {
+        data: createHeader(logo, menu, { type: "linkList", props: linkList }, { type: "callToActionList", props: callToActionList }),
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+
+        await expect(canvas.getByRole("link", { name: "About this site" })).toHaveAttribute("href", "/en/about-us");
+        // Has no English text
+        await expect(canvas.getByRole("link", { name: "Hilfe" })).toBeVisible();
+        await expect(canvas.getByRole("link", { name: "Watch now" })).toBeVisible();
+    },
+};
+
+export const WithoutBlocks: Story = {
+    args: { data: createHeader() },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).queryByRole("banner")).not.toBeInTheDocument();
+    },
+};
+
+export const ToggleSubmenu: Story = {
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const [desktopToggle] = canvas.getAllByRole("button", { name: "Submenu of About us" });
+
+        await expect(desktopToggle).toHaveAttribute("aria-expanded", "false");
+        // A click would also hover the menu item, which opens the submenu before the click toggles it closed again.
+        desktopToggle.focus();
+        await userEvent.keyboard("{Enter}");
+        await expect(desktopToggle).toHaveAttribute("aria-expanded", "true");
+    },
+};
+
+export const Links: Story = {
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+
+        await expect(canvas.getByRole("link", { name: "To the home page" })).toHaveAttribute("href", "/en");
+        await expect(canvas.getAllByRole("link", { name: "About us", hidden: true })[0]).toHaveAttribute("href", "/en/about-us");
+        await expect(canvas.getAllByRole("link", { name: "Blog", hidden: true })[0]).toHaveAttribute("href", "https://www.dextinity.com");
+    },
+};

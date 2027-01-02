@@ -1,0 +1,17 @@
+@use "@src/styles/variables" as *;
+
+.content {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2 / -2;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-s300) var(--spacing-s500);
+    min-height: var(--header-height);
+    padding-block: var(--spacing-s300);
+    border-bottom: 1px solid var(--brand-grey-700);
+
+    @media (min-width: $breakpoint-md) {
+        gap: var(--spacing-s300) var(--spacing-s600);
+    }
+}

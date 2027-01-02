@@ -11,6 +11,7 @@ import {
 import { DashboardPage } from "@src/dashboard/DashboardPage";
 import { Link } from "@src/documents/links/Link";
 import { Page } from "@src/documents/pages/Page";
+import { EditHeaderPage } from "@src/headers/EditHeaderPage";
 import { LibrariesPage } from "@src/library/libraries/LibrariesPage";
 import { SettingsPage } from "@src/settings/SettingsPage";
 import { TasksPage } from "@src/tasks/TasksPage";
@@ -61,6 +62,15 @@ export const masterMenuData: MasterMenuData = [
                             renderContentScopeIndicator={() => null}
                         />
                     ),
+                },
+                requiredPermission: "pageTree",
+            },
+            {
+                type: "route",
+                primary: <FormattedMessage id="menu.header" defaultMessage="Header" />,
+                route: {
+                    path: "/pages/header",
+                    component: EditHeaderPage,
                 },
                 requiredPermission: "pageTree",
             },
