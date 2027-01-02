@@ -37,8 +37,9 @@
 
     --logo-accent: #0f6;
     --logo-text: #f2fff7;
-    --white-logo-filter: none;
 
+    /* Of posters and other images on the page */
+    --shadow-image: none;
     --shadow-small: 0 4px 16px rgb(16 16 18 / 50%);
     --shadow-large: 0 12px 32px rgb(0 0 0 / 50%);
 }
@@ -55,10 +56,10 @@
     --brand-fill-hover: #00c44e;
 
     /* Not white, because the mostly dark images would stand out too much */
-    --background: #eaedeb;
-    --surface: #f6f8f7;
-    --surface-raised: #d9dedb;
-    --border: #bcc3bf;
+    --background: #f3f5f4;
+    --surface: #fff;
+    --surface-raised: #e3e7e5;
+    --border: #cdd3d0;
 
     --text-primary: #141a17;
     --text-soft: #37403b;
@@ -70,15 +71,16 @@
     --logo-accent: #00d956;
     --logo-text: #041208;
 
-    /* White logos of titles would not be visible on the light background */
-    --white-logo-filter: invert(1) hue-rotate(180deg);
-
+    --shadow-image: 0 1px 2px rgb(20 26 23 / 16%), 0 6px 16px rgb(20 26 23 / 12%);
     --shadow-small: 0 4px 16px rgb(20 26 23 / 14%);
     --shadow-large: 0 12px 32px rgb(20 26 23 / 24%);
 }
 
 @mixin theme-values {
     @include dark-colors;
+
+    /* Of dark cards on the light page. Not one of the colors, because `always-dark` would overwrite it. */
+    --shadow-dark-card: 0 10px 30px rgb(20 26 23 / 20%);
 
     /* Small: parts of a control or menu. Medium: images, cards and menus. Large: buttons and large areas. Full: always round. */
     --radius-small: 10px;
@@ -165,7 +167,14 @@
     --cta-inline-link-hover: var(--brand-primary-main);
 }
 
-/* For what lies directly on top of posters and videos, which stays dark in every theme */
+/* For what only looks different in the light theme. Most differences only need other values of the variables. */
+@mixin in-light-theme {
+    :root[data-theme="light"] & {
+        @content;
+    }
+}
+
+/* For what lies directly on top of images and videos, which stays dark in every theme */
 @mixin always-dark {
     @include dark-colors;
     @include theme-derived;

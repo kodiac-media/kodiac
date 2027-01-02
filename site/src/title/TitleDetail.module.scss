@@ -1,3 +1,4 @@
+@use "@src/styles/theme" as *;
 @use "@src/styles/variables" as *;
 
 .root {
@@ -8,12 +9,62 @@
     padding: var(--spacing-s600) 0 var(--spacing-d300);
 
     @media (min-width: $breakpoint-sm) {
+        gap: var(--spacing-d100);
+    }
+
+    @include in-light-theme {
+        padding-top: 0;
+    }
+}
+
+.intro {
+    @include always-dark;
+
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-s500);
+
+    @media (min-width: $breakpoint-sm) {
         grid-template-columns: minmax(160px, 300px) minmax(0, 1fr);
         gap: var(--spacing-d100);
+    }
+
+    /* Most logos are made for dark backgrounds, so the light theme shows them on a dark card */
+    @include in-light-theme {
+        /* Readable on the colors of every poster */
+        --text-secondary: var(--text-soft);
+
+        padding: var(--spacing-d100);
+        border-radius: var(--radius-large);
+        background: var(--surface);
+        box-shadow: var(--shadow-dark-card);
+    }
+}
+
+/* The colors of the poster */
+.background {
+    display: none;
+
+    @include in-light-theme {
+        position: absolute;
+        inset: 0;
+        display: block;
+        overflow: hidden;
+        border-radius: inherit;
+    }
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scale(1.3);
+        filter: blur(50px) brightness(0.45) saturate(1.3);
     }
 }
 
 .poster {
+    position: relative;
     align-self: start;
     width: 160px;
 
@@ -23,6 +74,7 @@
 }
 
 .content {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: flex-start;

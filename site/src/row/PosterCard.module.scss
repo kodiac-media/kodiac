@@ -23,6 +23,7 @@
     position: relative;
     overflow: hidden;
     border-radius: var(--radius-medium);
+    box-shadow: var(--shadow-image);
     transition:
         transform 0.22s ease-out,
         box-shadow 0.22s ease-out;

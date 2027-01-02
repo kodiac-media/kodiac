@@ -1,3 +1,4 @@
+@use "@src/styles/theme" as *;
 @use "@src/styles/variables" as *;
 
 .root {
@@ -51,6 +52,11 @@
                 max(100%, 1700px) 100%,
                 max(100%, 1700px) 100%,
                 100% max(100%, 800px);
+
+            /* The image does not have to fade into the page, so more of it stays visible */
+            @include in-light-theme {
+                opacity: 0.8;
+            }
         }
     }
 }
@@ -93,6 +99,10 @@
         /* Mostly cuts off the lower part, which is darkened anyway, and not the heads */
         object-position: 65% 10%;
         mask-image: linear-gradient(to right, transparent 0, var(--background) 32%);
+
+        @include in-light-theme {
+            mask-image: linear-gradient(to right, transparent 0, with-opacity(var(--background), 30%) 8%, with-opacity(var(--background), 80%) 20%, var(--background) 32%);
+        }
     }
 
     @media (prefers-reduced-motion: no-preference) {

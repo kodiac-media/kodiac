@@ -1,3 +1,4 @@
+@use "@src/styles/theme" as *;
 @use "@src/styles/variables" as *;
 
 .content {
@@ -60,5 +61,15 @@
     /* What must not be below the header moves down by this space */
     & ~ main > [data-has-image-at-top]:first-child {
         --header-overlap: var(--header-height);
+    }
+
+    /* There, the image is a card below the header */
+    @include in-light-theme {
+        position: static;
+        background: none;
+
+        & ~ main > [data-has-image-at-top]:first-child {
+            --header-overlap: 0px;
+        }
     }
 }
