@@ -80,7 +80,9 @@ export const Row = ({ heading, link, isLandscape = false, children }: RowProps) 
                     onClick={() => scroll(-1)}
                     aria-label={intl.formatMessage({ id: "row.previous", defaultMessage: "Scroll back" })}
                 >
-                    <SvgUse href="/assets/icons/chevron-left.svg#root" width={28} height={28} />
+                    <span className={styles.circle}>
+                        <SvgUse href="/assets/icons/chevron-left.svg#root" width={28} height={28} />
+                    </span>
                 </button>
                 <ul ref={trackRef} className={clsx(styles.track, hasPrevious && styles["track--hasPrevious"], hasNext && styles["track--hasNext"])}>
                     {children}
@@ -92,7 +94,9 @@ export const Row = ({ heading, link, isLandscape = false, children }: RowProps) 
                     onClick={() => scroll(1)}
                     aria-label={intl.formatMessage({ id: "row.next", defaultMessage: "Scroll forward" })}
                 >
-                    <SvgUse href="/assets/icons/chevron-right.svg#root" width={28} height={28} />
+                    <span className={styles.circle}>
+                        <SvgUse href="/assets/icons/chevron-right.svg#root" width={28} height={28} />
+                    </span>
                 </button>
             </div>
         </section>
