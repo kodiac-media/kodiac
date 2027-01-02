@@ -1,7 +1,7 @@
 const SAMPLE_WIDTH_PX = 96;
 
-/** `white`: Has no color. `partlyWhite`: Has white words next to colored ones. `readable`: Can be seen on light backgrounds as it is. */
-export type LogoKind = "white" | "partlyWhite" | "readable";
+/** `white` and `black`: Has no color. `partlyWhite`: Has white words next to colored ones. `readable`: Can be seen on every background as it is. */
+export type LogoKind = "white" | "black" | "partlyWhite" | "readable";
 
 /** Expects RGBA values. */
 export function getKindOfPixels(pixels: ArrayLike<number>): LogoKind {
@@ -23,8 +23,11 @@ export function getKindOfPixels(pixels: ArrayLike<number>): LogoKind {
         }
     }
     if (colored < total * 0.05) {
-        // A larger dark area usually lies behind the white text and already makes it readable
-        return bright > dark ? "white" : "readable";
+        if (bright > dark) {
+            return "white";
+        }
+        // With more white, the dark area usually lies behind white text and already makes it readable
+        return dark > total * 0.5 && bright < total * 0.1 ? "black" : "readable";
     }
     // Less white is usually only an outline. With dark parts, the white is usually on top of them.
     return bright > total * 0.15 && dark < total * 0.1 ? "partlyWhite" : "readable";

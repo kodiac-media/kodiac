@@ -39,8 +39,9 @@
     --logo-accent: #0f6;
     --logo-text: #f2fff7;
 
-    /* Logos of titles */
+    /* Logos of titles. Black ones would not be visible on the dark background. */
     --white-logo-filter: none;
+    --black-logo-filter: invert(1) hue-rotate(180deg);
     --partly-white-logo-filter: none;
     --pending-logo-opacity: 1;
 
@@ -101,6 +102,7 @@
 
     /* White logos of titles would not be visible on the light background */
     --white-logo-filter: invert(1) hue-rotate(180deg);
+    --black-logo-filter: none;
     --partly-white-logo-filter: url("#partly-white-logo");
 
     /* Otherwise a white logo would be visible for a moment before it turns black */

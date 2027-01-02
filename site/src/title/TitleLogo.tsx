@@ -16,7 +16,7 @@ interface TitleLogoProps {
     isLazy?: boolean;
 }
 
-/** Shows the name of the title as its logo, or as text if it has none. The light theme makes white words black. */
+/** Shows the name of the title as its logo, or as text if it has none. White words become black in the light theme, black logos white in the dark one. */
 export const TitleLogo = ({ title: { name, logo }, className, sizes, isPriority = false, isLazy = false }: TitleLogoProps) => {
     const [kind, setKind] = useState<LogoKind>();
 
