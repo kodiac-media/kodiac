@@ -33,7 +33,7 @@ export const PlayerStatistics = ({ controller, state }: PlayerStatisticsProps) =
     const isVideoConverted = method === "convertVideo";
     return (
         <section className={styles.root} aria-label={intl.formatMessage({ id: "player.statistics.title", defaultMessage: "Statistics for nerds" })}>
-            <Group title={<FormattedMessage id="player.statistics.playback" defaultMessage="Playback" />}>
+            <Group title={<FormattedMessage id="player.statistics.playback" defaultMessage="Transcoding" />}>
                 <Row label={<FormattedMessage id="player.statistics.video" defaultMessage="Video" />}>
                     {!isVideoConverted ? (
                         <FormattedMessage id="player.statistics.unchanged" defaultMessage="Unchanged" />
@@ -65,7 +65,7 @@ export const PlayerStatistics = ({ controller, state }: PlayerStatisticsProps) =
                 )}
             </Group>
 
-            <Group title={<FormattedMessage id="player.statistics.original" defaultMessage="Original file" />}>
+            <Group title={<FormattedMessage id="player.statistics.original" defaultMessage="Source" />}>
                 <Row label={<FormattedMessage id="player.statistics.video" defaultMessage="Video" />}>
                     {getCodecName(video.codec)} · {video.width} × {video.height}
                     <br />
@@ -100,7 +100,7 @@ export const PlayerStatistics = ({ controller, state }: PlayerStatisticsProps) =
             </Group>
 
             {method !== "directPlay" && (
-                <Group title={<FormattedMessage id="player.statistics.received" defaultMessage="Received" />}>
+                <Group title={<FormattedMessage id="player.statistics.received" defaultMessage="Stream" />}>
                     <Row label={<FormattedMessage id="player.statistics.video" defaultMessage="Video" />}>
                         {getCodecName(isVideoConverted ? "h264" : video.codec)} · {statistics.width} × {statistics.height}
                     </Row>
@@ -121,7 +121,7 @@ export const PlayerStatistics = ({ controller, state }: PlayerStatisticsProps) =
                 </Group>
             )}
 
-            <Group title={<FormattedMessage id="player.statistics.loading" defaultMessage="Loading and display" />}>
+            <Group title={<FormattedMessage id="player.statistics.loading" defaultMessage="Network and player" />}>
                 <Row label={<FormattedMessage id="player.statistics.buffer" defaultMessage="Buffer" />}>
                     <FormattedMessage
                         id="player.statistics.bufferValue"
