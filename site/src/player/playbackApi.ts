@@ -98,9 +98,9 @@ export interface ConversionStatistics {
 }
 
 /** Returns `null` if there are none, for example because the playback has not started yet. */
-export async function loadConversionStatistics(url: string, signal: AbortSignal): Promise<ConversionStatistics | null> {
+export async function loadConversionStatistics(url: string): Promise<ConversionStatistics | null> {
     try {
-        const response = await fetch(url, { signal });
+        const response = await fetch(url);
         return response.ok ? ((await response.json()) as ConversionStatistics) : null;
     } catch {
         return null;

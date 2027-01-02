@@ -131,7 +131,7 @@ function useStatistics(controller: PlayerController): Statistics | null {
     const [statistics, setStatistics] = useState<Statistics | null>(null);
 
     useEffect(() => {
-        const lifetime = new AbortController();
+        let isActive = true;
         let timer: ReturnType<typeof setTimeout>;
         let samples: { time: number; sentBytes: number }[] = [];
 
@@ -150,15 +150,15 @@ function useStatistics(controller: PlayerController): Statistics | null {
         };
 
         const update = async () => {
-            const current = await controller.loadStatistics(lifetime.signal);
-            if (!lifetime.signal.aborted) {
+            const current = await controller.loadStatistics();
+            if (isActive) {
                 setStatistics({ ...current, transferRate: getTransferRate(current.conversion?.sentBytes) });
                 timer = setTimeout(() => void update(), UPDATE_INTERVAL_MS);
             }
         };
         void update();
         return () => {
-            lifetime.abort();
+            isActive = false;
             clearTimeout(timer);
         };
     }, [controller]);

@@ -232,9 +232,9 @@ export class PlayerController {
         void this.reload();
     };
 
-    loadStatistics = async (signal: AbortSignal): Promise<PlayerStatistics> => {
+    loadStatistics = async (): Promise<PlayerStatistics> => {
         const url = this.source?.statisticsUrl;
-        const conversion = url ? await loadConversionStatistics(url, signal) : null;
+        const conversion = url ? await loadConversionStatistics(url) : null;
         const { video } = this;
         const { totalVideoFrames, droppedVideoFrames } = video.getVideoPlaybackQuality();
         return {
