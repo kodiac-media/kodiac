@@ -10,10 +10,9 @@ import { TitleRating } from "../entities/title-rating.entity";
 import { createBatches, type OutdatedTitle } from "./create-batches";
 import { type LoadedRatings, RatingsKeyRejectedError, RatingsLimitReachedError, RatingsProvider } from "./ratings-provider";
 import { sortRatings } from "./sort-ratings";
+import { RATINGS_EXPIRE_AFTER_DAYS } from "./weighted-rating-sql";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-// MDBList allows to keep ratings for 7 days
-const EXPIRES_AFTER_MS = 7 * DAY_MS;
 // A daily task then loads them again after 6 days, even if it starts or reaches the title a bit earlier than the last time
 const RELOAD_AFTER_MS = 5.5 * DAY_MS;
 
@@ -148,7 +147,7 @@ export class RatingsService {
 }
 
 function getExpiredBefore(): Date {
-    return new Date(Date.now() - EXPIRES_AFTER_MS);
+    return new Date(Date.now() - RATINGS_EXPIRE_AFTER_DAYS * DAY_MS);
 }
 
 function getErrorText(error: unknown): string {

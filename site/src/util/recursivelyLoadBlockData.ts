@@ -4,6 +4,7 @@ import {
     recursivelyLoadBlockData as dextinityRecursivelyLoadBlockData,
 } from "@dextinity/site-nextjs";
 import { loadMediaBar } from "@src/documents/pages/blocks/MediaBarBlock.loader";
+import { loadTitleRow } from "@src/documents/pages/blocks/TitleRowBlock.loader";
 import { loadMenu } from "@src/layout/header/blocks/MenuBlock.loader";
 
 interface Options extends BlockLoaderDependencies {
@@ -19,6 +20,7 @@ export async function recursivelyLoadBlockData({ language, ...options }: Options
     const loaders: Record<string, BlockLoader> = {
         Menu: loadMenu,
         MediaBar: (loaderOptions) => loadMediaBar(loaderOptions, language),
+        TitleRow: (loaderOptions) => loadTitleRow(loaderOptions, language),
     };
     return dextinityRecursivelyLoadBlockData({ ...options, blocksMeta: blocksMeta.default, loaders });
 }

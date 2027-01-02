@@ -5,7 +5,7 @@ import type { TitleSelectionBlockData } from "@src/blocks.generated";
 import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum";
 import { SliderField } from "@src/common/SliderField";
 import { genreMessageDescriptorMap } from "@src/library/enums/Genre";
-import { defineMessage, FormattedMessage, useIntl } from "react-intl";
+import { defineMessage, defineMessages, FormattedMessage, useIntl } from "react-intl";
 
 import { ChosenTitlesField } from "./ChosenTitlesField";
 import type {
@@ -26,25 +26,52 @@ const { options: randomChangeOptions } = createTranslatableEnum<NonNullable<Titl
     everyVisit: defineMessage({ id: "titleSelectionBlock.randomChange.everyVisit", defaultMessage: "On every visit" }),
 });
 
+export const titleKindMessages = defineMessages({
+    movies: { id: "titleSelectionBlock.kind.movies", defaultMessage: "Movies" },
+    series: { id: "titleSelectionBlock.kind.series", defaultMessage: "Series" },
+    anime: { id: "titleSelectionBlock.kind.anime", defaultMessage: "Anime" },
+});
+const { Component: TitleKind, options: kindOptions } = createTranslatableEnum<NonNullable<TitleSelectionBlockData["kind"]>>(titleKindMessages);
+
 // Selects cannot have an empty value
 const ALL = "all";
 
-const MAX_COUNT = 10;
+interface TitleSelectionOptions {
+    maxCount: number;
+    defaultCount: number;
+    defaultSource: TitleSelectionBlockData["source"];
+}
 
 /** Decides which titles a block shows. */
-export const TitleSelectionBlock: BlockInterface<TitleSelectionBlockData, TitleSelectionBlockData, TitleSelectionBlockData> = {
+export const createTitleSelectionBlock = ({
+    maxCount,
+    defaultCount,
+    defaultSource,
+}: TitleSelectionOptions): BlockInterface<TitleSelectionBlockData, TitleSelectionBlockData, TitleSelectionBlockData> => ({
     ...createBlockSkeleton(),
     name: "TitleSelection",
     displayName: <FormattedMessage id="titleSelectionBlock.displayName" defaultMessage="Title selection" />,
-    defaultValues: () => ({ source: "random", titleIds: [], count: 6, randomChange: "daily" }),
+    defaultValues: () => ({ source: defaultSource, titleIds: [], count: defaultCount, randomChange: "daily" }),
     extractTextContents: () => [],
-    previewContent: ({ source, titleIds, count }) => [
+    previewContent: ({ source, titleIds, kind, genre, count }) => [
         {
             type: "text",
             content: (
                 <>
                     <TitleSelectionSource value={source} />
                     {" · "}
+                    {source !== "manual" && kind && (
+                        <>
+                            <TitleKind value={kind} />
+                            {" · "}
+                        </>
+                    )}
+                    {source !== "manual" && genre && (
+                        <>
+                            <FormattedMessage {...genreMessageDescriptorMap[genre]} />
+                            {" · "}
+                        </>
+                    )}
                     <FormattedMessage
                         id="titleSelectionBlock.count.preview"
                         defaultMessage="{count, plural, one {# title} other {# titles}}"
@@ -59,12 +86,14 @@ export const TitleSelectionBlock: BlockInterface<TitleSelectionBlockData, TitleS
             initialValues={{
                 ...state,
                 randomChange: state.randomChange ?? "daily",
+                kind: state.kind ?? (ALL as TitleSelectionBlockData["kind"]),
                 libraryId: state.libraryId ?? ALL,
                 genre: state.genre ?? (ALL as TitleSelectionBlockData["genre"]),
             }}
-            onSubmit={({ libraryId, genre, ...values }) =>
+            onSubmit={({ kind, libraryId, genre, ...values }) =>
                 updateState({
                     ...values,
+                    kind: (kind as string) === ALL ? undefined : kind,
                     libraryId: libraryId === ALL ? undefined : libraryId,
                     genre: (genre as string) === ALL ? undefined : genre,
                 })
@@ -89,10 +118,10 @@ export const TitleSelectionBlock: BlockInterface<TitleSelectionBlockData, TitleS
                     options={randomChangeOptions}
                 />
             )}
-            {state.source === "manual" ? <ChosenTitlesField name="titleIds" /> : <AutomaticSelectionFields state={state} />}
+            {state.source === "manual" ? <ChosenTitlesField name="titleIds" /> : <AutomaticSelectionFields state={state} maxCount={maxCount} />}
         </BlocksFinalForm>
     ),
-};
+});
 
 /** Without ratings, the order of the titles has no meaning. */
 function MissingRatingsAlert({ libraryId }: { libraryId?: string }) {
@@ -123,7 +152,7 @@ function MissingRatingsAlert({ libraryId }: { libraryId?: string }) {
     ) : null;
 }
 
-function AutomaticSelectionFields({ state: { libraryId } }: { state: TitleSelectionBlockData }) {
+function AutomaticSelectionFields({ state: { libraryId }, maxCount }: { state: TitleSelectionBlockData; maxCount: number }) {
     const intl = useIntl();
     const { data, loading } = useQuery<GQLTitleSelectionLibrariesQuery>(
         gql`
@@ -144,6 +173,14 @@ function AutomaticSelectionFields({ state: { libraryId } }: { state: TitleSelect
 
     return (
         <>
+            <SelectField
+                name="kind"
+                required
+                fullWidth
+                variant="horizontal"
+                label={<FormattedMessage id="titleSelectionBlock.kind" defaultMessage="Type" />}
+                options={[{ value: ALL, label: <FormattedMessage id="titleSelectionBlock.allKinds" defaultMessage="All types" /> }, ...kindOptions]}
+            />
             <SelectField
                 name="libraryId"
                 required
@@ -186,7 +223,7 @@ function AutomaticSelectionFields({ state: { libraryId } }: { state: TitleSelect
                 variant="horizontal"
                 label={<FormattedMessage id="titleSelectionBlock.count" defaultMessage="Number of titles" />}
                 min={1}
-                max={MAX_COUNT}
+                max={maxCount}
             />
         </>
     );

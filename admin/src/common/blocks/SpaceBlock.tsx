@@ -3,7 +3,7 @@ import type { SpaceBlockData } from "@src/blocks.generated";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
-const options: { value: SpaceBlockData["spacing"]; label: ReactNode }[] = [
+export const spacingOptions: { value: SpaceBlockData["spacing"]; label: ReactNode }[] = [
     { value: "d100", label: <FormattedMessage id="spaceBlock.d100" defaultMessage="Dynamic 100" /> },
     { value: "d200", label: <FormattedMessage id="spaceBlock.d200" defaultMessage="Dynamic 200" /> },
     { value: "d300", label: <FormattedMessage id="spaceBlock.d300" defaultMessage="Dynamic 300" /> },
@@ -16,4 +16,4 @@ const options: { value: SpaceBlockData["spacing"]; label: ReactNode }[] = [
     { value: "s600", label: <FormattedMessage id="spaceBlock.s600" defaultMessage="Static 600" /> },
 ];
 
-export const SpaceBlock = createSpaceBlock<SpaceBlockData["spacing"]>({ defaultValue: options[0].value, options });
+export const SpaceBlock = createSpaceBlock<SpaceBlockData["spacing"]>({ defaultValue: spacingOptions[0].value, options: spacingOptions });

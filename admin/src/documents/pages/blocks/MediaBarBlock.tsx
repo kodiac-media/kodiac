@@ -11,7 +11,7 @@ import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum
 import { SliderField } from "@src/common/SliderField";
 import { defineMessage, FormattedMessage } from "react-intl";
 
-import { TitleSelectionBlock } from "./TitleSelectionBlock";
+import { createTitleSelectionBlock } from "./TitleSelectionBlock";
 
 type TextPosition = NonNullable<MediaBarBlockData["textPosition"]>;
 
@@ -34,7 +34,7 @@ export const MediaBarBlock = createCompositeBlock({
             title: <FormattedMessage id="mediaBarBlock.titles" defaultMessage="Titles" />,
             paper: true,
             blocks: {
-                selection: { block: TitleSelectionBlock },
+                selection: { block: createTitleSelectionBlock({ maxCount: 10, defaultCount: 6, defaultSource: "random" }) },
             },
         },
         change: {

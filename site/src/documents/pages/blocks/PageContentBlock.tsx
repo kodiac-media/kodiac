@@ -8,6 +8,7 @@ import { SpaceBlock } from "@src/common/blocks/SpaceBlock";
 import { StandaloneMediaBlock } from "@src/common/blocks/StandaloneMediaBlock";
 
 import { MediaBarBlock } from "./MediaBarBlock";
+import { TitleRowBlock } from "./TitleRowBlock";
 
 const supportedBlocks: SupportedBlocks = {
     anchor: (props) => <AnchorBlock data={props} />,
@@ -16,6 +17,7 @@ const supportedBlocks: SupportedBlocks = {
     mediaBar: (props) => <MediaBarBlock data={props} />,
     richtext: (props) => <PageContentRichTextBlock data={props} />,
     space: (props) => <SpaceBlock data={props} />,
+    titleRow: (props) => <TitleRowBlock data={props} />,
 };
 
 export const PageContentBlock = ({ data }: PropsWithData<PageContentBlockData>) => {

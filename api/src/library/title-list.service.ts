@@ -8,10 +8,11 @@ import { type TitleSort, TitleSortField } from "./dto/title.sort";
 import type { TitleFileSummary } from "./dto/title-file-summary.object";
 import type { TitlesArgs } from "./dto/titles.args";
 import type { Library } from "./entities/library.entity";
-import { type Genre, Language, RatingSource, TitleBadge } from "./entities/library.enums";
+import { type Genre, Language, LibraryType, type RatingSource, TitleBadge } from "./entities/library.enums";
 import { DynamicRange } from "./entities/media-streams.object";
 import { Title } from "./entities/title.entity";
 import { countedMissingEpisodeSql } from "./missing-episodes";
+import { getWeightedRatingSql } from "./ratings/weighted-rating-sql";
 import { TitleService } from "./title.service";
 import { videoQualities, videoQualityRankSql } from "./video-quality";
 
@@ -20,10 +21,6 @@ const dynamicRange = `"videoStreams"->0->>'dynamicRange'`;
 
 // Titles are sorted without them
 const articles: Record<Language, string> = { de: "der|die|das|ein|eine", en: "the|a|an" };
-
-// Added to the votes of every title, so that a single vote with 10 points is not enough for the top
-const AVERAGE_RATING = 6.5;
-const ASSUMED_VOTE_COUNT = 50;
 
 // Badges only help if few titles have one, also right after the first scan of a library
 const BADGE_SHARE = 0.1;
@@ -66,6 +63,7 @@ export class TitleListService {
         isPlayable,
         withoutDuplicates,
         excludedIds,
+        isAnime,
         language,
         sort,
         offset,
@@ -92,6 +90,9 @@ export class TitleListService {
         if (isPlayable !== undefined) {
             conditions.push({ [raw((alias) => getPlayableSql(alias))]: isPlayable });
         }
+        if (isAnime !== undefined) {
+            conditions.push({ library: { type: isAnime ? LibraryType.anime : { $ne: LibraryType.anime } } });
+        }
         if (excludedIds?.length) {
             const isExcluded = raw(
                 (alias) => `exists (select 1 from "Title" as x where x."id" = any(?::uuid[]) and ${getIdentitySql("x")} = ${getIdentitySql(alias)})`,
@@ -99,9 +100,9 @@ export class TitleListService {
             );
             conditions.push({ [isExcluded]: false });
         }
-        const { timeZone } = await this.settingsService.get();
+        const { timeZone, mainRatingSource } = await this.settingsService.get();
         // Titles of the same scan can have the same values, and pages need a fixed order
-        const orderBy = [...sort.flatMap((item) => getOrderBy(item, { language, timeZone })), { id: "asc" as const }];
+        const orderBy = [...sort.flatMap((item) => getOrderBy(item, { language, timeZone, mainRatingSource })), { id: "asc" as const }];
         return this.entityManager.findAndCount(Title, withoutDuplicates ? this.getFirstTitles(conditions) : { $and: conditions }, {
             offset,
             limit,
@@ -155,6 +156,8 @@ export class TitleListService {
     }
 
     private async loadBadges(titleIds: string[]): Promise<(TitleBadge | null)[]> {
+        const { mainRatingSource } = await this.settingsService.get();
+        const weightedRating = getWeightedRatingSql("title", mainRatingSource);
         const rows = await this.entityManager.fork().execute<{ id: string; badge: TitleBadge | null }[]>(
             `select t."id", case
                 when t."createdAt" > now() - interval '30 days' and t."newestRank" <= least(ceil(t."total" * ${BADGE_SHARE}), ${MAX_RECENTLY_ADDED})
@@ -167,9 +170,9 @@ export class TitleListService {
                 when t."rating" >= ${MIN_TOP_RATING} and t."ratingRank" <= ceil(t."total" * ${BADGE_SHARE}) then '${TitleBadge.topRated}'
             end as "badge"
             from (
-                select "id", "createdAt", ${getWeightedRatingSql("title")} as "rating", count(*) over () as "total",
+                select "id", "createdAt", ${weightedRating} as "rating", count(*) over () as "total",
                     row_number() over (order by "createdAt" desc, "id") as "newestRank",
-                    row_number() over (order by ${getWeightedRatingSql("title")} desc nulls last, "id") as "ratingRank"
+                    row_number() over (order by ${weightedRating} desc nulls last, "id") as "ratingRank"
                 from "Title" as title
             ) as t where t."id" in (?)`,
             [titleIds],
@@ -213,11 +216,6 @@ export class TitleListService {
     }
 }
 
-function getWeightedRatingSql(alias: string): string {
-    return `(select ("value" * "voteCount" + ${AVERAGE_RATING} * ${ASSUMED_VOTE_COUNT}) / ("voteCount" + ${ASSUMED_VOTE_COUNT})
-        from "TitleRating" where "title" = ${alias}."id" and "source" = '${RatingSource.tmdb}')`;
-}
-
 /** Is the same for a movie or series in several libraries. Without an entry in the metadata source, the name from the path decides. */
 function getIdentitySql(alias: string): string {
     return `(${alias}."type" || case when ${alias}."metadataStatus" = 'matched' and ${alias}."metadataId" is not null then ':id:' || ${alias}."metadataId" else ':key:' || ${alias}."detectedKey" end)`;
@@ -246,7 +244,7 @@ function getDirection(direction: SortDirection): "desc nulls last" | "asc nulls 
 
 function getOrderBy(
     { field, direction }: TitleSort,
-    { language, timeZone }: { language: Language; timeZone: string },
+    { language, timeZone, mainRatingSource }: { language: Language; timeZone: string; mainRatingSource: RatingSource },
 ): QueryOrderMap<Title> | QueryOrderMap<Title>[] {
     const nullsLast = getDirection(direction);
     if (field === TitleSortField.sortName) {
@@ -259,7 +257,7 @@ function getOrderBy(
         return { year: nullsLast };
     }
     if (field === TitleSortField.rating) {
-        return { [raw(getWeightedRatingSql)]: nullsLast };
+        return { [raw((alias) => getWeightedRatingSql(alias, mainRatingSource))]: nullsLast };
     }
     if (field === TitleSortField.random) {
         return { [raw("random()")]: nullsLast };

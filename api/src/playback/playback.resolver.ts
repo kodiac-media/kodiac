@@ -1,7 +1,7 @@
 import { RequiredPermission } from "@dextinity/cms-api";
-import { Args, ArgsType, Field, ID, Mutation, Query, Resolver } from "@nestjs/graphql";
+import { Args, ArgsType, Field, ID, Int, Mutation, Query, Resolver } from "@nestjs/graphql";
 import { Episode } from "@src/library/entities/episode.entity";
-import { ArrayMaxSize, IsUUID } from "class-validator";
+import { ArrayMaxSize, IsInt, IsUUID, Max, Min } from "class-validator";
 
 import { PlaybackProgressInput, RenewPlaybackInput, StartPlaybackInput } from "./dto/playback.input";
 import { ItemToWatch, PlayableItem, Playback } from "./dto/playback.object";
@@ -26,6 +26,15 @@ class ItemsToWatchArgs {
     @IsUUID(undefined, { each: true })
     @ArrayMaxSize(50)
     titleIds: string[];
+}
+
+@ArgsType()
+class StartedItemsArgs {
+    @Field(() => Int, { defaultValue: 20 })
+    @IsInt()
+    @Min(1)
+    @Max(50)
+    limit: number;
 }
 
 @Resolver()
@@ -63,6 +72,13 @@ export class PlaybackResolver {
     })
     async itemsToWatch(@Args() { titleIds }: ItemsToWatchArgs, @ViewerId() viewerId: string): Promise<ItemToWatch[]> {
         return this.playbackStateService.findItemsToWatch(viewerId, titleIds);
+    }
+
+    @Query(() => [ItemToWatch], {
+        description: "Movies and series that the current user has started without finishing them, the last watched one first",
+    })
+    async startedItems(@Args() { limit }: StartedItemsArgs, @ViewerId() viewerId: string): Promise<ItemToWatch[]> {
+        return this.playbackStateService.findStartedItems(viewerId, limit);
     }
 
     @Mutation(() => Playback, { description: "Decides how the device plays the movie or episode" })

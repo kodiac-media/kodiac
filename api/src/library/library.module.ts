@@ -68,6 +68,6 @@ import { TitleLogoResolver } from "./title-logo.resolver";
         TitleService,
         TmdbProvider,
     ],
-    exports: [LibraryScanService, RatingsProvider, RatingsService, TitleImageStorageService],
+    exports: [LibraryScanService, RatingsProvider, RatingsService, TitleImageStorageService, TitleListService],
 })
 export class LibraryModule {}

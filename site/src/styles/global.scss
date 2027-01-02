@@ -1,5 +1,18 @@
 @use "./theme.scss" as *;
 
+/* Only registered properties can have a transition. Opacity of the cards at the edges of a row, see `Row.module.scss` */
+@property --row-start-opacity {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 100%;
+}
+
+@property --row-end-opacity {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 100%;
+}
+
 :root {
     @include theme-values;
     @include theme-derived;
