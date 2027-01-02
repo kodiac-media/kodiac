@@ -80,6 +80,20 @@ registerEnumType(NotFoundReason, {
     },
 });
 
+export enum FileProblemReason {
+    unknownEpisode = "unknownEpisode",
+    tooShort = "tooShort",
+    tooLong = "tooLong",
+}
+registerEnumType(FileProblemReason, {
+    name: "FileProblemReason",
+    valuesMap: {
+        unknownEpisode: { description: "The metadata source does not have the episode" },
+        tooShort: { description: "Much shorter than the movie or episode, so probably incomplete" },
+        tooLong: { description: "Much longer than the movie or episode, so probably something else" },
+    },
+});
+
 export enum Language {
     de = "de",
     en = "en",

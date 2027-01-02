@@ -7,6 +7,7 @@ import { CONFIG } from "@src/config/config.module";
 
 import { EntryAssignmentInput } from "./dto/entry-assignment.input";
 import { EntryEpisodes } from "./dto/entry-episodes.object";
+import { FileProblem } from "./dto/file-problem.object";
 import { MetadataCandidate } from "./dto/metadata-candidate.object";
 import { PaginatedTitles } from "./dto/paginated-titles";
 import { RatingsProviderInfo } from "./dto/ratings-provider-info.object";
@@ -178,6 +179,20 @@ export class TitleResolver {
         return this.refresh(await this.entityManager.findOneOrFail(Title, id));
     }
 
+    @Mutation(() => Title, { description: "Hides or shows the warnings about the current files. Changed files and new problems are always shown." })
+    @AffectedEntity(Title)
+    async updateIgnoredFileProblems(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("isIgnored", { type: () => Boolean }) isIgnored: boolean,
+    ): Promise<Title> {
+        const title = await this.entityManager.findOneOrFail(Title, id);
+        for (const { file, reason } of await this.titleListService.getFileProblems(title)) {
+            file.ignoredFileProblem = isIgnored ? reason : null;
+        }
+        await this.entityManager.flush();
+        return title;
+    }
+
     @ResolveField(() => String, { description: "Falls back to English, the original name and the name from the path" })
     async name(@Parent() title: Title, @Args("language", { type: () => Language, defaultValue: Language.en }) language: Language): Promise<string> {
         const translations = await title.translations.loadItems();
@@ -307,6 +322,11 @@ export class TitleResolver {
     @ResolveField(() => Int, { description: "Aired episodes without a file, without specials" })
     async missingEpisodeCount(@Parent() title: Title): Promise<number> {
         return this.titleListService.getMissingEpisodeCount(title);
+    }
+
+    @ResolveField(() => [FileProblem], { description: "Files that don't fit to the movie or their episode" })
+    async fileProblems(@Parent() title: Title): Promise<FileProblem[]> {
+        return this.titleListService.getFileProblems(title);
     }
 
     @ResolveField(() => String, { nullable: true })

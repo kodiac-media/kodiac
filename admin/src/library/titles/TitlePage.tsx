@@ -25,6 +25,7 @@ import { useLocation } from "react-router-dom";
 import { MetadataSourceMissingAlert } from "../MetadataSourceMissingAlert";
 import { EpisodePage } from "./EpisodePage";
 import { episodeTileFragment } from "./EpisodeTiles";
+import { FileProblems, fileProblemsFragment } from "./FileProblems";
 import { mediaFileFragment, MediaFiles } from "./MediaFiles";
 import { NotFoundReason, notFoundReasonFragment } from "./NotFoundReason";
 import { SeasonList } from "./SeasonList";
@@ -37,6 +38,7 @@ import { TitleImagesDialog } from "./TitleImagesDialog";
 import { TitleMatchDialog } from "./TitleMatchDialog";
 import type { GQLTitlePageQuery, GQLTitlePageQueryVariables } from "./TitlePage.generated";
 import { hasMetadataProblem } from "./TitleStatusHint";
+import { useIgnoreFileProblems } from "./useIgnoreFileProblems";
 import { useRefreshTitle } from "./useRefreshTitle";
 
 const DETAILS_PATH = "/details";
@@ -52,6 +54,7 @@ const titlePageQuery = gql`
             metadataLoadedAt
             ...TitleHead
             ...NotFoundReason
+            ...FileProblems
             files {
                 ...MediaFileDetails
             }
@@ -70,6 +73,7 @@ const titlePageQuery = gql`
     }
     ${titleHeadFragment}
     ${notFoundReasonFragment}
+    ${fileProblemsFragment}
     ${mediaFileFragment}
     ${episodeTileFragment}
     ${seasonPosterFragment}
@@ -126,6 +130,7 @@ interface TitleOverviewProps {
 function TitleOverview({ title, isMetadataSourceConfigured, onReload }: TitleOverviewProps) {
     const stackApi = useStackApi();
     const isDetailsTab = useLocation().pathname.endsWith(DETAILS_PATH);
+    const ignoreFileProblems = useIgnoreFileProblems();
     const refreshTitle = useRefreshTitle({ onRefreshed: onReload });
     const [isChangingImages, setIsChangingImages] = useState(false);
     const [isMatching, setIsMatching] = useState(false);
@@ -144,6 +149,9 @@ function TitleOverview({ title, isMetadataSourceConfigured, onReload }: TitleOve
                             onChangeImages={() => setIsChangingImages(true)}
                             onMatch={() => setIsMatching(true)}
                             onRefresh={refresh}
+                            onShowFileProblems={
+                                title.fileProblems.some(({ isIgnored }) => isIgnored) ? () => ignoreFileProblems(title, false) : undefined
+                            }
                         />
                         {isDetailsTab && <SaveBoundarySaveButton />}
                     </>
@@ -156,6 +164,7 @@ function TitleOverview({ title, isMetadataSourceConfigured, onReload }: TitleOve
                     ) : (
                         <MetadataSourceMissingAlert sx={{ marginBottom: 4 }} />
                     ))}
+                <FileProblems title={title} onIgnore={() => ignoreFileProblems(title, true)} />
                 <TitleHead title={title} onChangeImages={() => setIsChangingImages(true)} />
                 <RouterTabs>
                     <RouterTab

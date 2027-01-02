@@ -8,6 +8,7 @@ export interface TitlesFilter {
     matchSource: GQLMatchSource[];
     type: GQLTitleType[];
     episodes: "missing"[];
+    files: "problem"[];
 }
 
 export interface TitlesListState {
@@ -18,8 +19,8 @@ export interface TitlesListState {
     pageSize: number;
 }
 
-const filterNames = ["quality", "genre", "metadataStatus", "matchSource", "type", "episodes"] as const;
-export const emptyTitlesFilter: TitlesFilter = { quality: [], genre: [], metadataStatus: [], matchSource: [], type: [], episodes: [] };
+const filterNames = ["quality", "genre", "metadataStatus", "matchSource", "type", "episodes", "files"] as const;
+export const emptyTitlesFilter: TitlesFilter = { quality: [], genre: [], metadataStatus: [], matchSource: [], type: [], episodes: [], files: [] };
 const DEFAULT_PAGE_SIZE = 25;
 
 /** The state is in the URL, so that it stays when the user switches the view or comes back from a title. */

@@ -268,6 +268,25 @@ input EpisodeUpdateInput {
   translations: [TranslationInput!]!
 }
 
+type FileProblem {
+  file: MediaFile!
+
+  """An admin has hidden the warning"""
+  isIgnored: Boolean!
+  reason: FileProblemReason!
+}
+
+enum FileProblemReason {
+  """Much longer than the movie or episode, so probably something else"""
+  tooLong
+
+  """Much shorter than the movie or episode, so probably incomplete"""
+  tooShort
+
+  """The metadata source does not have the episode"""
+  unknownEpisode
+}
+
 enum FocalPoint {
   CENTER
   NORTHEAST
@@ -778,6 +797,11 @@ type Mutation {
   updateEpisodeStill(id: ID!, input: ImageUpdateInput!): Episode!
   updateGeneralSettings(input: GeneralSettingsInput!): GeneralSettings!
 
+  """
+  Hides or shows the warnings about the current files. Changed files and new problems are always shown.
+  """
+  updateIgnoredFileProblems(id: ID!, isIgnored: Boolean!): Title!
+
   """Starts a scan if the type or folders change"""
   updateLibrary(id: ID!, input: LibraryInput!): LibraryPayload!
 
@@ -1221,6 +1245,9 @@ type Query {
 
     """The title has at least one of these genres"""
     genres: [Genre!]
+
+    """Whether there is a file that does not fit to its movie or episode"""
+    hasFileProblems: Boolean
 
     """
     Whether aired episodes have no file. Movies and specials never have missing episodes.
@@ -1674,6 +1701,9 @@ type Title {
   Order in the metadata source that the files follow instead of its seasons
   """
   episodeOrderName: String
+
+  """Files that don't fit to the movie or their episode"""
+  fileProblems: [FileProblem!]!
   fileSummary: TitleFileSummary!
   files: [MediaFile!]!
   genres: [Genre!]!

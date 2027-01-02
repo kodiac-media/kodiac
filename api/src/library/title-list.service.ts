@@ -4,13 +4,16 @@ import { Injectable } from "@nestjs/common";
 import { SettingsService } from "@src/settings/settings.service";
 import DataLoader from "dataloader";
 
+import type { FileProblem } from "./dto/file-problem.object";
 import { type TitleSort, TitleSortField } from "./dto/title.sort";
 import type { TitleFileSummary } from "./dto/title-file-summary.object";
 import type { TitlesArgs } from "./dto/titles.args";
 import type { Library } from "./entities/library.entity";
-import { type Genre, Language, LibraryType, type RatingSource, TitleBadge } from "./entities/library.enums";
+import { type FileProblemReason, type Genre, Language, LibraryType, type RatingSource, TitleBadge } from "./entities/library.enums";
+import { MediaFile } from "./entities/media-file.entity";
 import { DynamicRange } from "./entities/media-streams.object";
 import { Title } from "./entities/title.entity";
+import { getFileProblemsSql } from "./file-problems";
 import { countedMissingEpisodeSql } from "./missing-episodes";
 import { getWeightedRatingSql } from "./ratings/weighted-rating-sql";
 import { TitleService } from "./title.service";
@@ -60,6 +63,7 @@ export class TitleListService {
         qualities: wantedQualities,
         genres,
         hasMissingEpisodes,
+        hasFileProblems,
         isPlayable,
         withoutDuplicates,
         excludedIds,
@@ -86,6 +90,12 @@ export class TitleListService {
                     `exists (select 1 from "Episode" as e join "Season" as s on s."id" = e."season" where s."title" = ${alias}."id" and ${countedMissingEpisodeSql})`,
             );
             conditions.push({ [isIncomplete]: hasMissingEpisodes });
+        }
+        if (hasFileProblems !== undefined) {
+            conditions.push({
+                [raw((alias) => `exists (select 1 from (${getFileProblemsSql(`f."title" = ${alias}."id"`)}) as q where not q."isIgnored")`)]:
+                    hasFileProblems,
+            });
         }
         if (isPlayable !== undefined) {
             conditions.push({ [raw((alias) => getPlayableSql(alias))]: isPlayable });
@@ -149,6 +159,15 @@ export class TitleListService {
 
     async getMissingEpisodeCount(title: Title): Promise<number> {
         return this.missingEpisodeCountLoader.load(title.id);
+    }
+
+    async getFileProblems(title: Title): Promise<FileProblem[]> {
+        const rows = await this.entityManager.execute<{ id: string; reason: FileProblemReason; isIgnored: boolean }[]>(
+            getFileProblemsSql(`f."title" = ?`),
+            [title.id],
+        );
+        const files = await this.entityManager.find(MediaFile, { id: { $in: rows.map(({ id }) => id) } }, { orderBy: { path: "asc" } });
+        return files.flatMap((file) => rows.filter(({ id }) => id === file.id).map(({ reason, isIgnored }) => ({ file, reason, isIgnored })));
     }
 
     async getBadge(title: Title): Promise<TitleBadge | null> {

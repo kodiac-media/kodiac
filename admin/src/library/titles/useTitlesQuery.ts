@@ -17,6 +17,7 @@ export const titlesListQuery = gql`
         $qualities: [VideoQuality!]
         $genres: [Genre!]
         $hasMissingEpisodes: Boolean
+        $hasFileProblems: Boolean
         $language: Language!
     ) {
         isMetadataSourceConfigured
@@ -29,6 +30,7 @@ export const titlesListQuery = gql`
             qualities: $qualities
             genres: $genres
             hasMissingEpisodes: $hasMissingEpisodes
+            hasFileProblems: $hasFileProblems
             language: $language
         ) {
             nodes {
@@ -77,7 +79,7 @@ export function useTitlesQuery({
 }: TitlesQueryOptions): QueryResult<GQLTitlesListQuery, GQLTitlesListQueryVariables> {
     const { language } = useAdminLanguage();
     const { search, filter, sort } = state;
-    const { quality, genre, metadataStatus, matchSource, type, episodes } = filter;
+    const { quality, genre, metadataStatus, matchSource, type, episodes, files } = filter;
 
     return useQuery<GQLTitlesListQuery, GQLTitlesListQueryVariables>(titlesListQuery, {
         variables: {
@@ -91,6 +93,7 @@ export function useTitlesQuery({
             qualities: quality.length > 0 ? quality : undefined,
             genres: genre.length > 0 ? genre : undefined,
             hasMissingEpisodes: episodes.includes("missing") || undefined,
+            hasFileProblems: files.includes("problem") || undefined,
             language,
             sort: [{ field: sort.field, direction: sort.direction === "asc" ? "ASC" : "DESC" }],
             offset,
