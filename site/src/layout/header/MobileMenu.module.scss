@@ -1,3 +1,4 @@
+@use "@src/styles/menu" as *;
 @use "@src/styles/variables" as *;
 
 .root {
@@ -117,6 +118,10 @@
 
 .icon {
     flex-shrink: 0;
+}
+
+.label {
+    @include text-next-to-icon;
 }
 
 .arrow {

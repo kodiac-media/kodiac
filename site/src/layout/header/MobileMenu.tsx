@@ -100,7 +100,7 @@ export const MobileMenu = ({ menu, children }: Props) => {
                                                     onClick={() => handleSubLevelNavigationButtonClick(node.id)}
                                                 >
                                                     <MenuIcon icon={node.icon} className={styles.icon} />
-                                                    {node.name}
+                                                    <span className={styles.label}>{node.name}</span>
                                                     <SvgUse
                                                         href="/assets/icons/arrow-right.svg#root"
                                                         className={styles.arrow}
@@ -111,7 +111,7 @@ export const MobileMenu = ({ menu, children }: Props) => {
                                             ) : (
                                                 <PageLink page={node} className={styles.link} activeClassName={styles[`link--active`]}>
                                                     <MenuIcon icon={node.icon} className={styles.icon} />
-                                                    {node.name}
+                                                    <span className={styles.label}>{node.name}</span>
                                                 </PageLink>
                                             )}
                                             {node.childNodes.length > 0 && (
@@ -153,7 +153,7 @@ export const MobileMenu = ({ menu, children }: Props) => {
                                                                             activeClassName={styles[`link--active`]}
                                                                         >
                                                                             <MenuIcon icon={childNode.icon} className={styles.icon} />
-                                                                            {childNode.name}
+                                                                            <span className={styles.label}>{childNode.name}</span>
                                                                         </PageLink>
                                                                     </li>
                                                                 ))}

@@ -136,15 +136,6 @@
         .icon {
             color: var(--brand-primary-main);
         }
-
-        /* Marks the current page if it has no icon */
-        &:not(:has(> .icon))::before {
-            width: 6px;
-            height: 6px;
-            border-radius: var(--radius-full);
-            background-color: var(--brand-primary-main);
-            content: "";
-        }
     }
 }
 
@@ -165,4 +156,8 @@
 
 .icon {
     flex-shrink: 0;
+}
+
+.label {
+    @include text-next-to-icon;
 }

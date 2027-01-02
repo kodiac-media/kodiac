@@ -53,7 +53,7 @@ export const DesktopMenu = ({ menu }: Props) => {
                             <div className={styles.linkContainer}>
                                 <PageLink page={node} activeClassName={styles[`menuPageLink--active`]} className={styles.menuPageLink}>
                                     <MenuIcon icon={node.icon} className={styles.icon} />
-                                    {node.name}
+                                    <span className={styles.label}>{node.name}</span>
                                 </PageLink>
                                 {hasChildren && (
                                     <button
@@ -107,7 +107,7 @@ export const DesktopMenu = ({ menu }: Props) => {
                                                     className={styles.subLevelLink}
                                                 >
                                                     <MenuIcon icon={childNode.icon} className={styles.icon} />
-                                                    {childNode.name}
+                                                    <span className={styles.label}>{childNode.name}</span>
                                                 </PageLink>
                                             </li>
                                         ))}

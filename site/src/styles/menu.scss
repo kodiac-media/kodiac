@@ -22,3 +22,8 @@
         outline-offset: -3px;
     }
 }
+
+/* For text next to an icon. The font has more space above the letters than below, so the text would be lower than the icon. */
+@mixin text-next-to-icon {
+    text-box: trim-both cap alphabetic;
+}

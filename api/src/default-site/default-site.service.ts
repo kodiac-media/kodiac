@@ -25,7 +25,7 @@ const defaultPages = [
     { name: "Start", slug: HOME_SLUG, icon: PageTreeNodeIcon.house },
     { name: "Filme", slug: "movies", icon: PageTreeNodeIcon.film },
     { name: "Serien", slug: "series", icon: PageTreeNodeIcon.tv },
-    { name: "Anime", slug: "anime", icon: PageTreeNodeIcon.sparkles },
+    { name: "Anime", slug: "anime", icon: PageTreeNodeIcon.swords },
 ];
 
 @Injectable()
