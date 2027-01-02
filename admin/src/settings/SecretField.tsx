@@ -11,6 +11,7 @@ interface SecretFieldProps {
     name: string;
     label: ReactNode;
     helperText?: ReactNode;
+    validate?: (value: string | undefined) => ReactNode;
 }
 
 export function SecretField(props: SecretFieldProps) {

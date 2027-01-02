@@ -7,6 +7,7 @@ import { QueryError } from "@src/common/QueryError";
 import { FormattedMessage } from "react-intl";
 
 import { GeneralSettingsForm, generalSettingsFragment } from "./GeneralSettingsForm";
+import { JellyfinSettingsForm, jellyfinSettingsFragment } from "./JellyfinSettingsForm";
 import { MetadataSettingsForm, metadataSettingsFragment } from "./MetadataSettingsForm";
 import { RatingSettingsForm, ratingSettingsFragment } from "./RatingSettingsForm";
 import type { GQLSettingsPageQuery, GQLSettingsPageQueryVariables } from "./SettingsPage.generated";
@@ -16,6 +17,9 @@ const settingsPageQuery = gql`
         generalSettings {
             ...GeneralSettingsForm
         }
+        jellyfinSettings {
+            ...JellyfinSettingsForm
+        }
         metadataSettings {
             ...MetadataSettingsForm
         }
@@ -24,6 +28,7 @@ const settingsPageQuery = gql`
         }
     }
     ${generalSettingsFragment}
+    ${jellyfinSettingsFragment}
     ${metadataSettingsFragment}
     ${ratingSettingsFragment}
 `;
@@ -47,6 +52,7 @@ export function SettingsPage() {
                             <GeneralSettingsForm settings={data.generalSettings} />
                             <MetadataSettingsForm settings={data.metadataSettings} />
                             <RatingSettingsForm settings={data.ratingSettings} />
+                            <JellyfinSettingsForm settings={data.jellyfinSettings} />
                         </Sections>
                     ) : (
                         <CenteredContent>{error ? <QueryError error={error} onRetry={() => refetch()} /> : <Loading />}</CenteredContent>
