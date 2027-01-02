@@ -69,6 +69,22 @@ describe("placeEpisodes", () => {
         expect(place(createFiles(2, 63, 64), continuousCounts)).toEqual(["2x63", "2x64"]);
     });
 
+    it("finds the season by the number if the folders have other seasons than a metadata source that continues the numbers", () => {
+        // For example `Season 2/One Piece - 009.mkv`
+        const files = [...createFiles(1, 1, 8), ...createFiles(2, 9, 30), ...createFiles(3, 31, 70)];
+        expect([8, 30, 61, 62].map((index) => place(files, continuousCounts)[index])).toEqual(["1x9", "1x31", "1x62", "2x63"]);
+        expect(place([...createFiles(1, 1, 8), ...createFiles(2, 9, 9)], continuousCounts)).toEqual(range(1, 9).map((episode) => `1x${episode}`));
+    });
+
+    it("only starts again in a season of a metadata source that continues the numbers if this is certain", () => {
+        expect(place(createFiles(2, 1, 3), continuousCounts)).toEqual(["2x63", "2x64", "2x65"]);
+        expect(place([...createFiles(1, 1, 62), ...createFiles(2, 9, 9)], continuousCounts).at(-1)).toBe("2x71");
+        expect(place(createFiles(2, 9, 9), continuousCounts)).toEqual(["2x9"]);
+        expect(place(createFiles(2, 9, 80), continuousCounts)[0]).toBe("1x9");
+        // The first file was deleted
+        expect(place(createFiles(2, 2, 3), continuousCounts, [[{ season: 2, episode: 64 }], [{ season: 2, episode: 65 }]])).toEqual(["2x64", "2x65"]);
+    });
+
     it("uses the numbers of a metadata source that leaves out some of them", () => {
         const withGap = [
             { season: 1, episodes: 60, firstNumber: 1 },

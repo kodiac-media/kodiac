@@ -13,17 +13,34 @@ export interface NumberedFile {
 /** Returns the episodes of each file in the seasons of the metadata source, in the order of `files`. `previous` are their current ones. */
 export function placeEpisodes(files: NumberedFile[], counts: SeasonEpisodeCount[], previous: EpisodePlace[][] = []): EpisodePlace[][] {
     const isContinuous = hasContinuousNumbers(files, counts, previous);
-    const firstNumbers = new Map(getRanges(files).map(({ season, first }) => [season, first]));
+    const offsets = getSeasonOffsets(files, counts, previous);
     return files.map(({ season, episodes }) => {
         // Specials always have their own numbers
         if (season == null || (isContinuous && season !== 0)) {
             return episodes.map((episode) => placeContinuousEpisode(episode, counts));
         }
-        // Only the metadata source continues its numbers, the files start again in every season
-        const firstNumber = counts.find((count) => count.season === season)?.firstNumber ?? 1;
-        const offset = (firstNumbers.get(season) ?? firstNumber) < firstNumber ? firstNumber - 1 : 0;
+        const offset = offsets.get(season) ?? 0;
         return episodes.map((episode) => ({ season, episode: episode + offset }));
     });
+}
+
+/**
+ * Returns what is added to the numbers in each season if only the metadata source continues its numbers and the files start again.
+ * Without their first episode, this is only certain if an earlier season has the same numbers. Otherwise they stay unknown.
+ */
+function getSeasonOffsets(files: NumberedFile[], counts: SeasonEpisodeCount[], previous: EpisodePlace[][]): Map<number, number> {
+    const ranges = getRanges(files);
+    return new Map(
+        ranges.map(({ season, first }) => {
+            const offset = (counts.find((count) => count.season === season)?.firstNumber ?? 1) - 1;
+            const hadOffset = files.some(({ season: fileSeason, episodes }, index) => {
+                const [before] = previous[index] ?? [];
+                return fileSeason === season && before?.season === season && before.episode === episodes[0] + offset;
+            });
+            const startsAgain = first <= 1 || hadOffset || ranges.some((range) => range.season < season && range.last >= first);
+            return [season, first <= offset && startsAgain ? offset : 0];
+        }),
+    );
 }
 
 /**
@@ -36,9 +53,9 @@ export function placeEpisodes(files: NumberedFile[], counts: SeasonEpisodeCount[
 export function hasContinuousNumbers(files: NumberedFile[], counts: SeasonEpisodeCount[], previous: EpisodePlace[][] = []): boolean {
     const known = getRegularSeasons(counts);
     const ranges = getRanges(files);
-    const fits = ranges.every(({ season, last }) => {
-        const count = known.find((candidate) => candidate.season === season);
-        return count && last < (count.firstNumber ?? 1) + count.episodes;
+    const fits = ranges.every(({ season, first, last }) => {
+        const { firstNumber = 1, episodes } = known.find((candidate) => candidate.season === season) ?? { episodes: 0 };
+        return first >= firstNumber && last < firstNumber + episodes;
     });
     const wasContinuous = isPlacedContinuously(files, counts, previous);
     if (
@@ -52,6 +69,11 @@ export function hasContinuousNumbers(files: NumberedFile[], counts: SeasonEpisod
     if (ranges.length === 1) {
         const [{ season, first, last }] = ranges;
         if (season > 1) {
+            const { firstNumber = 1, episodes = 0 } = known.find((count) => count.season === season) ?? {};
+            if (continuesNumbers(known) && first > 1 && first < firstNumber) {
+                // More numbers than the season has episodes cannot belong to it alone
+                return wasContinuous || last > episodes;
+            }
             const previous = known.filter((count) => count.season < season).reduce((sum, { episodes }) => sum + episodes, 0);
             return previous > 0 && first > previous;
         }
