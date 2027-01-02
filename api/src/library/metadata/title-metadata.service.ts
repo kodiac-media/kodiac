@@ -136,7 +136,7 @@ export class TitleMetadataService {
         const em = this.entityManager.fork();
         const title = await em.findOneOrFail(Title, titleId, { populate: ["translations", "ratings", "seasons.episodes.translations"] });
         title.lockedImages = getUploadedImages(title);
-        resetSeasonImages(title);
+        resetLoadedImages(title);
         clearMetadata(title);
         em.assign(title, {
             metadataId: null,
@@ -167,7 +167,7 @@ export class TitleMetadataService {
         title.metadataLoadedAt = null;
     }
 
-    async search(
+    private async search(
         { type, name, year }: { type: TitleType; name: string; year?: number | null },
         language: Language,
     ): Promise<MetadataCandidate[]> {
@@ -679,8 +679,9 @@ function clearMetadata(title: Title): void {
     title.seasonEpisodeCounts = [];
     for (const translation of title.translations) {
         applyTranslation(translation, { name: null, overview: null });
-        translation.logoPath = null;
-        translation.logoAspectRatio = null;
+        if (!translation.isLogoLocked) {
+            translation.resetLogo(null);
+        }
     }
     for (const season of title.seasons) {
         season.posterPath = season.isPosterLocked ? season.posterPath : null;

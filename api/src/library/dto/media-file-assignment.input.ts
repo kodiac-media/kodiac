@@ -3,12 +3,8 @@ import { ArrayMaxSize, ArrayUnique, IsInt, IsOptional, IsUUID, Max, Min } from "
 
 const MAX_NUMBER = 9999;
 
-@InputType()
-export class MediaFileAssignmentInput {
-    @Field(() => ID)
-    @IsUUID()
-    titleId: string;
-
+@InputType({ isAbstract: true })
+export class EpisodesInput {
     @Field(() => Int, { nullable: true, description: "Required for series" })
     @IsOptional()
     @IsInt()
@@ -23,4 +19,11 @@ export class MediaFileAssignmentInput {
     @ArrayUnique()
     @ArrayMaxSize(20)
     episodes: number[];
+}
+
+@InputType()
+export class MediaFileAssignmentInput extends EpisodesInput {
+    @Field(() => ID)
+    @IsUUID()
+    titleId: string;
 }
