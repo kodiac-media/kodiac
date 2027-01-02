@@ -20,7 +20,7 @@ import { randomUUID } from "crypto";
 import type { TrackSettings } from "../media-file-tracks";
 import { Episode } from "./episode.entity";
 import { Library } from "./library.entity";
-import { MediaFileProblem } from "./library.enums";
+import { FileProblemReason, MediaFileProblem } from "./library.enums";
 import { AudioStream, SubtitleStream, VideoStream } from "./media-streams.object";
 import { Title } from "./title.entity";
 
@@ -55,6 +55,10 @@ export class MediaFile extends BaseEntity {
     @Field(() => MediaFileProblem, { nullable: true })
     problem?: MediaFileProblem | null;
 
+    /** Not ignored anymore if the file changes or does not fit for another reason. */
+    @Enum({ items: () => FileProblemReason, nullable: true })
+    ignoredFileProblem?: FileProblemReason | null;
+
     @Index()
     @ManyToOne(() => Title, { ref: true, nullable: true, deleteRule: "set null" })
     title?: Ref<Title> | null;
@@ -64,6 +68,10 @@ export class MediaFile extends BaseEntity {
 
     @Property({ type: "json", columnType: "jsonb" })
     detectedEpisodes: number[] = [];
+
+    // Name in the list of anime. Converts the detected season and episodes, because AniDB has an own entry for each season.
+    @Property({ columnType: "text", nullable: true })
+    animeKey?: string | null;
 
     @Property()
     @Field({ description: "Scans keep the title and the episodes" })

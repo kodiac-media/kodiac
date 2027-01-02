@@ -39,6 +39,41 @@
     position: relative;
 }
 
+@media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .root--waiting {
+        .header,
+        .track > * {
+            opacity: 0;
+        }
+    }
+
+    /* The heading first, then one card after the other, like the texts of the media bar */
+    .root--entering {
+        .header,
+        .track > * {
+            animation: fly-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        }
+
+        .track > * {
+            /* The cards after it are usually not visible */
+            animation-delay: 540ms;
+
+            @for $index from 1 through 8 {
+                &:nth-child(#{$index}) {
+                    animation-delay: #{$index * 60}ms;
+                }
+            }
+        }
+    }
+}
+
+@keyframes fly-in {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+}
+
 .track {
     display: flex;
     align-items: flex-start;
@@ -47,7 +82,7 @@
 
     /* Leaves space for the raised card and the focus outline */
     padding: var(--track-padding-top) var(--gutter) 10px;
-    overflow-x: auto;
+    overflow: auto hidden;
     list-style: none;
     scroll-padding-inline: var(--gutter);
     scroll-snap-type: x proximity;

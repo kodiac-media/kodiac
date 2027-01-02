@@ -4,6 +4,7 @@ export enum TaskName {
     scanLibraries = "scanLibraries",
     updateRatings = "updateRatings",
     deleteUnusedImages = "deleteUnusedImages",
+    updateAnimeList = "updateAnimeList",
 }
 registerEnumType(TaskName, { name: "TaskName" });
 

@@ -24,6 +24,8 @@ export const TitleRowHeading = ({ data: { content, selection, showRanks, heading
     switch (content) {
         case "continueWatching":
             return <FormattedMessage id="titleRow.continueWatching" defaultMessage="Continue watching" />;
+        case "watchlist":
+            return <FormattedMessage id="titleRow.watchlist" defaultMessage="My list" />;
         case "recommendation":
             return watchedTitle ? (
                 <FormattedMessage id="titleRow.becauseWatched" defaultMessage="Because you watched {title}" values={{ title: watchedTitle }} />

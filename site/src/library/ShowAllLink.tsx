@@ -4,11 +4,11 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import styles from "./LibraryOverview.module.scss";
 
-/** Leads to the page of a library. */
-export const ShowAllLink = ({ id }: { id: string }) => {
+/** Leads from a row to the page with all of its titles. */
+export const ShowAllLink = ({ path }: { path: string }) => {
     const { locale } = useIntl();
     return (
-        <Link className={styles.link} href={createSitePath({ language: locale, path: `/library/${id}` })}>
+        <Link className={styles.link} href={createSitePath({ language: locale, path })}>
             <FormattedMessage id="titleRow.showAll" defaultMessage="Show all" />
         </Link>
     );

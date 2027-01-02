@@ -23,6 +23,17 @@ export class Settings extends BaseEntity {
     @Property({ columnType: "boolean", default: true })
     storeImages: boolean = true;
 
+    @Property({ columnType: "boolean", default: true })
+    isAnimeListUsed: boolean = true;
+
+    // Last request to AniDB, also if it failed, because only one per day is allowed
+    @Property({ columnType: "timestamp with time zone", nullable: true })
+    animeListRequestedAt?: Date | null;
+
+    // Last successful update
+    @Property({ columnType: "timestamp with time zone", nullable: true })
+    animeListLoadedAt?: Date | null;
+
     @Property({ columnType: "text", default: "Europe/Vienna" })
     timeZone: string = "Europe/Vienna";
 }

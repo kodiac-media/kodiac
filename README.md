@@ -1,6 +1,6 @@
 # Kodiac
 
-Selbst gehosteter Media Server für Filme, Serien und Anime, auf Basis von [Dextinity](https://github.com/vivid-planet/dextinity) und einem eigenen Media-Dienst in Rust. Kodiac scannt Bibliotheken und lädt Titel, Beschreibungen und Poster von TMDB. In der Site lassen sie sich abspielen. Videos liefert Kodiac unverändert aus oder wechselt nur den Container, den Ton wandelt es bei Bedarf um. Videoformate, die das Gerät nicht unterstützt, z. B. HEVC in manchen Browsern, lassen sich noch nicht abspielen. Aufbau, Entscheidungen und nächste Schritte stehen im [Konzept](docs/konzept.md).
+Selbst gehosteter Media Server für Filme, Serien und Anime, auf Basis von [Dextinity](https://github.com/vivid-planet/dextinity) und einem eigenen Media-Dienst in Rust. Kodiac scannt Bibliotheken und lädt Titel, Beschreibungen und Poster von TMDB. Anime erkennt es über AniDB an Namen in vielen Sprachen. In der Site lassen sie sich abspielen. Videos liefert Kodiac unverändert aus oder wechselt nur den Container, den Ton wandelt es bei Bedarf um. Videoformate, die das Gerät nicht unterstützt, z. B. HEVC in manchen Browsern, lassen sich noch nicht abspielen. Aufbau, Entscheidungen und nächste Schritte stehen im [Konzept](docs/konzept.md).
 
 ## Entwicklung
 

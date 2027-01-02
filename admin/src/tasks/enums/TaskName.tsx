@@ -6,6 +6,7 @@ export const { Component: TaskName } = createTranslatableEnum<GQLTaskName>({
     scanLibraries: defineMessage({ id: "tasks.taskName.scanLibraries", defaultMessage: "Scan libraries" }),
     updateRatings: defineMessage({ id: "tasks.taskName.updateRatings", defaultMessage: "Update ratings" }),
     deleteUnusedImages: defineMessage({ id: "tasks.taskName.deleteUnusedImages", defaultMessage: "Delete unused images" }),
+    updateAnimeList: defineMessage({ id: "tasks.taskName.updateAnimeList", defaultMessage: "Update anime list" }),
 });
 
 export const { Component: TaskDescription } = createTranslatableEnum<GQLTaskName>({
@@ -21,6 +22,10 @@ export const { Component: TaskDescription } = createTranslatableEnum<GQLTaskName
         id: "tasks.taskDescription.deleteUnusedImages",
         defaultMessage: "Deletes stored posters and backgrounds that no title uses anymore.",
     }),
+    updateAnimeList: defineMessage({
+        id: "tasks.taskDescription.updateAnimeList",
+        defaultMessage: "Loads the names of all anime from AniDB, at most once a day. Scans use them to recognize anime in any language.",
+    }),
 });
 
 export const { Component: TaskFailureReason } = createTranslatableEnum<GQLTaskName>({
@@ -35,5 +40,9 @@ export const { Component: TaskFailureReason } = createTranslatableEnum<GQLTaskNa
     deleteUnusedImages: defineMessage({
         id: "tasks.taskFailureReason.deleteUnusedImages",
         defaultMessage: "The log of the run contains the reason.",
+    }),
+    updateAnimeList: defineMessage({
+        id: "tasks.taskFailureReason.updateAnimeList",
+        defaultMessage: "The list could not be loaded, so the previous one stays in use. The log of the run contains the reason.",
     }),
 });
