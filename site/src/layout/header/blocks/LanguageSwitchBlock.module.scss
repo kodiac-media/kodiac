@@ -29,6 +29,8 @@
 }
 
 .code {
+    @include text-next-to-icon;
+
     text-transform: uppercase;
 }
 

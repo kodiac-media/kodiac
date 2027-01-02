@@ -8,6 +8,7 @@ import { useIntl } from "react-intl";
 
 import type { GQLDesktopMenuFragment } from "./DesktopMenu.fragment.generated";
 import styles from "./DesktopMenu.module.scss";
+import { MenuIcon } from "./MenuIcon";
 import { PageLink } from "./PageLink";
 
 interface Props {
@@ -51,7 +52,8 @@ export const DesktopMenu = ({ menu }: Props) => {
                         >
                             <div className={styles.linkContainer}>
                                 <PageLink page={node} activeClassName={styles[`menuPageLink--active`]} className={styles.menuPageLink}>
-                                    {node.name}
+                                    <MenuIcon icon={node.icon} className={styles.icon} />
+                                    <span className={styles.label}>{node.name}</span>
                                 </PageLink>
                                 {hasChildren && (
                                     <button
@@ -101,10 +103,11 @@ export const DesktopMenu = ({ menu }: Props) => {
                                             <li key={childNode.id}>
                                                 <PageLink
                                                     page={childNode}
-                                                    activeClassName={styles[`menuPageLink--active`]}
-                                                    className={styles.menuPageLink}
+                                                    activeClassName={styles[`subLevelLink--active`]}
+                                                    className={styles.subLevelLink}
                                                 >
-                                                    {childNode.name}
+                                                    <MenuIcon icon={childNode.icon} className={styles.icon} />
+                                                    <span className={styles.label}>{childNode.name}</span>
                                                 </PageLink>
                                             </li>
                                         ))}

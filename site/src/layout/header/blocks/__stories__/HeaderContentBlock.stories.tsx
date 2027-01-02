@@ -54,6 +54,29 @@ export const Desktop: Story = {
     globals: { viewport: { value: "desktop" } },
 };
 
+const nodesWithIcons = navigationNodes.map((node) => ({
+    ...node,
+    icon: ({ "/": "house", "/products": "film", "/about-us": "users" } as const)[node.path] ?? null,
+    childNodes: node.childNodes.map((childNode) => ({ ...childNode, icon: "star" as const })),
+}));
+
+export const Icons: Story = {
+    args: { data: createHeader(logo, { type: "menu", props: { loaded: nodesWithIcons } }, search, themeSwitch, languageSwitch) },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const [home] = canvas.getAllByRole("link", { name: "Home", hidden: true });
+        const [blog] = canvas.getAllByRole("link", { name: "Blog", hidden: true });
+
+        await expect(home.querySelector("use")).toHaveAttribute("href", "/assets/icons/menu/house.svg#root");
+        await expect(blog.querySelector("use")).toBeNull();
+    },
+};
+
+export const IconsMobile: Story = {
+    ...Icons,
+    globals: { viewport: { value: "mobile1" } },
+};
+
 export const Mobile: Story = {
     globals: { viewport: { value: "mobile1" } },
 };
@@ -236,6 +259,81 @@ export const OnTopOfImage: Story = {
     ),
     play: async ({ canvasElement }) => {
         await expect(getComputedStyle(within(canvasElement).getByRole("banner")).position).toBe("absolute");
+    },
+};
+
+const longPage = <div style={{ height: 3000 }}>Text</div>;
+
+/** Starts on top of the image, then stays at the top of the window. */
+export const StickyOnTopOfImage: Story = {
+    args: { data: { ...overlayData, isSticky: true } },
+    render: (args) => (
+        <>
+            <HeaderContentBlock {...args} />
+            <main>
+                <div data-has-image-at-top style={{ height: 400, backgroundColor: "#75757d" }} />
+                {longPage}
+            </main>
+        </>
+    ),
+    beforeEach: () => () => window.scrollTo({ top: 0 }),
+    play: async ({ canvasElement }) => {
+        const header = within(canvasElement).getByRole("banner");
+        const image = canvasElement.querySelector("[data-has-image-at-top]") as HTMLElement;
+        await expect(header.getBoundingClientRect().top).toBe(0);
+        await expect(image.getBoundingClientRect().top).toBe(0);
+        await expect(getComputedStyle(header.firstElementChild as Element, "::after").opacity).toBe("0");
+
+        // Halfway
+        window.scrollTo({ top: 100 });
+        await waitFor(() => expect(header.getBoundingClientRect().top).toBe(-13));
+
+        window.scrollTo({ top: 1000 });
+        await waitFor(() => expect(getComputedStyle(header.firstElementChild as Element, "::after").opacity).toBe("1"));
+        await waitFor(() => expect(header.getBoundingClientRect().top).toBe(-26));
+    },
+};
+
+/** The opened menu must not cover the button that closes it. */
+export const StickyMobileMenu: Story = {
+    ...StickyOnTopOfImage,
+    globals: { viewport: { value: "mobile1" } },
+    play: async ({ canvasElement }) => {
+        const header = within(canvasElement).getByRole("banner");
+        const bar = header.firstElementChild as Element;
+        window.scrollTo({ top: 1000 });
+        await waitFor(() => expect(header.getBoundingClientRect().top).toBeLessThan(0));
+
+        const button = within(canvasElement).getByRole("button", { name: "Menu" });
+        await userEvent.click(button);
+        const menuTop = button.nextElementSibling?.getBoundingClientRect().top;
+        await expect(menuTop).toBe(bar.getBoundingClientRect().bottom + header.getBoundingClientRect().top);
+
+        // The header moves down when the page scrolls behind the menu
+        window.scrollTo({ top: 0 });
+        await waitFor(() => expect(button.nextElementSibling?.getBoundingClientRect().top).toBe(bar.getBoundingClientRect().bottom));
+    },
+};
+
+/** Takes its space at the top of the page, which doesn't change while scrolling. */
+export const StickyWithoutImage: Story = {
+    args: { data: { ...overlayData, isSticky: true } },
+    render: (args) => (
+        <>
+            <HeaderContentBlock {...args} />
+            <main>{longPage}</main>
+        </>
+    ),
+    beforeEach: () => () => window.scrollTo({ top: 0 }),
+    play: async ({ canvasElement }) => {
+        const header = within(canvasElement).getByRole("banner");
+        const main = within(canvasElement).getByRole("main");
+        await expect(main.getBoundingClientRect().top).toBe(header.getBoundingClientRect().bottom);
+        const mainTop = main.getBoundingClientRect().top + window.scrollY;
+
+        window.scrollTo({ top: 1000 });
+        await waitFor(() => expect(header.getBoundingClientRect().top).toBe(-26));
+        await expect(main.getBoundingClientRect().top + window.scrollY).toBe(mainTop);
     },
 };
 

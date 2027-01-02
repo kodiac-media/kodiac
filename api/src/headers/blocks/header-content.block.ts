@@ -13,7 +13,7 @@ import {
 import { CallToActionListBlock } from "@src/common/blocks/call-to-action-list.block";
 import { LinkListBlock } from "@src/common/blocks/link-list.block";
 import { RichTextBlock } from "@src/common/blocks/rich-text.block";
-import { IsBoolean } from "class-validator";
+import { IsBoolean, IsOptional } from "class-validator";
 
 import { LanguageSwitchBlock } from "./language-switch.block";
 import { LogoBlock, LogoBlockData } from "./logo.block";
@@ -42,6 +42,10 @@ class HeaderContentBlockData extends BlockData {
     @BlockField()
     overlaysImage: boolean;
 
+    // Headers that were saved before this option existed don't contain it
+    @BlockField({ nullable: true })
+    isSticky?: boolean;
+
     @ChildBlock(HeaderBlocksBlock)
     blocks: BlockDataInterface;
 }
@@ -50,6 +54,11 @@ class HeaderContentBlockInput extends BlockInput {
     @BlockField()
     @IsBoolean()
     overlaysImage: boolean;
+
+    @BlockField({ nullable: true })
+    @IsOptional()
+    @IsBoolean()
+    isSticky?: boolean;
 
     @ChildBlockInput(HeaderBlocksBlock)
     blocks: ExtractBlockInput<typeof HeaderBlocksBlock>;

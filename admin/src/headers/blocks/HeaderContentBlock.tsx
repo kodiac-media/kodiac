@@ -1,6 +1,5 @@
 import { SwitchField } from "@dextinity/admin";
 import { BlocksFinalForm, createBlocksBlock, createCompositeBlock, createCompositeBlockField } from "@dextinity/cms-admin";
-import { BlockSection } from "@src/common/blocks/BlockSection";
 import { CallToActionListBlock } from "@src/common/blocks/CallToActionListBlock";
 import { LinkListBlock } from "@src/common/blocks/LinkListBlock";
 import { RichTextBlock } from "@src/common/blocks/RichTextBlock";
@@ -29,35 +28,56 @@ const HeaderBlocksBlock = createBlocksBlock({
 export const HeaderContentBlock = createCompositeBlock({
     name: "HeaderContent",
     displayName: <FormattedMessage id="menu.header" defaultMessage="Header" />,
-    blocks: {
-        overlaysImage: {
-            hiddenInSubroute: true,
-            block: createCompositeBlockField<boolean>({
-                defaultValue: false,
-                AdminComponent: ({ state, updateState }) => (
-                    <BlockSection title={<FormattedMessage id="headerContentBlock.appearance" defaultMessage="Appearance" />}>
-                        <BlocksFinalForm<{ overlaysImage: boolean }>
-                            initialValues={{ overlaysImage: state }}
-                            onSubmit={({ overlaysImage }) => updateState(overlaysImage)}
-                        >
-                            <SwitchField
-                                name="overlaysImage"
-                                fullWidth
-                                variant="horizontal"
-                                fieldLabel={<FormattedMessage id="headerContentBlock.position" defaultMessage="Position" />}
-                                label={<FormattedMessage id="headerContentBlock.overlaysImage" defaultMessage="Place on top of the image" />}
-                                helperText={
-                                    <FormattedMessage
-                                        id="headerContentBlock.overlaysImage.helperText"
-                                        defaultMessage="Only on pages that start with a media bar"
-                                    />
-                                }
-                            />
-                        </BlocksFinalForm>
-                    </BlockSection>
-                ),
-            }),
+    groups: {
+        appearance: {
+            title: <FormattedMessage id="headerContentBlock.appearance" defaultMessage="Appearance" />,
+            paper: true,
+            blocks: {
+                overlaysImage: {
+                    hiddenInSubroute: true,
+                    block: createCompositeBlockField<boolean>({
+                        defaultValue: false,
+                        AdminComponent: ({ state, updateState }) => (
+                            <BlocksFinalForm<{ value: boolean }> initialValues={{ value: state }} onSubmit={({ value }) => updateState(value)}>
+                                <SwitchField
+                                    name="value"
+                                    fullWidth
+                                    variant="horizontal"
+                                    fieldLabel={<FormattedMessage id="headerContentBlock.position" defaultMessage="Position" />}
+                                    label={<FormattedMessage id="headerContentBlock.overlaysImage" defaultMessage="Place on top of the image" />}
+                                    helperText={
+                                        <FormattedMessage
+                                            id="headerContentBlock.overlaysImage.helperText"
+                                            defaultMessage="Only on pages that start with a media bar"
+                                        />
+                                    }
+                                />
+                            </BlocksFinalForm>
+                        ),
+                    }),
+                },
+                isSticky: {
+                    hiddenInSubroute: true,
+                    block: createCompositeBlockField<boolean | undefined>({
+                        defaultValue: false,
+                        AdminComponent: ({ state, updateState }) => (
+                            <BlocksFinalForm<{ value: boolean }>
+                                initialValues={{ value: state ?? false }}
+                                onSubmit={({ value }) => updateState(value)}
+                            >
+                                <SwitchField
+                                    name="value"
+                                    fullWidth
+                                    variant="horizontal"
+                                    fieldLabel={<FormattedMessage id="headerContentBlock.scrolling" defaultMessage="Scrolling" />}
+                                    label={<FormattedMessage id="headerContentBlock.isSticky" defaultMessage="Keep visible while scrolling" />}
+                                />
+                            </BlocksFinalForm>
+                        ),
+                    }),
+                },
+            },
         },
-        blocks: { block: HeaderBlocksBlock },
+        content: { blocks: { blocks: { block: HeaderBlocksBlock } } },
     },
 });

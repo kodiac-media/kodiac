@@ -1,9 +1,10 @@
 import { PageTreeNodeBase } from "@dextinity/cms-api";
-import { Embedded, Entity, Enum, Index, ManyToOne } from "@mikro-orm/postgresql";
+import { Embedded, Entity, Enum, Index, ManyToOne, Property } from "@mikro-orm/postgresql";
 import { Field, ObjectType } from "@nestjs/graphql";
 
 import { PageTreeNodeScope } from "../dto/page-tree-node-scope";
 import { PageTreeNodeCategory } from "../page-tree-node-category";
+import { PageTreeNodeIcon } from "../page-tree-node-icon";
 
 @Entity({ tableName: PageTreeNodeBase.tableName })
 @ObjectType("PageTreeNode") // name MUST NOT be changed in the app or gql-api in cms-api breaks
@@ -20,4 +21,9 @@ export class PageTreeNode extends PageTreeNodeBase {
     @Enum({ items: () => PageTreeNodeCategory, default: PageTreeNodeCategory.mainNavigation })
     @Field(() => PageTreeNodeCategory)
     category: PageTreeNodeCategory;
+
+    // Not `@Enum`, because its check constraint would need a migration for every new icon
+    @Property({ type: "text", nullable: true })
+    @Field(() => PageTreeNodeIcon, { nullable: true })
+    icon?: PageTreeNodeIcon;
 }

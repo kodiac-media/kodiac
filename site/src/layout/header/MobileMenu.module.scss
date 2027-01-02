@@ -1,3 +1,4 @@
+@use "@src/styles/menu" as *;
 @use "@src/styles/variables" as *;
 
 .root {
@@ -74,9 +75,16 @@
 .link {
     width: 100%;
     text-decoration: none;
-    display: inline-block;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-s300);
     padding: var(--spacing-s500) 0;
     color: var(--text-primary);
+
+    &--active {
+        color: var(--brand-primary-main);
+        font-weight: 600;
+    }
 
     @media (min-width: $breakpoint-sm) {
         &:hover {
@@ -101,7 +109,20 @@
 
 .menuItemButton {
     @extend %buttonBase;
-    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacing-s300);
+}
+
+.icon {
+    flex-shrink: 0;
+}
+
+.label {
+    @include text-next-to-icon;
+}
+
+.arrow {
+    margin-left: auto;
 }
 
 .backButton {

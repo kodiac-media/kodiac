@@ -1,18 +1,20 @@
+import type { GQLPageTreeNodeIcon } from "@src/graphql.generated";
 import type { GQLPageLinkFragment } from "@src/layout/header/PageLink.fragment.generated";
 
 import { createExternalLink } from "./blockFixtures";
 
-type PageTreeNode = GQLPageLinkFragment & { id: string; name: string; hideInMenu: boolean };
+type PageTreeNode = GQLPageLinkFragment & { id: string; name: string; icon: GQLPageTreeNodeIcon | null; hideInMenu: boolean };
 export type PageTreeNodeWithChildren = PageTreeNode & { childNodes: PageTreeNode[] };
 
 function createPageNode(name: string, path: string): PageTreeNode {
-    return { id: path, name, hideInMenu: false, path, documentType: "Page", document: { __typename: "Page" } };
+    return { id: path, name, icon: null, hideInMenu: false, path, documentType: "Page", document: { __typename: "Page" } };
 }
 
 function createLinkNode(name: string, targetUrl: string): PageTreeNode {
     return {
         id: targetUrl,
         name,
+        icon: null,
         hideInMenu: false,
         path: `/${name.toLowerCase()}`,
         documentType: "Link",

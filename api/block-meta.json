@@ -738,6 +738,11 @@
                 "nullable": false
             },
             {
+                "name": "isSticky",
+                "kind": "Boolean",
+                "nullable": true
+            },
+            {
                 "name": "blocks",
                 "kind": "Block",
                 "block": "HeaderBlocks",
@@ -749,6 +754,11 @@
                 "name": "overlaysImage",
                 "kind": "Boolean",
                 "nullable": false
+            },
+            {
+                "name": "isSticky",
+                "kind": "Boolean",
+                "nullable": true
             },
             {
                 "name": "blocks",

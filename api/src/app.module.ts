@@ -24,6 +24,7 @@ import { PagesModule } from "@src/documents/pages/pages.module";
 import { FootersModule } from "@src/footers/footers.module";
 import { HeadersModule } from "@src/headers/headers.module";
 import { HealthcheckModule } from "@src/healthcheck/healthcheck.module";
+import { PageTreeNodeCreateInput, PageTreeNodeUpdateInput } from "@src/page-tree/dto/page-tree-node.input";
 import { PageTreeNodeScope } from "@src/page-tree/dto/page-tree-node-scope";
 import { PageTreeNode } from "@src/page-tree/entities/page-tree-node.entity";
 import { RESERVED_PATHS } from "@src/page-tree/reserved-paths";
@@ -106,6 +107,8 @@ export class AppModule {
                 PagesModule,
                 PageTreeModule.forRoot({
                     PageTreeNode: PageTreeNode,
+                    PageTreeNodeCreateInput: PageTreeNodeCreateInput,
+                    PageTreeNodeUpdateInput: PageTreeNodeUpdateInput,
                     Documents: [Page, Link],
                     Scope: PageTreeNodeScope,
                     sitePreviewSecret: config.sitePreviewSecret,
