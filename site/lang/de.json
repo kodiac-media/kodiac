@@ -134,5 +134,13 @@
     "titleRow.titles": "Entdecken",
     "titleRow.top": "Top {count} zu Hause",
     "titleRow.topOf": "Top {count}: {topic}",
-    "titleRow.upcomingEpisodes": "Bald neue Folgen"
+    "titleRow.upcomingEpisodes": "Bald neue Folgen",
+    "titleRow.watchlist": "Meine Liste",
+    "watchlist.add": "„{name}“ auf meine Liste setzen",
+    "watchlist.empty": "Noch nichts gemerkt. Das Lesezeichen bei einem Film oder einer Serie setzt den Titel auf diese Liste.",
+    "watchlist.error": "Die Liste konnte nicht geladen werden.",
+    "watchlist.remove": "„{name}“ von meiner Liste entfernen",
+    "watchlist.save": "Merken",
+    "watchlist.saved": "Gemerkt",
+    "watchlist.title": "Meine Liste"
 }

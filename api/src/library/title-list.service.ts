@@ -236,11 +236,11 @@ export class TitleListService {
 }
 
 /** Is the same for a movie or series in several libraries. Without an entry in the metadata source, the name from the path decides. */
-function getIdentitySql(alias: string): string {
+export function getIdentitySql(alias: string): string {
     return `(${alias}."type" || case when ${alias}."metadataStatus" = 'matched' and ${alias}."metadataId" is not null then ':id:' || ${alias}."metadataId" else ':key:' || ${alias}."detectedKey" end)`;
 }
 
-function getPlayableSql(alias: string): string {
+export function getPlayableSql(alias: string): string {
     return `exists (select 1 from "MediaFile" as f where f."title" = ${alias}."id" and f."problem" is null
         and (${alias}."type" = 'movie' or exists (select 1 from "MediaFile_episodes" as fe where fe."mediaFile" = f."id")))`;
 }

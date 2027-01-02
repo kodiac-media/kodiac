@@ -3,6 +3,7 @@ import { PlaybackProgress, WatchedBadge } from "@src/playback/PlaybackProgress";
 import type { PlaybackState } from "@src/playback/playbackStates";
 import { usePlaybackStates } from "@src/playback/usePlaybackStates";
 import { createSitePath } from "@src/util/createSitePath";
+import { BookmarkButton } from "@src/watchlist/BookmarkButton";
 import Link from "next/link";
 import { useIntl } from "react-intl";
 
@@ -18,6 +19,7 @@ export const TitleGrid = ({ titles }: { titles: GQLTitleCardFragment[] }) => {
             {titles.map((title) => (
                 <li key={title.id} className={styles.item}>
                     <TitleCard title={title} state={states.get(title.id)} />
+                    <BookmarkButton title={title} className={styles.bookmark} />
                 </li>
             ))}
         </ul>

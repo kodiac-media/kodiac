@@ -6,6 +6,7 @@
 }
 
 .card {
+    position: relative;
     width: var(--poster-width);
 }
 
@@ -24,6 +25,23 @@
     transition:
         transform 0.22s ease-out,
         box-shadow 0.22s ease-out;
+}
+
+.overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    pointer-events: none;
+    transition: transform 0.22s ease-out;
+}
+
+/* The same distance to the edge as the rating */
+.bookmark {
+    position: absolute;
+    top: 6px;
+    right: 6px;
 }
 
 .poster {
@@ -85,8 +103,14 @@
 
 @media (hover: hover) {
     .card:hover {
+        --bookmark-opacity: 1;
+
         .artwork {
             box-shadow: var(--shadow-large);
+        }
+
+        .artwork,
+        .overlay {
             transform: translateY(-4px) scale(1.03);
         }
 
@@ -124,11 +148,13 @@
 
 @media (prefers-reduced-motion: reduce) {
     .artwork,
+    .overlay,
     .genres {
         transition: none;
     }
 
-    .card:hover .artwork {
+    .card:hover .artwork,
+    .card:hover .overlay {
         transform: none;
     }
 }
