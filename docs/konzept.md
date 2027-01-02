@@ -95,8 +95,13 @@ TV- und Handy-Apps sind später geplant. Damit sie ohne Umbau dazukommen können
 
 - Seiten entstehen im Admin über Seitenbaum und Blöcke.
 - Beim ersten Start wird eine Default-Site mit Startseite, Filmen, Serien und Anime angelegt.
-- Erste Blöcke: Media-Bar, Medienreihe, Kategorien, Medien-Grid, Text, Bild. Davon gibt es bisher Media-Bar, Text und Bild.
+- Erste Blöcke: Media-Bar, Titelreihe, Kategorien, Medien-Grid, Text, Bild. Davon gibt es bisher Media-Bar, Titelreihe, Text und Bild.
 - Die Media-Bar zeigt groß einen Titel der Mediathek und wechselt zwischen mehreren. Die Titel sind von Hand gewählt oder automatisch: zufällig, neu hinzugefügt oder am besten bewertet, voreingestellt ist zufällig, auf Wunsch nur aus einer Bibliothek oder einem Genre. Zufällige Titel wechseln täglich und sind für alle gleich, auf Wunsch wechseln sie bei jedem Aufruf. Der Block speichert nur die Auswahl, die Titel lädt die Site. Gelöschte und nicht abspielbare Titel fehlen deshalb von selbst.
+- Die Titelreihe ist ein Block für alle Reihen. Sie zeigt Titel der Mediathek mit derselben Auswahl wie die Media-Bar, auf Wunsch mit großen Ziffern als Top 10, oder Weiterschauen, Meine Liste, Ähnliches zum zuletzt gesehenen Titel und Bald neue Folgen. Ohne eigene Überschrift passt sie zum Inhalt, in beiden Sprachen. Reihen ohne Titel blendet die Site aus.
+- Weiterschauen, Meine Liste und Ähnliches lädt erst der Browser, weil die Seiten für alle Zuschauer vorab erzeugt werden. Sie gehören bis zum Login dem Standard-User.
+- „Filme“ und „Serien“ enthalten in der Auswahl keine Anime. Entscheidend ist der Typ der Bibliothek.
+- Die Startseite einer neuen Installation beginnt mit einer Media-Bar und allen Reihen. Vorhandene Seiten bleiben, wie sie sind. Sobald die Startseite eine Titelreihe enthält, entfällt dort die Übersicht der Bibliotheken.
+- Filmreihen als Sammlungen gibt es noch nicht, weil Kodiac die Zugehörigkeit von TMDB noch nicht speichert.
 - Ein Badge haben nur wenige Titel, unabhängig von der Auswahl: „Neu hinzugefügt“ die neuesten, „Neue Folgen“ Serien mit Folgen, die später dazukamen, und „Top bewertet“ die besten.
 - Der Header ist eine Liste von Blöcken und wird im Admin unter „Site“ zusammengestellt. Erlaubt sind Logo, Menü, Rich Text, Buttons und Linkliste. Die Liste steht im Code, und zwar mit denselben Namen in API, Admin und Site. Es gibt einen Header für alle Seiten, nur der Player hat keinen. Ohne Blöcke zeigt die Site keinen Header.
 - Das Menü hat keine eigenen Einstellungen. Es zeigt die Seiten aus dem Seitenbaum, neue erscheinen dort von selbst. Ohne eigenes Bild zeigt der Logo-Block das Logo von Kodiac.

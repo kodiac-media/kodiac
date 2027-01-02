@@ -1,4 +1,5 @@
 import { generateImageUrl, gql, JsonLd } from "@dextinity/site-nextjs";
+import type { PageContentBlockData } from "@src/blocks.generated";
 import type { DocumentProps } from "@src/documents";
 import { LibraryOverview } from "@src/library/LibraryOverview";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
@@ -141,6 +142,8 @@ export async function Page({ pageTreeNodeId, language }: DocumentProps) {
         }),
     ]);
 
+    const hasRows = (document.content as PageContentBlockData).blocks.some(({ type, visible }) => type === "titleRow" && visible);
+
     let structuredData: WithContext<Thing> | undefined;
     if (document.seo.structuredData && document.seo.structuredData.length > 0) {
         try {
@@ -158,7 +161,8 @@ export async function Page({ pageTreeNodeId, language }: DocumentProps) {
             <main id="mainContent">
                 <StageBlock data={document.stage} />
                 <PageContentBlock data={document.content} />
-                <LibraryOverview path={data.pageContent.path} language={language} />
+                {/* Rows replace the overview of the start page */}
+                {!hasRows && <LibraryOverview path={data.pageContent.path} language={language} />}
             </main>
         </>
     );
