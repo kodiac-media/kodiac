@@ -1,0 +1,50 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    max-width: 2560px;
+    margin: 0 auto var(--spacing-s400);
+    padding: 0 0 50px calc(100% / 24);
+    overflow: hidden;
+
+    @media (min-width: $breakpoint-md) {
+        margin-bottom: var(--spacing-s500);
+    }
+}
+
+.heading {
+    width: 180px;
+    height: 24px;
+    margin-bottom: 18px;
+    border-radius: 4px;
+    background: var(--brand-grey-800);
+}
+
+.track {
+    display: flex;
+    gap: 10px;
+}
+
+.poster,
+.landscape {
+    flex: none;
+    border-radius: 6px;
+    background: var(--brand-grey-800);
+}
+
+.poster {
+    width: 30vw;
+    aspect-ratio: 2 / 3;
+
+    @media (min-width: $breakpoint-sm) {
+        width: clamp(150px, 12.6vw, 210px);
+    }
+}
+
+.landscape {
+    width: 68vw;
+    aspect-ratio: 16 / 9;
+
+    @media (min-width: $breakpoint-sm) {
+        width: clamp(260px, 22vw, 380px);
+    }
+}

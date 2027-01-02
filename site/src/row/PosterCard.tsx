@@ -1,0 +1,68 @@
+import { genreMessages } from "@src/library/genreMessages";
+import { TitlePoster } from "@src/library/TitlePoster";
+import { WatchedBadge } from "@src/playback/PlaybackProgress";
+import type { PlaybackState } from "@src/playback/playbackStates";
+import { MainRating } from "@src/title/MainRating";
+import { createSitePath } from "@src/util/createSitePath";
+import { WatchlistButton } from "@src/watchlist/WatchlistButton";
+import clsx from "clsx";
+import Link from "next/link";
+import { useIntl } from "react-intl";
+
+import styles from "./PosterCard.module.scss";
+import type { GQLRowPosterFragment } from "./RowCard.fragment.generated";
+
+const MAX_GENRES = 2;
+
+interface PosterCardProps {
+    title: GQLRowPosterFragment;
+    state?: PlaybackState;
+    /** Large number next to the poster */
+    rank?: number;
+}
+
+export const PosterCard = ({ title, state, rank }: PosterCardProps) => {
+    const intl = useIntl();
+    const { id, name, year, genres, mainRating, ratingsProvider, posterSmall, posterLarge } = title;
+    return (
+        <li className={clsx(styles.root, rank !== undefined && rank >= 10 && styles["root--wideRank"])}>
+            {rank !== undefined && (
+                <span className={styles.rank} aria-hidden>
+                    {rank}
+                </span>
+            )}
+            <div className={styles.card}>
+                <Link className={styles.link} href={createSitePath({ language: intl.locale, path: `/title/${id}` })}>
+                    <div className={styles.artwork}>
+                        <TitlePoster
+                            className={styles.poster}
+                            name={name}
+                            posterSmall={posterSmall}
+                            posterLarge={posterLarge}
+                            sizes="(min-width: 600px) clamp(150px, 12.6vw, 210px), 30vw"
+                        />
+                        {mainRating && (
+                            <span className={styles.rating}>
+                                <MainRating rating={mainRating} provider={ratingsProvider} />
+                            </span>
+                        )}
+                        {genres.length > 0 && (
+                            <span className={styles.genres} aria-hidden>
+                                {genres
+                                    .slice(0, MAX_GENRES)
+                                    .map((genre) => intl.formatMessage(genreMessages[genre]))
+                                    .join(" · ")}
+                            </span>
+                        )}
+                    </div>
+                    <span className={styles.name}>{name}</span>
+                    <span className={styles.details}>
+                        {year}
+                        <WatchedBadge state={state} />
+                    </span>
+                </Link>
+                <WatchlistButton title={title} isCompact className={styles.save} />
+            </div>
+        </li>
+    );
+};

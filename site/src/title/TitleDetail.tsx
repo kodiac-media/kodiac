@@ -4,6 +4,7 @@ import { PageLayout } from "@src/layout/PageLayout";
 import { TitlePoster } from "@src/library/TitlePoster";
 import { usePlaybackStates } from "@src/playback/usePlaybackStates";
 import { createSitePath } from "@src/util/createSitePath";
+import { WatchlistButton } from "@src/watchlist/WatchlistButton";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -73,6 +74,7 @@ export const TitleDetail = ({ title }: { title: GQLTitleDetailFragment }) => {
                         )}
                     </Typography>
                     <Ratings mainRating={mainRating} ratings={ratings} ratingsProvider={ratingsProvider} />
+                    <WatchlistButton title={title} />
                     <div className={styles.actions}>
                         {!isMovie && <SeriesActions title={title} states={states} />}
                         {isMovie &&

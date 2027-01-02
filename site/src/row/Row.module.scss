@@ -1,0 +1,115 @@
+@use "@src/styles/variables" as *;
+
+.root {
+    /* The first card is below the heading, but the row goes to both edges of the screen */
+    --gutter: calc(100% / 24);
+    --poster-width: 30vw;
+    --landscape-width: 68vw;
+
+    max-width: 2560px;
+    margin: 0 auto var(--spacing-s400);
+
+    @media (min-width: $breakpoint-sm) {
+        --poster-width: clamp(150px, 12.6vw, 210px);
+        --landscape-width: clamp(260px, 22vw, 380px);
+    }
+
+    @media (min-width: $breakpoint-md) {
+        margin-bottom: var(--spacing-s500);
+    }
+}
+
+.header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-s300);
+    padding: 0 var(--gutter);
+}
+
+.viewport {
+    position: relative;
+}
+
+.track {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+
+    /* Leaves space for the raised card and the focus outline */
+    padding: 14px var(--gutter) 10px;
+    overflow-x: auto;
+    list-style: none;
+    scroll-padding-inline: var(--gutter);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+
+    > * {
+        flex: none;
+        scroll-snap-align: start;
+    }
+
+    @media (min-width: $breakpoint-sm) {
+        gap: 10px;
+    }
+}
+
+.arrow {
+    position: absolute;
+    z-index: 2;
+    inset-block: 0;
+    display: grid;
+    place-items: center;
+    width: max(calc(100% / 24), 56px);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s ease-out;
+
+    &[hidden] {
+        display: none;
+    }
+
+    svg {
+        box-sizing: content-box;
+        padding: 8px;
+        border-radius: 50%;
+        background: rgb(36 36 40 / 92%);
+        transition:
+            background-color 0.2s ease-out,
+            color 0.2s ease-out;
+    }
+
+    &:hover svg {
+        background: #fff;
+        color: var(--brand-grey-900);
+    }
+
+    .viewport:hover &,
+    &:focus-visible {
+        opacity: 1;
+    }
+
+    &:focus-visible {
+        outline-offset: -4px;
+    }
+
+    /* Fingers swipe */
+    @media (hover: none) {
+        display: none;
+    }
+}
+
+.arrow--previous {
+    left: 0;
+    background: linear-gradient(to right, var(--brand-grey-900), transparent);
+}
+
+.arrow--next {
+    right: 0;
+    background: linear-gradient(to left, var(--brand-grey-900), transparent);
+}
