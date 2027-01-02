@@ -454,6 +454,7 @@ export class LibraryScanService {
                 }),
                 ...getMediaInfo(info),
                 problem,
+                ignoredFileProblem: null,
             });
             if (!isAssignedManually) {
                 removeOldEpisodes(file, title);

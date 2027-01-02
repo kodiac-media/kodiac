@@ -179,6 +179,20 @@ export class TitleResolver {
         return this.refresh(await this.entityManager.findOneOrFail(Title, id));
     }
 
+    @Mutation(() => Title, { description: "Hides or shows the warnings about the current files. Changed files and new problems are always shown." })
+    @AffectedEntity(Title)
+    async updateIgnoredFileProblems(
+        @Args("id", { type: () => ID }) id: string,
+        @Args("isIgnored", { type: () => Boolean }) isIgnored: boolean,
+    ): Promise<Title> {
+        const title = await this.entityManager.findOneOrFail(Title, id);
+        for (const { file, reason } of await this.titleListService.getFileProblems(title)) {
+            file.ignoredFileProblem = isIgnored ? reason : null;
+        }
+        await this.entityManager.flush();
+        return title;
+    }
+
     @ResolveField(() => String, { description: "Falls back to English, the original name and the name from the path" })
     async name(@Parent() title: Title, @Args("language", { type: () => Language, defaultValue: Language.en }) language: Language): Promise<string> {
         const translations = await title.translations.loadItems();

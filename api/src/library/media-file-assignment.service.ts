@@ -37,6 +37,7 @@ export class MediaFileAssignmentService {
             detectedEpisodes: episodes.toSorted((a, b) => a - b),
             isAssignedManually: true,
             problem: file.problem === MediaFileProblem.notRecognized ? null : file.problem,
+            ignoredFileProblem: null,
         });
         removeOldEpisodes(file, title);
         await em.flush();

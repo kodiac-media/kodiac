@@ -15,13 +15,19 @@ const hasUnknownEpisodeSql = `exists (
     where me."mediaFile" = f."id" and s."number" > 0 and not e."isInMetadataSource"
 )`;
 
+// Loading fails if the metadata source has an error, so nobody knows whether it has the episodes of new files
+const areEpisodesLoadedSql = `t."metadataLoadedAt" is not null`;
+// The metadata source only has the length of the normal edition
+const hasEditionSql = `t."type" = 'movie' and coalesce(f."manualEdition", f."detectedEdition", '') <> ''`;
+
 /** SQL query for all files that do not fit to their movie or episode. `condition` can use the title `t` and the file `f`. */
 export function getFileProblemsSql(condition: string): string {
-    return `select * from (
-        select f."id", f."title", case
-            when ${hasUnknownEpisodeSql} then 'unknownEpisode'
+    return `select p."id", p."reason", p."ignored" is not distinct from p."reason" as "isIgnored" from (
+        select f."id", f."ignoredFileProblem" as "ignored", case
+            when ${areEpisodesLoadedSql} and ${hasUnknownEpisodeSql} then 'unknownEpisode'
             when ${minutesSql} < x."expected" * ${MIN_LENGTH_RATIO} then 'tooShort'
-            when ${minutesSql} > x."expected" * ${MAX_LENGTH_RATIO} and ${minutesSql} - x."expected" > ${MIN_LENGTH_DIFFERENCE} then 'tooLong'
+            when ${minutesSql} > x."expected" * ${MAX_LENGTH_RATIO} and ${minutesSql} - x."expected" > ${MIN_LENGTH_DIFFERENCE}
+                and not (${hasEditionSql}) then 'tooLong'
         end as "reason"
         from "MediaFile" as f join "Title" as t on t."id" = f."title" cross join lateral (select ${expectedMinutesSql} as "expected") as x
         where t."metadataStatus" = 'matched' and ${condition}

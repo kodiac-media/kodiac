@@ -270,6 +270,9 @@ input EpisodeUpdateInput {
 
 type FileProblem {
   file: MediaFile!
+
+  """An admin has hidden the warning"""
+  isIgnored: Boolean!
   reason: FileProblemReason!
 }
 
@@ -793,6 +796,11 @@ type Mutation {
   """Scans keep a chosen scene image"""
   updateEpisodeStill(id: ID!, input: ImageUpdateInput!): Episode!
   updateGeneralSettings(input: GeneralSettingsInput!): GeneralSettings!
+
+  """
+  Hides or shows the warnings about the current files. Changed files and new problems are always shown.
+  """
+  updateIgnoredFileProblems(id: ID!, isIgnored: Boolean!): Title!
 
   """Starts a scan if the type or folders change"""
   updateLibrary(id: ID!, input: LibraryInput!): LibraryPayload!

@@ -10,4 +10,7 @@ export class FileProblem {
 
     @Field(() => FileProblemReason)
     reason: FileProblemReason;
+
+    @Field({ description: "An admin has hidden the warning" })
+    isIgnored: boolean;
 }

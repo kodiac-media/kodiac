@@ -90,7 +90,7 @@ export class TitleMetadataService {
             await em.nativeDelete(TitleRating, { title, source: { $ne: RatingSource.tmdb } });
         }
 
-        if (isMatched) {
+        if (shouldLoad && title.metadataStatus === MetadataStatus.matched) {
             // Without a date, the next scan loads the metadata again
             title.metadataLoadedAt = hasLoadedSeasons ? new Date() : null;
             await em.flush();

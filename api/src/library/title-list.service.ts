@@ -92,7 +92,10 @@ export class TitleListService {
             conditions.push({ [isIncomplete]: hasMissingEpisodes });
         }
         if (hasFileProblems !== undefined) {
-            conditions.push({ [raw((alias) => `exists (${getFileProblemsSql(`f."title" = ${alias}."id"`)})`)]: hasFileProblems });
+            conditions.push({
+                [raw((alias) => `exists (select 1 from (${getFileProblemsSql(`f."title" = ${alias}."id"`)}) as q where not q."isIgnored")`)]:
+                    hasFileProblems,
+            });
         }
         if (isPlayable !== undefined) {
             conditions.push({ [raw((alias) => getPlayableSql(alias))]: isPlayable });
@@ -159,9 +162,12 @@ export class TitleListService {
     }
 
     async getFileProblems(title: Title): Promise<FileProblem[]> {
-        const rows = await this.entityManager.execute<{ id: string; reason: FileProblemReason }[]>(getFileProblemsSql(`f."title" = ?`), [title.id]);
+        const rows = await this.entityManager.execute<{ id: string; reason: FileProblemReason; isIgnored: boolean }[]>(
+            getFileProblemsSql(`f."title" = ?`),
+            [title.id],
+        );
         const files = await this.entityManager.find(MediaFile, { id: { $in: rows.map(({ id }) => id) } }, { orderBy: { path: "asc" } });
-        return files.flatMap((file) => rows.filter(({ id }) => id === file.id).map(({ reason }) => ({ file, reason })));
+        return files.flatMap((file) => rows.filter(({ id }) => id === file.id).map(({ reason, isIgnored }) => ({ file, reason, isIgnored })));
     }
 
     async getBadge(title: Title): Promise<TitleBadge | null> {
