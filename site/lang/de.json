@@ -144,6 +144,8 @@
     "titleBadge.newEpisodes": "Neue Folgen",
     "titleBadge.recentlyAdded": "Neu hinzugefügt",
     "titleBadge.topRated": "Top bewertet",
+    "titleGrid.count": "{count, plural, one {# Titel} other {# Titel}}",
+    "titleGrid.empty": "Hier gibt es noch keine Titel.",
     "titleRow.anime": "Anime",
     "titleRow.becauseWatched": "Weil du „{title}“ gesehen hast",
     "titleRow.bestRated": "Top bewertet",

@@ -4,15 +4,11 @@ import { type BlockInterface, BlocksFinalForm, createBlockSkeleton } from "@dext
 import type { TitleSelectionBlockData } from "@src/blocks.generated";
 import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum";
 import { SliderField } from "@src/common/SliderField";
-import { genreMessageDescriptorMap } from "@src/library/enums/Genre";
-import { defineMessage, defineMessages, FormattedMessage, useIntl } from "react-intl";
+import { defineMessage, FormattedMessage } from "react-intl";
 
 import { ChosenTitlesField } from "./ChosenTitlesField";
-import type {
-    GQLTitleSelectionLibrariesQuery,
-    GQLTitleSelectionRatingQuery,
-    GQLTitleSelectionRatingQueryVariables,
-} from "./TitleSelectionBlock.generated";
+import { getTitleFilterFormValues, parseTitleFilterFormValues, TitleFilterFields, TitleFilterSummary } from "./TitleFilterFields";
+import type { GQLTitleSelectionRatingQuery, GQLTitleSelectionRatingQueryVariables } from "./TitleSelectionBlock.generated";
 
 const { Component: TitleSelectionSource, options: sourceOptions } = createTranslatableEnum<TitleSelectionBlockData["source"]>({
     random: defineMessage({ id: "titleSelectionBlock.source.random", defaultMessage: "Random" }),
@@ -25,16 +21,6 @@ const { options: randomChangeOptions } = createTranslatableEnum<NonNullable<Titl
     daily: defineMessage({ id: "titleSelectionBlock.randomChange.daily", defaultMessage: "Every day, the same for everyone" }),
     everyVisit: defineMessage({ id: "titleSelectionBlock.randomChange.everyVisit", defaultMessage: "On every visit" }),
 });
-
-export const titleKindMessages = defineMessages({
-    movies: { id: "titleSelectionBlock.kind.movies", defaultMessage: "Movies" },
-    series: { id: "titleSelectionBlock.kind.series", defaultMessage: "Series" },
-    anime: { id: "titleSelectionBlock.kind.anime", defaultMessage: "Anime" },
-});
-const { Component: TitleKind, options: kindOptions } = createTranslatableEnum<NonNullable<TitleSelectionBlockData["kind"]>>(titleKindMessages);
-
-// Selects cannot have an empty value
-const ALL = "all";
 
 interface TitleSelectionOptions {
     maxCount: number;
@@ -60,18 +46,7 @@ export const createTitleSelectionBlock = ({
                 <>
                     <TitleSelectionSource value={source} />
                     {" · "}
-                    {source !== "manual" && kind && (
-                        <>
-                            <TitleKind value={kind} />
-                            {" · "}
-                        </>
-                    )}
-                    {source !== "manual" && genre && (
-                        <>
-                            <FormattedMessage {...genreMessageDescriptorMap[genre]} />
-                            {" · "}
-                        </>
-                    )}
+                    {source !== "manual" && <TitleFilterSummary kind={kind} genre={genre} />}
                     <FormattedMessage
                         id="titleSelectionBlock.count.preview"
                         defaultMessage="{count, plural, one {# title} other {# titles}}"
@@ -86,18 +61,9 @@ export const createTitleSelectionBlock = ({
             initialValues={{
                 ...state,
                 randomChange: state.randomChange ?? "daily",
-                kind: state.kind ?? (ALL as TitleSelectionBlockData["kind"]),
-                libraryId: state.libraryId ?? ALL,
-                genre: state.genre ?? (ALL as TitleSelectionBlockData["genre"]),
+                ...getTitleFilterFormValues(state),
             }}
-            onSubmit={({ kind, libraryId, genre, ...values }) =>
-                updateState({
-                    ...values,
-                    kind: (kind as string) === ALL ? undefined : kind,
-                    libraryId: libraryId === ALL ? undefined : libraryId,
-                    genre: (genre as string) === ALL ? undefined : genre,
-                })
-            }
+            onSubmit={(values) => updateState({ ...values, ...parseTitleFilterFormValues(values) })}
         >
             <SelectField
                 name="source"
@@ -118,7 +84,21 @@ export const createTitleSelectionBlock = ({
                     options={randomChangeOptions}
                 />
             )}
-            {state.source === "manual" ? <ChosenTitlesField name="titleIds" /> : <AutomaticSelectionFields state={state} maxCount={maxCount} />}
+            {state.source === "manual" ? (
+                <ChosenTitlesField name="titleIds" />
+            ) : (
+                <>
+                    <TitleFilterFields libraryId={state.libraryId} />
+                    <SliderField
+                        name="count"
+                        fullWidth
+                        variant="horizontal"
+                        label={<FormattedMessage id="titleSelectionBlock.count" defaultMessage="Number of titles" />}
+                        min={1}
+                        max={maxCount}
+                    />
+                </>
+            )}
         </BlocksFinalForm>
     ),
 });
@@ -150,81 +130,4 @@ function MissingRatingsAlert({ libraryId }: { libraryId?: string }) {
             />
         </Alert>
     ) : null;
-}
-
-function AutomaticSelectionFields({ state: { libraryId }, maxCount }: { state: TitleSelectionBlockData; maxCount: number }) {
-    const intl = useIntl();
-    const { data, loading } = useQuery<GQLTitleSelectionLibrariesQuery>(
-        gql`
-            query TitleSelectionLibraries {
-                libraries {
-                    id
-                    name
-                }
-            }
-        `,
-        { context: LocalErrorScopeApolloContext },
-    );
-    const libraries = data?.libraries ?? [];
-    const isLibraryMissing = libraryId !== undefined && !libraries.some(({ id }) => id === libraryId);
-    const genreOptions = Object.entries(genreMessageDescriptorMap)
-        .map(([value, message]) => ({ value, label: intl.formatMessage(message) }))
-        .sort((a, b) => a.label.localeCompare(b.label, intl.locale));
-
-    return (
-        <>
-            <SelectField
-                name="kind"
-                required
-                fullWidth
-                variant="horizontal"
-                label={<FormattedMessage id="titleSelectionBlock.kind" defaultMessage="Type" />}
-                options={[{ value: ALL, label: <FormattedMessage id="titleSelectionBlock.allKinds" defaultMessage="All types" /> }, ...kindOptions]}
-            />
-            <SelectField
-                name="libraryId"
-                required
-                fullWidth
-                variant="horizontal"
-                label={<FormattedMessage id="titleSelectionBlock.library" defaultMessage="Library" />}
-                options={[
-                    { value: ALL, label: <FormattedMessage id="titleSelectionBlock.allLibraries" defaultMessage="All libraries" /> },
-                    ...libraries.map(({ id, name }) => ({ value: id, label: name })),
-                    ...(isLibraryMissing
-                        ? [
-                              {
-                                  value: libraryId,
-                                  label: loading ? (
-                                      ""
-                                  ) : data ? (
-                                      <FormattedMessage id="titleSelectionBlock.deletedLibrary" defaultMessage="Deleted library" />
-                                  ) : (
-                                      <FormattedMessage id="titleSelectionBlock.unknownLibrary" defaultMessage="Library could not be loaded" />
-                                  ),
-                              },
-                          ]
-                        : []),
-                ]}
-            />
-            <SelectField
-                name="genre"
-                required
-                fullWidth
-                variant="horizontal"
-                label={<FormattedMessage id="titleSelectionBlock.genre" defaultMessage="Genre" />}
-                options={[
-                    { value: ALL, label: <FormattedMessage id="titleSelectionBlock.allGenres" defaultMessage="All genres" /> },
-                    ...genreOptions,
-                ]}
-            />
-            <SliderField
-                name="count"
-                fullWidth
-                variant="horizontal"
-                label={<FormattedMessage id="titleSelectionBlock.count" defaultMessage="Number of titles" />}
-                min={1}
-                max={maxCount}
-            />
-        </>
-    );
 }

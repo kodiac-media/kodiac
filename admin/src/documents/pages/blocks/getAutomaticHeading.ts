@@ -2,7 +2,7 @@ import type { TitleRowBlockData } from "@src/blocks.generated";
 import { genreMessageDescriptorMap } from "@src/library/enums/Genre";
 import { defineMessages, type IntlShape } from "react-intl";
 
-import { titleKindMessages } from "./TitleSelectionBlock";
+import { titleKindMessages } from "./TitleFilterFields";
 
 const messages = defineMessages({
     becauseWatched: { id: "titleRowBlock.automaticHeading.becauseWatched", defaultMessage: "Because you watched {title}" },

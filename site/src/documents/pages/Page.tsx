@@ -130,7 +130,9 @@ export async function Page({ pageTreeNodeId, language }: DocumentProps) {
         }),
     ]);
 
-    const hasRows = (document.content as PageContentBlockData).blocks.some(({ type, visible }) => type === "titleRow" && visible);
+    const hasTitles = (document.content as PageContentBlockData).blocks.some(
+        ({ type, visible }) => (type === "titleRow" || type === "titleGrid") && visible,
+    );
 
     let structuredData: WithContext<Thing> | undefined;
     if (document.seo.structuredData && document.seo.structuredData.length > 0) {
@@ -148,8 +150,8 @@ export async function Page({ pageTreeNodeId, language }: DocumentProps) {
             {/* ID is used for skip link */}
             <main id="mainContent">
                 <PageContentBlock data={document.content} />
-                {/* Rows replace the overview of the start page */}
-                {!hasRows && <LibraryOverview path={data.pageContent.path} language={language} />}
+                {/* Blocks with titles replace the overview of the libraries */}
+                {!hasTitles && <LibraryOverview path={data.pageContent.path} language={language} />}
             </main>
         </>
     );

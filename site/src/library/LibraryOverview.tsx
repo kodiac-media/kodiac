@@ -1,6 +1,6 @@
 import { gql } from "@dextinity/site-nextjs";
 import { Typography } from "@src/common/components/Typography";
-import type { GQLLibraryType, GQLTitleType } from "@src/graphql.generated";
+import type { GQLLibraryType, GQLTitleFilter, GQLTitleType } from "@src/graphql.generated";
 import { PageLayout } from "@src/layout/PageLayout";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 
@@ -68,7 +68,7 @@ export const LibraryOverview = async ({ path, language }: { path: string; langua
                             {isStartPage ? (
                                 <TitleGrid titles={nodes} />
                             ) : (
-                                <LibraryTitles libraryId={id} type={titleType} initialTitles={nodes} totalCount={totalCount} />
+                                <LibraryTitles variables={{ filter: getFilter(id, titleType) }} initialTitles={nodes} totalCount={totalCount} />
                             )}
                         </section>
                     ))}
@@ -76,6 +76,10 @@ export const LibraryOverview = async ({ path, language }: { path: string; langua
         </PageLayout>
     );
 };
+
+function getFilter(libraryId: string, type?: GQLTitleType): GQLTitleFilter {
+    return { library: { equal: libraryId }, ...(type && { type: { equal: type } }) };
+}
 
 async function fetchTitles(libraryId: string, language: string, isStartPage: boolean, type?: GQLTitleType) {
     const { titles } = await createGraphQLFetch()<GQLLibraryOverviewTitlesQuery, GQLLibraryOverviewTitlesQueryVariables>(
@@ -91,7 +95,7 @@ async function fetchTitles(libraryId: string, language: string, isStartPage: boo
             ${titleCardFragment}
         `,
         {
-            filter: { library: { equal: libraryId }, ...(type && { type: { equal: type } }) },
+            filter: getFilter(libraryId, type),
             language: getContentLanguage(language),
             limit: isStartPage ? START_PAGE_SIZE : LIBRARY_PAGE_SIZE,
             sort: isStartPage ? [{ field: "createdAt", direction: "DESC" }] : [{ field: "sortName", direction: "ASC" }],

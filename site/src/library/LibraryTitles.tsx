@@ -1,6 +1,6 @@
 "use client";
 import { gql } from "@dextinity/site-nextjs";
-import type { GQLTitleType } from "@src/graphql.generated";
+import type { GQLQuerytitlesArgs } from "@src/graphql.generated";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
 import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
@@ -14,15 +14,17 @@ import { TitleGrid } from "./TitleGrid";
 const PAGE_SIZE = 60;
 const graphQLFetch = createGraphQLFetch();
 
+export type TitleListVariables = Pick<GQLQuerytitlesArgs, "filter" | "genres" | "isAnime" | "isPlayable" | "withoutDuplicates" | "sort">;
+
 interface LibraryTitlesProps {
-    libraryId: string;
-    type?: GQLTitleType;
+    /** The same that loaded the first titles */
+    variables: TitleListVariables;
     initialTitles: GQLTitleCardFragment[];
     totalCount: number;
 }
 
-/** Shows all titles of a library, or only its movies or series, and loads more of them while scrolling. */
-export const LibraryTitles = ({ libraryId, type, initialTitles, totalCount }: LibraryTitlesProps) => {
+/** Shows all titles that fit the variables and loads more of them while scrolling. */
+export const LibraryTitles = ({ variables, initialTitles, totalCount }: LibraryTitlesProps) => {
     const { locale } = useIntl();
     const [moreTitles, setMoreTitles] = useState<GQLTitleCardFragment[]>([]);
     const endRef = useRef<HTMLDivElement>(null);
@@ -38,8 +40,28 @@ export const LibraryTitles = ({ libraryId, type, initialTitles, totalCount }: Li
         const loadMore = async () => {
             const data = await graphQLFetch<GQLMoreTitlesQuery, GQLMoreTitlesQueryVariables>(
                 gql`
-                    query MoreTitles($filter: TitleFilter!, $language: Language!, $offset: Int!, $limit: Int!) {
-                        titles(filter: $filter, language: $language, offset: $offset, limit: $limit) {
+                    query MoreTitles(
+                        $filter: TitleFilter
+                        $genres: [Genre!]
+                        $isAnime: Boolean
+                        $isPlayable: Boolean
+                        $withoutDuplicates: Boolean
+                        $sort: [TitleSort!]
+                        $language: Language!
+                        $offset: Int!
+                        $limit: Int!
+                    ) {
+                        titles(
+                            filter: $filter
+                            genres: $genres
+                            isAnime: $isAnime
+                            isPlayable: $isPlayable
+                            withoutDuplicates: $withoutDuplicates
+                            sort: $sort
+                            language: $language
+                            offset: $offset
+                            limit: $limit
+                        ) {
                             nodes {
                                 ...TitleCard
                             }
@@ -48,7 +70,7 @@ export const LibraryTitles = ({ libraryId, type, initialTitles, totalCount }: Li
                     ${titleCardFragment}
                 `,
                 {
-                    filter: { library: { equal: libraryId }, ...(type && { type: { equal: type } }) },
+                    ...variables,
                     language: getContentLanguage(locale),
                     offset: loadedCount,
                     limit: PAGE_SIZE,
@@ -72,7 +94,7 @@ export const LibraryTitles = ({ libraryId, type, initialTitles, totalCount }: Li
             isActive = false;
             observer.disconnect();
         };
-    }, [libraryId, type, locale, loadedCount]);
+    }, [variables, locale, loadedCount]);
 
     return (
         <>

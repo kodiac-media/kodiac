@@ -51,7 +51,11 @@ export default async function LibraryPage({ params }: Props) {
             <PageLayout grid>
                 <div className={styles.root}>
                     <Typography variant="headline600">{library.name}</Typography>
-                    <LibraryTitles libraryId={library.id} initialTitles={titles.nodes} totalCount={titles.totalCount} />
+                    <LibraryTitles
+                        variables={{ filter: { library: { equal: library.id } } }}
+                        initialTitles={titles.nodes}
+                        totalCount={titles.totalCount}
+                    />
                 </div>
             </PageLayout>
         </main>
