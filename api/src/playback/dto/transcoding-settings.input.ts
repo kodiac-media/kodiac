@@ -31,6 +31,6 @@ export class TranscodingSettingsInput {
     @IsOptional()
     @IsInt()
     @Min(1)
-    @Max(20)
+    @Max(8)
     maxVideos?: number | null;
 }

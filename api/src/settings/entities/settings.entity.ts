@@ -55,7 +55,7 @@ export class Settings extends BaseEntity {
     @Property({ columnType: "integer", default: 1080 })
     maxTranscodingHeight: number = 1080;
 
-    // Without it, the media service decides depending on the device
-    @Property({ columnType: "integer", nullable: true })
-    maxVideoTranscodings?: number | null;
+    // Without it, only the number of all ffmpeg processes is limited
+    @Property({ columnType: "integer", nullable: true, default: 3 })
+    maxVideoTranscodings?: number | null = 3;
 }

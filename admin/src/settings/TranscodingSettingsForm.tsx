@@ -1,8 +1,9 @@
 import { gql, useMutation } from "@apollo/client";
-import { Alert, CheckboxField, FieldSet, FinalForm, NumberField, SelectField, SwitchField } from "@dextinity/admin";
+import { Alert, CheckboxField, FieldSet, FinalForm, SelectField, SwitchField } from "@dextinity/admin";
 import { ListItemText, MenuItem } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { InfoTooltip } from "@src/common/InfoTooltip";
+import { SliderField } from "@src/common/SliderField";
 import type { GQLTranscodingQuality } from "@src/graphql.generated";
 import isEqual from "lodash.isequal";
 import { type ReactNode, useMemo } from "react";
@@ -41,9 +42,14 @@ const updateTranscodingSettingsMutation = gql`
 const AUTOMATIC_DEVICE = "automatic";
 const CPU_DEVICE = "cpu";
 const HEIGHTS = [1080, 720, 480];
-const MAX_VIDEOS = 20;
+const DEFAULT_MAX_VIDEOS = 3;
+const HIGHEST_MAX_VIDEOS = 8;
 
-type FormValues = Omit<GQLTranscodingSettingsFormFragment, "__typename" | "device" | "gpus"> & { device: string };
+type FormValues = Omit<GQLTranscodingSettingsFormFragment, "__typename" | "device" | "gpus" | "maxVideos"> & {
+    device: string;
+    isLimited: boolean;
+    maxVideos: number;
+};
 
 const qualityDescriptions: Record<GQLTranscodingQuality, ReactNode> = {
     high: (
@@ -120,15 +126,27 @@ export function TranscodingSettingsForm({ settings }: TranscodingSettingsFormPro
     );
     const initialValues = useMemo<FormValues>(() => {
         const { isVideoAllowed, isAudioAllowed, device, quality, maxHeight, maxVideos } = settings;
-        return { isVideoAllowed, isAudioAllowed, device: device ?? AUTOMATIC_DEVICE, quality, maxHeight, maxVideos };
+        return {
+            isVideoAllowed,
+            isAudioAllowed,
+            device: device ?? AUTOMATIC_DEVICE,
+            quality,
+            maxHeight,
+            isLimited: maxVideos !== null,
+            maxVideos: maxVideos ?? DEFAULT_MAX_VIDEOS,
+        };
     }, [settings]);
 
     return (
         <FinalForm<FormValues>
-            onSubmit={async ({ device, maxVideos, ...values }) => {
+            onSubmit={async ({ device, isLimited, maxVideos, ...values }) => {
                 await updateSettings({
                     variables: {
-                        input: { ...values, device: device === AUTOMATIC_DEVICE ? null : device, maxVideos: maxVideos ?? null },
+                        input: {
+                            ...values,
+                            device: device === AUTOMATIC_DEVICE ? null : device,
+                            maxVideos: isLimited ? maxVideos : null,
+                        },
                     },
                 });
             }}
@@ -147,7 +165,7 @@ export function TranscodingSettingsForm({ settings }: TranscodingSettingsFormPro
                                 <InfoTooltip>
                                     <FormattedMessage
                                         id="settings.transcoding.info"
-                                        defaultMessage="Converts videos that a device cannot play, or for which a lower quality is chosen in the player. Changes apply to everyone who watches, from the next playback on."
+                                        defaultMessage="Converts videos that a device cannot play, or for which a lower quality is chosen in the player. Videos that need no transcoding keep their resolution and bit rate. Changes apply to everyone from the next playback on."
                                     />
                                 </InfoTooltip>
                             </>
@@ -190,7 +208,7 @@ export function TranscodingSettingsForm({ settings }: TranscodingSettingsFormPro
                                 />
                                 <ExplainedSelectField
                                     name="quality"
-                                    label={<FormattedMessage id="settings.transcoding.quality" defaultMessage="Quality" />}
+                                    label={<FormattedMessage id="settings.transcoding.quality" defaultMessage="Bit rate for everyone" />}
                                     options={transcodingQualityOptions.map((option) => ({
                                         ...option,
                                         description: qualityDescriptions[option.value],
@@ -201,11 +219,11 @@ export function TranscodingSettingsForm({ settings }: TranscodingSettingsFormPro
                                     fullWidth
                                     variant="horizontal"
                                     name="maxHeight"
-                                    label={<FormattedMessage id="settings.transcoding.maxHeight" defaultMessage="Highest resolution" />}
+                                    label={<FormattedMessage id="settings.transcoding.maxHeight" defaultMessage="Maximum resolution for everyone" />}
                                     helperText={
                                         <FormattedMessage
                                             id="settings.transcoding.maxHeight.helperText"
-                                            defaultMessage="Videos that need no transcoding keep their resolution."
+                                            defaultMessage="Upper limit for the quality that viewers choose in the player."
                                         />
                                     }
                                     options={HEIGHTS.map((height) => ({ value: height, label: `${height}p` }))}
@@ -222,50 +240,61 @@ export function TranscodingSettingsForm({ settings }: TranscodingSettingsFormPro
                                     <InfoTooltip>
                                         <FormattedMessage
                                             id="settings.transcoding.limits.info"
-                                            defaultMessage="Protects the server from too much load. If the limit is reached, the player asks to try again later."
+                                            defaultMessage="Transcoding needs a lot of computing power. If the server already transcodes the allowed number of videos, the player asks the next viewer to try again later."
                                         />
                                     </InfoTooltip>
                                 </>
                             }
                             supportText={
-                                values.maxVideos ? (
+                                values.isLimited ? (
                                     <FormattedMessage
-                                        id="settings.transcoding.limits.changed"
+                                        id="settings.transcoding.limits.on"
                                         defaultMessage="{count, plural, one {At most # video at the same time} other {At most # videos at the same time}}"
                                         values={{ count: values.maxVideos }}
                                     />
-                                ) : undefined
+                                ) : (
+                                    <FormattedMessage id="settings.transcoding.limits.off" defaultMessage="No limit" />
+                                )
                             }
                         >
-                            <NumberField
-                                fullWidth
+                            <SwitchField
+                                name="isLimited"
                                 variant="horizontal"
-                                name="maxVideos"
-                                label={<FormattedMessage id="settings.transcoding.maxVideos" defaultMessage="Videos at the same time" />}
+                                fullWidth
+                                fieldLabel={<FormattedMessage id="settings.transcoding.isLimited.field" defaultMessage="Limit" />}
+                                label={<FormattedMessage id="settings.transcoding.isLimited" defaultMessage="Limit videos at the same time" />}
                                 helperText={
-                                    <FormattedMessage
-                                        id="settings.transcoding.maxVideos.helperText"
-                                        defaultMessage="Without a value, 4 with a GPU and 2 with the CPU"
-                                    />
+                                    values.isLimited ? undefined : (
+                                        <FormattedMessage
+                                            id="settings.transcoding.isLimited.off"
+                                            defaultMessage="With many viewers, videos can stutter."
+                                        />
+                                    )
                                 }
-                                validate={validateMaxVideos}
                             />
+                            {values.isLimited && (
+                                <SliderField
+                                    fullWidth
+                                    variant="horizontal"
+                                    name="maxVideos"
+                                    min={1}
+                                    max={HIGHEST_MAX_VIDEOS}
+                                    formatValue={(count) => (
+                                        <FormattedMessage
+                                            id="settings.transcoding.maxVideos.value"
+                                            defaultMessage="{count, plural, one {# video} other {# videos}}"
+                                            values={{ count }}
+                                        />
+                                    )}
+                                    label={<FormattedMessage id="settings.transcoding.maxVideos" defaultMessage="At most at the same time" />}
+                                />
+                            )}
                         </FieldSet>
                     )}
                 </FieldSets>
             )}
         </FinalForm>
     );
-}
-
-function validateMaxVideos(value?: number | null): ReactNode {
-    return value !== undefined && value !== null && !(Number.isInteger(value) && value >= 1 && value <= MAX_VIDEOS) ? (
-        <FormattedMessage
-            id="settings.transcoding.maxVideos.error"
-            defaultMessage="Must be a whole number from 1 to {max}"
-            values={{ max: MAX_VIDEOS }}
-        />
-    ) : undefined;
 }
 
 interface ExplainedSelectFieldProps {

@@ -58,7 +58,8 @@ pub struct VideoConversion {
     pub quality: ConversionQuality,
     /// `cpu` or the ID of a GPU. Without it, the CPU is only used if there is no GPU.
     pub device: Option<String>,
-    /// Number of videos that are converted at the same time, for all clients. The default depends on the device.
+    /// Number of videos that are converted at the same time, for all clients. Missing if only the number of all
+    /// processes is limited.
     pub max_conversions: Option<usize>,
 }
 

@@ -59,7 +59,7 @@ export function SettingsPage() {
                     {data ? (
                         // All tabs stay mounted, because the save button also saves the changes of the others
                         <RouterTabs>
-                            <RouterTab forceRender path="" label={<FormattedMessage id="settings.tab.general" defaultMessage="General settings" />}>
+                            <RouterTab forceRender path="" label={<FormattedMessage id="settings.tab.general" defaultMessage="Basic settings" />}>
                                 <GeneralSettingsForm settings={data.generalSettings} />
                             </RouterTab>
                             <RouterTab
