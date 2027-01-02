@@ -44,6 +44,7 @@ import { MediaModule } from "./media/media.module";
 import { MenusModule } from "./menus/menus.module";
 import { PlaybackModule } from "./playback/playback.module";
 import { TasksModule } from "./tasks/tasks.module";
+import { TitleRowsModule } from "./title-rows/title-rows.module";
 
 @Module({})
 export class AppModule {
@@ -140,6 +141,7 @@ export class AppModule {
                 MenusModule,
                 PlaybackModule,
                 TasksModule,
+                TitleRowsModule,
                 DependenciesModule,
                 ...(!config.debug
                     ? [

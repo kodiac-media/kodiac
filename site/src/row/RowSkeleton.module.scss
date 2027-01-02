@@ -1,0 +1,46 @@
+@use "@src/styles/variables" as *;
+@use "./sizes" as *;
+
+.root {
+    @include row-sizes;
+
+    container-type: inline-size;
+    max-width: 2560px;
+    margin: 0 auto;
+    overflow: hidden;
+}
+
+.heading {
+    width: 220px;
+    height: 24px;
+    margin: 0 var(--gutter) 14px;
+    border-radius: var(--radius-small);
+    background: var(--surface-raised);
+
+    @media (min-width: $breakpoint-md) {
+        height: 31px;
+    }
+}
+
+.track {
+    display: flex;
+    gap: var(--gap);
+    padding: 0 0 60px var(--gutter);
+}
+
+.poster,
+.landscape {
+    flex: none;
+    border-radius: var(--radius-medium);
+    background: var(--surface-raised);
+}
+
+.poster {
+    width: var(--poster-width);
+    aspect-ratio: 2 / 3;
+}
+
+.landscape {
+    width: var(--landscape-width);
+    aspect-ratio: 16 / 9;
+}

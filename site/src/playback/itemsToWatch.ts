@@ -6,7 +6,7 @@ import { waitForPlaybackReports } from "./playbackStates";
 
 const graphQLFetch = createGraphQLFetch();
 
-const itemToWatchFragment = gql`
+export const itemToWatchFragment = gql`
     fragment ItemToWatch on ItemToWatch {
         canContinue
         title {

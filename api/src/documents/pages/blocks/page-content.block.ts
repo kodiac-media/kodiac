@@ -5,6 +5,7 @@ import { SpaceBlock } from "@src/common/blocks/space.block";
 import { StandaloneMediaBlock } from "@src/common/blocks/standalone-media.block";
 
 import { MediaBarBlock } from "./media-bar.block";
+import { TitleRowBlock } from "./title-row.block";
 
 export const PageContentBlock = createBlocksBlock(
     {
@@ -15,6 +16,7 @@ export const PageContentBlock = createBlocksBlock(
             mediaBar: MediaBarBlock,
             richtext: RichTextBlock,
             space: SpaceBlock,
+            titleRow: TitleRowBlock,
         },
     },
     "PageContent",

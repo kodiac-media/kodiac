@@ -4,7 +4,7 @@ interface Progress {
 }
 
 /** Only the credits are left after this part of the video. */
-const WATCHED_RATIO = 0.9;
+export const WATCHED_RATIO = 0.9;
 
 export function hasReachedEnd({ positionMs, durationMs }: Progress): boolean {
     return durationMs > 0 && positionMs >= durationMs * WATCHED_RATIO;

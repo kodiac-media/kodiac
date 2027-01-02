@@ -1,0 +1,171 @@
+@use "@src/styles/variables" as *;
+@use "./sizes" as *;
+
+.root {
+    @include row-sizes;
+
+    --artwork-height: calc(var(--poster-width) * 1.5);
+    --track-padding-top: 14px;
+
+    container-type: inline-size;
+    max-width: 2560px;
+    margin: 0 auto;
+}
+
+.root--landscape {
+    --artwork-height: calc(var(--landscape-width) * 9 / 16);
+}
+
+.header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-s300);
+    padding: 0 var(--gutter);
+}
+
+/* Larger than other headings of this level, because it has to hold its own against the images */
+.header .heading {
+    font-size: var(--font-size-700);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+
+    @media (min-width: $breakpoint-md) {
+        font-size: var(--font-size-900);
+    }
+}
+
+.viewport {
+    position: relative;
+}
+
+.track {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--gap);
+    margin: 0;
+
+    /* Leaves space for the raised card and the focus outline */
+    padding: var(--track-padding-top) var(--gutter) 10px;
+    overflow-x: auto;
+    list-style: none;
+    scroll-padding-inline: var(--gutter);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+
+    /* Fades the cards themselves, so that it fits every background */
+    mask-image: linear-gradient(
+        to right,
+        with-opacity(var(--background), var(--row-start-opacity)),
+        var(--background) var(--gutter),
+        var(--background) calc(100% - var(--gutter)),
+        with-opacity(var(--background), var(--row-end-opacity))
+    );
+    transition:
+        --row-start-opacity 0.25s ease-out,
+        --row-end-opacity 0.25s ease-out;
+
+    > * {
+        flex: none;
+        scroll-snap-align: start;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.track--hasPrevious {
+    --row-start-opacity: 0%;
+}
+
+.track--hasNext {
+    --row-end-opacity: 0%;
+}
+
+/* As wide as the edge, so that a click on the card that is cut off there scrolls instead of opening it */
+.arrow {
+    --arrow-size: 44px;
+    --arrow-inset: max(6px, calc((var(--gutter) - var(--arrow-size)) / 2));
+
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    width: var(--gutter);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s ease-out;
+
+    &[hidden] {
+        display: none;
+    }
+
+    .viewport:hover &,
+    &:focus-visible {
+        opacity: 1;
+    }
+
+    &:focus-visible {
+        outline: none;
+    }
+
+    /* Fingers swipe */
+    @media (hover: none) {
+        display: none;
+    }
+}
+
+.circle {
+    position: absolute;
+    top: calc(var(--track-padding-top) + (var(--artwork-height) - var(--arrow-size)) / 2);
+    display: grid;
+    place-items: center;
+    width: var(--arrow-size);
+    height: var(--arrow-size);
+    border-radius: var(--radius-full);
+    background: with-opacity(var(--surface-raised), 92%);
+    color: var(--text-primary);
+    transition:
+        transform 0.2s ease-out,
+        background-color 0.2s ease-out,
+        color 0.2s ease-out;
+
+    .arrow:hover & {
+        background: var(--text-primary);
+        color: var(--background);
+        transform: scale(1.15);
+    }
+
+    .arrow:active & {
+        transform: scale(1.05);
+    }
+
+    .arrow:focus-visible & {
+        outline: 3px solid var(--functional-focus-main);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.arrow--previous {
+    left: 0;
+
+    .circle {
+        left: var(--arrow-inset);
+    }
+}
+
+.arrow--next {
+    right: 0;
+
+    .circle {
+        right: var(--arrow-inset);
+    }
+}

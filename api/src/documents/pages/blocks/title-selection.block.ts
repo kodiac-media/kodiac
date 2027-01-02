@@ -11,6 +11,12 @@ export enum TitleSelectionSource {
     manual = "manual",
 }
 
+export enum TitleKind {
+    movies = "movies",
+    series = "series",
+    anime = "anime",
+}
+
 export enum RandomTitlesChange {
     daily = "daily",
     everyVisit = "everyVisit",
@@ -23,6 +29,10 @@ class TitleSelectionBlockData extends BlockData {
     // Only for `manual`, in the order in which the site shows them
     @BlockField({ type: "string", array: true })
     titleIds: string[];
+
+    // Without a value, all of them. Movies and series don't contain anime.
+    @BlockField({ type: "enum", enum: TitleKind, nullable: true })
+    kind?: TitleKind;
 
     @BlockField({ type: "string", nullable: true })
     libraryId?: string;
@@ -47,6 +57,11 @@ class TitleSelectionBlockInput extends BlockInput {
     @IsUUID(undefined, { each: true })
     @ArrayMaxSize(MAX_TITLES)
     titleIds: string[];
+
+    @BlockField({ type: "enum", enum: TitleKind, nullable: true })
+    @IsOptional()
+    @IsEnum(TitleKind)
+    kind?: TitleKind;
 
     @BlockField({ type: "string", nullable: true })
     @IsOptional()
