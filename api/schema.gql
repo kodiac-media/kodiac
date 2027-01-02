@@ -956,6 +956,8 @@ type Mutation {
   userPermissionsUpdateContentScopes(input: UserContentScopesInput!, userId: String!): Boolean!
   userPermissionsUpdateOverrideContentScopes(input: UserPermissionOverrideContentScopesInput!): UserPermission!
   userPermissionsUpdatePermission(id: String!, input: UserPermissionInput!): UserPermission!
+  """Returns false if the title does not exist anymore"""
+  updateWatchlist(isSaved: Boolean!, titleId: ID!): Boolean!
 }
 
 input NumberFilter {
@@ -1412,6 +1414,12 @@ type Query {
   userPermissionsPermissionList(userId: String!): [UserPermission!]!
   userPermissionsUserById(id: String!): UserPermissionsUser!
   userPermissionsUsers(filter: UserPermissionsUserFilter, limit: Int! = 25, offset: Int! = 0, search: String, sort: [UserPermissionsUserSort!]): UserPermissionPaginatedUserList!
+  """
+  Titles that the current user has saved, the last one first. Leaves out titles that cannot be played.
+  """
+  watchlist(limit: Int! = 20): [Title!]!
+  """IDs of all titles that the current user has saved"""
+  watchlistTitleIds: [ID!]!
 }
 
 type RatingSettings {
