@@ -1,3 +1,4 @@
+@use "@src/styles/menu" as *;
 @use "@src/styles/variables" as *;
 
 .root {
@@ -16,14 +17,14 @@
     gap: 6px;
     height: 40px;
     padding: 0 10px;
-    border-radius: 20px;
-    font-size: 14px;
+    border-radius: var(--radius-large);
+    font-size: var(--font-size-300);
     font-weight: 700;
     transition: background-color 0.2s ease-out;
 
     &:hover,
     &[aria-expanded="true"] {
-        background-color: rgb(255 255 255 / 12%);
+        background-color: with-opacity(var(--text-primary), 12%);
     }
 }
 
@@ -40,17 +41,14 @@
 }
 
 .menu {
+    @include menu;
+
     position: absolute;
     z-index: 40;
     top: calc(100% + var(--spacing-s200));
     right: 0;
     min-width: 176px;
     margin: 0;
-    padding: 6px;
-    border: 1px solid var(--brand-grey-700);
-    border-radius: 14px;
-    background-color: var(--brand-grey-900);
-    box-shadow: 0 12px 32px rgb(0 0 0 / 50%);
     list-style-type: none;
     animation: open 0.15s ease-out;
 
@@ -73,23 +71,14 @@
 }
 
 .item {
+    @include menu-item;
+
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--spacing-s400);
-    padding: 10px var(--spacing-s300);
-    border-radius: 9px;
     color: var(--text-primary);
-    font-size: 15px;
     text-decoration: none;
-
-    &:hover {
-        background-color: var(--brand-grey-800);
-    }
-
-    &:focus-visible {
-        outline-offset: -3px;
-    }
 
     &--selected {
         font-weight: 600;
