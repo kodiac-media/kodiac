@@ -4,7 +4,6 @@ import { WatchedBadge } from "@src/playback/PlaybackProgress";
 import type { PlaybackState } from "@src/playback/playbackStates";
 import { MainRating } from "@src/title/MainRating";
 import { createSitePath } from "@src/util/createSitePath";
-import { WatchlistButton } from "@src/watchlist/WatchlistButton";
 import clsx from "clsx";
 import Link from "next/link";
 import { useIntl } from "react-intl";
@@ -27,9 +26,12 @@ export const PosterCard = ({ title, state, rank }: PosterCardProps) => {
     return (
         <li className={clsx(styles.root, rank !== undefined && rank >= 10 && styles["root--wideRank"])}>
             {rank !== undefined && (
-                <span className={styles.rank} aria-hidden>
-                    {rank}
-                </span>
+                // Only SVG can draw the outline with round corners. With `-webkit-text-stroke`, sharp ones get spikes.
+                <svg className={styles.rank} aria-hidden>
+                    <text x="100%" y="100%" dy="-0.04em" textAnchor="end">
+                        {rank}
+                    </text>
+                </svg>
             )}
             <div className={styles.card}>
                 <Link className={styles.link} href={createSitePath({ language: intl.locale, path: `/title/${id}` })}>
@@ -61,7 +63,6 @@ export const PosterCard = ({ title, state, rank }: PosterCardProps) => {
                         <WatchedBadge state={state} />
                     </span>
                 </Link>
-                <WatchlistButton title={title} isCompact className={styles.save} />
             </div>
         </li>
     );

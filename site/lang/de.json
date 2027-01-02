@@ -135,7 +135,5 @@
     "titleRow.titles": "Entdecken",
     "titleRow.top": "Top {count} zu Hause",
     "titleRow.topOf": "Top {count}: {topic}",
-    "titleRow.upcomingEpisodes": "Bald neue Folgen",
-    "watchlist.button": "{name} auf meiner Liste",
-    "watchlist.title": "Meine Liste"
+    "titleRow.upcomingEpisodes": "Bald neue Folgen"
 }

@@ -14,11 +14,12 @@ interface RowProps {
     heading: ReactNode;
     /** Next to the heading */
     link?: ReactNode;
+    isLandscape?: boolean;
     children: ReactNode;
 }
 
 /** Cards side by side. Scrolls with arrows, a finger or the keyboard. */
-export const Row = ({ heading, link, children }: RowProps) => {
+export const Row = ({ heading, link, isLandscape = false, children }: RowProps) => {
     const intl = useIntl();
     const headingId = useId();
     const trackRef = useRef<HTMLUListElement>(null);
@@ -51,7 +52,7 @@ export const Row = ({ heading, link, children }: RowProps) => {
     };
 
     return (
-        <section className={styles.root} aria-labelledby={headingId}>
+        <section className={clsx(styles.root, isLandscape && styles["root--landscape"])} aria-labelledby={headingId}>
             <div className={styles.header}>
                 <Typography variant="headline450" as="h2" id={headingId}>
                     {heading}

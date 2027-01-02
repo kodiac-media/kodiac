@@ -9,6 +9,7 @@ import {
     createBlock,
     ExtractBlockInput,
 } from "@dextinity/cms-api";
+import { Spacing } from "@src/common/blocks/space.block";
 import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from "class-validator";
 
 import { TitleSelectionBlock } from "./title-selection.block";
@@ -18,7 +19,6 @@ const MAX_HEADING_LENGTH = 80;
 export enum TitleRowContent {
     titles = "titles",
     continueWatching = "continueWatching",
-    watchlist = "watchlist",
     recommendation = "recommendation",
     upcomingEpisodes = "upcomingEpisodes",
 }
@@ -41,6 +41,10 @@ class TitleRowBlockData extends BlockData {
 
     @BlockField({ nullable: true })
     headingEn?: string;
+
+    // Part of the row, because a space block would stay when the site hides an empty row
+    @BlockField({ type: "enum", enum: Spacing, nullable: true })
+    spaceBelow?: Spacing;
 }
 
 class TitleRowBlockInput extends BlockInput {
@@ -66,6 +70,11 @@ class TitleRowBlockInput extends BlockInput {
     @IsString()
     @MaxLength(MAX_HEADING_LENGTH)
     headingEn?: string;
+
+    @BlockField({ type: "enum", enum: Spacing, nullable: true })
+    @IsOptional()
+    @IsEnum(Spacing)
+    spaceBelow?: Spacing;
 
     transformToBlockData(): TitleRowBlockData {
         return blockInputToData(TitleRowBlockData, this);

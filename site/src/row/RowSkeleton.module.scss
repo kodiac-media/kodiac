@@ -2,13 +2,9 @@
 
 .root {
     max-width: 2560px;
-    margin: 0 auto var(--spacing-s400);
+    margin: 0 auto;
     padding: 0 0 50px calc(100% / 24);
     overflow: hidden;
-
-    @media (min-width: $breakpoint-md) {
-        margin-bottom: var(--spacing-s500);
-    }
 }
 
 .heading {

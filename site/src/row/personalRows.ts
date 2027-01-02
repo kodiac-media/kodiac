@@ -3,15 +3,12 @@ import { getContentLanguage } from "@src/library/getContentLanguage";
 import { itemToWatchFragment } from "@src/playback/itemsToWatch";
 import { waitForPlaybackReports } from "@src/playback/playbackStates";
 import { createGraphQLFetch } from "@src/util/graphQLClient";
-import { waitForWatchlistUpdates } from "@src/watchlist/watchlist";
 
 import type {
     GQLContinueWatchingRowQuery,
     GQLContinueWatchingRowQueryVariables,
     GQLRecommendationRowQuery,
     GQLRecommendationRowQueryVariables,
-    GQLWatchlistRowQuery,
-    GQLWatchlistRowQueryVariables,
 } from "./personalRows.generated";
 import { rowLandscapeFragment, rowPosterFragment } from "./RowCard.fragment";
 
@@ -35,22 +32,6 @@ export async function fetchContinueWatching(language: string) {
         { language: getContentLanguage(language) },
     );
     return startedItems;
-}
-
-export async function fetchWatchlist(language: string) {
-    await waitForWatchlistUpdates();
-    const { watchlist } = await graphQLFetch<GQLWatchlistRowQuery, GQLWatchlistRowQueryVariables>(
-        gql`
-            query WatchlistRow($language: Language!) {
-                watchlist(limit: 50) {
-                    ...RowPoster
-                }
-            }
-            ${rowPosterFragment}
-        `,
-        { language: getContentLanguage(language) },
-    );
-    return watchlist;
 }
 
 export async function fetchRecommendation(language: string) {

@@ -1,0 +1,6 @@
+.root {
+    /* A row without titles is hidden, together with the space below it */
+    &:empty {
+        display: none;
+    }
+}

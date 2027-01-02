@@ -6,7 +6,6 @@
 }
 
 .card {
-    position: relative;
     width: var(--poster-width);
 }
 
@@ -35,10 +34,14 @@
     position: absolute;
     top: 6px;
     left: 6px;
-    padding: 3px 6px;
-    border-radius: 4px;
+    display: flex;
+
+    /* The icon has the same space on three sides, the number needs more at its end */
+    padding: 4px 8px 4px 4px;
+    border-radius: 6px;
     background: rgb(22 22 24 / 85%);
     font-size: 12px;
+    line-height: 1;
 
     /* The title page names the provider, here is no space for it */
     small {
@@ -76,23 +79,6 @@
     font-size: 13px;
 }
 
-.save {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    opacity: 0;
-    transition: opacity 0.22s ease-out;
-
-    /* On phones, the page of the title has the button */
-    @media (hover: none) {
-        display: none;
-    }
-}
-
-.card:focus-within .save {
-    opacity: 1;
-}
-
 .link:focus-visible .genres {
     opacity: 1;
 }
@@ -104,33 +90,32 @@
             transform: translateY(-4px) scale(1.03);
         }
 
-        .genres,
-        .save {
+        .genres {
             opacity: 1;
         }
     }
 }
 
 .rank {
-    display: flex;
-    align-items: flex-end;
-    justify-content: flex-end;
+    flex: none;
     width: calc(var(--poster-width) * 0.62);
     height: calc(var(--poster-width) * 1.5);
 
     /* The poster covers a part of the number */
     margin-right: calc(var(--poster-width) * -0.06);
-    color: var(--brand-grey-900);
+    overflow: visible;
     font-family: var(--font-family-heading);
     font-size: calc(var(--poster-width) * 1.12);
     font-weight: 700;
-    line-height: 0.82;
     letter-spacing: -0.09em;
     user-select: none;
+    fill: var(--brand-grey-900);
 
     /* The fill covers the inner half of the outline, where the shapes of the font overlap */
     paint-order: stroke fill;
-    -webkit-text-stroke: 6px var(--brand-grey-500);
+    stroke: var(--brand-grey-500);
+    stroke-width: 6px;
+    stroke-linejoin: round;
 }
 
 .root--wideRank .rank {
@@ -139,8 +124,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .artwork,
-    .genres,
-    .save {
+    .genres {
         transition: none;
     }
 

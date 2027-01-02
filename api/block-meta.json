@@ -2677,7 +2677,6 @@
                 "enum": [
                     "titles",
                     "continueWatching",
-                    "watchlist",
                     "recommendation",
                     "upcomingEpisodes"
                 ],
@@ -2702,6 +2701,23 @@
             {
                 "name": "headingEn",
                 "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "spaceBelow",
+                "kind": "Enum",
+                "enum": [
+                    "d100",
+                    "d200",
+                    "d300",
+                    "d400",
+                    "s100",
+                    "s200",
+                    "s300",
+                    "s400",
+                    "s500",
+                    "s600"
+                ],
                 "nullable": true
             }
         ],
@@ -2712,7 +2728,6 @@
                 "enum": [
                     "titles",
                     "continueWatching",
-                    "watchlist",
                     "recommendation",
                     "upcomingEpisodes"
                 ],
@@ -2737,6 +2752,23 @@
             {
                 "name": "headingEn",
                 "kind": "String",
+                "nullable": true
+            },
+            {
+                "name": "spaceBelow",
+                "kind": "Enum",
+                "enum": [
+                    "d100",
+                    "d200",
+                    "d300",
+                    "d400",
+                    "s100",
+                    "s200",
+                    "s300",
+                    "s400",
+                    "s500",
+                    "s600"
+                ],
                 "nullable": true
             }
         ]

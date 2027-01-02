@@ -7,36 +7,40 @@ import { ItemToWatchDetails } from "@src/playback/ItemToWatchDetails";
 import { PlaybackProgress } from "@src/playback/PlaybackProgress";
 import { usePlaybackStates } from "@src/playback/usePlaybackStates";
 import { LandscapeCard } from "@src/row/LandscapeCard";
-import { fetchContinueWatching, fetchRecommendation, fetchWatchlist } from "@src/row/personalRows";
+import { fetchContinueWatching, fetchRecommendation } from "@src/row/personalRows";
 import { PosterCard } from "@src/row/PosterCard";
 import { Row } from "@src/row/Row";
 import type { GQLRowPosterFragment } from "@src/row/RowCard.fragment.generated";
 import { RowSkeleton } from "@src/row/RowSkeleton";
 import { usePersonalRow } from "@src/row/usePersonalRow";
-import { useWatchlistTitleIds } from "@src/watchlist/watchlist";
 import type { ReactNode } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
 import type { LoadedTitleRow } from "./TitleRowBlock.loader";
+import styles from "./TitleRowBlock.module.scss";
 import { TitleRowHeading } from "./TitleRowHeading";
 
 type TitleRowProps = PropsWithData<TitleRowBlockData & { loaded: LoadedTitleRow }>;
 
+const TitleRow = ({ data }: TitleRowProps) => {
+    switch (data.content) {
+        case "continueWatching":
+            return <ContinueWatchingRow data={data} />;
+        case "recommendation":
+            return <RecommendationRow data={data} />;
+        case "upcomingEpisodes":
+            return <UpcomingEpisodesRow data={data} />;
+        default:
+            return <TitlesRow data={data} />;
+    }
+};
+
 export const TitleRowBlock = withPreview(
-    ({ data }: TitleRowProps) => {
-        switch (data.content) {
-            case "continueWatching":
-                return <ContinueWatchingRow data={data} />;
-            case "watchlist":
-                return <WatchlistRow data={data} />;
-            case "recommendation":
-                return <RecommendationRow data={data} />;
-            case "upcomingEpisodes":
-                return <UpcomingEpisodesRow data={data} />;
-            default:
-                return <TitlesRow data={data} />;
-        }
-    },
+    ({ data }: TitleRowProps) => (
+        <div className={styles.root} style={data.spaceBelow && { marginBottom: `var(--spacing-${data.spaceBelow})` }}>
+            <TitleRow data={data} />
+        </div>
+    ),
     { label: "Title row" },
 );
 
@@ -88,7 +92,7 @@ const ContinueWatchingRow = ({ data }: TitleRowProps) => {
     }
     return (
         <HiddenIfEmpty hasContent={Boolean(items?.length)}>
-            <Row heading={<TitleRowHeading data={data} />}>
+            <Row isLandscape heading={<TitleRowHeading data={data} />}>
                 {items?.map((item) => (
                     <LandscapeCard
                         key={item.title.id}
@@ -99,23 +103,6 @@ const ContinueWatchingRow = ({ data }: TitleRowProps) => {
                         details={<ItemToWatchDetails item={item} />}
                     />
                 ))}
-            </Row>
-        </HiddenIfEmpty>
-    );
-};
-
-const WatchlistRow = ({ data }: TitleRowProps) => {
-    const titles = usePersonalRow(fetchWatchlist);
-    const savedIds = useWatchlistTitleIds();
-    if (titles === undefined) {
-        return <RowSkeleton />;
-    }
-    // Titles disappear as soon as the viewer removes them
-    const savedTitles = titles?.filter(({ id }) => !savedIds || savedIds.has(id)) ?? [];
-    return (
-        <HiddenIfEmpty hasContent={savedTitles.length > 0}>
-            <Row heading={<TitleRowHeading data={data} />}>
-                <PosterCards titles={savedTitles} />
             </Row>
         </HiddenIfEmpty>
     );
@@ -137,7 +124,7 @@ const RecommendationRow = ({ data }: TitleRowProps) => {
 
 const UpcomingEpisodesRow = ({ data }: TitleRowProps) => (
     <HiddenIfEmpty hasContent={data.loaded.upcomingEpisodes.length > 0}>
-        <Row heading={<TitleRowHeading data={data} />}>
+        <Row isLandscape heading={<TitleRowHeading data={data} />}>
             {data.loaded.upcomingEpisodes.map(({ title, episode }) => (
                 <LandscapeCard
                     key={episode.id}

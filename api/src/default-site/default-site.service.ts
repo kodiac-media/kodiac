@@ -1,6 +1,7 @@
 import { PageTreeNodeVisibility, PageTreeService, SitemapPageChangeFrequency, SitemapPagePriority } from "@dextinity/cms-api";
 import { EntityManager } from "@mikro-orm/postgresql";
 import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Spacing } from "@src/common/blocks/space.block";
 import { Config } from "@src/config/config";
 import { CONFIG } from "@src/config/config.module";
 import { MediaBarTextPosition } from "@src/documents/pages/blocks/media-bar.block";
@@ -116,8 +117,8 @@ function createHomeBlocks() {
                 showLogo: true,
             },
         },
+        { type: "space" as const, props: { spacing: Spacing.s500 } },
         createRow({ content: TitleRowContent.continueWatching }),
-        createRow({ content: TitleRowContent.watchlist }),
         createRow({ selection: { source: TitleSelectionSource.newest } }),
         createRow({ selection: { source: TitleSelectionSource.bestRated, count: 10 }, showRanks: true }),
         createRow({ content: TitleRowContent.recommendation }),
@@ -147,5 +148,5 @@ interface Row {
 }
 
 function createRow({ content = TitleRowContent.titles, selection = {}, showRanks = false }: Partial<Row>) {
-    return { type: "titleRow" as const, props: { content, selection: createSelection(selection), showRanks } };
+    return { type: "titleRow" as const, props: { content, selection: createSelection(selection), showRanks, spaceBelow: Spacing.s500 } };
 }

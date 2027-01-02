@@ -5,7 +5,7 @@ import type { TitleSelectionBlockData } from "@src/blocks.generated";
 import { createTranslatableEnum } from "@src/common/enums/createTranslatableEnum";
 import { SliderField } from "@src/common/SliderField";
 import { genreMessageDescriptorMap } from "@src/library/enums/Genre";
-import { defineMessage, FormattedMessage, useIntl } from "react-intl";
+import { defineMessage, defineMessages, FormattedMessage, useIntl } from "react-intl";
 
 import { ChosenTitlesField } from "./ChosenTitlesField";
 import type {
@@ -26,11 +26,12 @@ const { options: randomChangeOptions } = createTranslatableEnum<NonNullable<Titl
     everyVisit: defineMessage({ id: "titleSelectionBlock.randomChange.everyVisit", defaultMessage: "On every visit" }),
 });
 
-const { Component: TitleKind, options: kindOptions } = createTranslatableEnum<NonNullable<TitleSelectionBlockData["kind"]>>({
-    movies: defineMessage({ id: "titleSelectionBlock.kind.movies", defaultMessage: "Movies" }),
-    series: defineMessage({ id: "titleSelectionBlock.kind.series", defaultMessage: "Series" }),
-    anime: defineMessage({ id: "titleSelectionBlock.kind.anime", defaultMessage: "Anime" }),
+export const titleKindMessages = defineMessages({
+    movies: { id: "titleSelectionBlock.kind.movies", defaultMessage: "Movies" },
+    series: { id: "titleSelectionBlock.kind.series", defaultMessage: "Series" },
+    anime: { id: "titleSelectionBlock.kind.anime", defaultMessage: "Anime" },
 });
+const { Component: TitleKind, options: kindOptions } = createTranslatableEnum<NonNullable<TitleSelectionBlockData["kind"]>>(titleKindMessages);
 
 // Selects cannot have an empty value
 const ALL = "all";
