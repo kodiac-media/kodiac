@@ -16,6 +16,11 @@ export function normalizeName(name: string): string {
         .trim();
 }
 
+/** Ignores different spellings. Names without letters and numbers have to be identical, because nothing is left of them. */
+export function isSameName(a: string | null | undefined, b: string | null | undefined): boolean {
+    return a === b || Boolean(a && b && normalizeName(a) && normalizeName(a) === normalizeName(b));
+}
+
 /** Files with the same key belong to the same title. */
 export function getDetectedKey({ title, year }: { title: string; year?: number | null }): string {
     return [normalizeName(title) || title, year].filter(Boolean).join("|");

@@ -1,5 +1,6 @@
 import { Language, TranslatedField } from "./entities/library.enums";
 import type { TitleTranslation } from "./entities/title-translation.entity";
+import { isSameName } from "./metadata/pick-best-match";
 
 type Translation = Pick<TitleTranslation, "language" | "name" | "logoPath" | "logoAspectRatio" | "isLogoLocked" | "lockedFields">;
 
@@ -26,7 +27,7 @@ export function getTitleLogo(translations: Translation[], language: Language): L
     }
 
     const chosen = translations
-        .filter((translation) => translation.isLogoLocked && getName(translation) === getName(own))
+        .filter((translation) => translation.isLogoLocked && isSameName(getName(translation), getName(own)))
         // English first, otherwise the result depends on the order in the database
         .sort((a, b) => Number(b.language === Language.en) - Number(a.language === Language.en) || a.language.localeCompare(b.language))
         .at(0);
